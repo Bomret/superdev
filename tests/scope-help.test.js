@@ -63,7 +63,7 @@ test('`<verb> [<sub>] --help` prints the header and a cut of the usage: the verb
     let out = help(['reviewed', '--help']);
     assert.ok(out.startsWith('usage: node scope.js'), 'reviewed --help prints the header first: ' + out);
     assert.match(out, /^ {2}--help, -h +after <verb> \[<sub>\], that verb's or subcommand's entries; alone, every entry; reads no stdin$/m, 'reviewed --help prints the --help line');
-    assert.deepStrictEqual(entries(out).map((l) => l.split(/\s+/).slice(0, 2).join(' ')), ['reviewed set', 'reviewed clear', 'reviewed check'], 'reviewed --help prints the three reviewed entries alone: ' + out);
+    assert.deepStrictEqual(entries(out).map((l) => l.split(/\s+/).slice(0, 2).join(' ')), ['reviewed set', 'reviewed check'], 'reviewed --help prints the two reviewed entries alone: ' + out);
 
     // A subcommand narrows to the entries whose syntax head names it, continuation lines included.
     const heads = (argv) => entries(help(argv)).map((l) => l.split(/ {2,}/)[0]);
@@ -73,7 +73,7 @@ test('`<verb> [<sub>] --help` prints the header and a cut of the usage: the verb
     assert.deepStrictEqual(heads(['test', 'files', '--help']), ['test files --since <ref>'], 'test files --help');
     assert.match(out, /^ {37}printed, appending nothing/m, 'test path --help keeps the continuation lines');
     assert.deepStrictEqual(heads(['unresolved', 'clear', '--help']), ['unresolved add <text>|clear'], 'unresolved clear --help');
-    assert.deepStrictEqual(heads(['reviewed', 'bogus', '--help']).length, 3, 'a subcommand naming no entry prints every entry of the verb');
+    assert.deepStrictEqual(heads(['reviewed', 'bogus', '--help']).length, 2, 'a subcommand naming no entry prints every entry of the verb');
     assert.deepStrictEqual(heads(['test', 'full', '--help']), ['test full|timing'], 'test full --help prints no test path entry');
     // Description prose and placeholders are no syntax-head words: `red` only sits inside `<green|red|…>` and the description.
     assert.deepStrictEqual(heads(['suite', 'red', '--help']), entries(full).filter((l) => l.startsWith('suite ')).map((l) => l.split(/ {2,}/)[0]), 'suite red --help prints every suite entry');
@@ -107,6 +107,15 @@ test('A `-h` / `--help` that is a flag\'s value or a bullet\'s text is data, not
   for (const argv of [['trace', '--kind', '-h', '--root', '/x'], ['route', '--repair', 'open', '-h', '--root', '/x']]) {
     const r = spawnScope(argv, '');
     assertSpawnDecided(r, argv.join(' '));
+    assert.ok(!r.stdout.includes('usage:'), argv.join(' ') + ' prints no usage: ' + r.stdout);
+  }
+
+  // A `-h` after each of these flags is that flag's value, whatever the verb then makes of it.
+  for (const argv of [
+    ['dod-line', '--prefix-file', '-h'], ['dod-line', '--tag-file', '-h'], ['dod-tags', '--qualify', '-h'],
+    ['dod-check', '--slices-file', '-h'], ['dod-check', '--edges-file', '-h'],
+  ]) {
+    const r = spawnScope(argv, '');
     assert.ok(!r.stdout.includes('usage:'), argv.join(' ') + ' prints no usage: ' + r.stdout);
   }
 

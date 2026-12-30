@@ -9,11 +9,10 @@ cites at runtime.
 source and no earlier run at the same commit answers. Make the smallest run that answers it: one test picked by the
 runner's own filter (a test name, a `-t`/`-k`/`--grep` pattern, a `file:line`) where the runner allows one.
 
-- **An increment's run:** one run of the increment's test file, after its new test is written and before the code
-  that passes it is. It shows the new test failing and the file's earlier tests passing. No separate passing run
-  follows it.
-- **The final run:** the work's own test files pass at its tip. One file run over the test files the work changed,
-  after its last commit, as its last check (`## The build loop`). A work unit that changes no test file makes none.
+- **An increment's run:** one run of the increment's new test alone, after it is written and before the code that
+  passes it is. It shows that test failing. No separate passing run follows it.
+- **The final run:** the **affected cases** pass at the work's tip. One run over them, after the last commit, as the
+  last check (`## The build loop`). Work that affects no case makes none.
 - **A gate's run:** the integrated scope passes where no record or carry already shows it.
 
 **A run that answers nothing.** Applies to every other run. Make none of these: a rerun of a passing run at the same
@@ -43,7 +42,18 @@ suite, an affected form included. A repository with no suite carries no such fil
 command as given from the current directory against the files it names. The command filters to those files by the
 runner's own means, and the verb appends nothing to it.
 
-**A run over the changed test files.** Applies to every file run over the test files changed since a ref `<ref>` (ADR
+**A case run.** Applies to every file run that needs only some cases of its files (ADR 0358). `<command>` picks those
+cases by the runner's own filter, such as `node --test-name-pattern="<pattern>" <file>`, `pytest <file> -k <expr>`, or
+`dotnet test --filter <expr>`.
+
+- **Check that it ran them.** Read the output for the number of cases that ran. A filter that matches no case can still
+  exit 0, and such a run proves nothing.
+- **A case that needs an earlier case's state** fails alone. Run the smallest set that holds both.
+- **A runner with no filter**, or a filter that cannot single the cases out → run their whole test file.
+- **It backs no whole file.** Give it no `--listed` mark. The carry ladder reads a `--listed` run alone as proof that a
+  test file passed.
+
+**A run over the changed test files.** Applies to every run of the whole test files changed since a ref `<ref>` (ADR
 0335). Take these steps in order, from the one directory the run uses.
 
 1. **List.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test files --since <ref>` in the foreground. It prints
@@ -54,8 +64,8 @@ runner's own means, and the verb appends nothing to it.
 4. **Run.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test path --listed <ref> <file>... -- <command>` from the
    same directory, in the background (**The background wait**). Type each listed file as its own quoted argument,
    literally, with no command substitution (ADR 0259). `<command>` filters to exactly those files by the runner's own
-   means. The `--listed` mark records the run as naming no file for the carry ladder, so a helper on the list never
-   counts as a file a file run named.
+   means, and runs every case in them. The `--listed` mark records the run as naming no file for the carry ladder, so a
+   helper on the list never counts as a file a file run named.
 
 **The runner.** Applies to every full and file test run. Run it through `scope.js test` from the tree the work lives
 in: `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test full`, or the file run above. The runner runs the configured
@@ -230,7 +240,7 @@ whatever the working directory and `diff.relative`.
    exists at T and that a `path` run record of the run trace names from an earlier commit: a file run ran it by name,
    which a helper is not. A `test path --listed` record runs a listing of every changed test-path file, helpers
    included, so it holds a `since` field and counts as naming no file; a `since` record an older release wrote reads the
-   same way. The carry needs a passing clean file run of the changed test files at T from the tree root, which a
+   same way. The carry needs a passing clean `--listed` run of the changed test files at T from the tree root, which a
    `--listed A` run over the changed test files makes (`## The two commands`' **A run over the changed test files**).
 3. **Any other delta.** A code path, a deleted or renamed-away test file, a test helper, and a test file no run record
    names take this rung. The carry needs the declared selector: a passing clean `scope.js test selector --since A` run
@@ -248,7 +258,7 @@ whatever the working directory and `diff.relative`.
 - A is not an ancestor of T, or the record is not green or carries a kind an earlier release wrote (`whole`);
 - `docs/agents/verification.md`'s **Run configuration** (CONTEXT.md) differs between A and T, which refuses every
   rung; the reason names the part that changed;
-- rung 2's file run is missing at T, covers a changed test file by another name, or ran from outside the tree root;
+- rung 2's `--listed` run is missing at T, covers a changed test file by another name, or ran from outside the tree root;
 - rung 3 finds no `## Complete selector`, a command without `{paths}`, a changed path that is a listed selector file
   or under one, no selector run at T, or a latest selector run that ran on a dirty tree, read `unknown`, or covered
   fewer paths than changed;
@@ -352,31 +362,31 @@ Markdown commits after a gate that passed on the rerun need no test run at U.
 ## A fix cycle's runs
 
 **File runs only.** Applies to review's fix loop. The loop itself runs no test. The cycle's implementer runs the test
-files that verify its fix, per `## The build loop`, and makes one full run only where a red result names no failed
-test file. The re-review reads those runs from the run trace.
+cases that verify its fix, per `## The build loop`, and makes one full run only where a red local record names no
+failed test file and the repository names no CI check. The re-review reads those runs from the run trace.
 
 ## The build loop
 
 **Every loop run is a file run.** Applies to the implementer's TDD loop, the lite tier's inline loop, and a fix
 cycle. No actor in a loop runs `test focused`, `test full`, or `test whole`, and the run trace records every run.
 
-1. **Each increment** runs its one test file once through `scope.js test path <file> -- <command>`, a runner filter
-   allowed, after it writes the new test and before it writes the code that passes it. That run shows the new test
-   failing and the file's earlier tests passing. No separate passing run per increment
-   follows.
-2. **The final run.** Once the last increment is committed, one run over every test file the work changed runs from
-   the tree root, as `## The two commands`' **A run over the changed test files** states, as the last passing run and
-   the final check, `<ref>` being the slice base, or `<cycle-base>` on a fix cycle. The command runs those files only.
-   A work unit whose listing is empty makes no run.
+1. **Each increment** runs its new test alone, once, as a case run through `scope.js test path <file> -- <command>`
+   (`## The two commands`' **A case run**), after it writes the test and before it writes the code that passes it. That
+   run shows the new test failing. No separate passing run per increment follows.
+2. **The final run.** Once the last increment is committed, one case run from the tree root covers the **affected
+   cases**, as the last passing run and the final check. They are every case the work added or changed since the slice
+   base, or since `<cycle-base>` on a fix cycle, and every existing case that checks a behavior the work changed. A
+   changed test helper or fixture affects every case that uses it. Work that affects no case makes no run.
 3. **A failing final run** is a RED step: fix, commit, and run it again.
 
 **Red evidence in a fix cycle.** Applies to a review fix cycle whose list holds a red-evidence finding.
 
-- **A finding that names failed test files** needs a passing `scope.js test path` run of each at the cycle's tip,
-  unless the final run's recorded path set already holds the file.
-- **A finding that names no failed test file** (a failed named check, or a red suite record whose `failed` field
-  prints no file) needs one `scope.js test full` run at the cycle's tip on a clean tree, the one wide run a fix
-  cycle makes. It closes the finding when it passes, per `review-scope-mode.md`'s `### 4.2 Red evidence`.
+- **A finding that names failed test files** needs a passing `scope.js test path` run of each whole file at the cycle's
+  tip. A final run that ran only some cases of the file does not replace it.
+- **A failed named check** takes the runs `agents/implementer.md`'s `### Running tests` states for it.
+- **A red suite record whose `failed` field prints no file** needs one `scope.js test full` run at the cycle's tip on a
+  clean tree, the one wide run a fix cycle makes, and only where the repository names no CI check. Where it names one,
+  the operator names the failing test, per `review-scope-mode.md`'s **The unlocated failure**.
 
 **The documentation step.** Applies to the doc pass. It runs no test command and builds no set. `scope.js suite
 reusable` carries a green record across Markdown-only commits with no test run at the tip, from the record's own

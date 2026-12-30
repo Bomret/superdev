@@ -8,7 +8,7 @@ const path = require('path');
 const { readTrace, TRACE_FILE } = require('./trace-log.js');
 const { readLedgerHeader, splitLines, tableRowIndexes, splitRow } = require('./ledger.js');
 const { runStarts } = require('./run-starts.js');
-const { printable } = require('./printable.js');
+const { printable, visible } = require('./printable.js');
 const { mainWorkTree } = require('./main-work-tree.js');
 const { steerFile, parseEntries, takenOf } = require('./steering.js');
 const { nowLine } = require('./now-line.js');
@@ -40,9 +40,11 @@ function lastProgress(runRoot) {
   return { slice: best.id, line: lines.length ? lines[lines.length - 1] : '' };
 }
 
-// The lines for one participant: `<name> <state or field> …`. Every line passes `printable` at the end.
-function participantLines(name, fields, slug, now) {
-  const out = [`component ${name}`, `${name} path ${fields.path}`];
+// The lines for one participant: `<name> <state or field> …`. A name, path, or command passes `visible` where its
+// line is built, and every line passes `printable` at the end, for the free text it quotes.
+function participantLines(component, fields, slug, now) {
+  const name = visible(component);
+  const out = [`component ${name}`, `${name} path ${visible(fields.path)}`];
   const present = fs.existsSync(fields.path);
   // The run root sits under the main working tree, as `scope.js root` resolves it (ADR 0080); a plain directory is its own.
   const root = path.join((present && mainWorkTree(fields.path)) || fields.path, '.superdev', 'scopes', slug);
@@ -55,18 +57,18 @@ function participantLines(name, fields, slug, now) {
   const rows = splitLines(ledger);
   for (const i of tableRowIndexes(rows)) {
     const cells = splitRow(rows[i]);
-    out.push(`${name} slice ${cells[0]} ${cells[5]}`);
+    out.push(`${name} slice ${visible(cells[0])} ${cells[5]}`);
   }
   const traceText = read(path.join(root, TRACE_FILE));
   const events = traceText === null ? [] : readTrace(traceText);
   const running = runStarts(events).filter((s) => s.state === 'running');
   if (!running.length) out.push(`${name} open test run none`);
-  for (const s of running) out.push(`${name} open test run ${s.id} ${s.kind} slice ${s.slice} since ${s.at}`);
+  for (const s of running) out.push(`${name} open test run ${visible(s.id)} ${s.kind} slice ${visible(s.slice)} since ${s.at}`);
 
   const failed = events.filter((e) => e.kind === 'run' && e.outcome === 'fail').pop();
   if (!failed) out.push(`${name} last failing run none`);
   else {
-    out.push(`${name} last failing run ${failed.ts} slice ${failed.slice} command ${typeof failed.command === 'string' && failed.command ? failed.command : '-'}`);
+    out.push(`${name} last failing run ${failed.ts} slice ${visible(failed.slice)} command ${typeof failed.command === 'string' && failed.command ? visible(failed.command) : '-'}`);
     const rel = failed.tail;
     const tail = typeof rel === 'string' && /^tails\/[\w.-]+\.log$/.test(rel) ? read(path.join(root, rel)) : null;
     if (tail === null) out.push(`${name} tail missing`);
@@ -75,7 +77,7 @@ function participantLines(name, fields, slug, now) {
 
   const progress = lastProgress(root);
   if (!progress) out.push(`${name} no progress log`);
-  else out.push(`${name} progress slice ${progress.slice}: ${progress.line}`);
+  else out.push(`${name} progress slice ${visible(progress.slice)}: ${progress.line}`);
 
   const last = events[events.length - 1];
   out.push(last ? `${name} last trace event ${last.ts} (${age(last.ts, now)})` : `${name} no trace events`);
@@ -84,7 +86,8 @@ function participantLines(name, fields, slug, now) {
 
 // The participant's Steering entries as `<name> steering <n> pending since <time> hint <target> "<text>"` or
 // `<name> steering <n> taken by <who> at <time> hint <target> "<text>"`, in entry order; archived entries sit elsewhere and are not read.
-function steeringLines(name, file) {
+function steeringLines(component, file) {
+  const name = visible(component);
   const text = read(file);
   if (text === null) return [`${name} steering none`];
   const entries = parseEntries(text);
@@ -92,9 +95,9 @@ function steeringLines(name, file) {
   if (!entries.length) return [`${name} steering none`];
   return entries.map((e) => {
     const marker = takenOf(file, e.n);
-    const state = marker === null ? `pending since ${e.at}` : `taken by ${marker.replace(/ (\S+)$/, ' at $1')}`;
+    const state = marker === null ? `pending since ${e.at}` : `taken by ${visible(marker.replace(/ (\S+)$/, ' at $1'))}`;
     if (e.kind === 'stop') return `${name} steering ${e.n} ${marker === null ? `in force since ${e.at}` : state} stop`;
-    return `${name} steering ${e.n} ${state} ${e.kind} ${e.target} ${JSON.stringify(printable(e.text))}`;
+    return `${name} steering ${e.n} ${state} ${e.kind} ${visible(e.target)} ${JSON.stringify(printable(e.text))}`;
   });
 }
 

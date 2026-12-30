@@ -27,6 +27,7 @@ A name no heading claims is the store document's own call, and the body's fallba
 these with the store document's calls:
 
 - **A list, a body edit, a close, and loading slices** → `## Store calls`.
+- **A create, a comment, or a read of a structured body** → `## Structured bodies`.
 - **A read of a scope anchor**, its slices, blockers, and body lines included, and a write of the `repair` label →
   `## Scope anchor`.
 - **A status move** of a slice or of the anchor → `## Slice lifecycle & status`.
@@ -134,7 +135,7 @@ never from its box. The stage gate does not hold on it.
 **The warrant gates.** Applies to every slice by its `test-applicability` value.
 
 - `behavior` — the implementer does full TDD, and **slice-reviewer runs**: correctness, independent verification, and
-  on its first review the over-engineering lens, whose warranted cuts join that review's fix list.
+  on its first review the over-engineering lens, whose warranted cuts join that review's findings as Minors.
 - `mechanical` — pure move, rename, or format: no new test, and **the per-slice review is skipped**. The runs already
   in the loop and the scope's full-suite evidence `/superdev:ship` takes are the net, and the scope review
   catches correctness.
@@ -459,12 +460,21 @@ document's `## Scope anchor` section lists the anchor's slices in every reposito
 - **Run state.** The one store with a Repository component, Jira, is snapshot-less, so no two repositories publish a
   snapshot to one anchor.
 
-**Read a slice's gates.** Applies to every read of a slice's `**Gate:**` lines. Pipe the slice's body as plain text,
+**Read a slice's gates.** Applies to every slice with a sibling blocker a run weighs, and to every read of a slice's
+`**Gate:**` lines. Pipe the slice's body as plain text,
 one line per line or paragraph, to
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" gate check --blocker <key>=<component>`, with one `--blocker` per
 sibling blocker of the slice and that blocker's Repository component. It prints `cleared|open <kind> <key>` per gate
 line and then `satisfied` or `unsatisfied`.
 
+- **A structured body** → its plain text is what `scope.js adf to-md` prints for it (**Structured bodies**).
+- **An empty body** → a body that a successful read returns with no content carries no gate. It reads `satisfied`, and
+  no check runs. The check refuses an empty input, so a failed read or conversion never reads so.
+- **A marker the check cannot read as written**, such as `\*\*Gate:` or `**Gate**:` → the check refuses it. Whether a
+  slice is gated is read from the check's output, never judged by eye from its body.
+- **A refusal of a marker line** → report the line it quotes. The operator retypes it in the store's editor as a
+  paragraph of its own, as **A gate** writes it: the `**` typed as characters, the key as plain text, and no link, card,
+  or formatting.
 - **No `**Gate:**` line** → it prints `satisfied`.
 
 **The sibling record.** Applies to every read of this repository's sibling repositories. Run
@@ -593,13 +603,11 @@ store's own notation. The write **replaces** the line's previous note and never 
 with the criterion text and the note each written to its own file through a quoted heredoc. It reads the body on stdin,
 and no matching line prints nothing and exits 1, so the edit stops.
 
-- **A body that is a structured document** → the producer is
-  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-line --line --match-file <path> --verdict met|not-met|ceiling|accepted --note-file <path>`
-  on one checklist paragraph's text in its own file, the paragraph starting `[ ] ` or `[x] ` and holding the criterion.
-  Only an exit of 0 with output replaces that paragraph's content.
-- **A shared anchor** → add `--tag-file <path> --component <component>` (`dod-ticks.md`'s **A shared anchor**). On a
-  structured body, run it on every paragraph that holds the criterion and take the one it accepts, and stop on none or
-  several.
+- **A body that is a structured document** (**Structured bodies**) → the producer is
+  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-line --adf --checkout <checkout> --match-file <path> --verdict met|not-met|ceiling|accepted --note-file <path>`
+  (INV-0277). It runs once on the whole document with `<checkout>` set to the path of this repository's checkout. It
+  also replaces a store document's edit of one paragraph.
+- **A shared anchor** → add `--tag-file <path> --component <component>` (`dod-ticks.md`'s **A shared anchor**).
 - **The read-back** → looks for the judged line as the verb wrote it.
 
 **Tags into store notation.** Applies to `/superdev:plan` §6. It writes each criterion's tag in this file's notation,
@@ -694,9 +702,12 @@ page size the call passes. A page that fails is a failed read of the whole list,
 **Edit an issue's body.** Applies to every edit of an issue's body or description. Read the current body into a file,
 build the new body into a file with the calling step's producer, and edit by path only when every step succeeded. The
 producer builds the new body from the current body the chain read, and the step that calls this rule says what its
-producer changes. Name each file with `mktemp`. A failed read, a response without the body, a failed producer, an
-empty result, or a failed payload build stops the chain before the edit, and the body stays as it was. Every body edit
-goes through this rule, and a producer's output is never spliced into the edit inline.
+producer changes. Name each file with `mktemp`, or keep it in a directory `mktemp -d` made. A failed read, a response
+without the body, a failed producer, an empty result, or a failed payload build stops the chain before the edit, and the
+body stays as it was. Every body edit goes through this rule, and a producer's output is never spliced into the edit
+inline. No store call, a body edit or any other, writes a file into the repository's working tree: its temporary files
+lie outside every checkout and are removed when the call ends, a failure included. That holds whatever a store document
+says (INV-0279).
 
 ### The body-edit read-back
 
@@ -734,6 +745,25 @@ out in parallel. A blocker that is a slice beneath the anchor becomes that slice
 stays with its slice, keyed by repository and number, and is weighed each time a consumer weighs the slice, never once
 at load (`### Outside blocker`). A feature with no slice beneath its anchor (a single-slice feature) takes the lone
 slice issue's own `acceptance` as its global Definition of Done.
+
+## Structured bodies
+
+**Structured bodies.** Applies to a slice store whose bodies and comments are structured documents, to every body and
+comment a command creates or reads. A structured document is a JSON document tree, such as Jira's Atlassian Document
+Format (ADF). The store document states the calls, and this rule holds whatever it says of the text they carry
+(INV-0278).
+
+- **A create or a comment** → write the text as Markdown into a file and send what
+  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adf from-md` prints for it on stdin as the call's structured body
+  (INV-0278). Each checklist line and each anchor line stands on a line of its own, as this file writes it. A refusal
+  sends nothing.
+- **A read whose text a command uses** → pipe the body, or each comment's body by itself, to
+  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adf to-md` and use what it prints (INV-0278). That covers a Definition
+  of Done, a slice's specification and its gates, a triage or intent record, and comments.
+- **An anchor line** (`### Writing anchor lines`) → read it by the store document's own rule, which reads the
+  structured document. A slice's `**Gate:**` and `**Gate cleared:**` lines are no anchor lines: **Read a slice's
+  gates** reads them from what `adf to-md` prints.
+- **An edit of an existing body** → works on the structured document and converts nothing (INV-0277).
 
 ## Plan writes
 
@@ -784,8 +814,8 @@ as the dependency writes, each rewrite a body edit through **Edit an issue's bod
 pair per slice (INV-0182).
 
 - **A body that is a structured document** → the producer is
-  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-tags --line --map-file <path>`, run on each checklist paragraph's
-  text in its own file, the output replacing that paragraph's content. Any one refusal stops the whole edit.
+  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-tags --adf --map-file <path>` (INV-0277). It runs once on the whole
+  document. It also replaces a store document's rewrite of one paragraph at a time.
 - **The controller** types no store tag itself.
 - **The gate** → `dod-tags` refuses, printing nothing, on any unjudged line whose tag `dod-line` cannot read or whose
   slice id the map lacks, so the edit stops and the body stays as it was.

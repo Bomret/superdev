@@ -6,7 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const { fail, readPresent } = require('./refusal.js');
-const { dodCriterionLines } = require('./dod-line.js');
+const { dodCriterionLines, shown } = require('./dod-line.js');
 const { listCriteria } = require('./dod-open.js');
 
 // Refuses, writing nothing, while the run root's dod.md is missing, unreadable, empty, not a regular file, holds an unterminated fence,
@@ -49,7 +49,7 @@ function checkDodSettled(root) {
   }
   const open = criteria.filter((c) => !c.settled);
   if (open.length) {
-    fail(`stage "closed" is held while dod.md holds a line not settled as met or accepted — run /superdev:verify-ship first. Open: ${open.map((c) => c.criterion).join('; ')}`);
+    fail(`stage "closed" is held while dod.md holds a line not settled as met or accepted — run /superdev:verify-ship first. Open: ${open.map((c) => shown(c.criterion)).join('; ')}`);
   }
 }
 

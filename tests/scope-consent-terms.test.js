@@ -64,6 +64,15 @@ test('A quote prints the posture, the targets with their commands, the deploy li
   assert.strictEqual(terms(s, 'api, web'), 'same');
 });
 
+test('A quote prints a control or invisible character in a command as a JSON escape, and records the command as written.', () => {
+  const command = 'npm run\u009b\u200b deploy\u{e0041}';
+  const s = repo({ 'deployment.md': deployment('manual', [['api', command]]) });
+  const out = ok(quote(s));
+  assert.ok(out.includes('"npm run\\u009b\\u200b deploy\\udb40\\udc41"'), out);
+  assert.doesNotMatch(out, /[\u009b\u200b]|\u{e0041}/u);
+  assert.deepStrictEqual(JSON.parse(trace(s).trim()).terms.targets, [['api', command]]);
+});
+
 test('`terms` prints same where no term changed: a commit to other files, other sections, the order of targets and checks, and the text around them.', () => {
   const s = repo({ 'deployment.md': deployment('manual', TWO), 'verification.md': verification('- `full-suite`\n- `lint`') });
   ok(quote(s));

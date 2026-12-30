@@ -44,7 +44,7 @@ built.
 
 **A sibling blocker.** Applies to a slice that carries one (`skills/implement/SKILL.md`'s **The slices**). The slice
 starts only once its sibling blocker reads closed through the store document's **A sibling blocker** rule, a blocker closed as abandoned staying open, read afresh each time
-the loop weighs the slice. A failed read counts as open. A slice carrying a `**Gate:**` line starts only once `plan-contract.md`'s **Read a slice's gates**, over the text the store document's call of that name reads, prints `satisfied` for it, read afresh each time the loop weighs the slice, in a run started by hand as in a conducted one. A failed read, a refusal, or any other output counts as open, and a gate's blocker is satisfied by that read alone, never by Done (INV-0222). When every remaining slice waits, directly or through its `depends-on`, on an open sibling blocker, an open gate, an unsatisfied outside blocker (**An outside blocker** below), or any mix of them, stop: run
+the loop weighs the slice. A failed read counts as open. The slice also starts only once `plan-contract.md`'s **Read a slice's gates**, over the text the store document's call of that name reads, prints `satisfied` for it, read afresh each time the loop weighs the slice, in a run started by hand as in a conducted one. A failed read, a refusal, or any other output counts as open, and a gate's blocker is satisfied by that read alone, never by Done (INV-0222). When every remaining slice waits, directly or through its `depends-on`, on an open sibling blocker, an open gate, an unsatisfied outside blocker (**An outside blocker** below), or any mix of them, stop: run
 `scope.js step block --root <run-root>`, name each open sibling blocker and gate with its repository, and name each unsatisfied outside blocker by its repository and number with why it waits: open, abandoned, or unreadable. For an abandoned one, tell the operator to remove the relation on the host. A later
 `/superdev:implement` reads them again. **`--unattended` → block** the same way, per `scope-mode.md`'s
 `## Unattended` (INV-0038). **`--conducted`** → the same `step block`, no blocked status and no block comment, and
@@ -100,8 +100,8 @@ test on it, and where two fixtures both prove the behaviour take the cheaper one
 the behaviour under test. Your report carries both.
 
 **Test runs.** Applies to every test run of a slice. Every run is a file run through `scope.js test path`, per
-`test-selection.md`'s `## The two commands` and `## The build loop`: one run per increment and one final run of the
-slice's own test files. A slice that changes no test file makes no run, and you never run `test focused`, `test full`, or
+`test-selection.md`'s `## The two commands` and `## The build loop`: one run of the new test per increment and one final
+run of the affected cases. A slice that affects no case makes no run, and you never run `test focused`, `test full`, or
 `test whole`. `<ref>` there is the slice base, the `git rev-parse HEAD` you recorded when the slice started.
 
 **A failing test the slice did not cause is named, never fixed.** Applies to a test that also fails at the slice's
@@ -111,8 +111,8 @@ repairs it.
 **A flaky test.** Applies to a test that both passes and fails at one commit with nothing changed, seen within the slice's own runs. Follow `agents/implementer.md`'s `## A flaky test`, with the slice base as `<range-start>`. Capture a flaky test the slice did not touch yourself (**Defects no slice covers** below).
 
 **Defects no slice covers.** Applies to a defect you meet that no slice of this scope covers. Apply
-`scope-findings.md`'s `## Related defects` relation test, and capture it now: a related or unclear one per that
-section, with its `**Related:**` bullet for the scope review, an unrelated one per `## Observations`.
+`scope-findings.md`'s `## Related defects` relation test and act now: a related or unclear one per that
+section's **The grade**, an unrelated one per `## Observations`.
 
 **Escalation.** Applies to a slice you cannot get green after reasonable effort, and to a slice the target would force into a contradiction. It is a **wrong cut**: move the slice
 → `blocked` and escalate, re-slice or hand to the human, per the Invariants' fix-loop cap. **`--unattended` → block**,
@@ -127,10 +127,17 @@ status too, skipping `in-review`.
 - **A refused commit** → report git's own output and stop, the slice left `in-progress`, per `commit-messages.md`'s
   `## A refused commit or merge`. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`; **`--conducted` →
   relayed stop**, per its `## Conducted`.
+- **The slice's last commit** carries the line of `commit-messages.md`'s `## A completed slice's line`, `<start commit>`
+  the slice base you recorded when the slice started.
+- **Nothing left to commit**, because an earlier commit without that line holds the whole slice, a work-in-progress
+  commit included → make the slice's last commit with `--allow-empty`.
 
-**A `behavior` slice's range.** Applies to every `behavior` slice. Its `merged` write carries
+**The handover after a slice.** Applies to every slice once its `merged` write is in. Make a plain handover per
+`scope-branch.md`'s `## The handover`.
+
+**A slice's range.** Applies to every slice, whatever its type. Its `merged` write carries
 `--range <base>..<tip>`, both full commits: `<base>` the scope branch's tip before the slice's first commit, `<tip>`
-`git rev-parse HEAD` once the slice's last commit is in.
+`git rev-parse HEAD` once the slice's last commit is in. A work-in-progress commit of the slice counts as its commit.
 
 **No per-slice review.** Applies to every slice. Run no per-slice review, no per-slice over-engineering pass, and keep
 no per-slice progress log. The ledger is the durable trace.
@@ -190,15 +197,19 @@ record.
 **Reconcile the ledger.** Applies to a resumed run. Read `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" state --root
 <run-root>`, its `slices` and `stage` fields, and cross-check it against `git log <range-base>..<branch>` in the
 scopetree (`<range-base>` per `scope-mode.md`'s `## The scope's range base`; `<branch>` from the branch step, never
-rebuilt as `<type>/<scope>`). A slice the ledger marks `merged` is done; pick up at the next `todo` slice in
-`depends-on` order.
+rebuilt as `<type>/<scope>`). Continue an `in-progress` slice first, then pick up at the next `todo`
+slice in `depends-on` order.
 
-- A `merged` row whose commits the branch lacks stops the run before this step, per `scope-branch.md`'s `## Merged
-  slices the branch lacks`.
+- `scope-branch.md`'s `## Merged slices the branch lacks` ran before this step. It brought the row of each landed and
+  each started slice up to the branch, and it stopped the run on a `merged` row whose commits the branch lacks.
 - A `malformed` entry names a slice row the ledger cannot read: resolve it first.
 - Make no lock read of your own: `scope-mode.md`'s `## The run lock` owns that rule.
 - An interrupted `in-progress` slice may have left uncommitted changes in the scopetree. Run `git status` and `git
   diff` there, and decide whether to continue that work or discard it, before resuming.
+- An `in-progress` slice with a commit in `<range-base>..<branch>`, by `scope-branch.md`'s **A lite slice's commits**, is
+  unfinished: continue it on top of its last commit. Its slice base, its range's `<base>`, and its completed line's
+  `<start commit>` are the first parent of the slice's oldest commit there, a work-in-progress commit
+  (`commit-messages.md`'s `## A work-in-progress commit`) included.
 
 ## Leave the scopetree standing
 

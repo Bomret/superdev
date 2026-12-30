@@ -8,6 +8,7 @@ const path = require('path');
 const { fail } = require('./refusal.js');
 const { readConfigDoc } = require('./config-doc.js');
 const { operatorSection } = require('./operator-config.js');
+const { visible } = require('./printable.js');
 
 const BULLET_RE = /^[ \t]*-[ \t]*\*\*Sibling repositories:?\*\*:?[ \t]*(.+)$/m;
 
@@ -43,7 +44,7 @@ function verbSiblings(cwd, args) {
   for (const component of components) {
     const value = Object.hasOwn(paths, component) ? paths[component] : undefined;
     if (value !== undefined && !usablePath(value)) {
-      process.stderr.write(`superdev: .superdev/info.json issue-tracker.siblings.${component} is not an absolute path without a quote, tab, carriage return, or newline; it reads absent\n`);
+      process.stderr.write(`superdev: .superdev/info.json issue-tracker.siblings.${visible(component)} is not an absolute path without a quote, tab, carriage return, or newline; it reads absent\n`);
     }
     console.log(`${component}\t${usablePath(value) ? value : 'absent'}`);
   }

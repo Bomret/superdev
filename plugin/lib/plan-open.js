@@ -14,6 +14,7 @@ const { gitSpawn, refResolves, listWorktrees } = require('./git-spawn.js');
 const { judgeContainment, refetchMark, unreadMark } = require('./containment.js');
 const { resolveRemote } = require('./remote.js');
 const { pushTimeoutMs } = require('./push.js');
+const { typedBase, refetchRemote } = require('./remote-ref.js');
 const { mainWorkTree } = require('./main-work-tree.js');
 const { verbInit, verbStep, validateLabel } = require('./ledger-lifecycle.js');
 const { appendTrace } = require('./trace-log.js');
@@ -21,6 +22,7 @@ const { checkRun } = require('./run-check.js');
 const { readLock: readRunLock, lockJudge } = require('./run-lock.js');
 const { SESSION_ID_RE } = require('./session-transcript.js');
 const { preRunRecords } = require('./pre-run-lock.js');
+const { printableLines, visible } = require('./printable.js');
 
 // Every outcome that set up nothing exits with this status, apart from the 1 a refusal exits with.
 const STOPPED_EXIT = 3;
@@ -84,7 +86,7 @@ function stop(word, lines) {
 function attach(cwd, branch, scopetree) {
   const holder = worktreeHolding(cwd, branch);
   if (holder && realOrSelf(holder) !== realOrSelf(scopetree)) {
-    return stop('held', [`the branch ${branch} is checked out in another worktree: ${holder}`]);
+    return stop('held', [visible(`the branch ${branch} is checked out in another worktree: ${holder}`)]);
   }
   if (!holder) gitOrFail(['worktree', 'add', '--end-of-options', scopetree, branch], cwd, `git worktree add ${scopetree} ${branch}`);
   return null;
@@ -92,12 +94,27 @@ function attach(cwd, branch, scopetree) {
 
 // The cut on a run with no live ledger: a new branch from base, or a contained branch reused and re-pointed.
 function cut(cwd, branch, base, remote, scopetree) {
-  if (!refResolves(`refs/heads/${branch}`, cwd)) {
-    if (!refResolves(base, cwd)) fail(`open: the base ${base} does not resolve to a commit`);
-    gitOrFail(['worktree', 'add', '-b', branch, '--end-of-options', scopetree, base], cwd, `git worktree add -b ${branch}`);
+  // Never the tag of the base branch's name, which git resolves first.
+  let from;
+  let asked;
+  try {
+    from = typedBase(cwd, base, 'open');
+    asked = refetchRemote(cwd, base, from, remote);
+  } catch (e) {
+    if (!e.noVerdict) throw e;
+    // A signal ended the read that names base. On a branch that exists, containment is then not judged.
+    if (!refResolves(`refs/heads/${branch}`, cwd)) throw e;
+    return stop('not-contained', [`the branch ${branch} was not judged against base ${base}`, unreadMark({ unread: e.noVerdict })]);
+  }
+  const exists = refResolves(`refs/heads/${branch}`, cwd);
+  // A remote's tracking ref that does not resolve, with no remote to fetch it from, leaves nothing to judge a branch by.
+  const unfetchable = !asked && from === `refs/remotes/${base}`;
+  if ((!exists || unfetchable) && !refResolves(from, cwd)) fail(`open: the base ${base} does not resolve to a commit`);
+  if (!exists) {
+    gitOrFail(['worktree', 'add', '-b', branch, '--end-of-options', scopetree, from], cwd, `git worktree add -b ${branch}`);
     return { word: 'cut' };
   }
-  const judged = judgeContainment(cwd, base, `refs/heads/${branch}`, remote, { fetchTimeoutMs: pushTimeoutMs(cwd) });
+  const judged = judgeContainment(cwd, from, `refs/heads/${branch}`, asked, { fetchTimeoutMs: pushTimeoutMs(cwd) });
   if (judged.verdict !== 'contained') {
     const ahead = git(['log', '--oneline', '--no-decorate', '--end-of-options', `${judged.judgedBase}..refs/heads/${branch}`], cwd);
     const commits = ahead.status === 0 ? ahead.stdout.split('\n').filter(Boolean) : [`(could not list ${base}..${branch})`];
@@ -106,9 +123,9 @@ function cut(cwd, branch, base, remote, scopetree) {
     const mark = refetchMark(judged);
     const unread = unreadMark(judged);
     return stop('not-contained', [
-      `the branch ${branch} carries commits base ${base} does not hold:`,
+      visible(`the branch ${branch} carries commits base ${base} does not hold:`),
       ...commits.map((c) => `  ${c}`),
-      `remedy: git branch -m ${branch} ${branch}-${date}`,
+      visible(`remedy: git branch -m ${branch} ${branch}-${date}`),
       ...(mark ? [mark] : []),
       ...(unread ? [unread] : []),
     ]);
@@ -117,7 +134,7 @@ function cut(cwd, branch, base, remote, scopetree) {
   if (held) return held;
   const dirty = git(['status', '--porcelain'], scopetree);
   if (dirty.status !== 0) fail(`open: git status in ${scopetree} failed`);
-  if (dirty.stdout.trim()) return stop('dirty', [`the scopetree ${scopetree} holds uncommitted changes:`, ...dirty.stdout.trimEnd().split('\n').map((l) => `  ${l}`)]);
+  if (dirty.stdout.trim()) return stop('dirty', [visible(`the scopetree ${scopetree} holds uncommitted changes:`), ...dirty.stdout.trimEnd().split('\n').map((l) => `  ${visible(l)}`)]);
   // The one reset scope-branch.md's `## Cutting the scope branch` permits: on a branch containment has just proved contained.
   gitOrFail(['reset', '-q', '--hard', judged.judgedBase], scopetree, `git reset --hard ${base}`);
   return { word: 'reused' };
@@ -204,11 +221,14 @@ function verbOpen(cwd, args) {
     verbStep(root, 'set', 'plan');
     appendTrace(root, { kind: 'step', op: 'set', name: 'plan' });
   }
-  return report({ word: outcome.word, lines: [`root ${root}`, `lock ${nonce}`] });
+  return report({ word: outcome.word, lines: [`lock ${nonce}`], root });
 }
 
-function report({ word, lines, exitCode }) {
-  console.log([word, ...lines].join('\n'));
+// A stop's lines can quote the lock's text and commit subjects, so the report prints through `printableLines` (INV-0216). A line that
+// names a branch, a path, or a hand command passes `visible` where it is built. A success's `root` line is data its caller reads
+// back, so it prints as written.
+function report({ word, lines, exitCode, root }) {
+  console.log([printableLines(word), ...(root ? [`root ${root}`] : []), printableLines(lines.join('\n'))].join('\n'));
   if (exitCode) process.exitCode = exitCode;
 }
 

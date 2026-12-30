@@ -74,6 +74,10 @@ test('Each label with both checkbox states: the note decides open or settled, th
   );
 });
 
+test('A note that is empty is no note: the line reads open and none.', () => {
+  assert.deepEqual(listing('## Definition of Done\n- [x] w — 01 — met: \n'), [['open', 'none', '01', '-', 'w'].join(T)]);
+});
+
 test('Tags: single, several, a store ref, `scope`, `docs`, and none.', () => {
   const lines = listing(
     [
@@ -189,13 +193,13 @@ test('dod-open and dod-line agree on every line of the mod\'s fixtures.', () => 
   const open = src.slice(src.indexOf('DOD_OPEN_LINES'));
   const openLines = [...open.matchAll(/^\s*'(- \[.*)',?$/gm)].map((m) => m[1]);
   const all = [...pinned('dod'), ...pinned('dod-lookalike'), ...openLines];
-  assert.equal(openLines.length, 4, 'the fixture file holds its open lines');
+  assert.equal(openLines.length, 5, 'the fixture file holds its open lines');
   // Each fixture line's expected state, label, and tag, as parse.ts counts it: every criterion reads `the widget renders`.
   const expected = [
     'settled met 01', 'settled met -', 'open not-met 01', 'open not-met -',
     'open ceiling 01', 'open ceiling -', 'settled accepted 01', 'settled accepted -',
     'open not-met 01', 'open not-met -', 'settled met 01', 'settled met -',
-    'open none -', 'open none -', 'open not-met 01', 'open ceiling -',
+    'open none -', 'open none -', 'open not-met 01', 'open ceiling -', 'open none 01',
   ];
   assert.equal(all.length, expected.length, 'the table covers every fixture line');
   all.forEach((line, i) => {
@@ -243,7 +247,7 @@ test('A note quoting another line\'s tag-and-verdict text keeps the line\'s own 
   assert.strictEqual(dodOpen(dod(E1.replace('3', 'docs')), '--tag', 'docs').out, '', 'a quoted docs tag does not list the line');
   assert.deepStrictEqual(listing(dod('- [ ] Crit — 01 — not met: see — 02 — met: x')), [['open', 'not-met', '01', '-', 'Crit'].join(T)]);
   const crit = listing(dod('- [ ] A\u2028b — 01 — not met: n', '- [ ] C — 02 — not met: n\u2028m'));
-  assert.deepStrictEqual(crit, [['open', 'not-met', '01', '-', 'A\u2028b'].join(T), ['open', 'not-met', '02', '-', 'C'].join(T)]);
+  assert.deepStrictEqual(crit, [['open', 'not-met', '01', '-', 'A b'].join(T), ['open', 'not-met', '02', '-', 'C'].join(T)]);
   assert.ok(dodOpen(dod('- [ ] A — 01 — ceiling: n\u2028m')).out.endsWith('stage-hold: no'));
   assert.ok(dodOpen(dod('- [ ] A\u2028b — 01 — not met: n')).out.endsWith('stage-hold: yes'));
 });
@@ -253,4 +257,9 @@ test('An open `docs (Billing API)` line shows `docs` in the tag column and lists
   const body = ['## Definition of Done', '', '- [ ] the guide reads — docs (Billing API)', '- [ ] it holds — scope (Billing API)', ''].join('\n');
   assert.deepStrictEqual(listing(body), [`open${T}none${T}docs${T}-${T}the guide reads`, `open${T}none${T}scope${T}-${T}it holds`]);
   assert.deepStrictEqual(listing(body, '--tag', 'docs'), [`open${T}none${T}docs${T}-${T}the guide reads`]);
+});
+
+test('A listed tag and criterion carry no control character; a criterion holding one shows it as an escape.', () => {
+  const body = ['## Definition of Done', '', '- [ ] \u001b[31mred\u001b[0m\u0007 — scope (A\u0007B)', ''].join('\n');
+  assert.deepStrictEqual(listing(body), [`open${T}none${T}scope${T}-${T}\\u{1b}[31mred\\u{1b}[0m\\u{7}`]);
 });

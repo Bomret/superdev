@@ -17,12 +17,13 @@ Applies to every start. You turn an intent into **independently-green vertical s
 - **A marked target**: a `docs/architecture.md` that carries the marker `${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s **The marker** states. A file there without it is an **unmarked file**.
 - **`<run-root>`**: the run root that §2's `open` prints on its `root` line.
 - **The scopetree**: `<run-root>/scopetree`, the checkout of the scope branch.
-- **`<remote>`**: the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` prints, read once per run; `absent` names no remote. **`<base>`**: the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` prints; `absent` reads as `main`, the seeds' default.
+- **`<remote>`**: the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` prints, read once per run; `absent` names no remote. **`<base>`**: the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` prints; `absent` reads as `main`, the seeds' default. A `<base>` with a remote's prefix takes `${CLAUDE_PLUGIN_ROOT}/references/scope-branch.md`'s **A remote's prefix**.
 - **`<main>`**: the main working tree, resolved as `${CLAUDE_PLUGIN_ROOT}/references/review-inline-fix.md`'s **The values** resolves it. It holds the drafts, the saved captures, and the run root, where `/superdev:abandon` finds them.
 - **The draft**: `<main>/.superdev/dod-draft-<slug>.md`, `<slug>` being the Scope name's slug.
 - **The slice draft**: `<main>/.superdev/slice-draft-<slug>.md`, beside the draft. It holds every drafted slice with its `id`, `title`, `depends-on`, `test-applicability`, `spec`, and `acceptance`.
 - **The derive dispatch**: §1's background dispatch of `superdev:final-reviewer` in derive mode.
 - **The readiness check**: §5's dispatch of `superdev:slice-readiness-reviewer` over the draft and the slice draft.
+- **The size of a dispatch**: read `${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md` before the first of these two dispatches, and again after a compaction or a resume, and size each one by it, a repeat included.
 - **The scope anchor**: the epic on a multi-slice feature, the lone slice on a single-slice one.
 - **design-sketch.md**: `${CLAUDE_PLUGIN_ROOT}/references/design-sketch.md`. Its `<main>`, `<name>`, `<src>`, and `<page>` values hold here.
 - **The page line**: a seeded intent's `Design sketch: <name>` line, which `/superdev:brainstorm` writes for a page it kept.
@@ -84,7 +85,7 @@ A new-feature plan loads neither reference.
 - **The branch exists** (`git -C <main> rev-parse --verify --quiet refs/heads/<branch>`) → name the branch to the operator. Where `git -C <main> worktree list --porcelain` shows a worktree on it, name that worktree too, and read its uncommitted changes and untracked files.
 - **The cut holds** (it is a hexadecimal commit id, and `git -C <main> merge-base --is-ancestor <cut> refs/heads/<branch>` exits 0) → read the branch's commits, `git -C <main> log -p <cut>..refs/heads/<branch>`.
 - **The branch exists and the cut is missing or does not hold** → say so in one line, naming the branch, and read no commit of it, since its own commits cannot be told apart.
-- **The cut holds and `<base>` lacks it** (`git -C <main> merge-base --is-ancestor <cut> <base>` exits non-zero) → tell the operator that the work rests on commits `<base>` lacks.
+- **The cut holds and `<base>` lacks it** (`git -C <main> merge-base --is-ancestor <cut> refs/heads/<base>` exits non-zero) → tell the operator that the work rests on commits `<base>` lacks.
 - **Uncommitted changes in that worktree** → tell the operator to commit them there, so the branch carries the whole work.
 - **The branch is gone** → say so in one line, naming it, and go on with the rest of the argument.
 - **The slices** → name `<branch>` in the `spec` of each slice whose work it holds. The implementer may take that work over. The scope branch is cut from `<base>` as on every plan.
@@ -247,6 +248,15 @@ A new-feature plan loads neither reference.
 4. **Settle the gaps.** Check each gap against the repository and settle it yourself, as `references/cross-exam.md`'s live-options rule vets an option: a Definition-of-Done criterion, which then gets the "in every configuration?" pass; a fold into a criterion already there; or a named non-goal in the epic, which on a single-slice plan is an exclusion in the lone slice's `spec`, led by the horizon you propose for it (`references/plan-authoring.md`'s **Non-goals**). Settle each failure-mode class the Definition of Done does not name the same way: a criterion stated as the class (so a later instance is in scope for the fix loop, never a deferred finding), a fold, or a named non-goal led by its proposed horizon.
 5. **Propose.** Give each settlement a one-line reason drawn from the repository, and state the whole settlement as one proposal in prose before the interview moves on. It is part of `references/cross-exam.md`'s Termination summary and takes the operator's explicit confirmation once, with the shared picture, before §3 decomposes. The operator corrects any line, and a corrected gap is settled again the same way. Each `Rejected` non-goal takes the operator's confirmation in this proposal, and one left unconfirmed is written `Deferred`. No gaps → say so in one line and continue.
 
+**The register against the criteria.** Applies to every plan kind, a new plan, an append, a repair, a single-slice plan, and a multi-repository plan, once the operator has confirmed the Definition of Done, before §3 decomposes. It applies again, before the breakdown is shown, to each criterion a later answer or a readiness finding adds or changes. Where `docs/invariants.md` is present, read it whole yourself, the entries this plan wrote included, and judge every entry against every criterion (INV-0088). An entry contradicts a criterion when both cannot hold.
+
+- **A contradiction** → ask one composed question for each. Name the entry's id and the criterion, say what each demands, and offer two ways, the recommended one first: amend the entry, or change the criterion.
+- **Amend the entry** → a capture, written per §2 as a revision in place (`references/domain-modeling.md`). In another participating repository, whose files this plan does not write, the amended statement goes into the `spec` and the `acceptance` of the slice that repository builds.
+- **Change the criterion** → the changed one gets the "in every configuration?" pass and this comparison again.
+- **A multi-repository plan** → compare each repository's register, read in its recorded checkout, with the criteria that repository owns.
+- **No contradiction** → say so in one line. A repository without a register gets no line and plans on.
+- **An unattended authorization** answers none of these questions. The plan waits for the operator, and no contradiction reaches a slice unsettled.
+
 **A derive dispatch with no result.** Applies when the derive dispatch ends without a result: the permission classifier denied it, it failed, it was stopped, or a session end lost it. Derive the criteria inline yourself, say so in your output, and settle the gaps the same way. Run the failure-mode class pass inline too, reading the changed files and settling each class as above.
 
 **A defect found while planning.** Applies to a real defect that the interview's code reading or the derive report surfaces and no planned slice fixes: a broken script, a wrong guard, a stale contract. Apply the relation test of `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Related defects`. No diff exists yet, so read clauses 1 and 2 against the files the solution shape changes, the derive dispatch's changed-file list.
@@ -296,7 +306,7 @@ A kept design sketch still under its draft name → after `cut`, `reused`, or `e
 3. **Check the save.** The save exited 0, and the file is non-empty whenever `git -C <run-root>/scopetree diff --cached --quiet` exits 1. A save that fails the check removes nothing: name the file and stop.
 4. `git worktree remove --force <run-root>/scopetree`.
 5. `git branch -D <old-type>/<old-slug>`.
-6. `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" discard --root <old-run-root>`, which removes its ledger, run trace, and lock, and the run root when that leaves it empty.
+6. `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" discard --root <old-run-root>`, which removes its ledger, run trace, lock, and push and fetch records, and the run root when that leaves it empty.
 7. Delete `<main>/.superdev/dod-draft-<old-slug>.md` if the derive pass wrote one, and `<main>/.superdev/slice-draft-<old-slug>.md` if this plan wrote one.
 8. Run `open` under the revised Scope name, with §2's `--session ${CLAUDE_SESSION_ID}`.
 9. **Apply.** An empty saved file skips this step. Otherwise run `git -C <new-run-root>/scopetree apply --index <main>/.superdev/captures-<old-slug>.patch`, then delete the file. An apply that fails (the new `open` may cut from a moved base or reuse a branch) keeps the file: name it to the operator.
@@ -322,7 +332,7 @@ A triage record already written is amended instead, through the store's own `## 
 
 **Grounding.** Applies to a large or unfamiliar feature; skip it for a small change in familiar code. Fan out 2-3 read-only `Explore` agents in parallel, each mapping a different aspect (similar existing features, integration points, the architecture of the area you'll touch) and returning a ranked list of key files. Where a marked target exists, read it instead of mapping the area's architecture. Read those files, then decompose.
 
-**The invariant register.** Applies when `docs/invariants.md` is present, while grounding settles what this feature touches. Read it whole and judge each entry against the vocabulary this interview settled and the file structure the grounding mapped. Hold every match until a slice exists to write it into.
+**The invariant register.** Applies when `docs/invariants.md` is present, while grounding settles what this feature touches. Read it whole and judge each entry against the vocabulary this interview settled and the file structure the grounding mapped. Hold every match until a slice exists to write it into. §1's **The register against the criteria** has already settled the entries that contradict a criterion.
 
 **The design sketch approval.** Applies to a plan that keeps a design sketch, before you decompose. Run the grounding even where it would be skipped. Render the final page and wait for the operator's approval by design-sketch.md's **Render the final page for approval**, then decompose the approved page.
 
@@ -381,6 +391,7 @@ A triage record already written is amended instead, through the store's own `## 
 - **The structural verdict** → show §1's verdict and its reason, on an append too. A verdict the operator corrects to `yes` here, on a new plan in a repository with no marked target, runs §2's **The target's first write**, and in a repository with a marked target, §2's **An amendment**, before any store write. Once that write lands, run §3's **The target** over the slice draft, run the readiness check again through **A changed slice set** where the slice set changed, and present the breakdown again for approval.
 - **The readiness check** → show its paraphrase and how you settled each finding beside the breakdown, or its `readiness check: not run — <reason>` line, so the one approval covers both.
 - **A plan that earns a `## Slice graph`** (plan-authoring.md's *Epic visuals* → *When to write them*) → show it here too.
+- **A contradicting invariant** → show each one §1's **The register against the criteria** settled: the entry's id, the criterion, and which of the two changed.
 - **A chain cut** → on a new plan with two or more slices on one repository, whose breakdown you judge too large for one review, read `${CLAUDE_PLUGIN_ROOT}/references/plan-chain.md` and show the cut lines its `## The cut` proposes, each link with its slices and a reason.
 
 **Approval.** Applies to the breakdown. Ask: is the granularity right? are the dependencies correct? should any slice split or merge? With a proposed cut, the same approval accepts, changes, or declines it, per plan-chain.md's **The answers**. Iterate until they approve.

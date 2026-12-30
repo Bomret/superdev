@@ -2,6 +2,8 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0361](0361-a-finding-blocks-by-its-effect-and-harmless-ones-are-fixed-once.md), whose closing batch replaces the Minor sweep.
+
 **Amends:** [ADR 0098](0098-the-fix-loop-fixes-every-finding-and-only-correctness-holds-the-stage.md),
 [ADR 0137](0137-a-slice-re-review-reads-its-fix-cycle-s-changes.md).
 

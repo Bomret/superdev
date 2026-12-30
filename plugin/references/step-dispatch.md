@@ -10,6 +10,8 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 
 **The dispatch call.** Applies to every start of a step, whether the operator typed it or a predecessor's marker named it. Call the `Agent` tool with `subagent_type` `superdev:<step>-step` and `run_in_background` set to `false`, because a main-session call that sets none can run in the background (`docs/known-issues.md`). Wait for the return before any other act but **The operator's words during a wait**. A result that arrives as a background completion is the same return: read it through **The marker** once it arrives.
 
+**The size of a dispatch.** Applies before every dispatch call, the fresh one after **A resume that fails** included. Read `${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md` once per session, and again after a compaction or a resume, and size the step agent by it.
+
 **The operator's words during a wait.** Applies to every wait of this file, while a step agent runs. An operator's message that approves or withdraws the merge is read by `merge-approval.md` at once, and its recording or withdrawal is the one other act a wait allows. Send the step agent nothing about it, because the merge verb reads the consent itself.
 
 **The dispatch prompt.** Applies to every dispatch call. The prompt carries these fields, each on a line of its own, because the step agent starts in the main conversation's directory with no memory of it.
@@ -19,9 +21,20 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 - `pull request:` the number, where the ledger records one, and `none` otherwise.
 - `arguments:` the step's arguments with the posture tokens taken out, and `posture:` `attended`, `--unattended`, or `--conducted`.
 - `start:` `chained` where a predecessor started this step (**A next**, implement's exit dispatch, a yes or a recorded approval to a ship question, or a clean review or document pass), `typed` for an operator's typed start, and `asked` for an operator's start asked in plain words or begun by another session's brief, which only `ship-step` acts on. A step reads from this field alone whether the chain started it. The text of a brief goes into no field.
+- `open: draft`, on the dispatch **The early draft** makes and on no other.
 - A resumed question carries `question:` and `answer:` per **The relay**.
 
 **A start with no run.** Applies to an ad-hoc start of a step that also runs off a live run. Write `none` in `run root:` and `scopetree:`, and take no after-step pair, because the pair needs a run root.
+
+**Another machine's progress.** Applies to every start of a step on a live run, before its dispatch prompt is filled and its baseline is taken. Take `run-state.md`'s `## Following a run another machine moved on`. Fill the prompt from the run as that section leaves it. A resumed dispatch is no start.
+
+**The early draft.** Applies to a run at stage `merged` whose `pr` field reads `absent`, where the `## CI` section of `docs/agents/verification.md` at the scope branch's tip names a check (`test-selection.md`'s `## CI`). Two callers make it: run handoff before it starts the review, and `/superdev:review` before it dispatches a review the operator started (ADR 0360, INV-0285). Dispatch `superdev:submit-pr-step` with `open: draft`, the scope as `arguments:`, and the posture, wrapped in an after-step pair with the id `submit-pr-draft`.
+
+- **`step: draft open`** → go on to the review.
+- **`step: draft none <reason>`** → say once in the report that the run has no pull request yet, with the reason, and go on to the review.
+- **A failed or denied dispatch, or any other marker but `step: stopped`** → the same, the reason naming how the dispatch ended. It is no **A failed return**, it blocks nothing, and it records no denial.
+- **`step: stopped`** → **A stop**.
+- **Every other run** → make no dispatch: one past the review, one with a recorded pull request, and one whose repository names no check.
 
 **The after-step pair.** Applies to every dispatch call on a live run. Run `scope.js check baseline` before the call and `scope.js check after` once the agent has returned, with `--session <main session>` and the dispatch id `<step>-step`, per `scope-findings.md`'s `## The after-step check`. A resumed dispatch takes a pair of its own with the id `<step>-step-<n>`, `<n>` counting the resumes.
 
@@ -34,12 +47,21 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 - `step: ship-question <line>`: the step needs the operator's yes to a merge.
 - `step: stopped`: a stop in force ended the step, and the main loop closes it per **A stop**.
 - `step: done <stage>`: the chain ends here at `<stage>`.
+- `step: draft open` and `step: draft none <reason>`: **The early draft** alone reads them.
 
 **One act per return.** Applies to every result the main loop receives from a step agent. Act on each return once, through **The marker**. Each result below counts as its bullet states.
 
 - **A launch result is no return.** The `Agent` call's async-launch result is no return and no **A failed return**. Wait for the completion **The dispatch call** calls the same return, and start no second dispatch of the step meanwhile.
 - **A copy or a late return changes nothing.** A further copy of one return (a hand-back or a task notification), and a return that arrives after the main loop acted on that agent's terminal return, are printed in no part and acted on in no part, whatever their marker kind. A terminal return is a `next`, `done`, or `stopped` marker, a `ship-question` the main loop answers itself (**The answer**), or **A failed return**.
 - **One message.** The main loop sends a step agent a message only through **The relay**.
+
+**The step's handover.** Applies to every return of `review-step` and `document-step` on a live run, after the after-step check and before the main loop acts on the marker. Take the bullet that fits, per `scope-branch.md`'s `## The handover`.
+
+- **An attended `step: question`** → make a plain handover and publish nothing, because the step goes on.
+- **A return that section's **No handover** names**, `## A stop`'s included → make none and publish nothing.
+- **A return on a refused write probe** (`write-probe.md`'s **The stop**), in every posture → make the final handover alone: no commit of unfinished work and no publish, because the step changed nothing. The handover runs through Bash, which the refused `Write` says nothing about. Where the run root itself takes no write, the verb still pushes the scope branch and the integration branch, and it prints `push-failed` for an open slice branch that needs a push, because it pushes none before it records the tip. Report that as **The report of a handover** states.
+- **Every other return**, an attended or conducted failed return and a conducted question included → make the final handover, after the commits `scope-branch.md`'s `## Unfinished work at a stop` states where the step ended before it was done. Then publish the run state per `run-state.md`'s `## Publishing run state`, whatever the step wrote. **The report of a handover** stands above the step's Next block.
+- **An `--unattended` failed return** → block first. `scope-mode.md`'s **Blocking** step 4 is then that return's final handover and publish.
 
 **The text above the marker.** Applies to every return. The agent's text above its marker is the step's report: print it unchanged, and print the Next block it carries at the end of the chain. A `next` whose `<step>` is not the step's default successor carries a reason line directly above the marker, which the main loop prints before it dispatches.
 
@@ -91,7 +113,7 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 
 **A stop.** Applies to a `--conducted` run, at every return of a step agent. A stop is in force when the agent returns `step: stopped`, when the steering file `$SUPERDEV_STEER_FILE` holds a line ending ` stop` (read it with a Bash call, which a stop lets pass), or when the main loop's own `Agent` or `SendMessage` call is denied with the operator's stop reason. A stop denies every call of the step agent and its workers, so the agent closes nothing and its return carries no marker or a `step: stopped` over an unclosed step.
 
-- The main loop closes the step as `scope-mode.md`'s `## Conducted` **A stop** states, `scope.js reviewed clear` before `scope.js step block` where the step is a review, and prints `conducted: stopped` as the session's last line.
+- The main loop closes the step as `scope-mode.md`'s `## Conducted` **A stop** states, and prints `conducted: stopped` as the session's last line.
 - It acts on no other marker of that return and dispatches nothing further.
 - A stop outranks **A failed return**, so a stopped session never prints `conducted: question`.
 

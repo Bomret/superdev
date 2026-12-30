@@ -3,6 +3,7 @@ name: intent-challenger
 description: Intent challenger. Reads a brainstorm's chosen direction cold and reports false compromises and migration or rollback hazards. Read-only; dispatched by /superdev:brainstorm at its unknowns step.
 tools: Read, Grep, Bash, Agent
 model: opus
+effort: medium
 ---
 
 ## Role and terms
@@ -54,6 +55,8 @@ After the paraphrase, give each lens its own heading. Each finding is one line. 
 ### Migration and rollback
 - <what breaks> · <when> · <what prevents it>
 ```
+
+- Each size note on a child of yours (`${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md`'s `## The note`) follows the last lens.
 
 ## Read-only
 

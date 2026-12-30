@@ -7,6 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const { fail } = require('./refusal.js');
+const { printableLines, readBack, visible } = require('./printable.js');
 const { mainWorkTree, scopesDirFor } = require('./main-work-tree.js');
 const { ensureSuperdevIgnored } = require('./ledger-lifecycle.js');
 const { readLock, lockJudge } = require('./run-lock.js');
@@ -21,6 +22,9 @@ const LINE_BREAKS = /[\p{Cc}\p{Zl}\p{Zp}]+/gu;
 const mainTree = (cwd) => mainWorkTree(cwd) || cwd;
 const locksDir = (tree) => path.join(tree, '.superdev', 'locks');
 const clean = (v) => String(v).replace(LINE_BREAKS, ' ').trim();
+// A value as `list` and a `prerun` refusal print it (INV-0216): filtered first, so no escape sequence loses its opening byte to the
+// replacement, then each line break and tab left as a space.
+const shownValue = (v) => clean(printableLines(v));
 
 // Removes `--session <v>` from `args` and returns `v`, or '' where the flag is absent or has no value. The value is not validated here.
 function takeSession(args) {
@@ -130,7 +134,7 @@ function list(cwd, session) {
   const scopes = scopesDirFor(tree);
   for (const n of names(scopes, (d) => d.isDirectory())) paths.push(path.join(scopes, n, 'run.lock'));
   const judge = lockJudge();
-  const cell = (v) => String(v).replace(/[\p{Cc}\p{Zl}\p{Zp}|]/gu, ' ');
+  const cell = (v) => shownValue(v).replace(/\|/g, ' ');
   for (const p of paths) {
     let held;
     try {
@@ -141,9 +145,10 @@ function list(cwd, session) {
     if (!held || !held.session) continue;
     const value = (key) => {
       const l = held.holderLines.find((x) => x.startsWith(`${key}=`));
-      return l ? clean(l.slice(key.length + 1)) : '';
+      return l ? l.slice(key.length + 1) : '';
     };
-    const records = held.holderLines.filter((l) => l.startsWith('record=')).map((l) => clean(l.slice('record='.length))).filter(Boolean);
+    // /superdev:status matches each record against the store's listings, so it prints through `readBack` (INV-0216).
+    const records = held.holderLines.filter((l) => l.startsWith('record=')).map((l) => readBack(l.slice('record='.length)).replace(/\|/g, ' ').trim()).filter(Boolean);
     const verdict = judge(held);
     const listed = judge.sessions();
     const name = (listed.names && listed.names.get(held.session)) || '';
@@ -151,12 +156,14 @@ function list(cwd, session) {
       verdict.live ? 'live' : 'dead',
       held.session === own ? 'own' : 'other',
       `${Math.round(held.age / 60000)}m`,
-      cell(value('command') || '-'),
-      cell(value('step') || '-'),
-      cell(records.join(',') || '-'),
+      cell(value('command')) || '-',
+      cell(value('step')) || '-',
+      records.join(',') || '-',
       held.session,
-      cell(p),
-      name ? cell(name) : '-',
+      // /superdev:status compares the lock path with the paths it resolves itself (INV-0216).
+      readBack(p).replace(/\|/g, ' '),
+      // A session name's tab or line break prints as a space, and every other unsafe character as an escape.
+      cell(visible(name.replace(/[\t\r\n\u2028\u2029]+/g, ' '))) || '-',
     ].join('\t'));
   }
 }
@@ -182,7 +189,7 @@ function verbPrerun(cwd, args) {
   } catch (e) {
     problem = `${e.code || e.message}`;
   }
-  if (problem) console.log(`prerun ${sub}: ${clean(problem)}`);
+  if (problem) console.log(`prerun ${sub}: ${shownValue(problem)}`);
 }
 
 module.exports = { verbPrerun, preRunRecords };

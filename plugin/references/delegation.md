@@ -16,8 +16,8 @@ as `superdev:implementer`, `Explore`, and `Plan`. Leave `isolation` unset. A chi
 places an implementer no deeper than the second layer under the main loop, so an implementer keeps a layer for its own
 children (INV-0257).
 
-**The model.** Applies to a child of your own type. Pass the model you judge right for its part, or omit `model` for the
-agent's default.
+**The size.** Applies to every spawn of a `superdev:` agent. Read `${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md`
+before the first, and again after a compaction or a resume, and size each by it.
 
 **A refused spawn.** Applies to a spawn the platform refuses, and to one at its nesting limit. Do the work
 yourself, or report `BLOCKED` with the reason.
@@ -66,9 +66,10 @@ below holds for the wait:
 
 - **An acknowledgement is no report.** The `Agent` call's launch stub and the `SendMessage` call's `Resuming agent …`
   result acknowledge the start alone.
-- **Wait in the foreground.** The report reaches you at a later tool round. Wait with foreground Bash calls, one
-  short `sleep` each, every call ending well within 120 s, because the Bash tool's default `timeout` of 120000 ms moves
-  a longer call to the background.
+- **Wait in one foreground call.** Run `sleep 170` as the only call of its message, with the Bash tool's `timeout`
+  parameter set to 175000. A report that arrives cuts the wait short: the call returns with "moved to the background so
+  that a message that arrived … can reach you", and the report follows. Go on with the report at once. A call that
+  returns with no report is repeated. A second wait beside the first brings no report sooner.
 - **Background work keeps its own rules.** Run a test run, a `scope.js prepare` call, and the CI wait in the
   background, as `test-selection.md`'s **The background wait** and `agents/ship-step.md`'s `### Waits` state, and
   run every other wait in the foreground.
@@ -79,10 +80,10 @@ below holds for the wait:
   dispatch that ended with no report, so your caller's fresh-dispatch fallback applies.
 - **A child that stays alive and never reports.** The wait has no bound of its own, so a child that stays alive and never reports keeps your turn open until its report or stop notice arrives, or the operator stops the run.
 - **One hand-back.** End your turn once every child and every background command of your own has ended, because an
-  ended turn is your hand-back. A headless session's background wait does not reach a child's own background work
+  ended turn is your hand-back. A `sleep` a report moved to the background is no work and holds nothing: leave it. A headless session's background wait does not reach a child's own background work
   (`docs/known-issues.md`, `claude -p` stops background work ten minutes after its last turn), so this wait is the
   only one that holds it.
 
 **What stays yours.** Applies to every dispatch that spawns a child. You alone stage and commit, and you alone make the
-RED runs and the final file run. A child writes none of your report, your progress log, or the
+RED runs and the final run. A child writes none of your report, your progress log, or the
 run root's `reports/` files.

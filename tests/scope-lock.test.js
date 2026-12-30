@@ -477,3 +477,11 @@ test('step set --session in a run root with no run.lock succeeds and creates non
   assert.strictEqual(r.status, 0, r.err);
   assert.ok(!fs.existsSync(f.lock));
 });
+
+test('live: the stage and the lock content print no control or invisible character.', () => {
+  const EVIL = '\u001b[31m\u009b\u200b';
+  assert.strictEqual(
+    ok(setup({ stage: `implementing${EVIL}`, ageMs: 10 * 60 * 1000, content: `plan\tab${EVIL}c123\n` })),
+    'live 10m implementing plan abc123'
+  );
+});

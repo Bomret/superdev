@@ -1,6 +1,6 @@
 'use strict';
 
-// options.js: the shared reader of one value-taking option, and of `--root` through the Git Bash drive-path rule (ADR 0150).
+// options.js: the shared readers of one value-taking option, of a repeatable one, of one switch, and of `--root` through the Git Bash drive-path rule (ADR 0150).
 
 const { fail } = require('./refusal.js');
 const { drivePath } = require('./drive-path.js');
@@ -18,10 +18,28 @@ function takeOption(args, flag, prefix = '', isFlag = (v) => v.startsWith('--'))
   return value;
 }
 
+// Removes every occurrence of a repeatable `flag` with its value from `args` and returns the values, refusing a missing value as `takeOption` does.
+function takeOptions(args, flag, prefix = '') {
+  const values = [];
+  for (let i = args.indexOf(flag); i >= 0; i = args.indexOf(flag)) {
+    const [, value] = args.splice(i, 2);
+    if (!value || value.startsWith('--')) fail(`${prefix}${flag} needs a value`);
+    values.push(value);
+  }
+  return values;
+}
+
 // `takeOption` for `--root`: the value read as the path a Windows Node process reaches, so the run it names is the same run whichever shell spelled it.
 function takeRootOption(args, prefix = '') {
   const value = takeOption(args, '--root', prefix);
   return value === undefined ? undefined : drivePath(value);
 }
 
-module.exports = { takeOption, takeRootOption };
+// Removes the value-less `flag` from `args` once and returns whether it stood there. A second occurrence stays for the caller to refuse.
+function takeSwitch(args, flag) {
+  const i = args.indexOf(flag);
+  if (i >= 0) args.splice(i, 1);
+  return i >= 0;
+}
+
+module.exports = { takeOption, takeOptions, takeRootOption, takeSwitch };

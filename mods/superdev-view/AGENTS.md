@@ -58,12 +58,16 @@ ledger records it. Then the card lists the active scopes, each row with its stag
 slice, and its counts. The `DoD n/m` count, on a scope row and on the scope page's header line, follows the note
 rule (`plugin/references/dod-ticks.md`'s `## The note rule`, INV-0190): `m` is every checklist line of the
 scope's `dod.md`, and `n` is the lines whose verdict note is `met:` or `accepted:`, whatever their checkbox shows.
-A bare tick, an unjudged line, and a line noted `not met:` or `ceiling:` count as open. `progress` in
-`hooks/parse.ts` reads the note label as `plugin/lib/dod-line.js` reads it: of the tagged and untagged note boundaries, the one leaving the shorter criterion wins, and a U+2028 or U+2029 inside a line is text, not a line end. The closed scopes follow as dim rows, the most recently closed first, by the
+A bare tick and an unjudged line count as open. So do a `met:` or `accepted:` label with no text after it, and a line
+noted `not met:` or `ceiling:`. `progress` in `hooks/parse.ts` reads the note label as `plugin/lib/dod-line.js` reads
+it: of the tagged and untagged note boundaries, the one leaving the shorter criterion wins, and a U+2028 or U+2029
+inside a line is text, not a line end. The closed scopes follow as dim rows, the most recently closed first, by the
 time of the trace's last `step` record. A closed scope with no `trace.jsonl`, or none holding a `step` record, comes last. The card
 shows the five most recently closed scopes. A fold below them shows the rest on a press and folds them
 again, and its state lives in the `sections` atom like a card's. The other
-cards draw one row per item, the label on the left and its value on the right. When the session checkout
+cards draw one row per item, the label on the left and its value on the right. A Design sketches row has a label
+and no value. A Brainstorm item with a
+`**Status: …**` line draws that text on a second row. When the session checkout
 (`git rev-parse --show-toplevel`) is another tree than the main working tree, the DoD drafts and Design sketches
 cards also list that checkout's own `.superdev/dod-draft-*.md` and `.superdev/design/*.html` files. For a slug
 that both trees hold, the card lists the session checkout's copy. The pane compares the two trees as real paths
@@ -104,7 +108,7 @@ neither.
 
 One line above the log counts the slices the ledger reads `in-progress` or `in-review`, when any exist.
 The overview row's `N running` is the same count, whatever the run lock's age. One line after the log
-names the commands still ahead, when any remain, or `closed` once the scope has closed. That ahead line
+names the commands still ahead except `verify-ship`, when any remain, or `closed` once the scope has closed. That ahead line
 is absent when the trace records no command yet, and when no command is left.
 
 The pane cuts every log line to one row. Each line is a row Box of sibling Text parts, and no Text
@@ -117,8 +121,9 @@ date, or ahead line it is the line's one label part.
 The pane rescans every 3 s, on the `/superdev-view` command, and on a press on a scope row. At most one scan runs
 at a time. A request while a scan runs queues one follow-up scan, which starts when the running scan ends. Every
 later request in that window shares the follow-up. The command and a scope press therefore resolve only after a
-scan that started after their own request. A scan that fails at any step stores nothing, so the pane keeps the
-last snapshot until the next good scan. Before the first good scan, the pane shows its scanning notice.
+scan that started after their own request. A scan that throws stores nothing, so the pane keeps the
+last snapshot until the next good scan. The scan catches a failed read of a single file or folder and leaves that item
+out. After a failed read of the `scopes/` folder it keeps the scopes of the last snapshot. Before the first good scan, the pane shows its scanning notice.
 
 The scan keeps each scope's parsed trace in memory with the `trace.jsonl` size and mtime it read, and reads
 and parses the trace again only when either changed. It derives the ledger's parts on every scan, so a

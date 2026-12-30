@@ -11,7 +11,7 @@
 const { fail } = require('./refusal.js');
 const { splitLines } = require('./ledger.js');
 const { maskFencedLines } = require('./md-sections.js');
-const { parseDodLineReadings, dodSectionRange } = require('./dod-line.js');
+const { parseDodLineReadings, dodSectionRange, shown } = require('./dod-line.js');
 const { STORE_REF_RE } = require('./dod-tags.js');
 const { takeOption } = require('./options.js');
 const { readSlices, readEdges, ownerOf, integratingOwner, missingOwnLines } = require('./dod-owner.js');
@@ -131,7 +131,8 @@ function verbDodCheck(args, stdinRaw) {
     for (const category of unnamedRiskCategories(texts)) problems.push(`no Release risk: criterion names ${category}`);
   }
   if (planAt >= 0) problems.push(...structuralProblems(masked));
-  if (problems.length) fail('dod-check refused:\n' + problems.join('\n'));
+  // A problem quotes store text: printed as one line with no control character (INV-0216).
+  if (problems.length) fail('dod-check refused:\n' + problems.map(shown).join('\n'));
 }
 
 module.exports = { verbDodCheck };

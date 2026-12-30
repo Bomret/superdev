@@ -76,6 +76,7 @@ const cases = {
     [['deferred', 'add', '-', '--root', root], 'piped deferred text\n', () => assert.match(ledger(), /- piped deferred text/)],
     [['deferred', 'resolve', '-', '--root', root], dated('piped deferred text') + '\n', () => assert.doesNotMatch(ledger(), /piped deferred text/)],
   ],
+  findings: [[['findings', 'add', 'harmless', '--root', root], 'piped finding text\n', () => assert.match(fs.readFileSync(path.join(root, 'findings.json'), 'utf8'), /"piped finding text"/)]],
   related: [
     [['related', 'add', '-', '--root', root], 'piped related text\n', () => assert.match(ledger(), /- piped related text/)],
     [['related', 'resolve', '-', '--root', root], dated('piped related text') + '\n', () => assert.doesNotMatch(ledger(), /piped related text/)],
@@ -153,6 +154,18 @@ cases.section = [[['section', sectionFile], '## B\n', () => assert.strictEqual(p
 // route pairs the piped anchor lines with the run's dod.md: a piped line the dod.md lacks adds the hand-sync line.
 cases.route = [[['route', '--root', root], '- [ ] a criterion the dod.md lacks\n', () => assert.match(pipedOut, /^verify-ship\nhand-sync/, 'route read the piped anchor')]];
 
+// dod-sync reads the piped anchor body and prints it with the line the run's dod.md judges rewritten.
+const syncRoot = path.join(tmp, 'sync-root');
+fs.mkdirSync(syncRoot);
+fs.writeFileSync(path.join(syncRoot, 'dod.md'), '- [x] a piped criterion — met: piped\n');
+cases['dod-sync'] = [[['dod-sync', '--root', syncRoot], '- [ ] a piped criterion\n', () => assert.strictEqual(pipedOut, '- [x] a piped criterion — met: piped\n', 'dod-sync rewrote the piped body')]];
+
+// adf converts the piped text in both directions.
+cases.adf = [
+  [['adf', 'from-md'], 'a piped line\n', () => assert.match(pipedOut, /a piped line/, 'adf from-md read the piped Markdown')],
+  [['adf', 'to-md'], '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"a piped line"}]}]}', () => assert.strictEqual(pipedOut, 'a piped line\n', 'adf to-md read the piped document')],
+];
+
 // conduct classify reads one headless result on stdin and prints the verdict for its last line.
 const conducted = JSON.stringify({ subtype: 'success', is_error: false, session_id: 'abc', result: 'conducted: waiting' });
 cases.conduct = [[['conduct', 'classify', '--exit', '0'], conducted, () => assert.match(pipedOut, /^waiting\nsession abc/, 'conduct classify read the piped result')]];
@@ -173,6 +186,29 @@ cases.consent = [[['consent', 'record'], JSON.stringify({ hook_event_name: 'User
   () => assert.strictEqual(cli(['consent', '--root', consentRoot]).stdout.trim(), 'typed', 'consent record recorded the piped typed ship')]];
 cp.spawnSync('git', ['init', '-q'], { cwd: consentRepo });
 for (const argv of [['step', 'set', 'submit', '--root', consentRoot], ['step', 'clear', '--root', consentRoot]]) cli(argv);
+
+// follow reads the anchor body on stdin: a closed run is judged without git, and no body prints nothing.
+const followRoot = path.join(tmp, 'follow', 'f1');
+const followLedger = (stage) => `\n**Stage:** ${stage}\n**Branch:** feat/f1\n`;
+fs.mkdirSync(followRoot, { recursive: true });
+fs.writeFileSync(path.join(followRoot, 'ledger.md'), `# Ledger${followLedger('closed')}`);
+cases.follow = [[['follow', '--root', followRoot, '--remote', 'origin'], `<!-- scope-run-state -->${followLedger('implementing')}<!-- /scope-run-state -->\n`,
+  () => assert.strictEqual(pipedOut, 'current\n', 'follow judged the piped published state')]];
+
+// wip commit reads the paths to commit on stdin and commits them in the run's scopetree.
+const wipRepo = path.join(tmp, 'wip-repo');
+const wipRoot = path.join(wipRepo, '.superdev', 'scopes', 'w1');
+const wipTree = path.join(wipRoot, 'scopetree');
+const wipMessage = path.join(tmp, 'wip-message.txt');
+fs.mkdirSync(wipRoot, { recursive: true });
+fs.writeFileSync(path.join(wipRoot, 'ledger.md'), '# Ledger\n\n**Stage:** implementing\n**Branch:** feat/w1\n');
+fs.writeFileSync(wipMessage, 'feat(w1): piped paths\n\nWork in progress: this commit finishes no slice.\n');
+for (const argv of [['init', '-q'], ['config', 'user.name', 't'], ['config', 'user.email', 't@t'], ['commit', '-q', '--allow-empty', '-m', 'c'], ['worktree', 'add', '-q', '-b', 'feat/w1', wipTree]]) {
+  cp.spawnSync('git', argv, { cwd: wipRepo });
+}
+fs.writeFileSync(path.join(wipTree, 'piped.txt'), 'x\n');
+cases.wip = [[['wip', 'commit', '--root', wipRoot, '--tree', 'scopetree', '--message-file', wipMessage], 'piped.txt\0',
+  () => assert.match(pipedOut, /^committed scopetree [0-9a-f]+\n$/, 'wip commit committed the piped path'), wipRepo]];
 
 for (const verb of stdinVerbs) {
   test(`Every verb that reads piped input has a case in this suite (${verb})`, () => {

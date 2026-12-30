@@ -10,20 +10,22 @@ rule keeps working unchanged. The override never reaches a rule an invariant sta
 `INV-` number: that rule holds whatever a store document says (INV-0263). A store seed states its backend's calls,
 fields, and quirks, and leaves the rest to this file (INV-0261).
 
+**A structured body.** Applies to every record body and comment on a store whose bodies are structured documents.
+`plan-contract.md`'s `## Structured bodies` converts each one a command writes or reads (INV-0278).
+
 ## Triage record
 
 ### What gets one
 
-**What gets one.** Applies to a deferred finding, a related defect, and an observation. Each gets a **triage record**
-in the slice store. `references/scope-findings.md`'s `## Deferred findings` owns what defers and what never defers,
-its `## Related defects` owns the relation test and a related defect's capture, and its `## Observations` owns what an
-observation is.
+**What gets one.** Applies to a blocking related defect and an observation. Each gets a **triage record** in the
+slice store. `references/scope-findings.md`'s `## Related defects` owns the relation test, the grade, and a blocking
+one's capture, and its `## Observations` owns what an observation is. A deferred finding and a harmless finding of the
+scope get none (ADR 0361, INV-0150).
 
-### Three kinds
+### The kinds
 
-**Three kinds.** Applies to every record's create body, which names its kind:
+**The kinds.** Applies to every record's create body, which names its kind:
 
-- **A deferred enhancement** → the run carries it as a `**Deferred:**` ledger bullet into the pull-request body.
 - **A related defect the run fixes** → the run carries it as a `**Related:**` ledger bullet to the scope review.
 - **An unrelated observation** → the run writes no ledger bullet for it.
 
@@ -33,10 +35,8 @@ observation is.
 
 **The writer.** Applies to every trigger. The command that finds the work writes the record, at the trigger moment.
 
-- **A deferred finding** → the scope review's fix loop (`review-scope-mode.md`'s `### 4.4 The fix boundary`) or the
-  full tier's per-slice loop writes it the moment it defers.
-- **A related defect or an observation** → whichever chain command is running writes it the moment a controller meets
-  one, per `references/scope-findings.md`'s `## Related defects` and `## Observations` sections.
+- **A blocking related defect or an observation** → whichever chain command is running writes it the moment a
+  controller meets one, per `references/scope-findings.md`'s `## Related defects` and `## Observations` sections.
 - **An unrelated defect `/superdev:plan`'s interview places later** → `/superdev:plan` writes it at that moment.
 
 ### Neither a slice nor a scope anchor
@@ -52,8 +52,7 @@ selects it. Only a human, or a later `/superdev:plan` interview a human starts, 
 **Provenance.** Applies to every record's body. It names the finding, why it needed a record, the date, the scope
 branch, and the scope anchor's reference (INV-0062). It never names a pull request.
 
-- **Why, for a deferred finding** → why no Definition of Done criterion covered it.
-- **Why, for a related defect** → that no slice of the scope covers it, the clause of the relation test it meets, and
+- **Why, for a related defect** → that no slice of the scope covers it, its concrete case, the clause of the relation test it meets, and
   that the run fixes it before the pull request opens.
 - **Why, for an observation** → that no slice of the scope covers it and the relation test finds it unrelated to the
   scope.
@@ -61,7 +60,7 @@ branch, and the scope anchor's reference (INV-0062). It never names a pull reque
 ### The record's body
 
 **The record's body.** Applies to every `## Triage record` **Create it** call. The title is the finding, on one line. The body holds the
-finding, its kind with the ledger bullet that kind carries (`### Three kinds`), and the why and the
+finding, its kind with the ledger bullet that kind carries (`### The kinds`), and the why and the
 provenance `### Provenance` gives, worded as `references/neutral-text.md`'s `## The rule` states (INV-0269).
 
 ### Creating a record
@@ -79,7 +78,6 @@ configured assignee names. The store reads the created record back, and one that
 
 **Where the reference goes.** Applies to the reference a create or a matched record gives.
 
-- **A deferred finding** → its `**Deferred:**` bullet.
 - **A related defect** → its `**Related:**` bullet (`references/scope-findings.md`'s `## Related defects` section).
 - **An observation** → reported to the operator, with no ledger bullet (`references/scope-findings.md`'s
   `## Observations` section).
@@ -87,11 +85,10 @@ configured assignee names. The store reads the created record back, and one that
 ### Read before write
 
 **Read before write.** Applies to every trigger, before it creates a record. List the open records through the active
-store's `## Triage record` **List the records** call; the deferred trigger lists them after its run-scoped `get deferred` check. A record
+store's `## Triage record` **List the records** call. A record
 that plainly states the same defect gets a comment through the store's `## Triage record` **Comment on it** call instead of a new record.
 
-- **The matched record's reference** → stands where a new record's would have, the deferred trigger's ledger bullet
-  included.
+- **The matched record's reference** → stands where a new record's would have, a `**Related:**` bullet included.
 - **The comment** carries the new finding and the provenance a new record would carry: the date, the scope branch,
   and the scope anchor's reference, never a pull-request URL.
 - **An uncertain match, a comment that fails or is denied, or a listing that fails or is denied** → create a new
@@ -146,7 +143,6 @@ owns the mechanism.
 
 **Triage writes are best-effort.** Applies to every record write. A failed or denied write is reported once per run.
 
-- **The deferred trigger** → the ledger bullet stays written, and the review stays unblocked.
 - **The related-defect trigger** → the `**Related:**` bullet is still written, naming `no triage record — <the cause>`,
   per `references/scope-findings.md`'s `## Related defects` section.
 - **The observation trigger** → it writes no ledger bullet, and whichever command met it reports the failure once, per
@@ -159,9 +155,10 @@ owns the mechanism.
 
 ### A run that fixes it after all
 
-**A run that fixes it after all.** Applies to a deferred finding the scope review fixes. `references/scope-findings.md`'s
-`## Deferred findings` owns when it re-enters the fix loop, when the run closes its record, and when it only comments
-and leaves the record open.
+**A run that fixes it after all.** Applies to a record an earlier version filed for a deferred finding the scope review
+fixes. `references/scope-findings.md`'s
+`## Deferred findings` owns when the finding re-enters the fix loop, when the run closes its record, and when it only
+comments and leaves the record open.
 
 ### The triage mechanism
 
@@ -169,8 +166,8 @@ and leaves the record open.
 section owns the label a record carries or the directory it lives in, and the mechanism of each call: **Create it**,
 **List the records**, **Comment on it**, **Read its comments**, and **Close it**.
 
-- **A store document that states no `## Triage record` section, at the deferred trigger** → write only the ledger
-  bullet, with `no triage record — store defines none` in the reference's place.
+- **A store document that states no `## Triage record` section, at the related-defect trigger** → write only
+  the `**Related:**` bullet, with `no triage record — store defines none` in the reference's place.
 - **The same gap at the observation trigger** → report it to the operator and drop the capture, per
   `references/scope-findings.md`'s `## Observations` section. It writes no ledger bullet of its own.
 

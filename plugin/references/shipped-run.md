@@ -12,7 +12,7 @@ states what it does with the result.
 1. **The merge commit.** Read the pull request by the ledger's `**PR:**` number, per `docs/agents/code-management.md`'s
    `## Merge` section, and take its `merge_commit_sha`. A ledger with no `**PR:**` header (`scope.js get pr` prints
    `absent`, as a `push-only` run's does) has no merge commit and reads as posture `none`.
-2. **The posture.** Fetch base (`git fetch <remote> <base>`, `<remote>` the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote`
+2. **The posture.** A `<base>` with a remote's prefix takes `${CLAUDE_PLUGIN_ROOT}/references/scope-branch.md`'s **A remote's prefix**. Fetch base (`git fetch <remote> refs/heads/<base>`, `<remote>` the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote`
    prints) when the checkout lacks that commit; a fetch moves no checkout. `absent` → fetch nothing. Read the posture
    with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config posture --at <merge-commit-sha>` from the invoking checkout, never the working
    tree: it prints the first valid `Posture:` line anywhere in `docs/agents/deployment.md` at that commit. **At a commit
@@ -38,18 +38,19 @@ original. Ask `scope.js route`; compute no route yourself (ADR 0263, INV-0116). 
 the route, and what it does when the anchor cannot be read.
 
 ```sh
-node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" route --root <run-root> [--merge <sha>] [--target <name>]… \
+node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" route --root <run-root> [--component <name>] [--merge <sha>] [--target <name>]… \
   [--repair open|closed <key>]… [--repairs-failed | --repairs-none] < <anchor-dod-file>
 ```
 
 The verb reads `<run-root>/dod.md`, the run's ledger, and `docs/agents/deployment.md` at the merge commit. It makes no
 backend call and writes nothing. Hand it what you read from the store, as data:
 
-1. **The anchor's Definition of Done** on stdin, read through the store document's anchor read: the checklist
+1. **The anchor's Definition of Done** on stdin, read through the store document's anchor read, a structured body
+   through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adf to-md` (INV-0278): the checklist
    `dod-merge` takes. The verb pairs its lines with `dod.md`'s per `dod-ticks.md`'s `## Pairing dod.md with the
    anchor`. On a shared anchor, the checklist reaches the verb through `scope.js dod-own` first, rendered and
    trimmed as `run-init.md`'s `#### A shared anchor` states, so the route pairs and counts only this repository's
-   lines. A `dod-own` refusal is reported, naming the line it refuses, and the route runs as for an anchor that
+   lines. With a Repository component configured, add `--component <component>`. A `dod-own` refusal is reported, naming the line it refuses, and the route runs as for an anchor that
    cannot be read. An anchor that cannot be read hands an empty stdin, and the route is `verify-ship` only when `dod.md` holds no
    observed `not met:` line carrying a repair citation; such lines route to a repair first.
 2. **The deploy facts.** `--merge <sha>` names the merge commit, read per `## Reading the posture at the merge commit`
@@ -68,7 +69,7 @@ backend call and writes nothing. Hand it what you read from the store, as data:
    - A failed listing, or an `absent` anchor key, hands `--repairs-failed`, which reads as no repair.
    - A store document without **List the repair anchors** hands `--repairs-failed` too, and the caller's report
      names `/superdev:setup`, whose re-run offers the call.
-   - The verb refuses a key or target holding a newline or control character. Conflicting repair flags are no
+   - The verb refuses a key or target holding a newline, control character, or invisible character. Conflicting repair flags are no
      refusal: `--repairs-failed` outranks every other repair flag, and a `--repair` outranks `--repairs-none`.
 
 **The verdict.** Applies to the verb's output: one verdict line, then its extra lines.
@@ -90,7 +91,7 @@ backend call and writes nothing. Hand it what you read from the store, as data:
   line, and the caller prints it. `/superdev:plan` stays the named command.
 - **`needs-repairs`** → an observed `not met:` line makes the repairs matter and none were handed. Read them (step 3)
   and call again.
-- **`hand-sync`** → an extra line where a `dod.md` line has no text-matching line on the anchor, whatever the route.
+- **`hand-sync`** → an extra line where a `dod.md` line pairs with no anchor line, whatever the route.
   The hand-sync of the anchor's criterion text comes first, then the named command.
 
 **The repair citation.** Applies to every `not met:` note `/superdev:verify-ship` writes or rewrites. End it with

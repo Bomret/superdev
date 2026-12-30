@@ -2,24 +2,28 @@
 
 // abandon-apply.js: the `abandon apply` verb (ADR 0288, INV-0211). It recomputes the inventory, deletes nothing where the
 // inventory's hash differs from `--token`, and otherwise removes each item the inventory listed, in removal order: worktrees,
-// slice branches, the remote scope branch, its tracking ref, the local scope branch, drafts, staged
-// pages, the design sketch and its source directory, and the run root last, a tree directory git no longer registers with it, its ledger the very last
-// file. A target with no run root removes an intent file and the named
+// the slice branches, the integration branch, and the scope branch, each on the remote, then its tracking ref, then locally,
+// drafts, staged pages, the design sketch and its source directory, and the run root last, a tree directory git no longer
+// registers with it, its ledger the very last file. A target with no run root removes an intent file and the named
 // prototype worktrees and branches alone, in that order; with a run root the prototypes go after the run's own items and
 // before the run root. Every step tolerates an item already gone, every branch goes under a
 // lease on the tip the inventory read, and the run root stays while any item reads kept or failed, so a rerun finds the run. A
-// tracking ref the inventory listed at tip `-` is never deleted: it reads `failed`, with the inventory's reason.
+// branch or tracking ref the inventory listed at tip `-` is never deleted: it reads `failed`. The remote deletes share one time
+// bound, so a remote that stops answering is waited for once.
 //
 // An outcome line is `<kind> <word> <subject> ...`, the word one of `deleted`, `gone`, `kept-moved`, `kept-checked-out`,
-// `failed`, `timed-out`, `credential-rejected`, or `not-reached` (`branch-delete.js`'s words). A line carries no remote URL.
+// `failed`, `timed-out`, `not-attempted`, `credential-rejected`, or `not-reached` (`branch-delete.js`'s words). A line carries no remote URL.
 
 const fs = require('fs');
 const path = require('path');
 const { fail } = require('./refusal.js');
+const { visible } = require('./printable.js');
 const { listWorktrees } = require('./git-spawn.js');
 const { realish } = require('./discard.js');
-const { namesBase, deleteRemote, DONE_WORDS, GATE_EXIT, KEPT_EXIT } = require('./branch-delete.js');
-const { gitCall, lastLine, shownRemote } = require('./push.js');
+const { deleteLeased, shownDelete, DONE_WORDS, GATE_EXIT, KEPT_EXIT } = require('./branch-delete.js');
+const { sharedBound } = require('./handover.js');
+const { gitCall, lastLine, shellWord } = require('./push.js');
+const { shownRemote } = require('./remote.js');
 const { computeInventory, readTip } = require('./abandon.js');
 
 const word = (line) => line.split(' ')[1];
@@ -63,7 +67,8 @@ function guardedRm(kind, p, { tip, inParent, refused, byHand, rm = () => fs.rmSy
   }
 }
 
-// One ref deleted under a lease on the inventoried tip, by `update-ref -d` or the `deleteArgs` given: a ref already gone reads gone, one that moved reads kept-moved.
+// One ref deleted under a lease on the inventoried tip, by `update-ref -d` or the `deleteArgs` given: a ref already gone
+// reads gone, one that moved reads kept-moved.
 function leasedDelete(ctx, label, ref, tip, shown, byHand, deleteArgs = ['update-ref', '-d', '--end-of-options', ref, tip]) {
   if (tip === '-') return `${label} failed ${shown}: the inventory could not read its tip; run by hand: ${byHand}`;
   const moved = (at) => `${label} kept-moved ${shown} is at ${at}, past the inventoried tip ${tip}; run by hand: ${byHand}`;
@@ -82,13 +87,47 @@ function leasedDelete(ctx, label, ref, tip, shown, byHand, deleteArgs = ['update
 // A local branch of the run: kept where a worktree outside the run still has it checked out, and never base.
 function removeBranch(ctx, item) {
   const name = branchOf(item.subject);
-  const byHand = `git branch -D ${name}`;
+  const byHand = `git branch -D ${shellWord(name)}`;
   const label = item.kind === 'slice-branch' ? 'slice-branch' : 'local';
-  if (namesBase(name, ctx.base, ctx.remote)) return `${label} failed ${name} names the base branch ${ctx.base}; abandon never removes base`;
+  if (ctx.namesBase(name)) return `${label} failed ${name} names the base branch ${ctx.base}; abandon never removes base`;
   if (ctx.listFailure) return `${label} failed ${name}: worktrees not listed (${ctx.listFailure}), so a checked-out branch cannot be ruled out; run by hand: ${byHand}`;
   const at = ctx.checkedOut.get(name);
   if (at) return `${label} kept-checked-out ${name} is checked out at ${at} and stays there; run by hand: switch that tree to another branch, then ${byHand}`;
   return leasedDelete(ctx, label, item.subject, item.tip, name, byHand);
+}
+
+// One remote branch of the run, deleted under a lease on the inventoried tip and never base. A listing the inventory could not
+// read stands for every branch it would have named, and deletes none.
+function removeRemote(ctx, item) {
+  const shown = `${shownRemote(ctx.remote)} ${item.branch}`;
+  if (item.tip === '-') {
+    const every = item.branch.endsWith('/');
+    const byHand = `git push --delete ${shownRemote(ctx.remote)} ${every ? '<each branch it lists>' : shellWord(`refs/heads/${item.branch}`)}`;
+    return `remote failed ${shown}: the inventory could not read the remote tip; run by hand: ${every ? `git ls-remote ${shownRemote(ctx.remote)} ${q(`refs/heads/${item.branch}*`)}, then ` : ''}${byHand}`;
+  }
+  if (ctx.namesBase(item.branch)) return `remote failed ${shown} names the base branch ${ctx.base}; abandon never removes base`;
+  return shownDelete(ctx.remote, item.branch, deleteLeased(ctx.mainTree, ctx.network, ctx.remote, item.branch, item.tip));
+}
+
+// The remote branches of one group, then their tracking refs. A tracking ref goes only once its remote branch reads deleted or
+// gone, and a remote branch the inventory did not list is gone where its listing was read.
+function removeOnRemote(ctx, remotes, trackings) {
+  const words = new Map();
+  const lines = remotes.map((item) => {
+    const line = removeRemote(ctx, item);
+    words.set(item.branch, word(line));
+    return line;
+  });
+  const unread = remotes.some((item) => item.tip === '-');
+  for (const t of trackings) {
+    const byHand = `git update-ref -d ${shellWord(t.subject)}`;
+    const onRemote = unread ? 'failed' : words.get(t.branch) || 'gone';
+    // A tracking ref the inventory could not read is never deleted: it fails with the inventory's reason, so the run root stays.
+    if (t.tip === '-') lines.push(`tracking failed ${t.subject}: ${t.marks.join(' ')}; run by hand: ${byHand}`);
+    else if (['deleted', 'gone'].includes(onRemote)) lines.push(leasedDelete(ctx, 'tracking', t.subject, t.tip, t.subject, byHand));
+    else lines.push(`tracking not-reached ${t.subject} is kept beside the remote branch, which reads ${onRemote}`);
+  }
+  return lines;
 }
 
 // A draft or capture in `.superdev/`, or an intent file in `.superdev/brainstorm/`, removed as a file or a link and never followed.
@@ -110,8 +149,8 @@ function removePrototypeBranch(ctx, item) {
   const name = branchOf(item.subject);
   const label = 'prototype-branch';
   if (!name.startsWith('prototype/')) return `${label} failed ${name} is no prototype branch; abandon deletes none else`;
-  if (namesBase(name, ctx.base, ctx.remote)) return `${label} failed ${name} names the base branch ${ctx.base}; abandon never removes base`;
-  return leasedDelete(ctx, label, item.subject, item.tip, name, `git branch -D ${name}`, ['branch', '-D', name]);
+  if (ctx.namesBase(name)) return `${label} failed ${name} names the base branch ${ctx.base}; abandon never removes base`;
+  return leasedDelete(ctx, label, item.subject, item.tip, name, `git branch -D ${shellWord(name)}`, ['branch', '-D', name]);
 }
 
 // The staged pages of the scope. The directory removes only where it resolves, links included, to its own name under
@@ -179,26 +218,14 @@ function removeItems(inv, base) {
     const listed = listWorktrees(inv.mainTree);
     ctx.listFailure = listed.failure;
     for (const t of listed.trees || []) if (t.branch) ctx.checkedOut.set(t.branch, realish(t.path));
-    run(removeBranch, of('slice-branch'));
-
-    // The remote first: the tracking ref goes only once the remote branch reads deleted or gone.
-    const remoteItem = of('scope-remote')[0];
-    let remoteLine = null;
-    if (!inv.remote) remoteLine = 'remote not-reached no remote is configured or given';
-    else if (!remoteItem) remoteLine = `remote gone ${shownRemote(inv.remote)} ${inv.branch} is already absent`;
-    else if (remoteItem.tip === '-') remoteLine = `remote failed ${shownRemote(inv.remote)} ${inv.branch}: the inventory could not read the remote tip; run by hand: git push --delete ${shownRemote(inv.remote)} ${remoteItem.ref}`;
-    else remoteLine = deleteRemote(inv.mainTree, inv.remote, inv.branch, remoteItem.tip);
-    lines.push(remoteLine);
-    for (const t of of('scope-tracking')) {
-      // A tracking ref the inventory could not read is never deleted: it fails with the inventory's reason, so the run root stays.
-      if (t.tip === '-') {
-        lines.push(`tracking failed ${t.subject}: ${t.marks.join(' ')}; run by hand: git update-ref -d ${t.subject}`);
-        continue;
-      }
-      lines.push(['deleted', 'gone'].includes(word(remoteLine))
-        ? leasedDelete(ctx, 'tracking', t.subject, t.tip, t.subject, `git update-ref -d ${t.subject}`)
-        : `tracking not-reached ${t.subject} is kept beside the remote branch, which reads ${word(remoteLine)}`);
+    ctx.network = sharedBound(inv.mainTree);
+    for (const group of ['slice', 'integration']) {
+      lines.push(...removeOnRemote(ctx, of(`${group}-remote`), of(`${group}-tracking`)));
+      run(removeBranch, of(`${group}-branch`));
     }
+    if (!inv.remote) lines.push('remote not-reached no remote is configured or given');
+    else if (!of('scope-remote').length) lines.push(`remote gone ${shownRemote(inv.remote)} ${inv.branch} is already absent`);
+    lines.push(...removeOnRemote(ctx, of('scope-remote'), of('scope-tracking')));
     run(removeBranch, of('scope-branch'));
     run(removeFile, of('file'));
     run(removePending, of('kb-pending'));
@@ -231,7 +258,7 @@ function verbApply(cwd, opts) {
     return;
   }
   const lines = removeItems(inv, opts.base);
-  console.log(lines.join('\n'));
+  console.log(lines.map(visible).join('\n'));
   if (!lines.every((l) => DONE_WORDS.includes(word(l)))) process.exitCode = KEPT_EXIT;
 }
 

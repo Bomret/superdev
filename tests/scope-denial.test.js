@@ -16,7 +16,8 @@ const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'scope-denial-
 after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 const TABLE = ['| id | issue | title | type | depends-on | status | range |', '|----|-------|-------|------|------------|--------|-------|'];
-const DENIED = '- denied: pass ran inline — dispatch denied by the permission classifier';
+const denied = (pass) => `- denied: ${pass} dispatch denied by the permission classifier`;
+const DENIED = denied('final-reviewer');
 const RESET = '- denials reset: cause addressed';
 const B = 'behavior';
 const FULL = [B, B, B, B];
@@ -43,6 +44,7 @@ const refused = (argv) => {
   return r.err;
 };
 const lots = (k) => Array(k).fill(DENIED);
+const tests = (k) => Array(k).fill(denied('test-reviewer'));
 
 test('Attended, every denial is inline with no cap, whatever the tier.', () => {
   assert.strictEqual(verdict('final-reviewer', rootWith(FULL, lots(3)), false), 'inline', 'a third attended denial is inline');
@@ -56,20 +58,41 @@ test('Unattended, a denied implementer or fix blocks at once, recorded or not.',
 });
 
 test('Unattended verification: an unknown tier blocks, then authored work blocks, then the second denial.', () => {
-  assert.strictEqual(verdict('final-reviewer', rootWith([], lots(1)), true), 'block unknown-tier');
-  assert.strictEqual(verdict('final-reviewer', rootWith([B, B], lots(1)), true), 'block authored', 'a lite run is authored');
+  assert.strictEqual(verdict('final-reviewer', rootWith([], lots(2)), true), 'block unknown-tier');
+  assert.strictEqual(verdict('final-reviewer', rootWith([B, B], lots(2)), true), 'block authored', 'a lite run is authored');
   assert.strictEqual(verdict('doc-reader', rootWith([...FULL, 'docs'], lots(1)), true), 'block authored', 'a docs row is authored');
-  assert.strictEqual(verdict('final-reviewer', rootWith([...FULL, 'mechanical'], lots(1)), true), 'block authored', 'a mechanical row is authored');
+  assert.strictEqual(verdict('final-reviewer', rootWith([...FULL, 'mechanical'], lots(2)), true), 'block authored', 'a mechanical row is authored');
   // A slice review verifies a behavior slice a dispatched implementer built, so it is never authored work.
   assert.strictEqual(verdict('slice-reviewer', rootWith([...FULL, 'docs'], lots(1)), true), 'inline', 'a first slice-review denial with a docs row is inline');
   assert.strictEqual(verdict('slice-reviewer', rootWith([...FULL, 'mechanical'], lots(2)), true), 'block second-denial', 'a second slice-review denial blocks');
-  assert.strictEqual(verdict('final-reviewer', rootWith(FULL, lots(1)), true), 'inline', 'the first denial of an all-behavior full run is inline');
   assert.strictEqual(verdict('final-reviewer', rootWith(FULL, lots(2)), true), 'block second-denial');
   assert.strictEqual(verdict('final-reviewer', rootWith(FULL, lots(3)), true), 'block second-denial', 'a later denial still blocks');
 });
 
+test('final-reviewer and test-reviewer each count their own denials: the first asks for a fresh dispatch at every tier and posture.', () => {
+  for (const types of [FULL, [B, B], [...FULL, 'docs'], []]) {
+    for (const flags of [[], ['--unattended'], ['--conducted']]) {
+      for (const pass of ['final-reviewer', 'test-reviewer']) {
+        const r = call(['denial', pass, ...flags, '--root', rootWith(types, [...lots(1), ...tests(1)])]);
+        assert.strictEqual(r.out, 'dispatch-again', `${pass} ${flags} after one denial of each kind: ${r.err}`);
+      }
+    }
+  }
+  assert.strictEqual(verdict('test-reviewer', rootWith([B, B], [...tests(2), ...lots(1)]), false), 'inline', 'attended');
+  assert.strictEqual(verdict('test-reviewer', rootWith([B, B], tests(2)), true), 'block authored', 'unattended on a lite run');
+  assert.strictEqual(verdict('test-reviewer', rootWith(FULL, tests(2)), true), 'block second-denial', 'unattended on an all-behavior full run');
+  assert.strictEqual(call(['denial', 'test-reviewer', '--conducted', '--root', rootWith(FULL, tests(2))]).out, 'relay', 'conducted');
+  assert.strictEqual(verdict('final-reviewer', rootWith(FULL, [...lots(1), ...tests(2)]), true), 'dispatch-again', 'the other kind counts for nothing');
+});
+
+test('A denial recorded without its reviewer opening the text is no denial of that reviewer.', () => {
+  const root = rootWith(FULL, ['- denied: the pass ran inline, final-reviewer dispatch denied']);
+  assert.match(refused(['denial', 'final-reviewer', '--root', root]), /no final-reviewer denial recorded/);
+  assert.strictEqual(verdict('doc-reader', root, true), 'inline', 'every other pass counts every recorded denial');
+});
+
 test('The count runs from the last reset marker.', () => {
-  assert.strictEqual(verdict('final-reviewer', rootWith(FULL, [...lots(2), RESET, DENIED]), true), 'inline', 'denials before a reset do not count');
+  assert.strictEqual(verdict('final-reviewer', rootWith(FULL, [...lots(2), RESET, DENIED]), true), 'dispatch-again', 'denials before a reset do not count');
   assert.strictEqual(verdict('final-reviewer', rootWith(FULL, [...lots(2), RESET, DENIED, DENIED]), true), 'block second-denial');
 });
 
@@ -105,10 +128,9 @@ test('Conducted, a verdict that blocks unattended prints relay, an inline verdic
   };
   assert.strictEqual(conducted('implementer', rootWith(FULL)), 'relay');
   assert.strictEqual(conducted('fix', rootWith([B])), 'relay');
-  assert.strictEqual(conducted('final-reviewer', rootWith([], lots(1))), 'relay', 'an unknown tier relays');
-  assert.strictEqual(conducted('final-reviewer', rootWith([B, B], lots(1))), 'relay', 'authored work relays');
+  assert.strictEqual(conducted('final-reviewer', rootWith([], lots(2))), 'relay', 'an unknown tier relays');
+  assert.strictEqual(conducted('final-reviewer', rootWith([B, B], lots(2))), 'relay', 'authored work relays');
   assert.strictEqual(conducted('final-reviewer', rootWith(FULL, lots(2))), 'relay', 'the second denial relays');
-  assert.strictEqual(conducted('final-reviewer', rootWith(FULL, lots(1))), 'inline', 'the first denial of an all-behavior full run is inline');
   assert.ok(refused(['denial', 'final-reviewer', '--conducted', '--unattended', '--root', rootWith(FULL, lots(2))]).includes('--conducted'));
   assert.ok(refused(['denial', 'final-reviewer', '--unattended', '--conducted', '--root', rootWith(FULL, lots(2))]).includes('--conducted'));
   assert.ok(refused(['denial', 'implementer', '--unattended', '--conducted', '--root', rootWith(FULL)]).includes('--conducted'));

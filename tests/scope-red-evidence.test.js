@@ -188,7 +188,7 @@ test('A red record at the tip prints the commit and the failed files its paired 
   }
   // A record at the tip itself has no later commit: no run closes it, so the line stays red.
   assert.strictEqual(out(f.root([`**Suite:** red @ ${f.T}`], [FULL(f.T)])), `red ${f.T} files=`, 'a full run at the red commit closes nothing');
-  // The named CI checks: judged through `ci.js`, a finding only on a failed verdict at the tip or an ancestor of it (INV-0191).
+  // The named CI checks: judged through `ci.js`, a finding only on a red state at the tip or an ancestor of it (INV-0191).
   {
     const c = make('\n## CI\n\n- `lint`\n- `test`\n');
     const status = (text) => {
@@ -200,27 +200,25 @@ test('A red record at the tip prints the commit and the failed files its paired 
     const rt = c.root([]);
     const ci = (head, text, root = rt) => verb(c.args(root, ['--ci-head', head, '--ci-file', status(text)]), c.repo).out;
     const FAILED = 'lint\tfailure\thttp://l/1\ntest\tsuccess\n';
-    assert.strictEqual(ci(c.T, FAILED), `ci: failed ${c.T}\nci-failed lint http://l/1 ${c.T}`, 'a failed check at the tip is a finding');
-    assert.strictEqual(ci(c.R, FAILED), `ci: failed ${c.R}\nci-failed lint http://l/1 ${c.R}`, 'a failed check at an ancestor is a finding');
-    assert.strictEqual(ci(c.T, 'lint\tfailure\ta\ntest\terror\tb\n'), `ci: failed ${c.T}\nci-failed lint a ${c.T}\nci-failed test b ${c.T}`, 'one finding per failed check');
-    assert.strictEqual(ci(c.S, FAILED), `ci: failed ${c.S} (head is no ancestor of the tip)\nnone`, 'a head that is no ancestor of the tip raises no finding');
-    assert.strictEqual(ci(c.T, 'lint\tqueued\ntest\tsuccess\n'), `ci: not-green ${c.T}\nnone`, 'a pending verdict raises no finding');
+    assert.strictEqual(ci(c.T, FAILED), `ci: red ${c.T}\nci-failed lint http://l/1 ${c.T}`, 'a failed check at the tip is a finding');
+    assert.strictEqual(ci(c.R, FAILED), `ci: red ${c.R}\nci-failed lint http://l/1 ${c.R}`, 'a failed check at an ancestor is a finding');
+    assert.strictEqual(ci(c.T, 'lint\tfailure\ta\ntest\terror\tb\n'), `ci: red ${c.T}\nci-failed lint a ${c.T}\nci-failed test b ${c.T}`, 'one finding per failed check');
+    assert.strictEqual(ci(c.S, FAILED), `ci: red ${c.S} (head is no ancestor of the tip)\nnone`, 'a head that is no ancestor of the tip raises no finding');
+    assert.strictEqual(ci(c.T, 'lint\tqueued\ntest\tsuccess\n'), `ci: unknown ${c.T}\nci-unknown lint queued ${c.T}\nnone`, 'a pending check raises no finding');
     assert.strictEqual(ci(c.T, 'lint\tsuccess\ntest\tsuccess\n'), `ci: green ${c.T}\nnone`, 'a green verdict raises no finding');
-    assert.strictEqual(ci(c.T, 'nothing\n'), `ci: not-green ${c.T} (no check report read)\nnone`, 'an input holding no report is undecided');
+    assert.strictEqual(ci(c.T, 'nothing\n'), `ci: unknown ${c.T} (no check report read)\nci-unknown lint missing ${c.T}\nci-unknown test missing ${c.T}\nnone`, 'an input holding no report is undecided');
     g(['checkout', '-q', '-b', 'noci', c.B], c.repo);
     const noCi = commit(c.repo, 'docs/agents/verification.md', VERIF(), 'no ci');
     g(['checkout', '-q', 'feat'], c.repo);
-    assert.strictEqual(ci(noCi, FAILED), `ci: cannot-judge ${noCi} (no named checks at that commit)\nnone`, 'a head with no named checks is undecided');
+    assert.strictEqual(ci(noCi, FAILED), `ci: unknown ${noCi} (no named checks at that commit)\nnone`, 'a head with no named checks is undecided');
     const m = make('\n## CI\n\nnone\n\n- `lint`\n');
     assert.strictEqual(verb(m.args(m.root([]), ['--ci-head', m.T, '--ci-file', status(FAILED)]), m.repo).out, 'ci-malformed', 'a malformed section is an unread source, never none');
     // A red local record and a failed check are reported together; a CI input alone is no "nothing to read".
     const both = c.root([`**Suite:** red @ ${c.T}`]);
-    assert.strictEqual(ci(c.T, FAILED, both), `red ${c.T} files=\nci: failed ${c.T}\nci-failed lint http://l/1 ${c.T}`, 'both sources');
-    // A failed check closes through the coverage rule of a red record with no failed file: a later commit's passing full run.
-    const FUL = (sha, tree = 'clean') => ['full', 'pass', sha, tree, '-', '1', 'node all.js', '.'];
-    assert.strictEqual(ci(c.R, FAILED, c.root([], [FUL(c.M)])), `ci: failed ${c.R}\ncovered ${c.R} by ${c.M}\nnone`, 'a failed check a later passing full run covers');
-    assert.strictEqual(ci(c.R, FAILED, c.root([], [FUL(c.M, 'dirty')])), `ci: failed ${c.R}\nci-failed lint http://l/1 ${c.R}`, 'a dirty run does not cover a failed check');
-    assert.strictEqual(ci(c.R, FAILED, c.root([], [['path', 'pass', c.M, 'clean', 'tests/a.test.js', '1', 'node t.js', '.']])), `ci: failed ${c.R}\nci-failed lint http://l/1 ${c.R}`, 'a file run does not cover a failed check, which names no test file');
+    assert.strictEqual(ci(c.T, FAILED, both), `red ${c.T} files=\nci: red ${c.T}\nci-failed lint http://l/1 ${c.T}`, 'both sources');
+    // No recorded run closes a failed check: the review log does.
+    const FULL_AT_M = [['full', 'pass', c.M, 'clean', '-', '1', 'node all.js', '.']];
+    assert.strictEqual(ci(c.R, FAILED, c.root([], FULL_AT_M)), `ci: red ${c.R}\nci-failed lint http://l/1 ${c.R}`, 'a later passing full run closes no failed check');
     assert.match(verb(c.args(rt, ['--ci-head', c.T, '--ci-file', path.join(c.repo, 'absent.tsv')]), c.repo).err, /absent\.tsv/, 'an unreadable check-status file refuses');
   }
   // The verb writes no ledger, trace, digest, or git change.
@@ -232,4 +230,83 @@ test('A red record at the tip prints the commit and the failed files its paired 
     assert.strictEqual(verb(f.args(rt), f.repo).ok, true);
     assert.strictEqual(snap(), before, 'the ledger, the trace, the run root, and git are unchanged');
   }
+});
+
+test('The red and ci-failed lines print no control character, from the Failed record and from the host\'s check report; a file name holding none prints as written.', () => {
+  const EVIL = '\u001b[31m\u009b\u200b';
+  const h = make('\n## CI\n\n- `lint`\n');
+  const red = h.root([`**Suite:** red @ ${h.T}`, `**Failed:** tests/a${EVIL}.test.js tests/b.test.js @ ${h.T}`]);
+  const shown = '\\u{1b}[31m\\u{9b}\\u{200b}';
+  assert.strictEqual(verb(h.args(red), h.repo).out, `red ${h.T} files=tests/a${shown}.test.js tests/b.test.js`);
+  const named = h.root([`**Suite:** red @ ${h.T}`, `**Failed:** tests/\u2764\ufe0f.test.js @ ${h.T}`]);
+  assert.strictEqual(verb(h.args(named), h.repo).out, `red ${h.T} files=tests/\u2764\ufe0f.test.js`);
+  const tsv = path.join(h.repo, '.superdev', 'evil.tsv');
+  fs.writeFileSync(tsv, `lint\tfailure\thttps://ci/${EVIL}1\n`);
+  const out = verb(h.args(h.root([]), ['--ci-head', h.T, '--ci-file', tsv]), h.repo).out;
+  assert.strictEqual(out, `ci: red ${h.T}\nci-failed lint https://ci/${shown}1 ${h.T}`);
+});
+
+test('The ci line shows an invisible character of an unresolvable head as an escape.', () => {
+  const tsv = path.join(f.repo, 'status.tsv');
+  fs.writeFileSync(tsv, 'lint\tsuccess\n');
+  const out = verb(f.args(f.root([]), ['--ci-head', 'no\u200bsuch', '--ci-file', tsv]), f.repo).out;
+  assert.ok(out.startsWith('ci: unknown no\\u{200b}such (no\\u{200b}such resolves to no commit)'), out);
+});
+
+// A `status` file with one line per given `[check, state]`, and the verb's output for it at the tip of a repository naming `lint`.
+const ciRepo = make('\n## CI\n\n- `lint`\n- `test`\n');
+const ciOut = (root, reports, head = ciRepo.T) => {
+  const file = path.join(root, 'status.tsv');
+  fs.writeFileSync(file, reports.map(([name, state]) => `${name}\t${state}\thttp://${name}\n`).join(''));
+  return verb(ciRepo.args(root, ['--ci-head', head, '--ci-file', file]), ciRepo.repo).out;
+};
+const findings = (root, argv, input = '') => execFileSync(process.execPath, [scopePath, 'findings', ...argv, '--root', root], { cwd: ciRepo.repo, input, encoding: 'utf8' }).trim();
+
+test('Each check state is red, unknown, or green to the review: four states are red, and every other but success is unknown.', () => {
+  const root = ciRepo.root([]);
+  const at = (state) => ciOut(root, [['lint', state], ['test', 'success']]);
+  for (const state of ['failure', 'error', 'timed_out', 'startup_failure']) {
+    assert.strictEqual(at(state), `ci: red ${ciRepo.T}\nci-failed lint http://lint ${ciRepo.T}`, state);
+  }
+  for (const state of ['cancelled', 'action_required', 'skipped', 'neutral', 'stale', 'warning', 'pending', 'in_progress', 'queued']) {
+    assert.strictEqual(at(state), `ci: unknown ${ciRepo.T}\nci-unknown lint ${state} ${ciRepo.T}\nnone`, state);
+  }
+  assert.strictEqual(at('success'), `ci: green ${ciRepo.T}\nnone`);
+  assert.strictEqual(ciOut(root, [['lint', 'cancelled'], ['lint', 'failure'], ['test', 'pending']]),
+    `ci: red ${ciRepo.T}\nci-failed lint http://lint ${ciRepo.T}\nci-unknown test pending ${ciRepo.T}`, 'a red report beside a cancelled one of the same check is red');
+});
+
+test('A red check whose finding at that commit is fixed or accepted prints as covered, and any other finding leaves it red.', () => {
+  const root = ciRepo.root([]);
+  const red = [['lint', 'failure'], ['test', 'success']];
+  const raised = `ci: red ${ciRepo.R}\nci-failed lint http://lint ${ciRepo.R}`;
+  const covered = (id) => `ci: red ${ciRepo.R}\nci-covered lint by ${id} ${ciRepo.R}\nnone`;
+  const other = findings(root, ['add', 'blocking', '--check', 'lint', '--sha', ciRepo.T], 'lint fails at the tip\n');
+  findings(root, ['set', other, 'accepted']);
+  const check = findings(root, ['add', 'blocking', '--check', 'test', '--sha', ciRepo.R], 'test fails\n');
+  findings(root, ['set', check, 'accepted']);
+  assert.strictEqual(ciOut(root, red, ciRepo.R), raised, 'a finding of another commit or another check covers nothing');
+  const id = findings(root, ['add', 'blocking', '--check', 'lint', '--sha', ciRepo.R], 'lint fails\n');
+  assert.strictEqual(ciOut(root, red, ciRepo.R), raised, 'an open finding covers nothing');
+  findings(root, ['set', id, 'fixed', '--commit', ciRepo.M]);
+  assert.strictEqual(ciOut(root, red, ciRepo.R), covered(id), 'fixed');
+  findings(root, ['set', id, 'open']);
+  findings(root, ['set', id, 'accepted']);
+  assert.strictEqual(ciOut(root, red, ciRepo.R), covered(id), 'accepted');
+  fs.appendFileSync(path.join(root, 'findings.json'), ' ');
+  assert.strictEqual(ciOut(root, red, ciRepo.R), raised, 'a damaged log hides no red check');
+});
+
+test('A red local record that names no file closes on the file runs of the test the operator named in the log.', () => {
+  const pass = ['path', 'pass', ciRepo.M, 'clean', 'tests/a.test.js', '1', 'node t.js', '.'];
+  const root = ciRepo.root([`**Suite:** red @ ${ciRepo.R}`], [pass]);
+  const out = () => verb(ciRepo.args(root), ciRepo.repo).out;
+  assert.strictEqual(out(), `red ${ciRepo.R} files=`);
+  const id = findings(root, ['add', 'blocking', '--check', 'local suite', '--sha', ciRepo.R], 'the local suite fails\n');
+  assert.strictEqual(out(), `red ${ciRepo.R} files=`, 'a finding that names no file changes nothing');
+  findings(root, ['set', id, 'open', '--file', 'tests/b.test.js']);
+  assert.strictEqual(out(), `red ${ciRepo.R} files=tests/b.test.js`, 'the named test has not passed');
+  const named = ciRepo.root([`**Suite:** red @ ${ciRepo.R}`], [pass]);
+  findings(named, ['add', 'blocking', '--check', 'local suite', '--sha', ciRepo.R, '--file', 'tests/a.test.js'], 'the local suite fails\n');
+  assert.strictEqual(verb(ciRepo.args(named), ciRepo.repo).out, `covered ${ciRepo.R} by ${ciRepo.M}\nnone`);
 });

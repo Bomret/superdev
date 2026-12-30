@@ -99,7 +99,7 @@ every command makes. The calls only `/superdev:plan` makes live in `docs/agents/
 - **Close an issue:** read it with `gh issue view <n> --repo Bomret/superdev --json labels`. Remove each of
   `ready`, `in-progress`, `in-review`, and `blocked` its `labels` carry with `gh issue edit <n> --repo
   Bomret/superdev --remove-label "<names>"`. The read-back is the same `gh issue view` call, and the labels it
-  keeps are the type label, `epic`, the test-applicability label, and `released`. Then close it with `gh issue
+  keeps are the type label, `epic`, `repair`, the test-applicability label, and `released`. Then close it with `gh issue
   close <n> --repo Bomret/superdev --reason completed`. A bare `gh issue close <n>` leaves the status label on
   the closed issue.
 - **Close as abandoned:** read it with `gh issue view <n> --repo Bomret/superdev --json state`; a `state` of

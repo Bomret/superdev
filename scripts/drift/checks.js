@@ -110,7 +110,7 @@ module.exports = [
   table(
     'unread-line',
     UNREAD_LINE_CONTRACTS,
-    'final-reviewer, doc-reader, test-auditor, and test-gap-auditor each carry their report\'s `Unread:` line',
+    'final-reviewer, test-reviewer, doc-reader, test-auditor, and test-gap-auditor each carry their report\'s `Unread:` line',
   ),
   {
     id: 'command-resolution',

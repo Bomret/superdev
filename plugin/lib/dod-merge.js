@@ -6,34 +6,49 @@
 const fs = require('fs');
 const path = require('path');
 const { splitLines } = require('./ledger.js');
-const { parseDodLineReadings, dodLineHasNote, renderJudgedLine, collapseWhitespace } = require('./dod-line.js');
+const { parseDodLineReadings, renderJudgedLine, collapseWhitespace, DOD_LINE_RE } = require('./dod-line.js');
+const { readCriterionLine, pairCriteria } = require('./dod-compare.js');
 const { fail, readPresent } = require('./refusal.js');
 const { withRunLock, writeSealed } = require('./run-digest.js');
 
-// `base` decides the criteria, their order, and their tags. A base checklist line takes the verdict and note of the
-// line of `other` it pairs with by criterion text, when exactly one line pairs and it carries a note. Of several that
-// pair, those with the base line's tag are the ones that count. Every other base line stays.
+// `base` decides the criteria, their order, and their tags. A base checklist line pairs first with the one line of
+// `other` holding its criterion and tag as written, whitespace runs aside. The lines left pair through `pairCriteria`
+// (lib/dod-compare.js), every tag as written, and across differing tags only for a text that one line on each side
+// carries before the first pass. A base line takes its partner's verdict and note when the partner carries a note.
+// Every other base line stays.
 // Returns the merged text and how many base lines that changed.
 function mergeDod(base, other) {
-  const others = splitLines(other);
+  const read = (line) => {
+    if (!DOD_LINE_RE.test(line)) return [];
+    const [{ criterion, tag }] = parseDodLineReadings(line);
+    const exact = `${collapseWhitespace(criterion)}\u0000${collapseWhitespace(tag)}`;
+    // The component `''` names no qualifier, so each one stays part of its tag.
+    return [{ ...readCriterionLine(line, ''), exact, line }];
+  };
+  const lines = splitLines(base);
+  const own = lines.map(read);
+  const theirLines = splitLines(other).flatMap(read);
+  const asWritten = new Map();
+  for (const t of theirLines) asWritten.set(t.exact, [...(asWritten.get(t.exact) || []), t]);
+  // Base lines written alike share the one line of `other` written as they are.
+  const mine = own.flat();
+  const exact = new Map(mine.filter((a) => asWritten.get(a.exact)?.length === 1).map((a) => [a, asWritten.get(a.exact)[0]]));
+  const taken = new Set(exact.values());
+  const rest = pairCriteria(theirLines.filter((t) => !taken.has(t)), mine.filter((a) => !exact.has(a)));
+  const once = (items, text) => items.filter((c) => c.text === text).length === 1;
+  const across = [...rest.partner].filter(([a, t]) => a.key === t.key || (once(mine, a.text) && once(theirLines, a.text)));
+  const partner = new Map([...exact, ...across]);
   let kept = 0;
-  const lines = splitLines(base).map((line) => {
-    const readings = parseDodLineReadings(line);
-    const keys = new Set(readings.map((r) => collapseWhitespace(r.criterion)));
-    const paired = others.filter((o) => parseDodLineReadings(o).some((r) => keys.has(collapseWhitespace(r.criterion))));
-    const sameTag = (t) => readings.some((r) => collapseWhitespace(r.criterion) === collapseWhitespace(t.criterion) && collapseWhitespace(r.tag) === collapseWhitespace(t.tag));
-    const hits = paired.length > 1 ? paired.filter((o) => parseDodLineReadings(o).some(sameTag)) : paired;
-    if (hits.length !== 1 || !dodLineHasNote(hits[0])) return line;
-    const theirs = parseDodLineReadings(hits[0]);
-    const pairs = (r) => (t) => collapseWhitespace(t.criterion) === collapseWhitespace(r.criterion);
-    const own = readings.find((r) => theirs.some(pairs(r)));
-    const { verdict, note } = theirs.find(pairs(own));
-    const merged = renderJudgedLine(own.prefix, own.criterion, own.tag, verdict, note);
-    if (merged === line) return line;
-    kept += 1;
-    return merged;
+  const merged = lines.map((line, i) => {
+    const theirs = partner.get(own[i][0]);
+    if (!theirs || theirs.verdict === 'none') return line;
+    const [{ prefix, criterion, tag }] = parseDodLineReadings(line);
+    const [{ verdict, note }] = parseDodLineReadings(theirs.line);
+    const judged = renderJudgedLine(prefix, criterion, tag, verdict, note);
+    if (judged !== line) kept += 1;
+    return judged;
   });
-  return { text: lines.join('\n'), kept };
+  return { text: merged.join('\n'), kept };
 }
 
 // Writes the anchor's Definition of Done to `<run-root>/dod.md`, keeping each verdict an existing copy carries.
@@ -52,4 +67,4 @@ function verbDodMerge(root, anchorText) {
   console.log(`dod-merge: kept ${kept} verdict${kept === 1 ? '' : 's'} from the existing dod.md`);
 }
 
-module.exports = { verbDodMerge };
+module.exports = { mergeDod, verbDodMerge };

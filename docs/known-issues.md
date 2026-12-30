@@ -1,8 +1,8 @@
 # Known issues (Claude Code platform)
 
 Platform behaviour superdev works around. Each entry states the issue, the mitigation the plugin ships,
-and where the real fix belongs. Every claim here carries dated verification, per the root `AGENTS.md`
-rule of that name.
+and where the real fix belongs. Each claim carries a dated verification, per the root `AGENTS.md` rule
+**Platform-dependent claims carry dated verification**. An entry whose claims nobody has verified yet says so.
 
 ## SessionStart system-prompt preambles leak into subagent tool outputs
 
@@ -37,11 +37,13 @@ The mitigation stays, because it holds for any injected block whatever its route
 Auto mode runs a transcript classifier over tool calls, and a subagent handoff carries a classifier at
 delegation that can deny, plus one at return that only warns. A SessionStart preamble denies nothing: it
 is informational, and its contribution is to the user-message stream the classifier reads, which is the
-leak above. A denial returns as a tool result carrying its reason, and three consecutive denials — or
-twenty in a session — stop the model and escalate to the human, while headless `claude -p` terminates
-instead. An unattended run stops itself before that, at the cap `references/scope-findings.md`'s
-`## Degraded passes` section states, so the stop happens through superdev's own block procedure and
-leaves a tracker record rather than a terminated session and a stranded run root (ADR 0041). The
+leak above. A denial returns as a tool result carrying its reason. After three blocks in a row, or 20 in
+total, auto mode pauses and Claude Code resumes prompting. A headless `claude -p` run with no permission host
+keeps working past a threshold. A blocked action of its main conversation then runs only where a
+PermissionRequest hook allows it. With `permissions.denyInsteadOfPrompting` on, the turn ends after 20
+consecutive blocked or refused calls. An unattended run stops itself before either threshold, at the cap
+`references/scope-findings.md`'s `## Degraded passes` section states. The stop happens through superdev's own
+block procedure and leaves a tracker record, so the run does not go on with its dispatches refused (ADR 0041). The
 documented stage-2 false-positive rate is 0.4%, so a denial is not by itself evidence of a real hazard.
 Plugin subagents ignore the `permissionMode`, `hooks`, and `mcpServers` frontmatter fields, so superdev's
 own agents cannot change any of this; the levers are the consumer's `permissions.allow` and a copy of the
@@ -52,15 +54,21 @@ Verified 2026-08-23, against Anthropic's *How we built Claude Code auto mode* en
 (`https://www.anthropic.com/engineering/claude-code-auto-mode`) and the *Create custom subagents*
 documentation (`https://code.claude.com/docs/en/sub-agents`), both read that day.
 
+Verified 2026-12-30, against the permission-modes docs (`https://code.claude.com/docs/en/permission-modes.md`): the
+**Repeated blocks** item and the section "Repeated-block thresholds" state the two thresholds, the pause, the
+behaviour of a `-p` run with no permission host, and the effect of `permissions.denyInsteadOfPrompting`. No run
+exercised them here.
+
 ## The permission classifier can deny ship's merge call
 
 Auto mode's classifier reads the main session's own tool calls, not only a subagent handoff. It can deny
 `/superdev:ship`'s squash-merge call, with a reason such as `Merge Without Review`, even though the
 operator typed the command. The denial returns as a tool result, and its text invites the model to reach
 the same goal through another tool, such as the host's API in place of `gh`. `/superdev:ship` merges
-nothing further on a denial, tries no other route, runs `step block`, publishes the run-state snapshot,
-and names the denial and the mitigation (`plugin/skills/ship/SKILL.md`, section 4, the merge). Ship
-refuses `--unattended`, so the denial always reaches an operator. The mitigation is the operator's: an
+nothing further on a denial, tries no other route, and names the denial and the mitigation
+(`plugin/agents/ship-step.md`, section 4, the merge). An attended ship runs `step block`. A ship under afk
+consent runs `step clear` instead and blocks the scope anchor. Either one publishes the run-state snapshot
+only where it made a ledger write that `references/run-state.md`'s `## Publishing run state` lists. The mitigation is the operator's: an
 allow rule for the merge command in the permission settings, or running ship in a mode that prompts for
 it. Plugin hooks and skills cannot change the classifier's verdict.
 
@@ -77,12 +85,17 @@ to say the model may attempt the action through other tools.
 A subagent whose `tools:` lists `Agent` spawns subagents of its own, nested up to three layers below the main
 conversation. An `Agent(type)` allowlist in a subagent's definition is ignored: it restricts only a main thread
 started with `claude --agent`. A spawned subagent's model is the call's `model`, then the definition's `model`, then
-`CLAUDE_CODE_SUBAGENT_MODEL`, then the parent's. A subagent's own `Agent` call fires `PreToolUse` carrying that
+`CLAUDE_CODE_SUBAGENT_MODEL`, then the parent's. Its effort is `CLAUDE_CODE_EFFORT_LEVEL`, then the call's `effort`,
+then the definition's `effort`, and a plugin agent's definition counts. A dispatch with neither can take the effort of
+the agent that spawned it. A resumed subagent keeps the effort its call passed. The call's `effort` needs Claude Code
+2.1.292 or later. A subagent's own `Agent` call fires `PreToolUse` carrying that
 subagent's `agent_id` and `agent_type`, and the controller's carries no `agent_id`. A plugin agent's `agent_type` is
 plugin-scoped, such as `superdev:doc-reader`, never the bare frontmatter name.
 
 **Mitigation:** `references/delegation.md` states the types an agent spawns (ADR 0307, ADR 0334), and no hook refuses a
-spawn. Steering's stop and hint delivery read a call's `agent_id` and `agent_type` (`lib/steering.js`), resting on the
+spawn. Every superdev agent's definition states `effort: medium`, so no agent takes its dispatcher's effort (ADR 0357).
+`references/dispatch-sizing.md` states how a dispatcher sizes a call, and leaves `effort` out where the tool has none.
+Steering's stop and hint delivery read a call's `agent_id` and `agent_type` (`lib/steering.js`), resting on the
 prefixed `agent_type` observation below (Claude Code 2.1.327, 2026-12-06). A call with no `agent_id` is the main loop's.
 
 Verified 2026-12-06, against the sub-agents docs (`https://code.claude.com/docs/en/sub-agents.md`): the section
@@ -104,6 +117,18 @@ such as `my-plugin:reviewer`, not the bare frontmatter name. The reference state
 omits `agent_id`. Only the controller's `PreToolUse` on `Agent` was observed without one: the controller's
 `PostToolUse`, `PostToolUseFailure`, and `PermissionDenied` on `Agent`, and its `SendMessage` and `TaskStop` events,
 were not captured.
+
+Verified 2026-12-29, against the sub-agents docs. "Choose an effort level" states that the call's `effort` overrides the
+definition's field and stays in effect on a resume, that `CLAUDE_CODE_EFFORT_LEVEL` takes precedence over both, and that
+the call's parameter needs Claude Code v2.1.292 or later. "When a subagent has no `effort` field or parameter" lists the
+effort set for the subagent that spawned it. The
+[plugin components docs](https://code.claude.com/docs/en/plugins/components.md), "Frontmatter fields in plugin agents",
+list `effort` among the supported fields.
+
+Verified 2026-12-29, on Claude Code 2.1.358, with this plugin loaded through `claude -p --effort high --plugin-dir`. The
+main loop dispatched `superdev:simplicity-reviewer`, whose definition states `effort: medium`, twice. The first call
+passed no effort, and every assistant record of that agent's transcript reads `"effort":"medium"`. The second call passed
+`low`, and its records read `"effort":"low"`. The main loop's own records read `"effort":"high"`.
 
 ## A PreToolUse command rewrite reaches PostToolUse hooks
 
@@ -234,8 +259,9 @@ differs:
 
 - A PreToolUse hook that fails without a decision refuses a call from code. Exit 126, exit 127, an exit
   above 128, and a timeout each refuse it. Exit 1, the exit of an uncaught Node exception, lets the call
-  run with a non-blocking error, as it does outside Code Mode. superdev's hooks run under `node` from PATH.
-  Where `node` is missing, every Bash, Edit, Write, NotebookEdit, and Agent call from code is refused.
+  run with a non-blocking error, as it does outside Code Mode. superdev's one PreToolUse hook
+  runs `node` from PATH only where `SUPERDEV_STEER_FILE` is set, which is a conducted session. Where `node` is
+  missing there, every call from code is refused.
 
 **Mitigation:** none shipped. Node on PATH is a stated prerequisite (root `AGENTS.md` → Stack), and a
 refusal fails closed.
@@ -289,6 +315,26 @@ Verified 2026-12-23, from the local transcripts of the 32 days before it, in 449
 0.127.0 or later. 259 foreground Bash calls were moved to the background, and 178 of them were waits. A wait of the form
 `timeout <seconds> sh -c '… exit= …'` was moved in 0 of 301 calls that set the tool's `timeout`, and in 13 of 251 that
 left it unset. Waits of any other form made up the other 165.
+
+## A step agent has no call that waits for a resumed child
+
+A subagent that resumes a child with `SendMessage` gets only an acknowledgement, and the child's report arrives later as
+a message. No tool blocks until it arrives. In auto mode, a subagent that ends its turn instead is told to hand back at once, which ends
+its run, and the child's report then goes to the main session.
+
+**Mitigation (implemented):** the subagent holds its turn open with one foreground `sleep 170` at a time. An arriving
+message moves that call to the background and reaches the subagent at once (`plugin/references/delegation.md`'s
+**Waiting for a child**).
+
+**Fix required at:** Claude Code, a blocking wait on a resumed subagent.
+
+Verified 2026-12-30, on Claude Code 2.1.358 in the desktop app, in auto mode, with two probe agents. The one that ended
+its turn got "Your report has not been delivered. Call SubagentHandback", and the main session received its child's report. The
+other waited with one `sleep 170`: its child's command ended at 01:24:35, and it went on by 01:25:00, with the call
+"moved to the background … so that a message that arrived while it was running can reach you". The documentation read
+that day (`https://code.claude.com/docs/en/sub-agents.md`, `https://code.claude.com/docs/en/tools-reference.md`) names no
+blocking wait, states that `TaskOutput` was removed in v2.1.277, and does not say when a report reaches a subagent that
+is still working.
 
 ## No alert on a pending AskUserQuestion
 
@@ -635,8 +681,8 @@ arguments. An answer appears as a `tool_result` entry whose `toolUseResult.answe
 object. It reads a transcript only at `<config dir>/projects/<project slug>/<session id>.jsonl`, and matches a typed prompt only against the
 newest user entry that is no `isMeta` entry: a skill's slash command is followed at once, with the same timestamp, by an `isMeta: true` user entry
 holding the skill body. The slug is the working directory or an ancestor with every character outside `[A-Za-z0-9]` written as `-`. Claude Code
-shortens the slug of a very long path by a rule superdev has not established (the longest slug seen in a local `projects` directory is 167
-characters), so a checkout at such a path records nothing and fails closed at the merge.
+truncates a slug longer than 200 characters and appends a hash of the path, as the entry on the transcript's entry shapes below states. The
+consent hook does not derive that shortened name, so a checkout at such a path records nothing and fails closed at the merge.
 
 **Fix required at:** none in superdev. Claude Code writing the prompt to the transcript before it runs UserPromptSubmit hooks would end the wait.
 

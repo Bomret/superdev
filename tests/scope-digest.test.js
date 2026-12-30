@@ -1,8 +1,8 @@
 'use strict';
 
 // Suite for the run digest (ADR 0328, INV-0117, INV-0181): scope.js detects an outside edit of a run's ledger, trace, or dod.md after
-// the fact. A sidecar in the run root seals the three files; every scope.js verb that writes to a run checks it first, reports a mismatch once
-// on stderr, writes no trace record for it, re-seals, and goes on. Real repositories, real processes, and real lock files throughout
+// the fact. A sidecar in the run root seals these three and the review log, which scope-findings covers. Every scope.js verb that writes to a run checks it first, reports a mismatch once
+// on stderr, writes no trace record for it, re-seals the three, and goes on. Real repositories, real processes, and real lock files throughout
 // (INV-0009).
 
 const { test, after } = require('node:test');
@@ -177,7 +177,7 @@ test('#dod-line: `dod-line --root` checks the digest first, and its own write re
   const tick = () => sc(f, ['dod-line', '--root', f.root, '--match-file', match, '--verdict', 'met', '--note-file', note]);
   const r = tick();
   assert.strictEqual(r.status, 0, r.stderr);
-  assert.strictEqual(r.stderr, '', 'the tick reports nothing');
+  assert.strictEqual(r.stderr, 'dod-line: met: The fixture run is done\n', 'the tick reports the changed line alone');
   assert.strictEqual(fs.readFileSync(dodFile(f), 'utf8'), '- [x] The fixture run is done — met: shown\n');
   assert.strictEqual(warnings(write(f)).length, 0, 'the verb after the tick reports no outside edit');
   fs.writeFileSync(dodFile(f), '- [ ] The fixture run is done\n');

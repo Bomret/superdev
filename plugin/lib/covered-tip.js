@@ -10,6 +10,8 @@ const { withRunLock } = require('./run-digest.js');
 const { readLines, writeLines, headerRe, insertHeader, getHeader } = require('./ledger.js');
 const { gitSpawn, resolveCommit } = require('./git-spawn.js');
 const { GIT_BOUND_MS } = require('./run-tree.js');
+const { printable, visible } = require('./printable.js');
+const { typedBase } = require('./remote-ref.js');
 
 // The record: one full commit, 40 or 64 hex.
 const RECORD_RE = /^([0-9a-f]{40}|[0-9a-f]{64})$/;
@@ -19,10 +21,12 @@ const REMERGE_MIN = [2, 36];
 // The verdict on one commit: `{ covered: <recorded sha>, tip: <judged commit> }`, or `{ reason, commits }` where `commits` lists, oldest first,
 // each first-parent commit past the record that broke coverage as `<sha> <subject>`. `target` is `{ branch }`, resolved
 // through `refs/heads/<branch>`, or `{ sha }`. Only a base merge on that chain needs `show --remerge-diff`, so only such a
-// merge reads `git-too-old` on a git older than 2.36. Every git call is bounded by `GIT_BOUND_MS`; one that fails, outlasts the
+// merge reads `git-too-old` on a git older than 2.36. Every git call is bounded, a read that names base by the local-read bound
+// (`typedBase`) and every other by `GIT_BOUND_MS`. One that fails, outlasts its
 // bound, or is ended by a signal reads `git-failed`, never covered (INV-0009). Nothing is fetched.
-function judge(cwd, lines, target, base) {
-  const raw = getHeader(lines, 'Covered');
+// The record is read from the ledger of `root`. `covered check`, `covered advance`, and `scope.js merge` share this verdict.
+function judge(cwd, root, target, base) {
+  const raw = getHeader(readLines(root), 'Covered');
   if (raw === null) return { reason: 'no-record', commits: [] };
   const rec = raw.match(RECORD_RE);
   if (!rec) return { reason: 'unreadable-record', commits: [] };
@@ -61,12 +65,20 @@ function judgeFrom(cwd, recorded, target, base) {
   if (!chain.length || chain[0].parents[0] !== recorded) return uncovered('rewritten');
   const broke = [];
   let probed = false;
+  // Never the tag of the base branch's name, which git resolves first and whose commit may be no part of base.
+  let baseCommitish;
+  try {
+    baseCommitish = typedBase(cwd, base, 'covered');
+  } catch (e) {
+    if (!e.noVerdict) throw e;
+    return uncovered('git-failed');
+  }
   for (const c of chain) {
     if (c.parents.length !== 2) {
       broke.push(c);
       continue;
     }
-    const ofBase = g(['merge-base', '--is-ancestor', '--end-of-options', c.parents[1], base]);
+    const ofBase = g(['merge-base', '--is-ancestor', '--end-of-options', c.parents[1], baseCommitish]);
     if (!ofBase || (ofBase.status !== 0 && ofBase.status !== 1)) return uncovered('git-failed');
     if (ofBase.status === 1) {
       broke.push(c);
@@ -84,14 +96,14 @@ function judgeFrom(cwd, recorded, target, base) {
     if (remerge.out.trim()) broke.push(c);
   }
   if (!broke.length) return { covered: recorded, tip };
-  return uncovered('commits', broke.map((c) => `${c.sha} ${c.subject}`));
+  return uncovered('commits', broke.map((c) => `${c.sha} ${printable(c.subject)}`));
 }
 
 // `covered check`: prints `covered <recorded sha>`, or `uncovered <reason>` and one line per commit that broke coverage.
 // Writes nothing.
 function verbCoveredCheck(cwd, root, target, base) {
-  const v = judge(cwd, readLines(root), target, base);
-  console.log(v.covered ? `covered ${v.covered}` : [`uncovered ${v.reason}`, ...v.commits].join('\n'));
+  const v = judge(cwd, root, target, base);
+  console.log(v.covered ? `covered ${v.covered}` : [`uncovered ${v.reason}`, ...v.commits].map(printable).join('\n'));
 }
 
 // Writes `commit` as the record under the run lock (INV-0202). Returns false when the ledger already held it.
@@ -108,7 +120,8 @@ function record(root, commit) {
   });
 }
 
-// `covered set`: records `--tip`, which must be the branch tip or an ancestor of it, or the branch tip, as a full commit.
+// `covered set`: records `--tip`, or the branch tip without it, as a full commit. A `--tip` must be the branch tip or an
+// ancestor of it.
 // The branch resolves through `refs/heads/<branch>`, as `covered check` reads it.
 // Returns the recorded commit, or null when the ledger already held that exact record and nothing was written.
 function verbCoveredSet(cwd, root, branch, tip) {
@@ -130,8 +143,9 @@ function verbCoveredSet(cwd, root, branch, tip) {
 // the branch tip, so a branch reset or rewritten during the pass is never recorded. Prints one line either way and
 // returns the recorded commit when the ledger changed, else null.
 function verbCoveredAdvance(cwd, root, start, branch, base) {
-  const say = (line) => console.log(`covered advance: ${line}`);
-  const v = judge(cwd, readLines(root), { sha: start }, base);
+  // A line can name the branch, so it prints through `visible` (INV-0216).
+  const say = (line) => console.log(`covered advance: ${visible(line)}`);
+  const v = judge(cwd, root, { sha: start }, base);
   if (!v.covered) {
     say(`not recorded start-uncovered ${v.reason}`);
     return null;
@@ -155,4 +169,4 @@ function verbCoveredAdvance(cwd, root, start, branch, base) {
   return changed ? branchTip : null;
 }
 
-module.exports = { verbCoveredSet, verbCoveredAdvance, verbCoveredCheck, judgeFrom, RECORD_RE };
+module.exports = { verbCoveredSet, verbCoveredAdvance, verbCoveredCheck, judge, judgeFrom, RECORD_RE };

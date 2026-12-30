@@ -6,6 +6,7 @@ const path = require('path');
 const { fail, readPresent } = require('./refusal.js');
 const { stateOf, readSide, writeSide, withRunLock } = require('./run-digest.js');
 const { writeFileAtomic } = require('./atomic-write.js');
+const { visible } = require('./printable.js');
 
 // references/scope-mode.md `## The change type` — the eleven Conventional Commits types.
 const CHANGE_TYPES = ['feat', 'fix', 'refactor', 'docs', 'perf', 'test', 'build', 'ci', 'chore', 'style', 'revert'];
@@ -242,7 +243,7 @@ function splitRow(line) {
 // or holds a path separator or a control character (U+0000-U+001F, U+007F) is refused, naming the id (triage #1342).
 function checkSliceId(id) {
   if (typeof id !== 'string' || id.trim() === '' || /[\\/\u0000-\u001f\u007f]/.test(id) || id === '.' || id === '..') {
-    const shown = String(id).replace(/[\u0000-\u001f\u007f]/g, (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, '0')}`);
+    const shown = visible(String(id).replace(/[\u0000-\u001f\u007f]/g, (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, '0')}`));
     fail(`slice id "${shown}" is refused: a slice id is non-empty, is neither "." nor "..", and holds no path separator and no control character`);
   }
   return id;

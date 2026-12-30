@@ -14,7 +14,8 @@ compaction, or an interruption mid-loop. Reconcile state with the steps below, t
 2. **Reconcile before dispatching.** Read the ledger through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" state
    --root <run-root>`, its `slices` and `stage` fields. Rebuild `<run-root>/interfaces.md` as `implement-full.md`'s
    **Rebuild it** states, and read it. Cross-check the ledger against the verb's output and the store's slice statuses.
-   - **A merged slice in git** is one the verb prints `merged <id>` for.
+   - **A merged slice in git** is one the verb prints `merged <id> <base>..<tip>` for. Bring its row to that line first,
+     per `scope-branch.md`'s **A landed slice**.
    - `<branch>` is the ledger's `**Branch:**` line, read in `implement-full.md`'s branch step, never rebuilt as
      `<type>/<scope>`.
    - The change type the implementer dispatch hands is that branch's prefix.
@@ -26,17 +27,25 @@ compaction, or an interruption mid-loop. Reconcile state with the steps below, t
      merge was refused: run that merge again as `implement-full.md`'s **An epic carrying `## Integration branch`**
      states, before the runnable set.
    - A `malformed` entry names a slice row the ledger cannot read: resolve it before dispatching.
-   - A slice the ledger, or the verb, marks `merged` is done: **never re-dispatch it**, whatever a stale
-     in-progress slicetree suggests. A `merged` row whose commits the branch lacks stops the run before this step, per
-     `scope-branch.md`'s `## Merged slices the branch lacks`.
+   - A `merged` row whose commits the branch lacks stopped the run before this step, per `scope-branch.md`'s `## Merged
+     slices the branch lacks`. Handle every other `merged` row as its **A landed slice** states.
 3. **Reconcile leftover slicetrees.** For each `<run-root>/slicetrees/<id>` still present, check its branch against
    the ledger.
-   - **Already merged** → clean it up: `git worktree remove` and `git branch -D slice/<scope>/<id>`.
+   - **Already merged** → clean it up once its row records its range (step 2's **A merged slice in git**): `git worktree
+     remove` and `git branch -D slice/<scope>/<id>`.
    - **Not yet merged, `blocked`, and its progress log `<run-root>/reports/<id>/progress.md` holding the line `merge
      refused` below its last `dispatch:` line, or anywhere in a log that holds no `dispatch:` line** → merge it again by `implement-full.md`'s DAG loop step 4, never
      re-dispatching an implementer (`merge-conflicts.md`'s **A refused merge**).
    - **Not yet merged otherwise** → resume it in place: prepare it per `scope-branch.md`'s `## Preparing a worktree`,
      then dispatch there with its existing commits intact, or continue a tiny slice there yourself.
+
+   **A slicetree that ends on a work-in-progress commit.** Applies to a slicetree whose tip is one
+   (`commit-messages.md`'s `## A work-in-progress commit`), before the list above. Take the case that fits:
+   - **Its row reads `merged`** → keep the slicetree and its branch, and name both in the run's report, because no other
+     branch holds that commit.
+   - **Any other row, a `merge refused` one included** → resume it in place on top of the commit, as **Not yet merged
+     otherwise** states. `<base>` stays the commit the branch was cut from, so the slice's review and its recorded range
+     hold the commit.
 
    **An unfinished slice with no log.** Applies to a row at `in-progress`, `in-review`, or `blocked` whose progress log
    `<run-root>/reports/<id>/progress.md` is missing, with or without a slicetree.
@@ -48,6 +57,5 @@ compaction, or an interruption mid-loop. Reconcile state with the steps below, t
      it, and seed the log.
    - **The fix-cycle count.** The missing log counts as no cycle recorded. Each log seeded here holds the line
      `fix-cycle count lost`, which keeps the loss for the run's report (`run-handoff.md`'s **Report**).
-4. **Rebuild the runnable set** from reconciled state (`implement-full.md`'s DAG loop step 1) and continue. Where every
-   slice is `merged` and `get minors` names a slice, run or continue the sweep through `implement-full.md`'s `## After
-   the last merge`, taking its cycle count from the sweep log, before run handoff.
+4. **Rebuild the runnable set** from reconciled state (`implement-full.md`'s DAG loop step 1) and continue. Where every slice is
+   `merged`, go to run handoff.

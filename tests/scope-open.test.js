@@ -14,6 +14,7 @@ const { scopePath, call, fetchBound, writeOperatorConfig } = require('./scope-se
 const { copyFixture, templateOnce } = require('./fixture-git');
 const { spawnDecided } = require('./spawn-verdict');
 const { STALENESS_MS } = require('../plugin/lib/run-lock.js');
+const { fakeGit } = require('./fake-git');
 
 after(() => {
   for (const dir of made) fs.rmSync(dir, { recursive: true, force: true });
@@ -154,6 +155,35 @@ test('#reused: the name exists and base holds its content — the branch is reus
   assert.strictEqual(git(['rev-parse', 'HEAD'], f.scopetree), git(['rev-parse', 'main'], f.repo), 're-pointed to base');
 });
 
+test('#tag-namesake: a tag named like the base branch decides nothing — the cut takes the branch, and an unmerged scope branch stays not-contained.', () => {
+  const unmerged = fixture();
+  git(['checkout', '-q', '-b', BRANCH], unmerged.repo);
+  commit(unmerged.repo, 'work.md', 'w\n', 'real work');
+  git(['tag', 'main'], unmerged.repo);
+  git(['checkout', '-q', 'refs/heads/main'], unmerged.repo);
+  git(['symbolic-ref', 'HEAD', 'refs/heads/main'], unmerged.repo);
+  const kept = git(['rev-parse', `refs/heads/${BRANCH}`], unmerged.repo);
+  const stopped = open(unmerged);
+  assert.deepStrictEqual([stopped.status, stopped.word], [3, 'not-contained'], stopped.out + stopped.err);
+  assert.match(stopped.out, /real work/, 'lists the commit at risk');
+  assert.strictEqual(git(['rev-parse', `refs/heads/${BRANCH}`], unmerged.repo), kept, 'the branch is not reset');
+
+  const fresh = fixture();
+  git(['tag', 'main', git(['commit-tree', '-m', 'elsewhere', 'HEAD^{tree}'], fresh.repo)], fresh.repo);
+  const r = open(fresh);
+  assert.deepStrictEqual([r.status, r.word], [0, 'cut'], r.out + r.err);
+  assert.strictEqual(git(['rev-parse', 'HEAD'], fresh.scopetree), git(['rev-parse', 'refs/heads/main'], fresh.repo), 'cut from the branch');
+});
+
+test('#unread-base: a killed read of the base branch stops the cut as not-contained and names the read.', () => {
+  const f = fixture();
+  git(['branch', BRANCH], f.repo);
+  const { env } = fakeGit({ match: '^rev-parse --verify --quiet --end-of-options refs/heads/main' });
+  const r = spawnDecided(process.execPath, [scopePath, 'open', BRANCH, '--base', 'main'], { cwd: f.repo, encoding: 'utf8', env }, 'scope.js open');
+  assert.deepStrictEqual([r.status, r.stdout.split('\n')[0]], [3, 'not-contained'], r.stdout + r.stderr);
+  assert.match(r.stdout, /no verdict/, 'names the read');
+});
+
 // The code-management document names the remote every refetch below reaches (INV-0203).
 test('#not-contained: the name exists with commits base never took — the commits and the rename remedy are named, and nothing is written.', () => {
   const f = fixture();
@@ -240,6 +270,18 @@ test('#dirty: a contained branch whose scopetree holds an uncommitted change sto
   assert.ok(!fs.existsSync(path.join(f.root, 'ledger.md')), 'no ledger is written');
 });
 
+test('#dirty-printed: a changed file name prints with each unsafe character shown as an escape.', () => {
+  const f = fixture();
+  git(['config', 'core.quotepath', 'false'], f.repo);
+  git(['branch', BRANCH, 'main'], f.repo);
+  git(['worktree', 'add', '-q', f.scopetree, BRANCH], f.repo);
+  fs.writeFileSync(path.join(f.scopetree, 'scr\u009b\u200batch.md'), 'x\n');
+  const r = open(f);
+  assert.strictEqual(r.word, 'dirty');
+  assert.ok(r.out.includes('scr\\u{9b}\\u{200b}atch.md'), r.out);
+  assert.doesNotMatch(r.out, /[\u009b\u200b]/);
+});
+
 test('#held: a different worktree holds the branch.', () => {
   const f = fixture();
   git(['branch', BRANCH, 'main'], f.repo);
@@ -258,7 +300,7 @@ test('#held: the holding worktree\'s path holds a newline and is named whole.', 
   git(['worktree', 'add', '-q', elsewhere, BRANCH], f.repo);
   const r = open(f);
   assert.strictEqual(r.word, 'held');
-  assert.ok(r.out.includes(elsewhere), 'names the holding worktree whole');
+  assert.ok(r.out.includes(elsewhere.replace('\n', '\\u{a}')), 'names the holding worktree whole, on one line: ' + r.out);
 });
 
 test('#closed: a closed ledger from a retired label is rotated aside, and the run is cut fresh.', () => {
@@ -402,4 +444,44 @@ test('#unreadable-doc (INV-0213): a code-management.md that cannot be read stops
   assert.strictEqual(fs.existsSync(path.join(f.root, 'ledger.md')), false, 'no ledger written');
   const named = open(f, ['--remote', 'origin']);
   assert.strictEqual(named.status, 0, `--remote is used whatever the document's state: ${named.out}${named.err}`);
+});
+
+test('#printed: the lock content and a commit subject print no control or invisible character, each line kept.', () => {
+  const EVIL = '\u001b[31m\u009b\u200b';
+  const locked = fixture();
+  fs.mkdirSync(locked.root, { recursive: true });
+  fs.writeFileSync(locked.lock, `plan ab${EVIL}c123\n`);
+  const l = open(locked);
+  assert.strictEqual(l.word, 'locked', l.out);
+  assert.match(l.out, /names another session: plan abc123\n/);
+  const ahead = fixture();
+  git(['checkout', '-q', '-b', BRANCH], ahead.repo);
+  commit(ahead.repo, 'work.md', 'w\n', `real ${EVIL}work`);
+  git(['checkout', '-q', 'main'], ahead.repo);
+  const n = open(ahead);
+  assert.strictEqual(n.word, 'not-contained', n.out);
+  assert.match(n.out, /real work\n/);
+});
+
+test('#prefix-namesake: a base with a configured remote\'s prefix is never a local branch of that name, so an unmerged scope branch is not reused and no branch is cut from it.', () => {
+  const f = fixture();
+  git(['remote', 'add', 'upstream', path.join(f.repo, 'nowhere')], f.repo);
+  git(['checkout', '-q', '-b', BRANCH], f.repo);
+  const work = commit(f.repo, 'work.md', 'w\n', 'real work');
+  git(['checkout', '-q', 'main'], f.repo);
+  git(['branch', 'upstream/main', work], f.repo);
+  const run = (env = process.env) => spawnDecided(process.execPath, [scopePath, 'open', BRANCH, '--base', 'upstream/main', '--remote', 'origin'], { cwd: f.repo, encoding: 'utf8', env }, 'scope.js open');
+  const missing = run();
+  assert.strictEqual(missing.status, 1, missing.stdout + missing.stderr);
+  assert.match(missing.stderr, /base upstream\/main does not resolve/);
+  const killed = run(fakeGit({ match: '^remote$' }).env);
+  assert.deepStrictEqual([killed.status, killed.stdout.split('\n')[0]], [3, 'not-contained'], killed.stdout + killed.stderr);
+  git(['update-ref', 'refs/remotes/upstream/main', 'refs/heads/main'], f.repo);
+  const stopped = run();
+  assert.deepStrictEqual([stopped.status, stopped.stdout.split('\n')[0]], [3, 'not-contained'], stopped.stdout + stopped.stderr);
+  assert.doesNotMatch(stopped.stdout, /refetch/, 'another remote\'s base is asked of no remote');
+  git(['branch', '-D', BRANCH], f.repo);
+  git(['update-ref', '-d', 'refs/remotes/upstream/main'], f.repo);
+  const cut = run();
+  assert.strictEqual(cut.status, 1, `no branch is cut from the namesake: ${cut.stdout}`);
 });

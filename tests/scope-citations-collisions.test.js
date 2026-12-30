@@ -67,7 +67,7 @@ test('citations: a citation of an old number the range added, found by number (A
     'sub/new doc.md:2 INV-0012',
     'sub/new doc.md:3 0131',
     'moved.md:3 INV-0012',
-    'q"uote\tná.md:1 0131',
+    'q"uote\\u{9}ná.md:1 0131',
   ].sort();
   const ids = ['0131', 'INV-0012'];
   let res = cli(['--range-base', fork, '--branch', 'scope', ...ids]);
@@ -234,6 +234,30 @@ test('collisions: a numbering collision found by number, never by a git conflict
   assert.equal(res.status, 1, 'collisions found → exit 1');
   assert.equal(res.stdout.trim().split('\n').length, 3, 'one line per collision');
   assert.match(res.stdout, /^adr docs\/adr 0002 docs\/adr\/0002-mine\.md docs\/adr\/0002-base\.md next 0007$/m);
+  // A base with a configured remote's prefix names its tracking ref, never a local branch of that name, which holds none of base.
+  g(['remote', 'add', 'upstream', path.join(repo, 'nowhere')], repo);
+  g(['branch', 'upstream/main', fork], repo);
+  res = cli(['--base', 'upstream/main', '--branch', 'scope', '--range-base', fork]);
+  assertSpawnDecided(res, 'collisions CLI, unresolved tracking ref');
+  assert.equal(res.status, 2, `never the namesake: ${res.stdout}${res.stderr}`);
+  g(['update-ref', 'refs/remotes/upstream/main', 'refs/heads/main'], repo);
+  res = cli(['--base', 'upstream/main', '--branch', 'scope', '--range-base', fork]);
+  assertSpawnDecided(res, 'collisions CLI, remote-prefixed base');
+  assert.equal(res.stdout.trim().split('\n').length, 3, `the tracking ref is judged: ${res.stdout}${res.stderr}`);
+  res = require('node:child_process').spawnSync(process.execPath, [scopePath, 'collisions', '--base', 'upstream/main', '--branch', 'scope', '--range-base', fork], {
+    cwd: repo, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL', env: require('./fake-git.js').fakeGit({ match: '^remote$' }).env,
+  });
+  assertSpawnDecided(res, 'collisions CLI, killed git remote');
+  assert.equal(res.status, 2, `no verdict: ${res.stdout}${res.stderr}`);
+  g(['update-ref', '-d', 'refs/remotes/upstream/main'], repo);
+  g(['branch', '-D', 'upstream/main'], repo);
+  g(['remote', 'remove', 'upstream'], repo);
+  // A tag named like the base branch, on the scope branch's tip, stands for nothing.
+  g(['tag', 'main', 'scope'], repo);
+  res = cli(['--base', 'main', '--branch', 'scope', '--range-base', fork]);
+  assertSpawnDecided(res, 'collisions CLI, tag namesake');
+  assert.equal(res.stdout.trim().split('\n').length, 3, `the base branch is judged: ${res.stdout}${res.stderr}`);
+  g(['tag', '-d', 'main'], repo);
   res = cli(['--base', 'main', '--branch', 'scope', '--range-base', 'scope']);
   assertSpawnDecided(res, 'collisions CLI, none');
   assert.equal(res.status, 0, 'nothing collides → exit 0');

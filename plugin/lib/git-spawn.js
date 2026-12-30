@@ -18,8 +18,10 @@ const LOCAL_READ_TIMEOUT_MS = 60000;
 // INV-0009 does not govern (ADR 0087). A call a signal ended is no such answer, so the shared reads below run through
 // `localRead` and refuse it through `refuseKilled`, or answer "git cannot say", never an answer read off the missing
 // status.
+// `windowsHide`, here and on every other git call under `lib/`: on Windows, git started from a process that has no console, such as the
+// detached `scope.js` the consent hook starts, otherwise opens a console window on the operator's screen.
 function gitSpawn(args, cwd, opts) {
-  return spawnSync('git', args, { cwd, stdio: ['ignore', 'pipe', 'ignore'], encoding: 'utf8', ...opts });
+  return spawnSync('git', args, { cwd, stdio: ['ignore', 'pipe', 'ignore'], encoding: 'utf8', windowsHide: true, ...opts });
 }
 
 // `gitSpawn` with the local-read bound and a kill signal by default. A caller's own `timeout` or `killSignal` wins, and opts
@@ -46,7 +48,7 @@ function refuseKilled(verb, result) {
 // execFileSync, not execSync: no shell in between, so `%(refname)` and a repo-derived branch name or path
 // never cross a shell that would treat `(`, a quote, a backtick, or `$()` as syntax.
 function gitThrow(args, cwd) {
-  return execFileSync('git', args, { cwd, stdio: ['ignore', 'pipe', 'ignore'], encoding: 'utf8' }).trim();
+  return execFileSync('git', args, { cwd, stdio: ['ignore', 'pipe', 'ignore'], encoding: 'utf8', windowsHide: true }).trim();
 }
 
 // The branch names of `git branch` output, without the `*` (current) and `+` (other worktree) markers.

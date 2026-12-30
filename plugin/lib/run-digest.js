@@ -7,16 +7,20 @@ const fs = require('fs');
 const path = require('path');
 const { writeFileAtomic } = require('./atomic-write.js');
 
-// `<run-root>/digest.json` is one JSON object: `ledger`, `journal`, and `dod` are each `{ size, sha256 }` of `ledger.md`,
-// `trace.jsonl`, and `dod.md` as scope.js last wrote them. A key that is absent seals nothing, so the first check of that file seals it and reports nothing.
+// `<run-root>/digest.json` is one JSON object: `ledger`, `journal`, `dod`, and `findings` are each `{ size, sha256 }` of `ledger.md`,
+// `trace.jsonl`, `dod.md`, and `findings.json` as scope.js last wrote them. A key that is absent seals nothing, so the first check of that file seals it and reports nothing.
 // `traceEdited: true` records that a check found `trace.jsonl` changed outside scope.js while its digest was present; the reseal
 // that follows does not clear it, and only a trace moved aside (`init`'s rotation) or the sidecar's removal does (`run-check.js`).
-// `adopted: <n>` records that `adopt` wrote the run's ledger over a run root whose trace held n records (ADR 0353). Every reseal keeps
+// `findingsEdited: true` records the same of `findings.json`, the review log, which no check seals again: the mark ends where the log is
+// moved aside (`review-log.js`, `init`'s rotation).
+// `adopted: <n>` records that `adopt` or `follow --apply` wrote the run's ledger over a run root whose trace held n records (ADR 0353). Every reseal keeps
 // it, `checkRun` lowers n where the trace is gone or shorter, a rotation of a closed run drops it, and it stays in the run root: no
 // snapshot carries it.
 // Any other key is dropped on read, so a sidecar an older release wrote, holding a `trace` key, seals the trace on its first check.
 // An unreadable sidecar reads as an empty one.
 const SIDECAR = 'digest.json';
+// The review log's file name (`review-log.js`).
+const REVIEW_LOG = 'findings.json';
 // `<run-root>/digest.lock` is created exclusively, holds its owner's token (`<pid>-<uuid>`), and is removed by that owner when it is
 // done. A holder keeps it for milliseconds. A waiter breaks it only when the process its token names is dead, or when it is older
 // than LOCK_STALE_MS, far above any hold; it waits for a live holder without a budget. A process that holds a root's lock and takes
@@ -55,8 +59,8 @@ function readSide(root) {
   }
   if (!side || typeof side !== 'object') return {};
   const out = {};
-  for (const k of ['ledger', 'journal', 'dod']) if (validState(side[k])) out[k] = { size: side[k].size, sha256: side[k].sha256 };
-  if (side.traceEdited === true) out.traceEdited = true;
+  for (const k of ['ledger', 'journal', 'dod', 'findings']) if (validState(side[k])) out[k] = { size: side[k].size, sha256: side[k].sha256 };
+  for (const k of ['traceEdited', 'findingsEdited']) if (side[k] === true) out[k] = true;
   if (Number.isInteger(side.adopted)) out.adopted = side.adopted;
   return out;
 }
@@ -168,4 +172,4 @@ function writeSealed(root, name, key, content) {
   });
 }
 
-module.exports = { SIDECAR, LOCK, underRunLock, readBytes, stateOf, sameState, readSide, writeSide, withRunLock, writeSealed };
+module.exports = { SIDECAR, REVIEW_LOG, LOCK, underRunLock, readBytes, stateOf, sameState, readSide, writeSide, withRunLock, writeSealed };

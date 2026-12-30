@@ -138,6 +138,15 @@ test('a newline in the holder path prints one held-elsewhere line', () => {
   assert.strictEqual(out, 'held-elsewhere a working tree whose path holds a line break', 'a newline in the holder path prints one held-elsewhere line');
 });
 
+test('A path keeps an invisible character, and shows a control character as an escape (INV-0216).', () => {
+  for (const [name, shown] of [['\u2764\ufe0f', '\u2764\ufe0f'], ['a\u009bb', 'a\\u{9b}b']]) {
+    const s = setup();
+    const holder = path.join(s.repo, '..', `${path.basename(s.repo)}-${name}`);
+    git(['worktree', 'add', '-q', holder, 'feat/x'], s.repo);
+    copies.push(holder);
+    assert.strictEqual(verdict(s), `held-elsewhere ${real(holder).replace(name, shown)}`);
+  }
+});
 
 test('A git failure passes through as git-failed, from the run read outside any repository.', () => {
   const s = setup();

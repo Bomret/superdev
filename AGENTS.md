@@ -247,8 +247,8 @@ end of this document names the files that own each subtree's contracts.
     The glossary's *Prompt concept* entry lists the governed files, skill files and references alike. An edit to `plugin/agents/`
     or to a listed file keeps every concept's invariants. A review checks the **No overlap** invariant (ADR 0170).
     It also judges the form of each added or edited sentence by named sections of the writing standard (ADR 0269).
-    The review lenses [`plugin/references/AGENTS.md`](plugin/references/AGENTS.md) routes carry both checks. Each lens states its grades and where
-    a reviewer reads it.
+    The review lenses [`plugin/references/AGENTS.md`](plugin/references/AGENTS.md) routes carry both checks. The review
+    checklist's effect rule grades what they find, and each lens states where a reviewer reads it.
   - **Prose states no count of a growing set.** "The eight shipped hooks" reads as a fact and is a
     hostage: adding a hook makes it false in every document repeating it, and nothing fails. Name the
     set, or name its members, and keep a numeral only where the number is the fact — a cap, a
@@ -316,7 +316,7 @@ Add no label and set no status, because those mark planned work. See `docs/agent
 
 ### Tests
 
-While you work, run one test file: `node tests/<suite>.test.js`. Before you hand a change over, run
+While you work, run the one test case you need: `node --test-name-pattern="<pattern>" tests/<suite>.test.js`. Before you hand a change over, run
 `node scripts/run-tests.js --related <path>...` with the changed paths: it runs the repository's checks and every test
 file those paths reach. The full command is `node scripts/run-tests.js`, and CI runs it on every pull request to
 `main`. A fresh checkout needs no preparation. See `docs/agents/verification.md`.

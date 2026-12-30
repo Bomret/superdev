@@ -14,6 +14,7 @@ const { endRun } = require('./run-supervision.js');
 const { resolveCommit, fileAt } = require('./git-spawn.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { namedChecksOf } = require('./verification.js');
+const { printable, printableLines, visible } = require('./printable.js');
 
 // The exit status of each **CI verdict**. A usage refusal exits 1.
 const EXIT = { green: 0, 'cannot-judge': 2, 'not-green': 3, failed: 4 };
@@ -56,10 +57,12 @@ function verbCi(cwd, args, input) {
 }
 
 // Prints a judgment as the plain verb does, its verdict line then one line per named check that is not green, and sets its exit status.
+// A check's name, state, and link are the host's or the commit's text, so each field prints through `visible`
+// (INV-0216), field by field, which keeps the tabs between them. The reason is free text and prints through `printable`.
 function printJudgment(judged) {
-  console.log(`ci: ${judged.kind} ${judged.at}${judged.reason ? ' ' + judged.reason : ''}`);
+  console.log(printable(`ci: ${judged.kind} ${visible(judged.at)}${judged.reason ? ' ' + judged.reason : ''}`));
   process.exitCode = EXIT[judged.kind];
-  for (const s of judged.standing) console.log([s.kind, s.name, s.state, ...(s.link ? [s.link] : [])].join('\t'));
+  for (const s of judged.standing) console.log([s.kind, s.name, s.state, ...(s.link ? [s.link] : [])].map(visible).join('\t'));
 }
 
 // The exit status of a wait whose reads failed three times in a row, and of a wait a signal stopped.
@@ -128,7 +131,7 @@ async function verbCiWait(cwd, args) {
   const before = ciJudgment(repo, sha, '', every);
   if (before.kind === 'cannot-judge') return printJudgment(before);
   const commit = before.at;
-  if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(commit)) return printJudgment({ ...before, kind: 'cannot-judge', standing: [], reason: `(${sha} resolves to no full commit)` });
+  if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(commit)) return printJudgment({ ...before, kind: 'cannot-judge', standing: [], reason: `(${visible(sha)} resolves to no full commit)` });
   const script = scriptText.split('<sha>').join(commit);
 
   let stopRead = null;
@@ -166,7 +169,7 @@ async function verbCiWait(cwd, args) {
         failedInRow += 1;
         if (failedInRow >= FAILED_READS_CAP) {
           console.log(`ci: read-failed ${commit}`);
-          if (read.err.trim()) console.log(read.err.trimEnd());
+          if (read.err.trim()) console.log(printableLines(read.err).trimEnd());
           process.exitCode = READ_FAILED_EXIT;
           return;
         }
@@ -174,7 +177,7 @@ async function verbCiWait(cwd, args) {
         if (final) {
           // No check report was read at all: the verdict names that, and the read's stderr says why.
           printJudgment(ciJudgment(repo, commit, '', every));
-          if (read.err.trim()) console.log(read.err.trimEnd());
+          if (read.err.trim()) console.log(printableLines(read.err).trimEnd());
           return;
         }
       }
@@ -211,13 +214,13 @@ function reportsOf(input) {
 
 // The judgment of the check-status `input` lines (`name<TAB>state[<TAB>link]`) for commit `sha` in `repo`, against the named
 // checks of that commit's `## CI` section: `{ kind, at, reason, standing, malformed }`, `kind` one of the **CI verdict**s, `at` the
-// resolved commit (`sha` as given where it resolves to none), `standing` the named checks that are not green, and `malformed`
-// true where the section holds both `none` and a name. Under `every` no section is read: each distinct check name the
+// resolved commit (`sha` as given where it resolves to none), `standing` the named checks that are not green, `checks` every
+// judged check with its reports as `{ name, reports }`, and `malformed` true where the section holds both `none` and a name. Under `every` no section is read: each distinct check name the
 // input reports is judged, in the order it first appears, so none is missing, and an input with no such line is green.
 function ciJudgment(repo, sha, input, every) {
-  const verdict = (kind, at, reason, malformed) => ({ kind, at, reason, standing: [], malformed: Boolean(malformed) });
+  const verdict = (kind, at, reason, malformed) => ({ kind, at, reason, standing: [], checks: [], malformed: Boolean(malformed) });
   const commit = resolveCommit(sha, repo);
-  if (!commit) return verdict('cannot-judge', sha, `(${sha} resolves to no commit)`);
+  if (!commit) return verdict('cannot-judge', sha, `(${visible(sha)} resolves to no commit)`);
   const reported = reportsOf(input);
   let names;
   if (every) {
@@ -239,7 +242,7 @@ function ciJudgment(repo, sha, input, every) {
   const name = standing.some((s) => s.kind === 'failed') ? 'failed' : standing.length ? 'not-green' : 'green';
   // No `name<TAB>state` line at all is a read that delivered nothing: named as such, not green against named checks and
   // green under `every`, which then has no check to judge.
-  return { ...verdict(name, commit, reported.length ? '' : '(no check report read)'), standing };
+  return { ...verdict(name, commit, reported.length ? '' : '(no check report read)'), standing, checks: names.map((n) => ({ name: n, reports: byName.get(n) })) };
 }
 
 module.exports = { verbCi, verbCiWait, ciJudgment };

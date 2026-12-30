@@ -1,7 +1,8 @@
 'use strict';
 
 // Suite for plugin/scripts/scope.js's `reviewed check` (ADR 0273, INV-0201): the read-only verdict on a recorded
-// reviewed tip, `delta <sha> <old range base>`, `unchanged <sha>`, or `whole <reason>`. Each case runs the real CLI in
+// reviewed tip, `delta <sha> <old range base>`, `unchanged <sha>`, or `whole <reason>`. `tests/scope-findings.test.js` holds
+// what the verdict takes from the review log and the trailing word for changed criteria on an unmoved tip. Each case runs the real CLI in
 // a child process from a copy of one fixture repository. A case that needs git itself to answer differently runs the
 // CLI with a `git` wrapper first on PATH, built in the fixture, that answers one call its own way and hands every other
 // to the real git.
@@ -15,6 +16,7 @@ const { execFileSync, spawnSync } = require('node:child_process');
 const { copyFixture, templateOnce } = require('./fixture-git');
 const { scopePath, sliceJson } = require('./scope-setup');
 const { spawnDecided } = require('./spawn-verdict');
+const { fakeGit } = require('./fake-git');
 
 const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' }).trim();
 const realGit = execFileSync(process.platform === 'win32' ? 'where' : 'which', ['git'], { encoding: 'utf8' }).split(/\r?\n/)[0].trim();
@@ -68,6 +70,19 @@ test('a recorded ancestor tip, unchanged criteria, and a recent git: the delta s
   assert.strictEqual(f.check(), `delta ${f.rev('feat/demo~1')} ${f.rev('main')}`, 'delta <recorded sha> <old range base>');
 });
 
+test('a tag named like the base branch gives the delta no other old range base', () => {
+  const f = fresh();
+  f.set('feat/demo~1');
+  git(f.repo, 'tag', 'main', 'feat/demo~1');
+  assert.strictEqual(f.check(), `delta ${f.rev('feat/demo~1')} ${f.rev('refs/heads/main')}`);
+});
+
+test('a killed read of the base branch reads whole git-failed', () => {
+  const f = fresh();
+  f.set('feat/demo~1');
+  assert.strictEqual(f.check(fakeGit({ match: '^rev-parse --verify --quiet --end-of-options refs/heads/main' }).env), 'whole git-failed');
+});
+
 const ledgerFile = (f) => path.join(f.root, 'ledger.md');
 const runFiles = (f) => ['ledger.md', 'trace.jsonl', 'digest.json'].map((n) => (fs.existsSync(path.join(f.root, n)) ? fs.readFileSync(path.join(f.root, n), 'utf8') : null));
 // Rewrites the record's line in the fixture's ledger, as a ledger from another run or a hand edit would carry it.
@@ -86,6 +101,29 @@ const wrapped = (f, { version, failSub }) => {
   fs.writeFileSync(path.join(bin, 'git'), lines.join('\n') + '\n', { mode: 0o755 });
   return { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` };
 };
+
+// A commit on main, merged into the scope branch.
+const mergeMain = (f) => {
+  git(f.repo, 'switch', '-q', 'main');
+  fs.writeFileSync(path.join(f.repo, 'm.txt'), 'm\n');
+  git(f.repo, 'add', 'm.txt');
+  git(f.repo, 'commit', '-q', '-m', 'm1');
+  git(f.repo, 'switch', '-q', 'feat/demo');
+  git(f.repo, 'merge', '-q', '--no-ff', '-m', 'merge main', 'main');
+};
+
+test('commits without a merge need no recent git: a delta on a git that cannot show a merge\'s resolution', () => {
+  const f = fresh();
+  f.set('feat/demo~1');
+  assert.strictEqual(f.check(wrapped(f, { version: 'git version 2.35.9' })), `delta ${f.rev('feat/demo~1')} ${f.rev('main')}`);
+});
+
+test('a changed criterion leaves the delta standing and is said at its end', () => {
+  const f = fresh();
+  f.set('feat/demo~1');
+  fs.appendFileSync(path.join(f.root, 'dod.md'), '- [ ] A third thing holds — #2\n');
+  assert.strictEqual(f.check(), `delta ${f.rev('feat/demo~1')} ${f.rev('main')} criteria-changed`);
+});
 
 test('the branch tip equals the recorded tip: unchanged', () => {
   const f = fresh();
@@ -107,7 +145,6 @@ test('each reason the record no longer holds reads the whole range, with its own
       fs.writeFileSync(path.join(f.repo, 'a.txt'), 'amended\n');
       git(f.repo, 'commit', '-q', '--amend', '-am', 'c3 amended');
     }],
-    ['criteria-changed', (f) => { f.set('feat/demo~1'); fs.appendFileSync(path.join(f.root, 'dod.md'), '- [ ] A third thing holds — #2\n'); }],
     ['dod-unreadable', (f) => { f.set('feat/demo~1'); fs.rmSync(path.join(f.root, 'dod.md')); }],
     ['untraceable-base', (f) => {
       f.set('feat/demo~1');
@@ -117,8 +154,8 @@ test('each reason the record no longer holds reads the whole range, with its own
       git(f.repo, 'commit', '-q', '-m', 'lonely');
       git(f.repo, 'switch', '-q', '-f', 'feat/demo');
     }, 'lonely'],
-    ['git-too-old', (f) => { f.set('feat/demo~1'); return wrapped(f, { version: 'git version 2.35.9' }); }],
-    ['git-too-old', (f) => { f.set('feat/demo~1'); return wrapped(f, { version: 'git version unknown' }); }],
+    ['git-too-old', (f) => { f.set('feat/demo~1'); mergeMain(f); return wrapped(f, { version: 'git version 2.35.9' }); }],
+    ['git-too-old', (f) => { f.set('feat/demo~1'); mergeMain(f); return wrapped(f, { version: 'git version unknown' }); }],
     ['git-failed', (f) => { f.set('feat/demo~1'); return wrapped(f, { failSub: 'rev-list' }); }],
   ];
   for (const [reason, arrange, base] of cases) {
@@ -161,7 +198,9 @@ test('a vendor-suffixed git version reads as its numbers', () => {
   for (const version of ['git version 2.39.3 (Apple Git-146)', 'git version 2.45.1.windows.1']) {
     const f = fresh();
     f.set('feat/demo~1');
-    assert.strictEqual(f.check(wrapped(f, { version })), `delta ${f.rev('feat/demo~1')} ${f.rev('main')}`, `${version} is recent enough`);
+    const base = f.rev('main');
+    mergeMain(f);
+    assert.strictEqual(f.check(wrapped(f, { version })), `delta ${f.rev('feat/demo~2')} ${base}`, `${version} is recent enough`);
   }
 });
 
@@ -175,4 +214,16 @@ test('the delta and unchanged verdicts write nothing either', () => {
   const mid = runFiles(f);
   assert.match(f.check(), /^unchanged /, 'unchanged');
   assert.deepStrictEqual(runFiles(f), mid, 'unchanged writes nothing');
+});
+
+test('a base with a configured remote\'s prefix gives the old range base from its tracking ref, never a local namesake', () => {
+  const f = fresh();
+  git(f.repo, 'remote', 'add', 'upstream', path.join(f.repo, 'nowhere'));
+  f.set('feat/demo~1');
+  git(f.repo, 'branch', 'upstream/main', 'feat/demo~1');
+  const check = (env) => f.sc(['reviewed', 'check', '--branch', 'feat/demo', '--base', 'upstream/main', '--root', f.root], env).stdout.trim();
+  assert.strictEqual(check(), 'whole untraceable-base', 'an unresolved tracking ref is never the namesake');
+  git(f.repo, 'update-ref', 'refs/remotes/upstream/main', 'main');
+  assert.strictEqual(check(), `delta ${f.rev('feat/demo~1')} ${f.rev('refs/heads/main')}`);
+  assert.strictEqual(check(fakeGit({ match: '^remote$' }).env), 'whole git-failed');
 });

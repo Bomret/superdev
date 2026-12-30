@@ -2,6 +2,8 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0361](0361-a-finding-blocks-by-its-effect-and-harmless-ones-are-fixed-once.md), under which an overlap is graded by its effect and no lens ends the fix loop.
+
 **Amended by:** [ADR 0190](0190-listed-skill-files-are-written-as-prompt-concepts.md), which applies the
 overlap test to a standing-code review, to a reference-only change, and to a governed skill's dispatch prose.
 [ADR 0270](0270-listed-reference-files-are-written-as-prompt-concepts.md) pairs a relayed dispatch sentence

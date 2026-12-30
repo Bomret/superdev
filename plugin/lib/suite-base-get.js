@@ -4,6 +4,7 @@
 
 const path = require('path');
 const { fail } = require('./refusal.js');
+const { visible } = require('./printable.js');
 const { underRunLock } = require('./run-digest.js');
 const {
   SUITE_RESULTS, readLines, headerRe, getHeader, readBullets, insertHeader, writeLines, tableRowIndexes, splitRow,
@@ -14,6 +15,7 @@ const { readEvidenceRuns } = require('./trace-log.js');
 const { denialCount, withDate, insertBullet } = require('./ledger-records.js');
 const { localPathScrubber } = require('./local-paths.js');
 const { rootRelative, lazyToplevel } = require('./run-tree.js');
+const { typedBase } = require('./remote-ref.js');
 
 const VERIFICATION = 'docs/agents/verification.md';
 
@@ -175,7 +177,8 @@ function tipOf(g, branch) {
 const failedRuns = (events, sha, kinds) => events.filter((e) => kinds.includes(e.run) && e.sha === sha && e.outcome === 'fail').length;
 
 // The refusal text of a red record, with each route's reason.
-const redRefusal = (why) => `suite record is red, not green (${why}) — not reusable`;
+// A reason can name a changed path, which can hold a line break, so it is shown through `visible`.
+const redRefusal = (why) => `suite record is red, not green (${visible(why)}) — not reusable`;
 
 // INV-0017's reuse rule: a green suite record is reusable on the exact commit it was recorded on, and
 // only where the run trace backs it (the latest full `run` line there reads `pass` and `clean`).
@@ -248,7 +251,7 @@ function reusableEvidence(g, root, branch) {
   if (unknownAfter(events, backing)) fail(`a run whose commit could not be read failed after the record @ ${recordedSha} — not reusable`);
   if (tip !== recordedSha) {
     const why = carryRefusal(g, recordedSha, tip, events);
-    if (why) fail(`suite record @ ${recordedSha} predates tip ${tip}: ${why} — not reusable`);
+    if (why) fail(`suite record @ ${recordedSha} predates tip ${tip}: ${visible(why)} — not reusable`);
   }
   console.log('reusable');
 }
@@ -434,7 +437,7 @@ function pathRunFiles(g, e) {
 // ADR 0128, ADR 0189, ADR 0313: the carry ladder. A green record at `from` covers `to` when `from` is an ancestor of `to`, the run
 // configuration agrees at both (ADR 0230), and the paths changed between them take one rung. Every path Markdown and none a test
 // path: `markdownRefusal` (no run needed). Every path Markdown or a test-path file that exists at `to` and that a `path` run record of the
-// trace names at an earlier commit (a file run ran it by name, which a helper is not, and a `--listed` record or an older release's `--since` record names no file): a passing clean file run of those test files at `to`. Any
+// trace names at an earlier commit (a file run ran it by name, which a helper is not, and a `--listed` record or an older release's `--since` record names no file): a passing clean `--listed` run of those test files at `to` (ADR 0358). Any
 // other path (code, a deleted or renamed-away test file, a helper): a passing clean selector run over the paths at `to` under the
 // declared complete selector (`selectorRefusal`). Returns the reason the carry fails, or null when it holds.
 function carryRefusal(g, from, to, events) {
@@ -460,13 +463,15 @@ function carryRefusal(g, from, to, events) {
   return selectorRefusal(g, from, to, events, paths, config, `${left} changed since and is not Markdown or a test file a file run named`);
 }
 
-// The carry of a delta of Markdown and named test files: null where a passing clean file run of each of `files` stands at `to` and no
-// run there failed or reads unknown, else the reason.
+// The carry of a delta of Markdown and named test files: null where a passing clean `--listed` run of each of `files` stands at `to` and
+// no run there failed or reads unknown, else the reason. A `path` record without `since` can come from a run of single cases, so it
+// backs no file here (ADR 0358).
 function fileCarryRefusal(g, to, events, files) {
   const why = tipRunRefusal(events, to);
   if (why) return why;
-  const missing = files.find((f) => !pathRunPassed(g, events, to, f));
-  return missing ? `no passing clean file run of ${missing} from the tree root at the tip` : null;
+  const listed = events.filter((e) => e.since !== undefined);
+  const missing = files.find((f) => !pathRunPassed(g, listed, to, f));
+  return missing ? `no passing clean \`--listed\` run of ${missing} from the tree root at the tip` : null;
 }
 
 // The Markdown-only rule over `paths`, changed from `from` to `to`: null where it holds, or the reason it fails.
@@ -512,7 +517,8 @@ function verbBaseSet(cwd, root, sha) {
 function rangeBase(g, root, branch, base) {
   const tip = g.commit(branch);
   if (!tip) fail(`branch "${branch}" does not resolve to a commit`);
-  const found = gitSpawn(['merge-base', '--end-of-options', base, tip], g.cwd);
+  // Never the tag of the base branch's name, which git resolves first.
+  const found = gitSpawn(['merge-base', '--end-of-options', typedBase(g.cwd, base, 'base resolve'), tip], g.cwd);
   const mb = found.status === 0 ? found.stdout.trim() : '';
   if (!mb) fail(`no merge-base of "${base}" and "${branch}"`);
   const raw = getHeader(readLines(root), 'Base');

@@ -50,7 +50,7 @@ test('parses dod progress, intents, and staged page frontmatter', () => {
 test('dod progress counts a line done by its verdict note, never by its checkbox (ADR 0247)', () => {
   expect(progress(DOD_WRITTEN_LINES.join('\n'))).toEqual({ done: 4, total: 8 })
   expect(DOD_WRITTEN_LINES.map(l => progress(l).done)).toEqual([1, 1, 0, 0, 0, 0, 1, 1])
-  expect(progress(DOD_OPEN_LINES.join('\n'))).toEqual({ done: 0, total: 4 })
+  expect(progress(DOD_OPEN_LINES.join('\n'))).toEqual({ done: 0, total: 5 })
   expect(progress('- [x] a — ceiling: x\n')).toEqual({ done: 0, total: 1 })
 })
 

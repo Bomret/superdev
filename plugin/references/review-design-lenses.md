@@ -7,7 +7,8 @@
 
 `final-reviewer` reads this file on a review dispatch, where the whole change is in view.
 
-**Binding.** Applies to every lens in this file. `review-checklist.md`'s `## Binding rules` bind it.
+**Binding.** Applies to every lens in this file. `review-checklist.md`'s `## Binding rules` and `## The
+effect rule` bind it.
 
 ## Design smells
 
@@ -60,8 +61,8 @@ even when each copy is individually correct, and the remedy extends or calls the
   `prompt-concept-overlap.md`'s `## Prompt-concept overlap` applies to a governed body, judge a pair the overlap test forms by that section
   instead, so one pair draws one finding.
 - **Glossary drift** — vocabulary that departs from the repository's glossary (`CONTEXT.md`). Flag a
-  synonym listed in an entry's `_Avoid` line, used where that entry's term is meant, as Minor. Flag a
-  glossary term used against its entry's definition as Important. Read identifiers, test names, and
+  synonym listed in an entry's `_Avoid` line, used where that entry's term is meant, and a
+  glossary term used against its entry's definition. Read identifiers, test names, and
   prose in what the change adds, and the whole target on standing code. Grep those terms against the
   glossary's entry headwords and `_Avoid` lines and open only the entries that match. Each finding names
   the term and its glossary entry. Where `CONTEXT-MAP.md` maps contexts to paths, check a path against
@@ -79,7 +80,7 @@ file. Take the form and the vocabulary from `${CLAUDE_PLUGIN_ROOT}/references/ta
 without the marker its **The marker** states as no target.
 
 **Target contradiction.** Applies to every review dispatch whose subject holds a marked target. Flag added or changed
-code that contradicts the target as an Important finding naming the target's row: a dependency edge the target lacks,
+code that contradicts the target, as a finding naming the target's row: a dependency edge the target lacks,
 logic in a module whose responsibility excludes it, a seam bypassed, changed code inside a divergence that keeps the
 code-today pattern, or a divergence row removed by a slice its Migrate-by cell does not name. A subject with no marked
 target draws no target finding.

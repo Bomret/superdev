@@ -133,14 +133,11 @@ create call.
 ## Definition of Done tags
 
 The planning step rewrites each slice-id tag into its `key`, in the same parallel step as **Link a
-dependency**, through **Edit an issue's body** with the per-paragraph tag-rewrite chain below as its
-producer, fed a map file holding one `<id> <PROJ>-<n>` pair per slice. The rewrite runs per checklist
-paragraph, as the tick's line edit does in `docs/agents/issue-tracker.md`'s *Definition of Done ticks*: each
-`paragraph` whose text, joined as its **A checklist line is read across all its text nodes**
-(*REST conventions*) states, begins `[ ]` or `[x]` goes through the one-line tag rewrite on its own file,
-and the output replaces that paragraph's content through the same `nodes` filter, so every node stays a `text` node with its
-`code` marks and the description stays valid ADF. Any one paragraph's refusal stops the whole edit at the
-gate. The edit's read-back joins each checklist line as the filter joins it.
+dependency**, through **Edit an issue's body** with the tag rewrite of the whole ADF description as its
+producer, fed a map file holding one `<id> <PROJ>-<n>` pair per slice. It runs once on the description and
+changes the tags alone, so cards, mentions, and marks outside them survive. A refusal prints nothing and
+stops the whole edit at the gate. The edit's read-back joins each checklist line as **A checklist line is
+read across all its text nodes** (*REST conventions* in `docs/agents/issue-tracker.md`) states.
 
 ## Append mode
 

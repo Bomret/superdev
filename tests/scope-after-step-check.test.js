@@ -156,6 +156,16 @@ test('another live run, this run\'s slicetree, a push -u, a fetch, and its own m
   assert.deepStrictEqual(f.bullets().filter((b) => /after-step/.test(b)), []);
 });
 
+test('a handover, its upstream section for the integration branch included, raises nothing', () => {
+  const f = fresh();
+  git(f.repo, 'branch', 'integration/demo', 'feat/demo');
+  f.baseline('d9');
+  const pushed = f.sc(['handover', '--root', f.root, '--remote', 'origin', '--base', 'main']);
+  assert.strictEqual(pushed.status, 0, pushed.stdout + pushed.stderr);
+  assert.match(git(f.repo, 'config', 'branch.integration/demo.remote'), /^origin$/, 'the handover wrote the section');
+  assert.match(f.after('d9').stdout, /^clean d9/);
+});
+
 test('a tag a fetch auto-follows raises nothing', () => {
   const f = fresh();
   git(f.repo, 'tag', 'v1');
@@ -260,9 +270,9 @@ test('an outside worktree on a live run\'s branch, removed or switched to anothe
 });
 
 // Commits the configured base branch `develop` on main, then cuts `develop` from it.
-const configureDevelop = (f) => {
+const configureDevelop = (f, spelling = 'develop') => {
   fs.mkdirSync(path.join(f.repo, 'docs', 'agents'), { recursive: true });
-  fs.writeFileSync(path.join(f.repo, 'docs', 'agents', 'code-management.md'), '- **Base branch:** `develop`.\n');
+  fs.writeFileSync(path.join(f.repo, 'docs', 'agents', 'code-management.md'), `- **Base branch:** \`${spelling}\`.\n`);
   git(f.repo, 'add', '.');
   git(f.repo, 'commit', '-q', '-m', 'configure base');
   git(f.repo, 'branch', 'develop');
@@ -278,6 +288,14 @@ test('a configured base other than main: its move onto the own merge reads clean
   git(f.repo, 'update-ref', 'refs/heads/main', 'feat/demo');
   f.after('d16');
   assert.match(f.bullets().join('\n'), /ref refs\/heads\/main moved from/);
+});
+
+test('a base configured as origin/develop: the local branch moving onto the own merge reads clean', () => {
+  const f = fresh();
+  configureDevelop(f, 'origin/develop');
+  f.baseline('d17');
+  git(f.repo, 'branch', '-f', 'develop', 'feat/demo');
+  assert.match(f.after('d17').stdout, /^clean d17/);
 });
 
 test('a base-branch move that is neither the own merge nor the fetched remote base is reported', () => {
@@ -603,4 +621,23 @@ test('an MSYS-spelled cwd matches its worktree on win32', { skip: process.platfo
   stray(f);
   f.after('w1');
   assert.match(clauseOf(f), /^other sessions live in this repository: `msys` in `[^`]+`$/);
+});
+
+test('a session name prints with no control or invisible character', () => {
+  const f = fresh();
+  f.sessions([{ sessionId: MAIN, cwd: f.repo }, other(S1, f.repo, 'na\u009b\u200bme')]);
+  f.baseline('t7');
+  stray(f);
+  const r = f.after('t7');
+  assert.match(r.stdout, /`na\\u\{9b\}\\u\{200b\}me` in `/);
+  assert.doesNotMatch(r.stdout, /[\u009b\u200b]/);
+});
+
+test('a not checked line quoting the baseline record shows its invisible character as an escape', () => {
+  const f = fresh();
+  f.baseline('d9');
+  const dir = path.join(f.root, 'after-step');
+  const file = path.join(dir, fs.readdirSync(dir)[0]);
+  fs.writeFileSync(file, JSON.stringify({ v: 1, dispatch: 'd9', failed: 'bad \u200bread' }) + '\n');
+  assert.match(f.after('d9').stdout, /^not checked the baseline was not taken: bad \\u\{200b\}read/);
 });

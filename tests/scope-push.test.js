@@ -1,7 +1,7 @@
 'use strict';
 
 // Suite for `scope.js push` (ADR 0167, INV-0169): how the verb puts a run's scope branch on the remote, decided
-// from the remote tip it fetched. Real git repositories and a real bare remote throughout: the git plumbing and
+// from the remote tip it read and the run's record of pushed tips. Real git repositories and a real bare remote throughout: the git plumbing and
 // the lease are the thing under test, not a stub over them. Each case builds its own fixture.
 
 const { test, after } = require('node:test');
@@ -72,10 +72,10 @@ function fixture({ ledger = `# Ledger — push-me\n\n**Stage:** planned\n**Branc
   return { repo, origin, root };
 }
 
-function push(f, extra = [], env = {}) {
+function push(f, extra = [], env = {}, base = 'main') {
   const result = spawnDecided(
     process.execPath,
-    [scopePath, 'push', '--root', f.root, '--remote', 'origin', '--base', 'main', ...extra],
+    [scopePath, 'push', '--root', f.root, '--remote', 'origin', '--base', base, ...extra],
     // A set `SUPERDEV_PUSH_TIMEOUT_MS` changes nothing: one millisecond would end every healthy call.
     { cwd: f.cwd || f.repo, encoding: 'utf8', env: { ...process.env, SUPERDEV_PUSH_TIMEOUT_MS: '1', ...env } }
   , 'scope.js push');
@@ -113,10 +113,11 @@ test('#ancestor-and-equal-tip: a remote tip equal to the local tip, then one the
 });
 
 // A remote copy left by a squash-merged run under the same label: base holds its content, and the local branch
-// was re-pointed to base, so the remote tip is no ancestor of the local one.
-const staleRemote = () => {
+// was re-pointed to base, so the remote tip is no ancestor of the local one. `recorded` says whether the verb pushed it.
+const staleRemote = (recorded = true) => {
   const f = fixture();
-  git(['push', '-q', 'origin', BRANCH], f.repo);
+  if (recorded) assert.strictEqual(push(f).word, 'pushed');
+  else git(['push', '-q', 'origin', BRANCH], f.repo);
   const stale = localTip(f);
   git(['merge', '-q', '--squash', BRANCH], f.repo);
   git(['commit', '-q', '-m', 'feat: squashed (#1)'], f.repo);
@@ -125,13 +126,187 @@ const staleRemote = () => {
   return { f, stale };
 };
 
-test('#contained-remote-tip: the verb overwrites the remote through a lease on that exact tip.', () => {
+test('#contained-remote-tip: a tip this machine pushed and base holds is overwritten through a lease on that exact tip.', () => {
   const { f } = staleRemote();
   const r = push(f);
   assert.strictEqual(r.status, 0, `a contained tip exits 0: ${r.err}`);
   assert.strictEqual(r.word, 'overwritten', `a contained tip prints overwritten: ${r.out}`);
   assert.strictEqual(remoteTip(f), localTip(f), 'the remote holds the re-pointed local tip');
 });
+
+test('#base-other-remote: a base spelled with another configured remote\'s prefix names its remote-tracking ref, as in handover.', () => {
+  const { f } = staleRemote();
+  git(['remote', 'add', 'upstream', f.origin], f.repo);
+  git(['fetch', '-q', 'upstream'], f.repo);
+  const r = push(f, [], {}, 'upstream/main');
+  assert.deepStrictEqual([r.status, r.word], [0, 'overwritten'], r.out + r.err);
+  assert.strictEqual(remoteTip(f), localTip(f));
+});
+
+test('#squash-merged-leftover: a tip base holds by content alone, with no record of a push, is refused, and the output says how a person resolves it.', () => {
+  const { f, stale } = staleRemote(false);
+  const r = push(f);
+  assert.deepStrictEqual([r.status, r.word], [3, 'refused'], r.out + r.err);
+  assert.strictEqual(remoteTip(f), stale, 'the remote keeps its tip');
+  assert.match(r.out, /is not on this machine's record of pushed tips/, r.out);
+  assert.match(r.out, /^  [0-9a-f]+ docs: plan$/m, 'lists the commit');
+  assert.match(r.out, /delete or rename the remote branch/, r.out);
+  assert.doesNotMatch(r.out, /--force/, r.out);
+});
+
+for (const [host, word] of [['kept', 'overwritten'], ['deleted', 'pushed']]) {
+  test(`#replanned-${host}: a new run under a closed run's scope name reads ${word} where the host ${host} the old branch.`, () => {
+    const f = fixture();
+    f.root = path.join(f.repo, '.superdev', 'scopes', 'push-me');
+    fs.mkdirSync(f.root, { recursive: true });
+    fs.writeFileSync(path.join(f.root, 'ledger.md'), `# Ledger — push-me\n\n**Stage:** closed\n**Branch:** ${BRANCH}\n`);
+    assert.strictEqual(push(f).word, 'pushed');
+    git(['merge', '-q', '--squash', BRANCH], f.repo);
+    git(['commit', '-q', '-m', 'feat: squashed (#1)'], f.repo);
+    git(['push', '-q', 'origin', 'main'], f.repo);
+    if (host === 'deleted') git(['branch', '-q', '-D', BRANCH], f.origin);
+    // `open` cuts the new plan's branch over the contained one and rotates the closed ledger.
+    const opened = spawnDecided(process.execPath, [scopePath, 'open', BRANCH, '--base', 'main', '--remote', 'origin'], { cwd: f.repo, encoding: 'utf8' }, 'scope.js open');
+    assert.strictEqual(opened.status, 0, opened.stdout + opened.stderr);
+    const r = push(f);
+    assert.strictEqual(r.word, word, r.out + r.err);
+    assert.strictEqual(remoteTip(f), localTip(f));
+  });
+}
+
+// A second clone of the remote, on the scope branch.
+const otherMachine = (f) => {
+  const other = tmp('scope-push-other-');
+  git(['clone', '-q', '-b', BRANCH, f.origin, other], f.repo);
+  git(['config', 'user.email', 'test@example.com'], other);
+  git(['config', 'user.name', 'test'], other);
+  return other;
+};
+const commitHere = (f, file, body) => {
+  git(['checkout', '-q', BRANCH], f.repo);
+  commit(f.repo, file, body, `docs: ${file}`);
+  git(['checkout', '-q', 'main'], f.repo);
+};
+
+// Where a remote tip this machine never pushed is part of a history: only the remote's own base authorizes the overwrite.
+const IN_HISTORY = {
+  'remote-base-unfetched': ['overwritten', () => {}],
+  'remote-base-fetched': ['overwritten', (f) => git(['pull', '-q', '--ff-only', 'origin', 'main'], f.repo)],
+  'remote-base-and-squashed-here': ['overwritten', (f) => {
+    git(['fetch', '-q', 'origin', BRANCH], f.repo);
+    git(['merge', '-q', '--squash', 'FETCH_HEAD'], f.repo);
+    git(['commit', '-q', '-m', 'feat: squashed, not pushed'], f.repo);
+  }],
+  'local-base-alone': ['refused', (f) => {
+    git(['fetch', '-q', 'origin', BRANCH], f.repo);
+    git(['merge', '-q', '--no-ff', '-m', 'chore: merge', 'FETCH_HEAD'], f.repo);
+  }],
+};
+for (const [name, [word, here]] of Object.entries(IN_HISTORY)) {
+  test(`#in-history-${name}: a remote tip this machine never pushed reads ${word}.`, () => {
+    const f = fixture();
+    git(['push', '-q', 'origin', BRANCH], f.repo);
+    const other = otherMachine(f);
+    const foreign = commit(other, 'theirs.md', 'theirs\n', 'docs: theirs');
+    git(['push', '-q', 'origin', BRANCH], other);
+    if (word === 'overwritten') {
+      git(['checkout', '-q', 'main'], other);
+      git(['merge', '-q', '--no-ff', '-m', 'chore: merge', BRANCH], other);
+      git(['push', '-q', 'origin', 'main'], other);
+    }
+    commitHere(f, 'mine.md', 'mine\n');
+    here(f);
+    const r = push(f);
+    assert.strictEqual(r.word, word, r.out + r.err);
+    assert.strictEqual(remoteTip(f), word === 'refused' ? foreign : localTip(f));
+  });
+}
+
+// A branch whose first part base took, and what another machine then does to it. Its tip equals a state base holds or held, so
+// content alone would let a push drop the other machine's commit.
+const landContent = (other, msg) => {
+  git(['checkout', '-q', 'main'], other);
+  git(['checkout', '-q', BRANCH, '--', '.'], other);
+  git(['commit', '-q', '-m', msg], other);
+  git(['push', '-q', 'origin', 'main'], other);
+  git(['checkout', '-q', BRANCH], other);
+};
+const HELD_BY_CONTENT = {
+  'reverts-unlanded-work': (other) => git(['revert', '--no-edit', 'HEAD'], other),
+  'rewritten-by-hand': (other) => {
+    git(['reset', '-q', '--hard', 'HEAD~1'], other);
+    git(['commit', '-q', '--amend', '-m', 'docs: reworded elsewhere'], other);
+  },
+  'landed-in-two-parts': (other) => {
+    landContent(other, 'feat: second part (#2)');
+    git(['revert', '--no-edit', 'HEAD'], other);
+  },
+};
+for (const [name, act] of Object.entries(HELD_BY_CONTENT)) {
+  test(`#held-by-content-${name}: another machine's tip is refused and keeps its commit once part of the branch is on base.`, () => {
+    const f = fixture();
+    assert.strictEqual(push(f).word, 'pushed');
+    const other = otherMachine(f);
+    landContent(other, 'feat: first part (#1)');
+    commitHere(f, 'design.md', 'second\n');
+    assert.strictEqual(push(f).word, 'pushed');
+    git(['pull', '-q', '--ff-only'], other);
+    act(other);
+    git(['push', '-q', '-f', 'origin', BRANCH], other);
+    const theirs = remoteTip(f);
+    commitHere(f, 'more.md', 'more\n');
+    const r = push(f);
+    assert.strictEqual(r.word, 'refused', r.out + r.err);
+    assert.strictEqual(remoteTip(f), theirs, 'the remote keeps its tip');
+  });
+}
+
+test('#base-with-remote-prefix: a base spelled origin/main is asked of the remote by its branch name, so a foreign tip is refused.', () => {
+  const f = fixture();
+  assert.strictEqual(push(f).word, 'pushed');
+  const other = otherMachine(f);
+  commit(other, 'theirs.md', 'theirs\n', 'docs: theirs');
+  git(['push', '-q', 'origin', BRANCH], other);
+  commitHere(f, 'mine.md', 'mine\n');
+  const r = push(f, [], {}, 'origin/main');
+  assert.strictEqual(r.word, 'refused', r.out + r.err);
+  assert.match(r.out, /docs: theirs/);
+});
+
+// What another machine does to the pushed branch so that its tip takes work back, with nothing landed or after base took it.
+const TAKEN_BACK = {
+  'nothing-landed': (other) => git(['revert', '--no-edit', 'origin/main..HEAD'], other),
+  landed: (other) => {
+    git(['checkout', '-q', 'main'], other);
+    git(['merge', '-q', '--squash', BRANCH], other);
+    git(['commit', '-q', '-m', 'feat: squashed (#1)'], other);
+    git(['push', '-q', 'origin', 'main'], other);
+    git(['checkout', '-q', BRANCH], other);
+    git(['rm', '-q', 'faulty.md'], other);
+    git(['commit', '-q', '-m', 'fix: drop faulty'], other);
+  },
+};
+for (const [name, takeBack] of Object.entries(TAKEN_BACK)) {
+  test(`#taken-back-${name}: a remote tip of another machine that takes back the branch's work is refused and keeps its commit.`, () => {
+    const f = fixture();
+    git(['checkout', '-q', BRANCH], f.repo);
+    commit(f.repo, 'faulty.md', 'faulty\n', 'feat: faulty');
+    assert.strictEqual(push(f).word, 'pushed');
+    const other = tmp('scope-push-other-');
+    git(['clone', '-q', f.origin, other], f.repo);
+    git(['config', 'user.email', 'test@example.com'], other);
+    git(['config', 'user.name', 'test'], other);
+    git(['checkout', '-q', BRANCH], other);
+    takeBack(other);
+    git(['push', '-q', 'origin', BRANCH], other);
+    const theirs = remoteTip(f);
+    commit(f.repo, 'more.md', 'more\n', 'docs: more');
+    git(['checkout', '-q', 'main'], f.repo);
+    const r = push(f);
+    assert.strictEqual(r.word, 'refused', r.out + r.err);
+    assert.strictEqual(remoteTip(f), theirs, 'the remote keeps its tip');
+  });
+}
 
 test('#remote-moved-before-the-push: a pre-push hook moves the remote after the verb\'s fetch, so the lease no longer matches, the push is rejected, and the remote keeps the newer tip.', () => {
   const { f, stale } = staleRemote();
@@ -254,6 +429,35 @@ test('#foreign-remote-tip: the remote branch carries content base does not hold,
   }
 });
 
+test('#foreign-commit-printable: a listed commit of the remote tip shows no control or bidirectional character of its subject.', () => {
+  const f = fixture();
+  git(['checkout', '-q', '-b', 'elsewhere', 'main'], f.repo);
+  commit(f.repo, 'foreign.md', 'someone else\n', 'docs: \u001b[31ma \u009b\u202eplan');
+  git(['push', '-q', 'origin', `elsewhere:refs/heads/${BRANCH}`], f.repo);
+  git(['checkout', '-q', 'main'], f.repo);
+  const r = push(f);
+  assert.strictEqual(r.word, 'refused', r.out + r.err);
+  assert.match(r.out, /docs: a plan/, JSON.stringify(r.out));
+});
+
+test('#moved-during-push: a tip the branch left before the push is not recorded as confirmed on the remote, and one it still holds is.', () => {
+  const f = fixture();
+  const read = localTip(f);
+  const confirmed = () => JSON.parse(fs.readFileSync(path.join(f.root, 'pushed-tips.json'), 'utf8')).confirmed[BRANCH];
+  assert.strictEqual(push(f).word, 'pushed');
+  assert.strictEqual(confirmed(), read);
+  git(['checkout', '-q', BRANCH], f.repo);
+  const next = commit(f.repo, 'next.md', 'next\n', 'docs: next');
+  git(['checkout', '-q', 'main'], f.repo);
+  const amended = git(['commit-tree', '-p', read, '-m', 'docs: next, amended', `${next}^{tree}`], f.repo);
+  const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+  const bin = tmp('scope-push-bin-');
+  fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh\nif [ "$1" = push ]; then '${realGit}' update-ref refs/heads/${BRANCH} ${amended}; fi\nexec '${realGit}' "$@"\n`, { mode: 0o755 });
+  assert.strictEqual(push(f, [], { PATH: `${bin}${path.delimiter}${process.env.PATH}` }).word, 'pushed');
+  assert.strictEqual(remoteTip(f), amended);
+  assert.strictEqual(confirmed(), read);
+});
+
 test('#stale-local-base: the remote base gained a commit the local base lacks, and the foreign remote tip sits on top of it; the refusal lists only the commits the fetched base does not hold.', () => {
   const f = fixture();
   const other = tmp('scope-push-other-');
@@ -299,13 +503,13 @@ test('#unreachable-remote: the remote\'s URL names no repository.', () => {
   undecided('an unreachable remote', f, 'unreachable');
 });
 
-test('#credential-rejected: a git on PATH that answers the fetch the way a host rejecting the credential does, and forwards every other call to the real git.', () => {
+test('#credential-rejected: a git on PATH that answers the remote listing the way a host rejecting the credential does, and forwards every other call to the real git.', () => {
   const f = fixture();
   const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
   const bin = tmp('scope-push-bin-');
   fs.writeFileSync(
     path.join(bin, 'git'),
-    `#!/bin/sh\nif [ "$1" = fetch ]; then echo "fatal: Authentication failed for 'https://example.invalid/r.git/'" >&2; exit 128; fi\nexec '${realGit}' "$@"\n`
+    `#!/bin/sh\nif [ "$1" = ls-remote ]; then echo "fatal: Authentication failed for 'https://example.invalid/r.git/'" >&2; exit 128; fi\nexec '${realGit}' "$@"\n`
     );
   fs.chmodSync(path.join(bin, 'git'), 0o755);
   undecided('a rejected credential', f, 'credential-rejected', { PATH: `${bin}${path.delimiter}${process.env.PATH}` });
@@ -322,14 +526,14 @@ test('#fetch-bound-worktree: an upload-pack that stalls past the verb\'s own bou
   assert.match(r.out, /bound of 500 ms \(code-host\.pushTimeoutMs in \.superdev\/info\.json/, `names the bound and the key that sets it: ${r.out}`);
 });
 
-// A git on PATH whose fetch of base runs `action` and forwards every other call, the branch fetch included, to
-// the real git: the remote tip is fetched, and only the containment test's refetch of base fails.
+// A git on PATH whose reading of the remote's base runs `action` and forwards every other call, the reading of the scope
+// branch included, to the real git: the remote tip is read, and only the containment test's refetch of base fails.
 const baseFetchGit = (action) => {
   const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
   const bin = tmp('scope-push-bin-');
   fs.writeFileSync(
     path.join(bin, 'git'),
-    `#!/bin/sh\nif [ "$1" = fetch ]; then for a; do last="$a"; done; if [ "$last" = main ]; then ${action}; fi; fi\nexec '${realGit}' "$@"\n`
+    `#!/bin/sh\nif [ "$1" = ls-remote ]; then for a; do last="$a"; done; if [ "$last" = refs/heads/main ]; then ${action}; fi; fi\nexec '${realGit}' "$@"\n`
     );
   fs.chmodSync(path.join(bin, 'git'), 0o755);
   return { PATH: `${bin}${path.delimiter}${process.env.PATH}` };
@@ -401,15 +605,19 @@ test('#no-ledger and #no-branch-line: a usage refusal, exit 1, and nothing pushe
   assert.strictEqual(remoteTip(g), null, 'nothing pushed');
 });
 
-test('#branch-is-base: a ledger whose Branch line names the base branch refuses with exit 1 and pushes nothing to base, even a local base ahead of the remote one.', () => {
-  const f = fixture({ ledger: '# Ledger\n\n**Stage:** planned\n**Branch:** main\n' });
-  commit(f.repo, 'unpushed.md', 'local only\n', 'chore: unpushed on base');
-  const before = git(['rev-parse', 'main'], f.origin);
-  const r = push(f);
-  assert.strictEqual(r.status, 1, `a Branch line naming base refuses with exit 1: ${r.out} ${r.err}`);
-  assert.match(r.err, /base/, `names the base: ${r.err}`);
-  assert.strictEqual(git(['rev-parse', 'main'], f.origin), before, 'the remote base is unchanged');
-});
+for (const [branch, base] of [['main', 'main'], ['main', 'origin/main'], ['main', 'refs/heads/main'], ['main', 'heads/main'], ['main', 'refs/remotes/origin/main'], ['main', 'remotes/origin/main'], ['main', 'upstream/main'], ['Main', 'main']]) {
+  test(`#branch-is-base: a ledger branch ${branch} under base ${base} refuses with exit 1 and pushes nothing to base, even a local base ahead of the remote one.`, () => {
+    const f = fixture({ ledger: `# Ledger\n\n**Stage:** planned\n**Branch:** ${branch}\n` });
+    git(['remote', 'add', 'upstream', f.origin], f.repo);
+    commit(f.repo, 'unpushed.md', 'local only\n', 'chore: unpushed on base');
+    const refs = () => git(['for-each-ref'], f.origin);
+    const before = refs();
+    const r = push(f, [], {}, base);
+    assert.strictEqual(r.status, 1, `a Branch line naming base refuses with exit 1: ${r.out} ${r.err}`);
+    assert.match(r.err, /never pushes base/, r.err);
+    assert.strictEqual(refs(), before, 'the remote is unchanged');
+  });
+}
 
 // In process: the refusal is the error `scope.js` prints with exit 1 (#no-ledger above spawns the verb for that
 // status).
@@ -444,10 +652,10 @@ const fakeGit = (name, action) => {
   return { PATH: `${bin}${path.delimiter}${process.env.PATH}` };
 };
 
-test('#fetch-left-nothing: a fetch that exits 0 and leaves no FETCH_HEAD leaves no remote tip to judge.', () => {
-  const f = fixture();
-  const r = undecided('a fetch that left no commit', f, 'unreachable', fakeGit('fetch', 'exit 0'));
-  assert.match(r.out, /left no commit to judge/, `names why: ${r.out}`);
+test('#fetch-left-nothing: a fetch that exits 0 and does not bring the listed tip leaves no remote tip to judge.', () => {
+  const { f } = foreignRemote();
+  const r = undecided('a fetch that left no commit', f, 'push-failed', fakeGit('fetch', 'exit 0'));
+  assert.match(r.out, /moved since it was read/, `names why: ${r.out}`);
 });
 
 test('#log-failed: a refusal whose commit list git cannot print still refuses, naming the range it could not list.', () => {
@@ -459,3 +667,76 @@ test('#log-failed: a refusal whose commit list git cannot print still refuses, n
   assert.strictEqual(remoteTip(f), foreign, 'the remote keeps its tip');
 });
 
+
+test('#replaced-fetch-head: a parallel fetch that replaces FETCH_HEAD while base is refetched authorizes no overwrite.', () => {
+  const { f, foreign } = foreignRemote();
+  git(['fetch', '-q', 'origin', BRANCH], f.repo);
+  // The remote base moves, so the call has to fetch it, and FETCH_HEAD names the foreign tip right after that fetch.
+  const other = tmp('scope-push-other-');
+  git(['clone', '-q', f.origin, other], f.repo);
+  git(['config', 'user.email', 'test@example.com'], other);
+  git(['config', 'user.name', 'test'], other);
+  commit(other, 'landed.md', 'landed\n', 'feat: landed on base');
+  git(['push', '-q', 'origin', 'main'], other);
+  const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+  const bin = tmp('scope-push-bin-');
+  fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh\nif [ "$1" = fetch ]; then for a; do last="$a"; done; case "$last" in *main) '${realGit}' "$@" || exit $?; printf '%s\\t\\t%s\\n' ${foreign} parallel > .git/FETCH_HEAD; exit 0;; esac; fi\nexec '${realGit}' "$@"\n`, { mode: 0o755 });
+  const r = push(f, [], { PATH: `${bin}${path.delimiter}${process.env.PATH}` });
+  assert.strictEqual(r.word, 'refused', r.out + r.err);
+  assert.strictEqual(remoteTip(f), foreign, 'the remote keeps its tip');
+});
+
+test('#tag-namesake-base: a tag spelled like base does not stand for the base branch, so a foreign remote tip is not overwritten.', () => {
+  const { f, foreign } = foreignRemote();
+  git(['fetch', '-q', 'origin', BRANCH], f.repo);
+  git(['tag', 'main', foreign], f.repo);
+  const r = push(f);
+  assert.strictEqual(r.word, 'refused', r.out + r.err);
+  assert.strictEqual(remoteTip(f), foreign, 'the remote keeps its tip');
+});
+
+test('#killed-ancestry: an ancestry check a signal ends is no verdict, never a tip that is no ancestor.', () => {
+  const f = fixture();
+  git(['push', '-q', 'origin', BRANCH], f.repo);
+  const before = remoteTip(f);
+  const r = push(f, [], fakeGit('merge-base', 'kill -KILL $$'));
+  assert.deepStrictEqual([r.status, r.word], [3, 'refused'], r.out + r.err);
+  assert.match(r.out, /^local merge-base no verdict$/m);
+  assert.strictEqual(remoteTip(f), before);
+});
+
+test('#base-not-on-remote: a base the remote has no branch of is named, never read as an unreachable remote.', () => {
+  const { f, foreign } = foreignRemote();
+  git(['branch', 'gone', 'main'], f.repo);
+  const s = spawnDecided(process.execPath, [scopePath, 'push', '--root', f.root, '--remote', 'origin', '--base', 'gone'], { cwd: f.repo, encoding: 'utf8' }, 'scope.js push');
+  assert.strictEqual(s.stdout.split('\n')[0], 'push-failed', s.stdout + s.stderr);
+  assert.match(s.stdout, /the remote has no branch gone/);
+  assert.strictEqual(remoteTip(f), foreign);
+});
+
+test('#base-printable: a base the remote has no branch of is named with its zero-width character as an escape.', () => {
+  const { f } = foreignRemote();
+  git(['branch', 'go\u200bne', 'main'], f.repo);
+  const r = push(f, [], {}, 'go\u200bne');
+  assert.match(r.out, /the remote has no branch go\\u\{200b\}ne/, r.out + r.err);
+});
+
+test('#deleted-elsewhere: a scope branch the remote held and holds no more is not put back.', () => {
+  const f = fixture();
+  assert.strictEqual(push(f).word, 'pushed');
+  git(['branch', '-q', '-D', BRANCH], f.origin);
+  const r = push(f);
+  assert.deepStrictEqual([r.status, r.word], [3, 'remote-gone'], r.out + r.err);
+  assert.strictEqual(remoteTip(f), null);
+});
+
+test('#prefix-namesake: a branch the remote holds under a base spelling with another remote\'s prefix is no base to judge the remote tip against.', () => {
+  const { f, foreign } = foreignRemote();
+  git(['remote', 'add', 'upstream', path.join(f.repo, 'nowhere')], f.repo);
+  git(['fetch', '-q', 'origin', BRANCH], f.repo);
+  git(['push', '-q', 'origin', `${foreign}:refs/heads/upstream/main`], f.repo);
+  const r = push(f, [], {}, 'upstream/main');
+  assert.deepStrictEqual([r.status, r.word], [3, 'push-failed'], r.out + r.err);
+  assert.match(r.out, /no branch upstream\/main/, r.out);
+  assert.strictEqual(remoteTip(f), foreign, 'the remote keeps its tip');
+});

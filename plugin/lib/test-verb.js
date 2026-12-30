@@ -11,6 +11,7 @@ const { appendTrace, readEvidenceRuns } = require('./trace-log.js');
 const { checkRun } = require('./run-check.js');
 const { superviseRuns } = require('./run-supervision.js');
 const { drivePath } = require('./drive-path.js');
+const { printable, readBack } = require('./printable.js');
 const { acquireSlot, bootStamp, procStart } = require('./test-slots.js');
 const { treeHash } = require('./tree-hash.js');
 const { usage } = require('./usage.js');
@@ -213,7 +214,8 @@ async function verbTest(cwd, args) {
     const dir = at ? relDir(at.tree, runCwd) : undefined;
     const reused = at && hash0 !== 'unknown' && kind !== 'timing' ? reusablePass(at.runRoot, { kind, files, command, dir, hash: hash0 }) : null;
     if (reused) {
-      process.stdout.write(`test: passed at ${hash0} by ${reused}\n`);
+      // The pass record's timestamp is read back from the run trace, so it prints through `printable` (INV-0216).
+      process.stdout.write(`test: passed at ${hash0} by ${printable(reused)}\n`);
       if (!appendTrace(at.runRoot, { slice: at.slice, kind: 'run', id: newRunId(), run: kind, outcome: 'pass', sha, state: tree0, files, ms: 0, command, dir, hash: hash0, ...marks })) {
         process.stderr.write('test: the run record could not be written to the run trace\n');
       }
@@ -282,7 +284,8 @@ async function verbTest(cwd, args) {
         // A failing run whose slice keeps a progress log asks for one line there; slice `scope` and a slice with no log get none.
         const log = path.join(at.runRoot, 'reports', at.slice, 'progress.md');
         if (tailMark && at.slice !== 'scope' && fs.existsSync(log)) {
-          process.stdout.write(`test: failed; append one line to ${log} saying what failed and what you try next (output tail: ${path.join(at.runRoot, tailMark)})\n`);
+          // The agent reads both paths back, so each prints through `readBack` (INV-0216).
+          process.stdout.write(`test: failed; append one line to ${readBack(log)} saying what failed and what you try next (output tail: ${readBack(path.join(at.runRoot, tailMark))})\n`);
         }
       }
       slot.release();

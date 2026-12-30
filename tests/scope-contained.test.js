@@ -75,6 +75,16 @@ function contained(repo, args, env = {}) {
   return { status: r.status, lines: r.stdout.split('\n').filter(Boolean), out: r.stdout, err: r.stderr };
 }
 
+test('The remote line hides a remote given as a URL that carries a login, and shows a remote name\'s unsafe characters as escapes.', () => {
+  const repo = fixture();
+  const url = contained(repo, ['main', 'fix/open', '--remote', 'https://user:s3cret@127.0.0.1:1/r.git']);
+  assert.ok(url.lines.includes('remote <remote>'), url.out + url.err);
+  assert.doesNotMatch(url.out, /s3cret/);
+  const named = contained(repo, ['main', 'fix/open', '--remote', 'no\u009b\u200bne']);
+  assert.ok(named.lines.includes('remote no\\u{9b}\\u{200b}ne'), named.out + named.err);
+  assert.doesNotMatch(named.out, /[\u009b\u200b]/);
+});
+
 test('#verdicts: each verdict, its exit status, and the lines after it.', () => {
   const repo = fixture();
   const mainTip = git(['rev-parse', 'main'], repo);
@@ -90,6 +100,22 @@ test('#verdicts: each verdict, its exit status, and the lines after it.', () => 
   const missing = contained(repo, ['main', 'fix/does-not-exist']);
   assert.deepStrictEqual(missing.lines, ['could-not-resolve', `base ${mainTip}`, 'remote origin', 'judged local'], `a branch naming no ref: ${missing.out}`);
   assert.strictEqual(missing.status, 4, 'could-not-resolve exits 4');
+});
+
+test('#tag-namesake: a tag named like the base branch answers for nothing.', () => {
+  const repo = fixture();
+  const mainTip = git(['rev-parse', 'refs/heads/main'], repo);
+  git(['tag', 'main', 'fix/open'], repo);
+  const r = contained(repo, ['main', 'fix/open']);
+  assert.deepStrictEqual([r.status, r.lines[0], r.lines[1]], [3, 'not-contained', `base ${mainTip}`], r.out + r.err);
+});
+
+test('#commit-base: a base that is a commit is judged as it stands, with no refetch and so no refetch mark.', () => {
+  const repo = fixture();
+  const mainTip = git(['rev-parse', 'main'], repo);
+  const r = contained(repo, [mainTip, 'fix/open']);
+  assert.deepStrictEqual(r.lines, ['not-contained', `base ${mainTip}`, 'remote origin', 'judged local'], r.out + r.err);
+  assert.strictEqual(r.status, 3);
 });
 
 test('#remote: `--remote` wins; the default is code-management.md\'s `Remote:` value; with neither the verb refuses.', () => {
@@ -131,7 +157,7 @@ test('#no-remote: with no --remote and no Remote: value the verb judges against 
 
 // A refetch that failed, or that its bound ended, leaves the local not-contained answer standing, marked so a caller
 // never reads it as evidence about the branch (INV-0009).
-test('#refetch: a refetch that brought the base reads `judged refetched` with the fetched commit as the base, and a squash-merge only the remote holds reads contained.', () => {
+for (const base of ['main', 'origin/main']) test(`#refetch: a refetch that brought the base ${base} reads \`judged refetched\` with the fetched commit as the base, and a squash-merge only the remote holds reads contained.`, () => {
   const repo = fixture();
   // The remote gains a squash of `fix/open` that the local `main` lacks.
   const other = path.join(path.dirname(repo), 'other');
@@ -141,7 +167,7 @@ test('#refetch: a refetch that brought the base reads `judged refetched` with th
   commit(other, 'c.txt', 'fix/open\n', 'fix: open (#2)');
   git(['push', '-q', 'origin', 'main'], other);
   const remoteTip = git(['rev-parse', 'HEAD'], other);
-  const r = contained(repo, ['main', 'fix/open']);
+  const r = contained(repo, [base, 'fix/open']);
   assert.deepStrictEqual(r.lines, ['contained', `base ${remoteTip}`, 'remote origin', 'judged refetched'], `a base only the remote holds: ${r.out}`);
   assert.strictEqual(r.status, 0, 'contained exits 0');
 });
@@ -226,7 +252,7 @@ const { fakeGit: killGit, calls: killCalls } = require('./fake-git.js');
 
 test('#unread-merge-tree: a killed local merge-tree answers not-contained for a branch base holds, and prints the `local merge-tree no verdict` mark.', () => {
   const repo = fixture();
-  const r = contained(repo, ['main', 'fix/squashed'], { PATH: killGit({ match: '^merge-tree --write-tree --end-of-options main ' }).env.PATH });
+  const r = contained(repo, ['main', 'fix/squashed'], { PATH: killGit({ match: '^merge-tree --write-tree --end-of-options refs/heads/main ' }).env.PATH });
   assert.strictEqual(r.lines[0], 'not-contained', `a killed read never answers contained: ${r.out}`);
   assert.strictEqual(r.lines[r.lines.length - 1], 'local merge-tree no verdict', `the mark names the read: ${r.out}`);
   assert.strictEqual(r.status, 3, 'exits 3');
@@ -238,6 +264,12 @@ test('#unread-ref: a killed rev-parse of the branch answers not-contained, never
   assert.strictEqual(r.lines[0], 'not-contained', `a killed ref read is no absent branch: ${r.out}`);
   assert.strictEqual(r.lines[r.lines.length - 1], 'local rev-parse no verdict', `the mark names the read: ${r.out}`);
   assert.strictEqual(r.status, 3, 'exits 3');
+});
+
+test('#unread-base: a killed read of the base branch answers not-contained and names the read.', () => {
+  const repo = fixture();
+  const r = contained(repo, ['main', 'fix/squashed'], { PATH: killGit({ match: '^rev-parse --verify --quiet --end-of-options refs/heads/main' }).env.PATH });
+  assert.deepStrictEqual([r.status, r.lines[0], r.lines[r.lines.length - 1]], [3, 'not-contained', 'local rev-parse no verdict'], r.out + r.err);
 });
 
 test('#unread-probe: a killed --write-tree probe is no git without --write-tree: no `fallback ancestor` line, and no read runs after it.', () => {
@@ -254,11 +286,11 @@ test('#unread-probe: a killed --write-tree probe is no git without --write-tree:
 
 test('#unread-early: a killed local merge-tree runs no history tier, since the answer is already not contained.', () => {
   const repo = fixture();
-  const fake = killGit({ match: '^merge-tree --write-tree --end-of-options main ' });
+  const fake = killGit({ match: '^merge-tree --write-tree --end-of-options refs/heads/main ' });
   const r = contained(repo, ['main', 'fix/squashed'], { PATH: fake.env.PATH });
   assert.strictEqual(r.lines[r.lines.length - 1], 'local merge-tree no verdict', `the mark names the read: ${r.out}`);
   const seen = killCalls(fake.log);
-  const killed = seen.findIndex((c) => c.startsWith('merge-tree --write-tree --end-of-options main '));
+  const killed = seen.findIndex((c) => c.startsWith('merge-tree --write-tree --end-of-options refs/heads/main '));
   assert.deepStrictEqual(seen.slice(killed + 1).filter((c) => /^(merge-tree|merge-base|rev-list|diff|log|patch-id|fetch)\b/.test(c)), [], 'no tier read runs after the killed read');
 });
 
@@ -273,4 +305,22 @@ test('#unreadable-doc (INV-0213): a code-management.md that cannot be read refus
   assert.match(r.err, /contained: docs\/agents\/code-management\.md cannot be read \(EISDIR\)/);
   const named = contained(repo, ['main', 'fix/open', '--remote', 'origin']);
   assert.strictEqual(named.lines[2], 'remote origin', `--remote is used whatever the document's state: ${named.out}${named.err}`);
+});
+
+test('#prefix-namesake: a base with a configured remote\'s prefix names its tracking ref, never a local branch of that name.', () => {
+  const repo = fixture();
+  git(['remote', 'add', 'upstream', path.join(repo, 'nowhere')], repo);
+  git(['branch', 'upstream/main', 'fix/open'], repo);
+  const unresolved = contained(repo, ['upstream/main', 'fix/open']);
+  assert.deepStrictEqual(unresolved.lines, ['not-contained', 'base unresolved', 'remote origin', 'judged local'], unresolved.out + unresolved.err);
+  git(['update-ref', 'refs/remotes/upstream/main', 'refs/heads/main'], repo);
+  const tracked = contained(repo, ['upstream/main', 'fix/open']);
+  assert.deepStrictEqual(tracked.lines, ['not-contained', `base ${git(['rev-parse', 'main'], repo)}`, 'remote origin', 'judged local'], tracked.out + tracked.err);
+  // The named remote's own prefix: the unresolved tracking ref is fetched, and the namesake still answers nothing.
+  git(['branch', 'origin/main', 'fix/open'], repo);
+  git(['update-ref', '-d', 'refs/remotes/origin/main'], repo);
+  const own = contained(repo, ['origin/main', 'fix/open']);
+  assert.deepStrictEqual([own.lines[0], own.lines[3]], ['not-contained', 'judged refetched'], own.out + own.err);
+  const killed = contained(repo, ['upstream/main', 'fix/open'], { PATH: killGit({ match: '^remote$' }).env.PATH });
+  assert.deepStrictEqual([killed.status, killed.lines[0], killed.lines[killed.lines.length - 1]], [3, 'not-contained', 'local remote no verdict'], killed.out + killed.err);
 });

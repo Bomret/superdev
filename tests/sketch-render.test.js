@@ -657,3 +657,9 @@ test('A screen question mixing .mmd and .html options, .html options with no scr
   assert.strictEqual(fs.readFileSync(path.join(d.src, 'mockups', 'login.html'), 'utf8'), before);
   assert.ok(fs.existsSync(path.join(d.src, 'question')));
 });
+
+test('a mistaken call prints no control or invisible character', () => {
+  const r = cp.spawnSync(process.execPath, [CLI, '--x\u001b[31m\u009b\u200by'], { encoding: 'utf8' });
+  assert.doesNotMatch(r.stderr, /[\u001b\u009b\u200b]/);
+  assert.match(r.stderr, /--xy/);
+});

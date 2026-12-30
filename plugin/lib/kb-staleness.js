@@ -2,14 +2,16 @@
 
 // kb-staleness.js: the staleness check of publish-kb.js (ADR 0302, INV-0219). It counts the base commits past a scope's
 // Merge stamp and fails closed: every comparison it cannot make reads as a stop, never as "not stale". A staging
-// directory with no stamp takes no check. Outside text it prints (a commit subject, stamp content, a refusal) passes
-// through `printable.js` (INV-0216).
+// directory with no stamp takes no check. Outside text it prints passes through
+// `printable.js` (INV-0216): the ref and the hand command through `visible`, the remote through `shownRemote` too.
 
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { readStamp } = require('./kb-merge-stamp.js');
 const { localRead } = require('./git-spawn.js');
-const { printable } = require('./printable.js');
+const { shownRemote } = require('./remote.js');
+const { printable, visible } = require('./printable.js');
+const { remotesFor, baseHome } = require('./remote-ref.js');
 
 const LISTED = 10;
 const SCOPE_JS = path.join(__dirname, '..', 'scripts', 'scope.js');
@@ -39,9 +41,21 @@ function checkStaleness(mainCheckout, scopeDir) {
   if (remote.failure) return cannot(remote.failure);
   const base = configValue('base', mainCheckout);
   if (base.failure) return cannot(base.failure);
-  const branch = base.value || 'main';
-  const ref = remote.value ? `${remote.value}/${branch}` : branch;
-  const fetch = remote.value ? `git fetch ${printable(remote.value)} ${printable(branch)}` : null;
+  let home;
+  try {
+    const named = base.value || 'main';
+    home = baseHome(named, remote.value, remotesFor(mainCheckout, named, 'publish-kb'));
+  } catch (e) {
+    if (!e.noVerdict && !e.isRefusal) throw e;
+    return cannot(printable(e.message));
+  }
+  const { name: branch, remote: owner } = home;
+  // Read by its full ref, never the tag of the base branch's name, which git resolves first; `label` names it in the message.
+  // What prints of them passes `shownRemote` and `visible`: `ref` itself stays as written for git.
+  const shownOwner = owner ? visible(shownRemote(owner)) : null;
+  const label = shownOwner ? `${shownOwner}/${visible(branch)}` : visible(branch);
+  const ref = owner ? `refs/remotes/${owner}/${branch}` : `refs/heads/${branch}`;
+  const fetch = shownOwner ? `git fetch ${shownOwner} refs/heads/${visible(branch)}` : null;
 
   // A read a signal ended carries no verdict (INV-0009): it reads as a failed check, never as an absence.
   const ended = (verb, r) => (r.status === null && r.signal != null ? cannot(`git ${verb} ended by signal ${r.signal}`) : null);
@@ -51,10 +65,10 @@ function checkStaleness(mainCheckout, scopeDir) {
   if (stampRead.status !== 0) return cannot(`the merge stamp commit ${stamp.sha} is not in this checkout`, fetch);
   const refRead = resolves(ref);
   if (ended('rev-parse', refRead)) return ended('rev-parse', refRead);
-  if (refRead.status !== 0) return cannot(`${printable(ref)} is not in this checkout`, fetch);
+  if (refRead.status !== 0) return cannot(`${label} is not in this checkout`, fetch);
   const list = localRead(['rev-list', `${stamp.sha}..${ref}`], mainCheckout);
   if (ended('rev-list', list)) return ended('rev-list', list);
-  if (list.status !== 0) return cannot(`git rev-list ${stamp.sha.slice(0, 12)}..${printable(ref)} failed`);
+  if (list.status !== 0) return cannot(`git rev-list ${stamp.sha.slice(0, 12)}..${label} failed`);
   const shas = list.stdout.split('\n').filter(Boolean);
   if (shas.length === 0) return null;
   const shown = localRead(['show', '-s', '--format=%h %s', ...shas.slice(0, LISTED)], mainCheckout);
@@ -64,7 +78,7 @@ function checkStaleness(mainCheckout, scopeDir) {
   const rest = shas.length - LISTED;
   if (rest > 0) lines.push(`  and ${rest} more`);
   const n = shas.length;
-  return `${printable(ref)} holds ${n} commit${n === 1 ? '' : 's'} past the merge stamp ${stamp.sha.slice(0, 12)}, so the staged pages may describe code the base has since changed:\n${lines.join('\n')}`;
+  return `${label} holds ${n} commit${n === 1 ? '' : 's'} past the merge stamp ${stamp.sha.slice(0, 12)}, so the staged pages may describe code the base has since changed:\n${lines.join('\n')}`;
 }
 
 module.exports = { checkStaleness };

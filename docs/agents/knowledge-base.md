@@ -44,16 +44,16 @@ This outline is a living skeleton. `/superdev:document` extends it.
     command asks its questions, response shapes, the operator configuration, and Windows.
   - `Scope runs`: the scope branch and its worktrees, the run lock, the run root, who holds a feature (the
     claim), run state, the guards, and the run trace.
-  - `Review`: slice review, the fix loop, Minor findings, ad-hoc review, review models, unresolved
-    defects, and triage records.
+  - `Review`: slice review, how findings are graded, the fix loop, the closing batch, ad-hoc review, the model and effort of each agent,
+    unresolved defects, and triage records.
   - `Tests`: test cost, where a run runs the suite, suite reuse, and the test audit.
   - `Definition of Done and verification`: criterion ticks, settled and open criteria, the verification
     ceiling, and the criteria the doc pass settles.
   - `Documentation and knowledge base`: the doc loop, the writing standard, the content-type lens, the
     inline doc pass, topic pages, and parent links.
 - **Concepts.** The terms an adopter configures or sizes: slice store, code host, documentation
-  convention, knowledge base, toolchain, verification, execution tiers, unattended runs, deploy
-  posture, seed gaps. `(aggregate)`: one `## <concept>` section per concept, contributed by the scope
+  convention, knowledge base, toolchain, verification, execution tiers, unattended runs, child
+  deadline, deploy posture, seed gaps. `(aggregate)`: one `## <concept>` section per concept, contributed by the scope
   that built it. A mechanism belongs on its topic page, not here. Parent: `Home`, section `Concepts`.
 
 **Every outline entry names a topic page** (ADR 0229, INV-0188). An entry gives one page's exact title,
@@ -83,7 +83,8 @@ by that section's heading. Every other page is staged whole (ADR 0027).
 
 ## Staging
 
-This is a **remote** backend, so nothing but `/superdev:publish-kb` calls it (ADR 0023).
+This is a **remote** backend, so only `/superdev:publish-kb` writes to it (ADR 0023). The doc pass reads
+its live pages.
 The doc pass writes each page as a **staged page**: `/superdev:document` runs it, and on the `lite` tier
 `/superdev:implement` runs it inline first. Each page is staged under `.superdev/kb-pending/<scope>/`. That directory lives in the main working tree, and `scope.js staging <scope>` resolves it (ADR 0119). Each
 carries YAML frontmatter with the page `title` and an `action` of `upsert`, `patch`, or `delete`, and the

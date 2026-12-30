@@ -62,4 +62,4 @@ function scopeCheckout(cwd, root) {
   return { verdict: 'absent' };
 }
 
-module.exports = { scopeCheckout };
+module.exports = { scopeCheckout, normalize };

@@ -80,8 +80,8 @@ test('Every writing verb the usage text lists, other than step, appends no recor
   const protoRemote = path.join(dir, 'proto-remote.git');
   git('init', '-q', '--bare', protoRemote);
   const usageText = require('../plugin/lib/usage.js').usage();
-  const readOnly = new Set(['get', 'state', 'trace', 'publish', 'status', 'root', 'staging', 'dod-line', 'dod-tags', 'dod-check', 'dod-own', 'dod', 'dod-merge', 'ci', 'section', 'tier', 'dod-open', 'contained', 'branch', 'checkout', 'lock', 'route', 'denial', 'consent', 'red-evidence', 'moved-rules', 'collisions', 'citations', 'source-set', 'push', 'run-state', 'test', 'prepare', 'config',
-    'candidates', 'siblings', 'discard', 'abandon', 'conduct', 'afk', 'child', 'prerun', 'gate', 'design', 'check', 'merge']);
+  const readOnly = new Set(['get', 'review-files', 'state', 'trace', 'publish', 'status', 'root', 'staging', 'adf', 'dod-line', 'dod-tags', 'dod-check', 'dod-own', 'dod', 'dod-merge', 'dod-sync', 'ci', 'section', 'tier', 'dod-open', 'contained', 'branch', 'checkout', 'lock', 'route', 'denial', 'consent', 'red-evidence', 'moved-rules', 'collisions', 'citations', 'source-set', 'push', 'run-state', 'test', 'prepare', 'config',
+    'candidates', 'siblings', 'discard', 'abandon', 'conduct', 'afk', 'child', 'prerun', 'gate', 'design', 'check', 'merge', 'handover', 'fetch-run', 'follow', 'wip', 'slice-branches']);
   const readOnlySub = /^\s+(deploy get|suite reusable|base resolve|reviewed check|covered check)\b/;
   const usageVerbs = new Set(usageText.split('\n').slice(1)
     .filter((l) => /^ {2}[^-\s]/.test(l) && !readOnlySub.test(l))
@@ -101,6 +101,7 @@ test('Every writing verb the usage text lists, other than step, appends no recor
     docs: ['docs', 'set', 'inline'],
     pr: ['pr', 'set', '12'],
     reviewed: ['reviewed', 'set', '--branch', 'HEAD'],
+    findings: ['findings', 'batch', 'none'],
     covered: ['covered', 'set', '--branch', 'prototype/x'],
     deploy: ['deploy', 'set', 'prod', 'pending'],
     suite: ['suite', 'set', 'green', 'HEAD'],

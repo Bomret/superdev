@@ -2,11 +2,16 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0354](0354-a-run-pushes-its-branches-at-every-handover.md), which adds the run's open slice and
+integration branches.
+
 **Supersedes:** [ADR 0202](0202-run-state-lives-on-a-git-ref.md), whose run-state ref carried the run trace, the
 reports, the interface file, and `dod.md`.
 
 **Amends:** [ADR 0206](0206-the-anchor-receives-ticks-from-the-review-on.md), under which implement's ticks reach the
 anchor only at the scope review.
+[ADR 0345](0345-a-merge-approval-in-the-operators-own-words-is-recorded-with-transcript-proof.md), whose decision 6 gives
+the push of the run trace as its reason.
 
 **Context.** Each step end pushed the run trace, the reports, `interfaces.md`, and `dod.md` to `refs/superdev/<scope>`.
 On a public remote anyone can fetch that ref. The reports quote commands and their output, so they carry the operator's

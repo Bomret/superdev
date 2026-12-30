@@ -348,3 +348,24 @@ test('A malformed map or edges line, a repeated key or pair, an unknown edge key
     assert.ok(!r.ok && r.err.includes(message), `refuses with "${message}": ${r.err}`);
   }
 });
+
+test('A refusal prints a store line with no control character, on a lone and on a shared anchor.', () => {
+  const raw = '- [ ] \u001b[31mred\u001b[0m\u0007 — scope ()';
+  r = call(['dod-check'], body(null, raw));
+  assert.deepStrictEqual(refusal(r), ['malformed qualified tag "scope ()": - [ ] red — scope ()']);
+  const slices = path.join(os.tmpdir(), `dod-check-raw-${process.pid}.txt`);
+  fs.writeFileSync(slices, '1 API\n2 Web\n');
+  try {
+    r = call(['dod-check', '--slices-file', slices], body(null, raw, '- [ ] \u001b[31muntagged\u0007'));
+    for (const line of refusal(r)) assert.ok(!/[\u0000-\u001f]/.test(line), JSON.stringify(line));
+    assert.ok(r.err.includes('malformed qualified tag "scope ()": - [ ] red — scope ()') && r.err.includes('untagged line: - [ ] untagged — fix: '), JSON.stringify(r.err));
+  } finally {
+    fs.rmSync(slices);
+  }
+});
+
+test('An edges-file refusal prints the line with no control character.', () => {
+  r = check(body(null), file('01 API'), file('\u001b[31mbroken\u001b[0m\u0007'));
+  assert.ok(!r.ok && r.err.includes('not a "<from> <to>" or "<from> <to> gate" line: broken'), JSON.stringify(r.err));
+  assert.ok(!/[\u001b\u0007]/.test(r.err), JSON.stringify(r.err));
+});

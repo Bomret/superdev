@@ -193,9 +193,11 @@ Applies to a run root at stage `submitted`. Read `node "${CLAUDE_PLUGIN_ROOT}/sc
 - **A number** → read that pull request through `docs/agents/code-management.md`'s `## Merge` read-the-pull-request call. `merged` true → `merge unrecorded`; otherwise `awaiting merge`.
 - **`absent`** → run that section's open-pull-requests-by-head-branch fallback, open pull requests only. The row is `awaiting merge` with the note `PR not recorded`, whatever the fallback returns.
 
+**A number below `submitted`.** Applies to a run root at any earlier stage whose ledger records a pull request. That pull request is still in review. The row keeps the bucket its stage gives, never `awaiting merge`, with the note `PR #<n> in review`, and its act stays the chain command its stage has not reached.
+
 ## In-flight acts
 
-Applies to an `in flight` row's act. Name the chain command its stage has not reached, per `${CLAUDE_PLUGIN_ROOT}/references/run-handoff.md` and each chain command's next-command line. A range argument is `<BASE>..<scope branch>`, `<scope branch>` being the anchor's Scope name, with `<base>` the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` prints, `absent` reading as `main`. `<BASE>` is `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" base resolve --branch <scope branch> --base <base> --root <run-root>` for a row with a run root (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The scope's range base`), and `git merge-base <base> <scope branch>` otherwise.
+Applies to an `in flight` row's act. Name the chain command its stage has not reached, per `${CLAUDE_PLUGIN_ROOT}/references/run-handoff.md` and each chain command's next-command line. A range argument is `<BASE>..<scope branch>`, `<scope branch>` being the anchor's Scope name, with `<base>` the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` prints, `absent` reading as `main`. A `<base>` with a remote's prefix takes `${CLAUDE_PLUGIN_ROOT}/references/scope-branch.md`'s **A remote's prefix**. `<BASE>` is `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" base resolve --branch <scope branch> --base <base> --root <run-root>` for a row with a run root (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The scope's range base`), and `git merge-base refs/heads/<base> <scope branch>` otherwise.
 
 ## The table
 

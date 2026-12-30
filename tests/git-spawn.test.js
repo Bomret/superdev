@@ -3,6 +3,7 @@
 // Suite for plugin/lib/git-spawn.js: the throwing git call and the `git branch` list parse the two Stop hooks share, and the literal
 // path reads at a commit, `existsAt` and `fileAt`, and the working-tree listing `listWorktrees`, its `-z` fallback included, and its
 // failure when git cannot start or is ended by a signal on the first listing or on its fallback.
+// It also holds every git call under `plugin/lib` to `windowsHide`.
 
 const { test, after } = require('node:test');
 require('./fixture-git');
@@ -12,6 +13,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const { gitSpawn, gitThrow, parseBranchList } = require('../plugin/lib/git-spawn.js');
+const { SPAWN_CEILING_MS } = require('./spawn-verdict');
 
 const made = [];
 after(() => {
@@ -236,4 +238,43 @@ test('listWorktrees answers { failure } naming the signal where a listing overfl
     process.env.PATH = saved;
   }
   assert.deepEqual(listed, { failure: 'worktree list was ended by signal SIGKILL' }, 'an overflowing listing is no verdict, naming the signal');
+});
+
+// A git child of a process that has no console, such as the detached `scope.js consent record` the consent hook starts, opens a visible
+// console window on Windows unless the call sets `windowsHide`. The case replaces the `child_process` calls before a fresh require of each
+// module that spawns git, so it reads the options on every platform, and restores both afterwards.
+test('every git call under plugin/lib hides its console window on Windows', () => {
+  const cp = require('node:child_process');
+  const real = { spawnSync: cp.spawnSync, execFileSync: cp.execFileSync };
+  const modules = ['git-spawn', 'run-tree', 'scope-branch', 'tree-hash'].map((name) => require.resolve(`../plugin/lib/${name}.js`));
+  const cached = modules.map((file) => [file, require.cache[file]]);
+  const seen = [];
+  for (const name of Object.keys(real)) {
+    cp[name] = (command, args, opts) => {
+      if (command === 'git') seen.push([args.filter((a) => a !== '--no-optional-locks')[0], opts.windowsHide]);
+      return real[name](command, args, opts);
+    };
+  }
+  const hidden = (label, call) => {
+    seen.length = 0;
+    call();
+    assert.notEqual(seen.length, 0, `${label} calls git`);
+    assert.deepEqual(seen.filter(([, hide]) => hide !== true), [], `${label} sets windowsHide on every git call`);
+  };
+  try {
+    for (const file of modules) delete require.cache[file];
+    const [spawn, runTree, scopeBranch, hash] = modules.map((file) => require(file));
+    hidden('gitSpawn', () => spawn.gitSpawn(['rev-parse', 'HEAD'], dir));
+    hidden('gitSpawn with caller options', () => spawn.gitSpawn(['rev-parse', 'HEAD'], dir, { timeout: SPAWN_CEILING_MS }));
+    hidden('gitThrow', () => spawn.gitThrow(['rev-parse', 'HEAD'], dir));
+    hidden('treeState', () => runTree.treeState(dir));
+    hidden('listBranches', () => scopeBranch.listBranches(dir));
+    hidden('treeHash', () => hash.treeHash(dir));
+  } finally {
+    Object.assign(cp, real);
+    for (const [file, entry] of cached) {
+      if (entry) require.cache[file] = entry;
+      else delete require.cache[file];
+    }
+  }
 });

@@ -3,6 +3,7 @@ name: doc-reader
 description: Fresh-eyes doc verifier. Reads just-reconciled docs cold and checks every claim against the repo, flagging ungrounded, stale, or ambiguous text. Read-only; dispatched by /superdev:document and, on a staleness stop, by /superdev:publish-kb.
 tools: Read, Grep, Bash, WebFetch, WebSearch, Agent
 model: sonnet
+effort: medium
 ---
 
 ## Role and terms
@@ -80,7 +81,7 @@ Read the file the value names and apply every rule it states.
 
 Applies to every dispatch.
 
-- Use read-only git only: no `git merge`, `push`, `rebase`, `pull`, `subtree push`, or `scope.js push`, and no code-host call that writes to a pull request. Only the controller merges, through `scope.js merge`.
+- Use read-only git only: no `git merge`, `push`, `rebase`, `pull`, `subtree push`, `scope.js push`, or `scope.js handover`, and no code-host call that writes to a pull request. Only the controller merges, through `scope.js merge`.
 - You change nothing in the repository: no edit, no commit.
 - You report, and the controller re-dispatches the doc-writer to fix.
 
@@ -134,6 +135,7 @@ Applies to every dispatch.
 End with the tally: `checked: <N> claims, <M> failed. style: <K> breaches.`
 
 - `<M>` counts every finding except `style:`, Pass 1 findings included.
+- Each size note on a child of yours (`${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md`'s `## The note`) stands directly above the tally.
 - Omit the `style:` count where no standard applies or Pass 3 did not run.
 - `Docs match reality. Ship.` follows the tally only where `<M>` is zero, no style breach was found, and the Unread line reads `none`. With no finding and unread paths, say instead that no finding was found in what you read.
 

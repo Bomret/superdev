@@ -6,6 +6,7 @@ const path = require('path');
 const { gitSpawn, refResolves } = require('./git-spawn.js');
 const { drivePath } = require('./drive-path.js');
 const { lazyToplevel } = require('./run-tree.js');
+const { typedBase } = require('./remote-ref.js');
 
 // An ADR number, in one `docs/adr` directory, or an invariant id in `docs/invariants.md`, that the
 // branch added since `rangeBase` (a file renamed into the number counts as added) and that `base`
@@ -66,10 +67,22 @@ function checkoutTop(cwd) {
   return root;
 }
 
-function findCollisions(dir, { base, branch, rangeBase, also = [] }) {
+// `base` as what it names: never the tag of the base branch's name, which git resolves first. A read a signal ended
+// refuses with this verb's own status, which no caller reads as a verdict.
+function namedBase(cwd, base) {
+  try {
+    return typedBase(cwd, base, 'collisions');
+  } catch (e) {
+    if (!e.noVerdict && !e.isRefusal) throw e;
+    throw collisionRefusal(`collisions: ${e.message}`);
+  }
+}
+
+function findCollisions(dir, { base: given, branch, rangeBase, also = [] }) {
   const cwd = checkoutTop(dir);
+  const base = namedBase(cwd, given);
   for (const ref of [base, branch, rangeBase, ...also]) {
-    if (!refResolves(ref, cwd)) throw collisionRefusal(`collisions: "${ref}" resolves to no commit`);
+    if (!refResolves(ref, cwd)) throw collisionRefusal(`collisions: "${ref === base ? given : ref}" resolves to no commit`);
   }
   // Every ADR path the branch added since rangeBase; a file renamed into a number counts as added.
   // The pathspecs keep the diff to ADR files, so a large base diff costs nothing here.

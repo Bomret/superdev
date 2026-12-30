@@ -2,14 +2,15 @@
 'use strict';
 
 // scope.js: the run-state CLI (ADR 0022). Owns every ledger.md write and read in the chain.
-// Verbs: open, init, stage, step, slice, check (`check baseline` and `check after`), degraded, unresolved, deferred, related, minors, docs, pr, reviewed, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
-// publish, adopt, trace, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, interfaces, dod-line, dod-tags, dod-check, dod-own, ci, section, moved-rules, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent` and `consent terms` are read-only; `consent pending`, `consent record`, `consent quote`, and `consent withdraw` write trace records), candidates, siblings, config, conduct, afk, gate, merge; `main()` also runs test, prepare, and child. Exit
-// nonzero with a one-line stderr reason on any refusal. Every verb that writes to a run first checks the run's
+// Verbs: open, init, stage, step, slice, check (`check baseline` and `check after`), degraded, unresolved, deferred, related, minors, docs, pr, reviewed, findings, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
+// publish, adopt, trace, collisions, citations, source-set, push, handover, fetch-run, follow, slice-branches, wip (the read-only `wip` and the committing `wip commit`), prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, adf (`adf from-md` and `adf to-md`), dod-merge, interfaces, dod-line, dod-tags, dod-sync, dod-check, dod-own, dod (`dod compare`), ci, section, moved-rules, tier, dod-open, contained, red-evidence, review-files, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent` and `consent terms` are read-only; `consent pending`, `consent record`, `consent quote`, and `consent withdraw` write trace records), candidates, siblings, config, prerun, conduct, afk, gate, design, merge; `main()` also runs test, prepare, and child. Exit
+// nonzero with a stderr reason of one or more lines on any refusal. Every verb that writes to a run first checks the run's
 // digest sidecar and reports an outside edit of its ledger, trace, or dod.md once (lib/run-check.js, ADR 0328).
 // `root` and `dod-line` touch no ledger: `root` resolves a run root's absolute
 // path, anchored to the repository's main working tree regardless of which checkout invoked it (ADR
-// 0080); `dod-line` edits one Definition-of-Done checklist line handed to it on stdin, on behalf of a
-// store seed's own fetch/write pair, or with `--root` the run's own dod.md (references/dod-ticks.md, INV-0014).
+// 0080); `dod-line` edits one Definition-of-Done checklist line of a body handed to it on stdin, markdown or with
+// `--adf` an ADF document, on behalf of a store seed's own fetch/write pair, or with `--root` the run's own dod.md
+// (references/dod-ticks.md, INV-0014, INV-0277).
 
 const fs = require('fs');
 const path = require('path');
@@ -18,11 +19,12 @@ const path = require('path');
 // verification readers, the git spawn, the containment test, the main-working-tree resolver, the run
 // trace reader and writer, the collision finder, the verbs themselves, and the usage text. This file keeps the
 // CLI switch, the verbs `root`, `trace`, and `collisions`, and the exports.
-// Only the refusal helper, the ledger primitives, and the trace writer load at startup, because every verb's path may
+// Only the refusal helper, the printable filter, the ledger primitives, and the trace writer load at startup, because every verb's path may
 // reach them. Each other module loads when a verb that uses it runs, through its accessor below, so a verb pays the
 // load cost of its own modules alone. Each accessor names its module in a literal `require`, which the suite
 // selector of `scripts/run-tests.js` reads.
-const { fail } = require('../lib/refusal.js');
+const { exitWith, fail } = require('../lib/refusal.js');
+const { printableLines, readBack, visible } = require('../lib/printable.js');
 const { SLUG_RE, readLines, getHeader, readLedgerHeader, inProgressSlices } = require('../lib/ledger.js');
 const { TRACE_KINDS, appendTrace, readTrace, readRunTrace, jsonLine, traceFlags } = require('../lib/trace-log.js');
 const libVerification = () => require('../lib/verification.js');
@@ -34,6 +36,9 @@ const libLedgerLifecycle = () => require('../lib/ledger-lifecycle.js');
 const libLedgerRecords = () => require('../lib/ledger-records.js');
 const libDodLine = () => require('../lib/dod-line.js');
 const libDodTags = () => require('../lib/dod-tags.js');
+const libDodSync = () => require('../lib/dod-sync.js');
+const libAdfFromMd = () => require('../lib/adf-from-md.js');
+const libAdfToMd = () => require('../lib/adf-to-md.js');
 const libDodCheck = () => require('../lib/dod-check.js');
 const libDodOwn = () => require('../lib/dod-own.js');
 const libDodCompare = () => require('../lib/dod-compare.js');
@@ -51,6 +56,11 @@ const libChildRun = () => require('../lib/child-run.js');
 const libCitations = () => require('../lib/citations.js');
 const libSourceSet = () => require('../lib/source-set.js');
 const libPush = () => require('../lib/push.js');
+const libHandover = () => require('../lib/handover.js');
+const libFetchRun = () => require('../lib/fetch-run.js');
+const libFollow = () => require('../lib/follow.js');
+const libWip = () => require('../lib/wip.js');
+const libSliceBranches = () => require('../lib/slice-branches.js');
 const libPrototypeBranch = () => require('../lib/prototype-branch.js');
 const libDodMerge = () => require('../lib/dod-merge.js');
 const libInterfaces = () => require('../lib/interfaces.js');
@@ -79,9 +89,11 @@ const libOptions = () => require('../lib/options.js');
 const libRunLock = () => require('../lib/run-lock.js');
 const libPreRunLock = () => require('../lib/pre-run-lock.js');
 const libRedEvidence = () => require('../lib/red-evidence.js');
+const libReviewFiles = () => require('../lib/review-files.js');
 const libRoute = () => require('../lib/route.js');
 const libConfig = () => require('../lib/config.js');
 const libReviewedTip = () => require('../lib/reviewed-tip.js');
+const libReviewLog = () => require('../lib/review-log.js');
 const libCoveredTip = () => require('../lib/covered-tip.js');
 const libDocsFresh = () => require('../lib/docs-fresh.js');
 const libDocsRestart = () => require('../lib/docs-restart.js');
@@ -139,7 +151,8 @@ function verbCollisions(cwd, args) {
   if (missing) throw collisions.collisionRefusal(`collisions needs ${missing} <ref>`);
   if (args.length) throw collisions.collisionRefusal(`collisions: unrecognized argument "${args[0]}"`);
   const found = collisions.findCollisions(cwd, opts);
-  for (const c of found) console.log([c.kind, c.home, c.number, c.scopePath, c.basePath, 'next', c.next].join(' '));
+  // The renumber reads each path back, so each field prints through `readBack` (INV-0216).
+  for (const c of found) console.log([c.kind, c.home, c.number, c.scopePath, c.basePath, 'next', c.next].map(readBack).join(' '));
   if (found.length) process.exitCode = 1;
 }
 
@@ -152,7 +165,7 @@ function takeRoot(args) {
 }
 
 // The run root a verb writes to, or null for a verb that only reads (`get`, `state`, `publish`, `trace`, `status`,
-// `base resolve`, `deploy get`, `reviewed check`, `covered check`, `docs fresh`) or writes no run file (`discard`, `push`). `init` and `open` find their
+// `base resolve`, `deploy get`, `reviewed check`, `findings list`, `covered check`, `docs fresh`) or writes no file the digest seals (`discard`, `push`, `handover`, `fetch-run`, `slice-branches`, `wip`). `follow` checks its root itself, right before `--apply` writes. `init` and `open` find their
 // root themselves: `init` checks it in `lib/ledger-lifecycle.js`'s `verbInit`, and `open` in `lib/plan-open.js`'s `verbOpen`, once for every path it takes; `test` checks it in its own verb.
 // Every other verb of this CLI that writes to a run names its root with `--root`, and is checked here, once.
 function writtenRoot(verb, args) {
@@ -164,7 +177,8 @@ function writtenRoot(verb, args) {
     || ((verb === 'deploy' || verb === 'base') && rest[0] === 'set')
     || (verb === 'consent' && ['pending', 'quote', 'withdraw'].includes(rest[0]))
     || (verb === 'check' && rest[0] === 'after')
-    || (verb === 'reviewed' && (rest[0] === 'set' || rest[0] === 'clear'))
+    || (verb === 'reviewed' && rest[0] === 'set')
+    || (verb === 'findings' && rest[0] !== 'list')
     || (verb === 'covered' && (rest[0] === 'set' || rest[0] === 'advance'))
     || verb === 'suite'
     || (verb === 'prototype' && rest[0] === 'push' && !rest.includes('--delete'));
@@ -294,12 +308,7 @@ function run(argv, cwd, stdinJson) {
     case 'reviewed': {
       const root = takeRoot(args);
       const sub = args[0];
-      if (sub === 'clear') {
-        if (args.length > 1) fail(`reviewed clear: unrecognized argument "${args[1]}"`);
-        libReviewedTip().verbReviewedClear(root);
-        break;
-      }
-      if (sub !== 'set' && sub !== 'check') fail(`unknown reviewed subcommand "${sub}" — use set|clear|check`);
+      if (sub !== 'set' && sub !== 'check') fail(`unknown reviewed subcommand "${sub}" — use set|check`);
       const take = (flag) => libOptions().takeOption(args, flag);
       const branch = take('--branch');
       // Reads the ledger, dod.md, and git and writes nothing: no digest seal (INV-0201).
@@ -317,6 +326,10 @@ function run(argv, cwd, stdinJson) {
       libReviewedTip().verbReviewedSet(cwd, root, branch, tip);
       break;
     }
+    // The review log: `findings list` reads it, and every other subcommand writes it (ADR 0359, INV-0201).
+    case 'findings':
+      libReviewLog().verbFindings(takeRoot(args), args, cwd, stdinJson);
+      break;
     case 'covered': {
       const root = takeRoot(args);
       const sub = args[0];
@@ -384,12 +397,7 @@ function run(argv, cwd, stdinJson) {
       }
       if (args[0] === 'waive') {
         const ending = libOptions().takeOption(args, '--ending');
-        const failed = [];
-        for (let i = args.indexOf('--failed'); i >= 0; i = args.indexOf('--failed')) {
-          const [, file] = args.splice(i, 2);
-          if (!file || file.startsWith('--')) fail('suite waive: --failed needs a value');
-          failed.push(file);
-        }
+        const failed = libOptions().takeOptions(args, '--failed', 'suite waive: ');
         if (args.length > 3) fail(`suite waive: unrecognized argument "${args[3]}"`);
         libSuiteBaseGet().verbSuiteWaive(root, cwd, args[1], args[2], { ending, failed, words: stdinJson });
         break;
@@ -416,7 +424,7 @@ function run(argv, cwd, stdinJson) {
       libSuiteBaseGet().verbBaseSet(cwd, root, args[1]);
       break;
     }
-    // `abandon inventory` reads git and the run root and prints a run's local items and a token; `abandon apply` removes them under that
+    // `abandon inventory` reads git and the run root and prints a run's local items, its remote branches, and a token; `abandon apply` removes them under that
     // token and the run root with them (ADR 0288, INV-0211). Neither is a run-writing verb, so the digest check does not run.
     case 'abandon':
       libAbandon().verbAbandon(cwd, args);
@@ -481,6 +489,30 @@ function run(argv, cwd, stdinJson) {
     case 'push':
       libPush().verbPush(cwd, args);
       break;
+    // Reads the ledger's stage, branch, and slice rows and writes only the run's records of pushed tips and of a skipped handover (ADR 0354); `verbHandover` takes `--root` itself.
+    case 'handover':
+      libHandover().verbHandover(cwd, args);
+      break;
+    // Reads the ledger's branch and slice rows and writes local branches and the run's records of pushed tips and of a pending fetch (ADR 0354); `verbFetchRun` takes `--root` itself.
+    case 'fetch-run':
+      libFetchRun().verbFetchRun(cwd, args);
+      break;
+    // Compares the run with the remote and the anchor body on stdin (ADR 0354); `verbFollow` takes `--root` itself.
+    case 'follow':
+      libFollow().verbFollow(cwd, args, stdinJson);
+      break;
+    // Reads the run's worktrees, and `wip commit` commits in one of them. Neither writes a file of the run (ADR 0354).
+    case 'wip': {
+      const root = path.resolve(cwd, takeRoot(args));
+      if (args[0] === 'commit') libWip().verbWipCommit(cwd, root, args.slice(1), stdinJson);
+      else if (args.length) fail(`wip: unrecognized argument "${args[0]}"`);
+      else libWip().verbWip(cwd, root);
+      break;
+    }
+    // Reads the ledger's branch and slice rows. `--delete-merged` deletes merged slice branches, local and remote, and notes each remote delete in the run's record of pushed tips, the one file of the run it writes (ADR 0354, INV-0204).
+    case 'slice-branches':
+      libSliceBranches().verbSliceBranches(cwd, args);
+      break;
     // `prototype push` pushes a run's prototype branches and records each pushed one in the ledger (ADR 0287, INV-0210).
     case 'prototype': {
       if (args[0] !== 'push') fail('prototype: expected "push"\n' + libUsage().usage());
@@ -500,9 +532,9 @@ function run(argv, cwd, stdinJson) {
     case 'dod-merge':
       libDodMerge().verbDodMerge(takeRoot(args), stdinJson);
       break;
-    // dod-line touches no ledger and makes no store call: it edits one line on stdin, or with --root the run's dod.md (references/dod-ticks.md).
+    // dod-line touches no ledger and makes no store call: it edits one line of the body on stdin, or with --root of the run's dod.md (references/dod-ticks.md).
     case 'dod-line':
-      libDodLine().verbDodLine(args, stdinJson, cwd);
+      libDodLine().prepareDodLine(args, cwd)(stdinJson);
       break;
     // No --root: dod-tags rewrites and checks criterion tags on stdin, no ledger, no store call (ADR 0209).
     case 'dod-tags':
@@ -528,13 +560,13 @@ function run(argv, cwd, stdinJson) {
     case 'dod-open':
       libDodOpen().verbDodOpen(args);
       break;
-    // No --root: contained reads git and writes no ledger, trace, or digest; the test writes tree objects and the refetch writes fetched commit objects and `FETCH_HEAD` (ADR 0065, INV-0195).
+    // No --root: contained reads git and writes no ledger, trace, or digest; the test writes tree objects, and the refetch of a base commit this repository lacks writes the fetched objects and `FETCH_HEAD` (ADR 0065, INV-0195).
     case 'contained':
       libContained().verbContained(cwd, args);
       break;
     // Reads the ledger and git and writes nothing: one scope-branch verdict, `--root` names the run to read (INV-0196).
     // Prints `ledger <b>`, `guess <b>`, `guess-remote <b>`, `ambiguous <b> <b>…`, `none`, or `git-failed <reason>`; every verdict exits 0 and the caller judges it.
-    // `branch delete` deletes the local ref, its remote-tracking ref, and the remote branch of a contained scope branch (ADR 0274).
+    // `branch delete` deletes the local ref, its remote-tracking ref, and the remote branch of a contained scope branch (ADR 0274), and of the run's integration branch with it (ADR 0354).
     // It reads `delete` only as the first argument, so `branch --root delete` reads `delete` as the root path.
     case 'branch': {
       if (args[0] === 'delete') {
@@ -545,7 +577,8 @@ function run(argv, cwd, stdinJson) {
       if (args.length) fail(`branch: unrecognized argument "${args[0]}"`);
       if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) fail(`branch: --root "${root}" is not a directory`);
       const r = libScopeBranch().resolveScopeBranch(cwd, root);
-      console.log(r.verdict === 'ambiguous' ? `ambiguous ${r.branches.join(' ')}` : r.verdict === 'git-failed' ? `git-failed ${r.reason}` : r.branch ? `${r.verdict} ${r.branch}` : r.verdict);
+      // A caller reads a branch name back, so it prints through `readBack`; a reason is shown, so it prints through `visible` (INV-0216).
+      console.log(r.verdict === 'ambiguous' ? `ambiguous ${r.branches.map(readBack).join(' ')}` : r.verdict === 'git-failed' ? `git-failed ${visible(r.reason)}` : r.branch ? `${r.verdict} ${readBack(r.branch)}` : r.verdict);
       break;
     }
     // Reads the ledger and git and writes nothing: one scope-checkout verdict, `--root` names the run to read (INV-0196).
@@ -556,7 +589,9 @@ function run(argv, cwd, stdinJson) {
       if (args.length) fail(`checkout: unrecognized argument "${args[0]}"`);
       if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) fail(`checkout: --root "${root}" is not a directory`);
       const r = libScopeCheckout().scopeCheckout(cwd, root);
-      console.log(r.detail ? `${r.verdict} ${r.detail}` : r.verdict);
+      // A caller reads a path or branch list back, so it prints through `readBack`; a reason is shown, so it prints through `visible` (INV-0216).
+      const detail = ['unregistered', 'git-failed'].includes(r.verdict) ? visible(r.detail) : readBack(r.detail);
+      console.log(r.detail ? `${r.verdict} ${detail}` : r.verdict);
       break;
     }
     // Reads the ledger's stage and the run lock's mtime and content and writes nothing, no trace record included, so the verb never refreshes the lock it measures (INV-0186, INV-0196).
@@ -616,6 +651,10 @@ function run(argv, cwd, stdinJson) {
     case 'red-evidence':
       libRedEvidence().verbRedEvidence(cwd, args);
       break;
+    // Reads git alone and writes nothing (INV-0196); `verbReviewFiles` takes `--root` itself.
+    case 'review-files':
+      libReviewFiles().verbReviewFiles(cwd, args);
+      break;
     // No --root: candidates scans `.superdev/scopes/*/` through the main working tree and reads ledgers only (INV-0024, INV-0196).
     case 'candidates':
       libCandidates().verbCandidates(cwd, args);
@@ -641,6 +680,14 @@ function run(argv, cwd, stdinJson) {
       if (args[0] !== 'compare') fail(`dod takes the subcommand compare, not "${args[0] || ''}"`);
       libDodCompare().verbDodCompare(args.slice(1), stdinJson);
       break;
+    // adf touches no ledger and makes no store call: it converts the text on stdin and prints the result.
+    case 'adf': {
+      const sub = args.shift();
+      if ((sub !== 'from-md' && sub !== 'to-md') || args.length) fail('adf needs from-md or to-md, and takes no other argument');
+      if (sub === 'from-md' && !stdinJson.trim()) fail('adf from-md refused: the input is empty');
+      process.stdout.write(sub === 'from-md' ? JSON.stringify(libAdfFromMd().markdownToAdf(stdinJson)) : libAdfToMd().adfToMarkdown(stdinJson));
+      break;
+    }
     // No --root: prerun writes the pre-run lock under the main working tree's `.superdev/locks/` and lists every lock that names a holder (ADR 0322, INV-0244).
     case 'prerun':
       libPreRunLock().verbPrerun(cwd, args);
@@ -680,7 +727,7 @@ function isBulletStdinInvocation(argv) {
 
 // `--help` / `-h` asks for usage unless it is the value of a flag that takes one or the text of a bullet
 // verb (`unresolved add -h`): those are data, and usage text standing in for them would be written on.
-const VALUE_FLAGS = ['--sha', '--root', '--range', '--exit', '--branch', '--tip', '--slice', '--match', '--match-file', '--note', '--note-file', '--verdict', '--map-file', '--base', '--ci-head', '--ci-file', '--remote', '--lock', '--kind', '--last', '--stage', '--range-base', '--also', '--merge', '--target', '--repair', '--tag', '--since', '--listed', '--read', '--timeout', '--at', '--start', '--component', '--gate', '--path', '--mode', '--version', '--filter', '--anchor', '--state', '--session', '--reason', '--run', '--agent', '--question-file', '--message-file', '--yes', '--wait', '--title-file', '--deadline', '--deploy-file', '--ending', '--failed'];
+const VALUE_FLAGS = ['--sha', '--root', '--range', '--exit', '--branch', '--tip', '--slice', '--match', '--match-file', '--prefix-file', '--tag-file', '--checkout', '--qualify', '--slices-file', '--edges-file', '--note', '--note-file', '--verdict', '--map-file', '--base', '--ci-head', '--ci-file', '--remote', '--lock', '--kind', '--last', '--stage', '--range-base', '--also', '--merge', '--target', '--repair', '--tag', '--since', '--listed', '--read', '--timeout', '--at', '--start', '--component', '--gate', '--path', '--mode', '--version', '--filter', '--anchor', '--state', '--session', '--reason', '--run', '--agent', '--question-file', '--message-file', '--tree', '--yes', '--wait', '--title-file', '--deadline', '--deploy-file', '--ending', '--failed', '--source', '--check', '--file', '--returns', '--commit', '--after-answer'];
 // How many values a flag of VALUE_FLAGS takes: `--repair` reads two (`open|closed <key>`), every other flag one.
 const flagArity = (flag) => (flag === '--repair' ? 2 : 1);
 // Whether `flag` takes values in `argv`: `--wait` takes one only for `consent record`, and is a boolean of `ci`.
@@ -724,8 +771,8 @@ const isConductStdinInvocation = (argv) => {
   return positional[1] === 'question' && positional[2] === '-';
 };
 
-// The verbs `run()` hands the whole stdin text to; `main()` reads stdin for these alone, plus a bullet verb given `-` and `suite waive`.
-const STDIN_VERBS = ['init', 'adopt', 'dod-line', 'dod-tags', 'dod-check', 'dod-own', 'dod', 'dod-merge', 'ci', 'section', 'route'];
+// The verbs `run()` hands the whole stdin text to; `main()` reads stdin for these alone, plus a bullet verb given `-`, `findings add`, and `suite waive`.
+const STDIN_VERBS = ['init', 'adopt', 'follow', 'dod-line', 'dod-tags', 'dod-check', 'dod-own', 'dod', 'dod-merge', 'ci', 'section', 'route', 'dod-sync', 'adf'];
 
 function main() {
   const argv = process.argv.slice(2);
@@ -738,21 +785,31 @@ function main() {
   const ciWait = argv[0] === 'ci' && argv.includes('--wait');
   // `dod-line --root` reads the run's dod.md, never stdin.
   const dodLineRoot = argv[0] === 'dod-line' && argv.includes('--root');
-  const needsStdin = (STDIN_VERBS.includes(argv[0]) && !ciWait && !dodLineRoot) || isBulletStdinInvocation(argv) || isConductStdinInvocation(argv) || argv[0] === 'gate' || (argv[0] === 'suite' && helpTarget(argv)[1] === 'waive') || (argv[0] === 'consent' && argv[1] === 'record');
+  const needsStdin = (STDIN_VERBS.includes(argv[0]) && !ciWait && !dodLineRoot) || isBulletStdinInvocation(argv) || isConductStdinInvocation(argv) || argv[0] === 'gate' || (argv[0] === 'wip' && helpTarget(argv)[1] === 'commit') || (argv[0] === 'suite' && helpTarget(argv)[1] === 'waive') || (argv[0] === 'findings' && helpTarget(argv)[1] === 'add') || (argv[0] === 'consent' && argv[1] === 'record');
+  // A refusal prints its message and exits nonzero; any other error is a bug and propagates. The message may quote store,
+  // ledger, host, or caller text, so it prints through `printableLines` (INV-0216).
+  const settle = (e) => {
+    if (e.isRefusal) {
+      exitWith(printableLines(e.message) + '\n', e.exitCode || 1);
+    }
+    throw e;
+  };
+  // `dod-line` on stdin and `dod-sync` check their arguments and read their option files first, so a bad call never waits
+  // on input.
+  let prepared = null;
+  try {
+    if (argv[0] === 'dod-line' && !dodLineRoot) prepared = libDodLine().prepareDodLine(argv.slice(1), process.cwd());
+    else if (argv[0] === 'dod-sync') prepared = libDodSync().prepareDodSync(argv.slice(1));
+  } catch (e) {
+    settle(e);
+  }
   const go = (stdinJson) => {
-    // A refusal prints its message and exits nonzero; any other error is a bug and propagates.
-    const settle = (e) => {
-      if (e.isRefusal) {
-        process.stderr.write(e.message + '\n');
-        process.exit(e.exitCode || 1);
-      }
-      throw e;
-    };
     try {
       if (argv[0] === 'test') libTestVerb().verbTest(process.cwd(), argv.slice(1)).catch(settle);
       else if (argv[0] === 'prepare') libPrepare().verbPrepare(process.cwd(), argv.slice(1)).catch(settle);
       else if (argv[0] === 'child') libChildRun().verbChild(process.cwd(), argv.slice(1));
       else if (ciWait) libCi().verbCiWait(process.cwd(), argv.slice(1)).catch(settle);
+      else if (prepared) prepared(stdinJson);
       else run(argv, process.cwd(), stdinJson);
       // Let the process exit naturally on success, so stdout is guaranteed to flush first;
       // a refusal still exits nonzero below.
