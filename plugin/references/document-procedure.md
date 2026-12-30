@@ -114,7 +114,6 @@ The writer commits its doc changes on the current branch, each message per `comm
 **A related defect.** Applies on a live run to a defect a writer or reader report surfaces, or one you meet, that no slice of this scope covers and that the same relation test finds related to the scope or cannot settle. Take that section's **The grade**. The doc pass fixes none of it.
 
 - **Blocking** → captured with its triage record and its `related add` bullet, both at once. §8's untick row sends the run back to the scope review, which fixes it.
-- **Harmless** → logged, or named as a follow-up in §5's report. The pass goes on, and it restarts no review and holds no stage.
 
 ## 5. Report
 

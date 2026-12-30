@@ -383,10 +383,7 @@ cycle. No actor in a loop runs `test focused`, `test full`, or `test whole`, and
 
 - **A finding that names failed test files** needs a passing `scope.js test path` run of each whole file at the cycle's
   tip. A final run that ran only some cases of the file does not replace it.
-- **A failed named check** names a link. The fixer opens it, finds the failing test files, and runs each whole file
-  with `scope.js test path`: once before the fix, to see the failure, and once at the cycle's tip. A lint, build, or
-  validation failure takes the failing command of the check's own output in place of a file run, unless that command
-  is the full suite.
+- **A failed named check** takes the runs `agents/implementer.md`'s `### Running tests` states for it.
 - **A red suite record whose `failed` field prints no file** needs one `scope.js test full` run at the cycle's tip on a
   clean tree, the one wide run a fix cycle makes, and only where the repository names no CI check. Where it names one,
   the operator names the failing test, per `review-scope-mode.md`'s **The unlocated failure**.

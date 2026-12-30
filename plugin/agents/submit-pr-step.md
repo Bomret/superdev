@@ -74,7 +74,7 @@ Applies to every dispatch. `arguments:` carries the scope reference, an anchor r
 
 1. Read the `stage`, `pr`, `anchor`, and `slices` fields with the one `scope.js state` call. A stage other than `merged` → end `step: draft none the stage reads <stage>`.
 2. Read the configured posture of `docs/agents/code-management.md` and §5's **The remote**, whose `absent` runs no `step block` here. `push-only` → end `step: draft none the posture is push-only`. No remote → end `step: draft none no remote is configured`.
-3. Take §5's **The existing pull request**, without its `step block`. A failed lookup, one merged by hand, or several open ones → end `step: draft none <reason>`, naming each number. The submission settles them.
+3. Take §5's **The existing pull request**, without its `step block`. A failed lookup, one merged by hand, several open ones, or an open one on the head branch that does not belong to the run → end `step: draft none <reason>`, naming each number. The submission settles them.
 4. An open one → record it per §5's **The number**, leave it as it is, a ready one included, and end `step: draft open`.
 5. None, or one closed unmerged → push the scope branch per `docs/agents/code-management.md`, and open the pull request with that document's draft form, whether the posture is `draft` or `ready`. Take §5's **The title** and **The wording**. The body holds `## Summary`, which says what the feature is and that its review is running, and nothing else.
 6. Record the number per §5's **The number**, and end `step: draft open`. A refused draft, a failed push, a failed open, or an open that degraded to the compare URL → open nothing else, and end `step: draft none <reason>`.

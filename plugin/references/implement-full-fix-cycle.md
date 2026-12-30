@@ -18,7 +18,8 @@ or Important finding outside the deferred ones.
 - **A Minor stays out of it**, a warranted cut included. It is open until the slice merges, and then joins the Minor
   queue (`implement-full.md`'s **A Minor-only verdict merges the slice into the Minor queue**).
 - **The cap, the exits, the RED test, the sibling surfaces, and the sibling check** follow `skills/implement/SKILL.md`'s
-  `## Invariants (both playbooks)`. The loop asks the operator nothing, attended, unattended, or conducted.
+  `## Invariants (both playbooks)`. The question of **A returned finding** is the one question the loop
+  asks the operator.
 
 **The fix dispatch.** Applies to every slice fix dispatch. Wrap it in the after-step pair, `scope-findings.md`'s `## The after-step check`, with the id `<slice id>-fix-<n>`. Hand it only these values:
 

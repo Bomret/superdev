@@ -215,8 +215,8 @@ message. It carries each of these, the fix duties, the test-run bound, and the r
 
 - The complete fix list, each finding quoted with its remedy, the RED-test rule, and the sibling-surface duty.
 - The test-run bound: the implementer runs only the tests that verify its fix, each increment's new test alone through
-  `test path`, and one final run of the affected cases once the fix is committed, per `test-selection.md`'s `## The build loop`. It never runs `test focused` or `test whole`, and it runs `test full` only for a
-  red local record that names no failed test file, in a repository that names no CI check.
+  `test path`, and one final run of the affected cases once the fix is committed, per `test-selection.md`'s `## The build loop`. It never runs `test focused`,
+  `test full`, or `test whole`.
 - The report contract: the implementer returns its required report (`agents/implementer.md`'s `## Report`) and repeats
   no narrative its log holds.
 - The verify skill's path, or `none`, the value the loop's fresh fix dispatch hands: `review-scope-mode.md`'s `### 4.7 Fix cycles`.

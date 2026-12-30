@@ -56,8 +56,6 @@ Settle your verdict before you open the progress log (`## Reading the progress l
 
 Applies to every review of a `behavior` slice.
 
-
-
 Read the slice's run-trace records with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" trace --slice <id> --root <run-root>`, narrowed with `--kind <kind>[,<kind>]` or `--last <n>` to the records a section asks for. Each prints as one JSON line.
 
 - Judge whether a test detects the change it covers through `${CLAUDE_PLUGIN_ROOT}/references/review-checklist.md`'s **Tautological test** smell, read from the diff and the tests.
@@ -72,7 +70,6 @@ Reading the progress log can add a finding or raise a finding's severity. It nev
 - Weigh a met criterion the log's self-check claims as `## Lens 2 — Independent verification` states.
 - The log may hold the implementer's self-check entry, its walk of the spec's acceptance items, edge cases, and invariants. Read it only here, after the blind pass, as a claim to verify against the diff and the run trace. It closes no finding and softens none, whatever it marks `covered`.
 - **A verify skill path handed.** On a `behavior` slice, a self-check that quotes no observation for an acceptance item the slice's change exercises is a finding. Judge each quoted observation as a claim against the diff and the acceptance, like every other self-check line. You never run the app yourself (`## Lens 2 — Independent verification`). With `none`, nothing here changes.
-
 - Apply `## Dependency verification` in `${CLAUDE_PLUGIN_ROOT}/references/dependency-verification.md` here.
 - Name a missing log in the after-reading section. It voids nothing from the blind pass, and the dependency findings it causes stand with their own grade.
 
@@ -152,7 +149,6 @@ Run no test and no verify skill, and start no app. Read the slice's recorded run
 - A `run` line backs a passing result for its tests when it reads `pass`, its commit is the reviewed tip, and its tree reads `clean`.
 - Name a reviewed tip with no passing recorded run as a gap in your report.
 - A changed behaviour that no test reaches is a test hole.
-
 - Read the actual produced artifact against intent: the generated file, the wire output, the rendered result. Tests can pass while the artifact is wrong.
 - Name an input the existing fixtures do not cover and reason about whether the code handles it (the checklist's happy-path-only suite smell). Read every existing assertion against the tautological test smell. Feed each gap into `### Issues`, with the specific case as what's wrong.
 
@@ -200,6 +196,7 @@ For each: file:line · what's wrong · for a blocking one, its concrete case · 
 - Added: <finding, severity, file:line · what's wrong · how to fix>
 - Raised: <the finding> — from <original severity> to <new severity>
 - Earlier findings (re-review only): <each earlier finding> — closed (<evidence>) / still open
+- Returned (re-review only): <the finding> — returned: <the earlier finding>, fixed in <full commit>, <the rule or contract both break>
 - Progress log missing (only when it is)
 
 ### Verdict: specification ✅ / ❌   |   quality: approved / changes-needed
@@ -231,7 +228,7 @@ Return a summary. Your full findings stay in the progress-log entry (`## Progres
 - The first line is the verdict line.
 - One line per finding, Minors included: the severity, the `file:line` (a range-level finding names its slice or range, both ends full commits), and what is wrong. Leave the remedy to the log.
 - A finding the after-reading section added or raised carries an after-reading mark: `added`, or `raised` with the original severity.
-- A re-review adds one line per earlier finding: closed, or still open (`## Re-review`).
+- A re-review adds one line per earlier finding: closed, or still open (`## Re-review`). A returned finding's own line adds `returned`, the earlier finding, its fixing commit, and the rule.
 - One line each for the notes that are no finding: each inherited failure (`## Inherited failures`), each "cannot verify from diff" item, and a reviewed tip with no passing recorded run (`## Lens 2 — Independent verification`).
 - On a first review, the `### Simplicity` net line, and one line per cut.
 - Name a missing progress log on one line.
