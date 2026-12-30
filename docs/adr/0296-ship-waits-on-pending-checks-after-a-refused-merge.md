@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0363](0363-verify-ship-waits-for-a-pending-check.md), under which verify-ship
+waits on a pending check too.
+
 **Amends:** [ADR 0280](0280-ship-waits-for-the-named-checks-through-one-bounded-verb.md): ship also waits after the
 host refuses its merge.
 

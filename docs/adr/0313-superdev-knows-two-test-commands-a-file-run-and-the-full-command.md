@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0364](0364-a-markdown-only-scope-needs-no-full-run.md), under which the run
+handoff makes no full run for a scope that changed only Markdown.
+
 **Amended by:** [ADR 0360](0360-a-draft-pull-request-opens-before-the-review.md), under which decision 3's one full run applies only where `## CI` names no check.
 
 **Amended by:** [ADR 0358](0358-a-build-loop-runs-single-cases.md), whose build loop runs single cases, and whose carry

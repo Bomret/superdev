@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0363](0363-verify-ship-waits-for-a-pending-check.md), under which verify-ship
+waits on a pending check too.
+
 **Amended by:** [ADR 0296](0296-ship-waits-on-pending-checks-after-a-refused-merge.md), whose ship also waits after
 the host refuses its merge.
 

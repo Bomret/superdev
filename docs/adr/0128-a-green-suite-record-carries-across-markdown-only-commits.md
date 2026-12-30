@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0364](0364-a-markdown-only-scope-needs-no-full-run.md), under which a scope that
+changed only Markdown needs no green record.
+
 **Amended by:** [ADR 0255](0255-ship-owns-the-full-suite-evidence-and-ci-can-carry-it.md), under which the carry serves ship's own suite gate.
 
 **Amends:** [ADR 0025](0025-the-scope-review-owns-the-full-suite-run.md), whose documentation step
