@@ -176,6 +176,13 @@ cases.adf = [
 const conducted = JSON.stringify({ subtype: 'success', is_error: false, session_id: 'abc', result: 'conducted: waiting' });
 cases.conduct = [[['conduct', 'classify', '--exit', '0'], conducted, () => assert.match(pipedOut, /^waiting\nsession abc/, 'conduct classify read the piped result')]];
 
+// revise plan stores the piped plan in the record of the revision that stands.
+const reviseRoot = path.join(tmp, 'revise-root');
+fs.mkdirSync(reviseRoot);
+fs.writeFileSync(path.join(reviseRoot, 'ledger.md'), '# Ledger\n\n**Stage:** implementing\n**Revision:** 2026-01-01T00:00:00.000Z\n');
+cases.revise = [[['revise', 'plan', '--root', reviseRoot], JSON.stringify({ envelope: {}, dod: '- [ ] x', writes: [{ item: 'a piped item' }] }),
+  () => assert.match(cli(['revise', 'writes', '--root', reviseRoot]).stdout, /^open\ta piped item\t-$/m, 'revise plan stored the piped plan')]];
+
 // gate check reads one slice body on stdin.
 cases.gate = [[['gate', 'check', '--blocker', '#5=API'], '**Gate:** base #5\n', () => assert.strictEqual(pipedOut, 'open base #5\nunsatisfied\n', 'gate check read the piped body')]];
 

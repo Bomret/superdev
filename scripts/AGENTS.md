@@ -30,7 +30,7 @@ reports, which names the bound and `code-host.pushTimeoutMs`.
 
 `scope.js` owns the CLI and the verbs, and requires only modules from `plugin/lib/` (ADR 0151). Each verb's code lives in
 a module of its own: the ledger verbs in `ledger-lifecycle.js` and `ledger-records.js`, `suite` and `base` and `get` in
-`suite-base-get.js`, `test` in `test-verb.js`, `child` in `child-run.js` (which also exports `deadlineSeconds`, the deadline validator `afk` and `conduct` share, and runs its command through `run-supervision.js`'s watcher, ADR 0336), `publish` with `adopt` in `run-state.js`, `open` in `plan-open.js`, `dod-merge` in `dod-merge.js`, `interfaces` in `interfaces.js` (ADR 0353), `adf` in `adf-from-md.js` and `adf-to-md.js`.
+`suite-base-get.js`, `test` in `test-verb.js`, `child` in `child-run.js` (which also exports `deadlineSeconds`, the deadline validator `afk` and `conduct` share, and runs its command through `run-supervision.js`'s watcher, ADR 0336), `publish` with `adopt` in `run-state.js`, `open` in `plan-open.js`, `revise` in `revision.js` (ADR 0356), `dod-merge` in `dod-merge.js`, `interfaces` in `interfaces.js` (ADR 0353), `adf` in `adf-from-md.js` and `adf-to-md.js`.
 
 Each verb in this list is in the module of its own name:
 
@@ -103,7 +103,7 @@ lazily loaded module is a getter that returns that module's own value. No module
 `suite reusable --branch <b>`, `suite rerun <test-file> <triage-ref>`, `suite failed <test-file>...`,
 `suite waive <ship|review> <commit> --ending red|denied|unfinished [--failed <test-file>]...` (the operator's words on stdin),
 `base set <sha>`, `base resolve --branch <b> --base <ref>`,
-`get stage|step|branch|anchor|slices|unresolved|degraded|deferred|related|minors|denials|docs|pr|reviewed|covered|suite|failed|waived`,
+`get stage|step|branch|anchor|slices|unresolved|degraded|deferred|related|minors|denials|docs|pr|reviewed|covered|suite|failed|waived|revision`,
 `state [--json] --root <run-root>` (every field `get` names in one read-only call, from the ledger alone: no git, no trace line, no digest seal; `--json` prints one object with list fields as arrays and `failed` as the failed test files, its `@ <sha>` staying in `get failed` and the text output; `suite-base-get.js`'s `verbState`), `adf from-md|to-md`, `body-section --heading <text> --text-file <path> --checkout <path> [--add-after <heading>] [--diff]`,
 `status` (which renders the whole `/superdev:status` report), `trace [--slice <id|scope>] [--kind <kind>[,<kind>]] [--last <n>]` (prints the run trace's records as JSON lines, filtered, read-only), `section <file>` (read-only, the heading line on stdin), `moved-rules <seed> <document> [--apply <key>…]` (read-only), `tier --root <run-root>` (read-only), `dod-open --root <run-root> [--tag docs]` (read-only), `contained <base> <branch> [--remote <remote>]` (read-only), `branch --root <run-root>`, `checkout --root <run-root>`, `lock --root <run-root>`, `denial <pass> [--unattended | --conducted] --root <run-root>`, and `route --root <run-root> …` (each read-only), `candidates --stage <stage>[,<stage>]` (read-only, no run root), `siblings` (read-only, no run root), `red-evidence --root <run-root> --branch <branch> [--ci-head <sha> --ci-file <path>]` (read-only), `publish`, `adopt`, `root <slug>`,
 `staging <scope> [--count|--line|--stamp <sha>]`, `interfaces --base <range base> --root <run-root>`, `collisions --base <ref> --branch <ref> --range-base <ref> [--also <ref> …]`, `citations --range-base <ref> --branch <ref> <id>…`, `source-set [<path>]`, `source-set --tests`, `push --root <run-root> --remote <remote> --base <base-ref>`, `handover --root <run-root> [--remote <remote>] --base <base-ref> [--final]`, `fetch-run [--first-start] --root <run-root> --remote <remote>`, `follow --root <run-root> --remote <remote> [--apply] [--session <id>] [--takeover]` (the anchor body on stdin), `slice-branches --root <run-root> [--remote <remote>] [--delete-merged]`, `wip --root <run-root>` (read-only), `wip commit --root <run-root> --tree <tree> --message-file <path>` (NUL-separated paths on stdin), `dod-merge --root <run-root>`, `dod-sync --root <run-root> [--component <name>] [--adf]`, `dod-line`, `dod-tags [--map-file <path> | --qualify <component>] [--adf]`, `dod-check [--slices-file <path> [--edges-file <path>]]`, `dod-own --component <name> --slices-file <path>`, `dod compare --root <run-root> --component <name> --slices-file <path>`, `ci --sha <sha> [--root <path>]`, `ci --sha <sha> --wait --read <script> [--timeout <s>] [--root <path>]`, `prepare <tree>`, and `test`.
@@ -241,7 +241,7 @@ cases, and `tests/printable-sites.test.js` the print sites no other suite reache
 
 `appendTrace(runRoot, record)` in `trace-log.js` is the single writer of `trace.jsonl` (ADR 0328). Only the step verbs, `open`, and a `stage set` that
 closes a step (`step` records), `scope.js test` (`start` and `run` records), `docs restart` (its `docs-restart` record), and the consent
-verbs, `merge`, and `follow --apply` (`consent` records) append. No verb takes a caller-chosen record, except `consent withdraw` (INV-0117). Every
+verbs, `merge`, `follow --apply`, and `revise begin` (`consent` records, and its own `revision` record) append. No verb takes a caller-chosen record, except `consent withdraw` (INV-0117). Every
 other ledger write appends none. Each record `appendTrace` writes also sets the run root's `run.lock` mtime to now when the lock is a regular file, so a
 working run stays live (ADR 0220, INV-0186). It creates no lock, changes no content, follows no symlink, and a failed
 refresh leaves the append's result as it was.
@@ -659,7 +659,7 @@ aside too. `adopt` and `follow --apply` move the log, `follow-ups.md`, and `swee
 
 `trace` only reads, per ADR 0328 and ADR 0261. It writes no record, no ledger change, and no digest, and runs no test (INV-0196).
 It prints every record that passes the filters given as one JSON line (`jsonLine`), in file order, and skips every line
-`readTrace` skips. `--slice` and `--kind` (a comma list of `run`, `start`, `step`, `docs-restart`, or `consent`) combine as AND, and
+`readTrace` skips. `--slice` and `--kind` (a comma list of `run`, `start`, `step`, `docs-restart`, `consent`, or `revision`) combine as AND, and
 `--last <n>` keeps the last n they pass. An empty trace prints `no trace: this run has recorded no events`, and a filter that
 matches nothing on a non-empty trace prints `no match: the filter matched no record of this run's trace`. Every flag needs a
 value, and a value starting with `--` is refused. A flag given twice and an unrecognized argument are refused, naming the verb
@@ -854,7 +854,7 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   a conductor holds and a trace that cannot be written.
 - `consent pending` and `consent record` live in `plugin/lib/consent-record.js`, `consent quote` in `plugin/lib/consent-quote.js`, and
   `consent withdraw` in `plugin/lib/consent-withdraw.js`. `plugin/lib/consent-used.js` holds the used-message memory `consent record` and
-  `consent quote` share. Only these verbs, `merge`, and `follow --apply` write the `consent` record kind.
+  `consent quote` share. Only these verbs, `merge`, `follow --apply`, and `revise begin` write the `consent` record kind.
 - **`merge --root <run-root> --session <uuid> --sha <tested-tip> --title-file <path> [--unattended]`** is the one way a scope's pull request reaches the
   base branch (ADR 0334, INV-0254). `--session` is the main session's id. `--sha` is the tested tip as a full commit. `--title-file`
   names a file holding the pull request title. The pull request number comes from the ledger's `**PR:**` line. The verb reads the scope's
@@ -1119,6 +1119,23 @@ The verb refuses with one line and an empty stdout, exit 1:
 - New text that is empty, or that holds a protected line, a setext heading, or a heading that ends the section.
 
 `tests/scope-body-section.test.js` holds its cases.
+
+`revise` starts, records, and ends a plan revision, in `plugin/lib/revision.js` (ADR 0356, INV-0281).
+
+- **`revise begin --session <id>`** starts a revision at a stage before `submitted`. In one hold of the digest lock it withdraws
+  every merge consent, writes the `revision` trace record, writes the ledger's `**Revision:** <started at>` line, and takes the
+  run lock for the session. The merge consent of an afk record older than that trace record is `none` for the run. It prints
+  `begun` and one line for the consents it ended, or `resumed <started at>` where the line stood. `no-record` behind it says
+  that this machine holds no record of the revision. It refuses a conducted run and a run another live session holds. A run whose
+  last step record is a block has stopped, and so has a run whose lock names no holder while no step stands.
+- **`revise plan`** stores the approved plan from stdin in the local record `revision.json`. A second call keeps each item's state.
+- **`revise writing <item>`** and **`revise wrote <item> [--ref <reference>]`** mark a store write as started and as landed.
+  **`revise writes`** prints `open`, `started`, or `landed`, the item, and its reference per write, and only reads.
+- **`revise abort`** ends a revision that wrote nothing to the store. It refuses once a write started, and wherever the revision
+  began on another machine or its record is missing.
+
+While the line stands, `refuseUnderRevision` of `ledger.js` refuses `init`, `open`, `merge`, every stage move, and `step set` for
+each step that builds on the plan. `publish` and `adopt` carry the line. `tests/scope-revise.test.js` holds the cases.
 
 `gate check [--blocker <key>=<component>]...` reads one slice body on stdin and decides its marked gates, in
 `plugin/lib/gate.js` (ADR 0305, INV-0222). It prints `cleared` or `open` with the kind and key per `**Gate:**` line,

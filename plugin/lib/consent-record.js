@@ -323,4 +323,4 @@ function verbConsentRecord(raw, waitSeconds = 0) {
   }
 }
 
-module.exports = { verbConsentPending, verbConsentRecord, runsOf, questionStoodAt };
+module.exports = { verbConsentPending, verbConsentRecord, runsOf, questionStoodAt, activePending };

@@ -19,7 +19,7 @@ const { withRunLock } = require('./run-digest.js');
 const { checkRun } = require('./run-check.js');
 const { appendTrace } = require('./trace-log.js');
 const { parseEntries } = require('./steering.js');
-const { readLedgerHeader } = require('./ledger.js');
+const { readLedgerHeader, splitLines, refuseUnderRevision } = require('./ledger.js');
 const { readConfigDoc } = require('./config-doc.js');
 const { spelledBase } = require('./config.js');
 const { parseRemote, shownRemote } = require('./remote.js');
@@ -104,6 +104,7 @@ function verbMerge(cwd, root, args) {
 
   let ledger;
   try { ledger = fs.readFileSync(path.join(root, 'ledger.md'), 'utf8'); } catch { refuse(`${root} holds no readable ledger`); }
+  refuseUnderRevision(splitLines(ledger), 'merge', { exitCode: REFUSED });
   const stage = readLedgerHeader(ledger, 'Stage');
   if (stage !== 'submitted') refuse(`scope ${scope} is at stage ${stage || 'none'}, and a pull request merges only at submitted; nothing merged`);
   const branch = readLedgerHeader(ledger, 'Branch');

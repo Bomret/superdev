@@ -10,6 +10,7 @@ const { takeOption } = require('./options.js');
 const { localRead, refuseKilled } = require('./git-spawn.js');
 const { mainWorkTree } = require('./main-work-tree.js');
 const { withRunLock } = require('./run-digest.js');
+const { readRunTrace } = require('./trace-log.js');
 const { writeFileAtomic } = require('./atomic-write.js');
 const { CHANGE_TYPES, SLUG_RE } = require('./ledger.js');
 const { VERSION_RE } = require('./conduct-record.js');
@@ -245,12 +246,27 @@ function consent(cwd, args) {
 }
 
 // True where the afk record covers `scope` (a bare slug or a `<type>/<slug>` name) for `session`: the one `consent` verdict, shared with `scope.js consent --session`.
+// A record started before the scope's last plan revision began covers it no more: that consent was given for another plan (INV-0281).
 function coversScope(cwd, session, scope) {
-  const { rec } = load(afkDir(cwd));
+  const dir = afkDir(cwd);
+  const { rec } = load(dir);
   const slug = isLabel(scope) ? scope.split('/')[1] : scope;
   const running = rec && rec.status === 'running' ? rec.anchors.filter((a) => a.state === 'running') : [];
   return running.length === 1 && SLUG_RE.test(slug) && running[0].label.split('/')[1] === slug
-    && UUID_RE.test(session) && running[0].session === session.toLowerCase();
+    && UUID_RE.test(session) && running[0].session === session.toLowerCase() && !revisedSince(dir, slug, rec.started);
+}
+
+// Whether a plan revision of the scope `slug` began after `started`.
+function revisedSince(dir, slug, started) {
+  const records = readRunTrace(path.join(path.dirname(dir), 'scopes', slug));
+  return records.some((r) => r.kind === 'revision' && r.op === 'begin' && Date.parse(r.ts) >= Date.parse(started));
+}
+
+// Whether a running batch of any session holds the scope `slug`, for the revision that ends its consent.
+function batchCovers(cwd, slug) {
+  const dir = afkDir(cwd);
+  const { rec } = load(dir);
+  return Boolean(rec) && rec.status === 'running' && rec.anchors.some((a) => a.label.split('/')[1] === slug) && !revisedSince(dir, slug, rec.started);
 }
 
 const SUBS = { init, get, anchor, end, resume, consent };
@@ -262,4 +278,4 @@ function verbAfk(cwd, args) {
   return SUBS[sub](cwd, argv);
 }
 
-module.exports = { verbAfk, coversScope };
+module.exports = { verbAfk, coversScope, batchCovers };

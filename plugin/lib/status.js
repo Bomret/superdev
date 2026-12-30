@@ -136,6 +136,8 @@ function verbStatus(cwd) {
     }
   }
   function pushRecords(scope, lines) {
+    const revision = getHeader(lines, 'Revision');
+    if (revision) note(scope, 'plan revision', `begun ${visible(revision)}, not finished: /superdev:plan, Revise`);
     for (const [label, header] of [['degraded', 'Degraded'], ['unresolved', 'Unresolved'], ['deferred', 'Deferred'], ['related', 'Related'], ['minors', 'Minors']]) {
       const bullets = readBullets(lines, header);
       if (bullets.length) note(scope, label, bullets.join(', '));

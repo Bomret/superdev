@@ -11,7 +11,7 @@ const { listAgentSessions } = require('./agent-sessions.js');
 const { SESSION_ID_RE } = require('./session-transcript.js');
 const {
   checkSliceId, CHANGE_TYPES, SLUG_RE, DRAFT_PREFIX, SLICE_STATUSES, STAGES, stageMoveAllowed,
-  ledgerPath, readLines, writeLines, headerRe, getHeader, insertHeader, setHeader, readBullets, tableRowIndexes, sanitizeCell, splitRow,
+  ledgerPath, readLines, writeLines, headerRe, getHeader, insertHeader, setHeader, refuseUnderRevision, readBullets, tableRowIndexes, sanitizeCell, splitRow,
 } = require('./ledger.js');
 const { mainWorkTree } = require('./main-work-tree.js');
 const { appendTrace, TRACE_FILE } = require('./trace-log.js');
@@ -154,6 +154,7 @@ function writeInit(root, workTree, slug, label, stage, stdinJson, log) {
   let priorPrototypes = [];
   if (fs.existsSync(ledgerPath(root))) {
     const priorLines = readLines(root);
+    refuseUnderRevision(priorLines, 'init');
     priorStage = getHeader(priorLines, 'Stage');
     priorStep = getHeader(priorLines, 'Step');
     priorPrototypes = prototypeBlock(priorLines);
@@ -291,6 +292,7 @@ function verbStage(root, sub, value) {
     fail(`stage "${value}" is held while a related defect awaits the scope review — run /superdev:review first. Standing: ${related.join('; ')}`);
   }
   if (cur !== value) {
+    refuseUnderRevision(lines, `the move to stage "${value}"`);
     if (!STAGES.includes(cur)) fail(`ledger carries unknown stage "${cur}" — fix the ledger by hand first`);
     if (!stageMoveAllowed(cur, value)) {
       const allowed = STAGES.filter((s) => s !== cur && stageMoveAllowed(cur, s));
@@ -318,6 +320,8 @@ function verbStage(root, sub, value) {
 // The chain step a command has started and not yet completed (ADR 0140, run-state `## The ledger`).
 // Returns whether the caller records a `step`: `set` always (a repeated step is a new start), `clear` and `block` only when a step stood.
 const STEPS = ['plan', 'implement', 'review', 'document', 'submit', 'ship', 'verify-ship', 'wrap-up'];
+// The steps that build on the plan, which a standing plan revision holds.
+const REVISION_HELD_STEPS = ['implement', 'review', 'document', 'submit', 'ship'];
 function verbStep(root, sub, value) {
   const lines = readLines(root);
   const at = lines.findIndex((l) => headerRe('Step').test(l));
@@ -336,6 +340,7 @@ function verbStep(root, sub, value) {
   }
   if (sub !== 'set') fail(`unknown step subcommand "${sub}" — use set|clear|block`);
   if (!STEPS.includes(value)) fail(`unknown step "${value}" (${STEPS.join(', ')})`);
+  if (REVISION_HELD_STEPS.includes(value)) refuseUnderRevision(lines, `the ${value} step`);
   // A remote that was away in an earlier step is tried again in this one (ADR 0354).
   clearSkip(root);
   // Every `set` records a start of its own (ADR 0147), so it returns true even when the ledger line is unchanged.
