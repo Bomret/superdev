@@ -15,7 +15,7 @@ const { gitSpawn } = require('./git-spawn.js');
 const GIT_BOUND_MS = 1500;
 
 function gitOut(tree, args) {
-  const r = spawnSync('git', args, { cwd: tree, encoding: 'utf8', timeout: GIT_BOUND_MS, stdio: ['ignore', 'pipe', 'ignore'] });
+  const r = spawnSync('git', args, { cwd: tree, encoding: 'utf8', timeout: GIT_BOUND_MS, stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
   return r.error || r.signal || r.status !== 0 ? null : r.stdout;
 }
 
