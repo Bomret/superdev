@@ -47,10 +47,11 @@ flowchart TD
   hooks --> conduct[lib: conduct and steering]
   hooks --> repo[lib: repo access and config]
   hooks --> state[lib: run state]
+  hooks --> branch[lib: branch and lifecycle]
   cli --> state
   cli --> dod[lib: DoD and routing]
   cli --> formats[lib: store formats]
-  cli --> branch[lib: branch and lifecycle]
+  cli --> branch
   cli --> tree[lib: tree analysis]
   cli --> test[lib: test and CI]
   cli --> conduct
@@ -105,6 +106,7 @@ config, then run state, then the rest. *lib: store formats* depends on foundatio
 | `plugin/lib/run-starts.js` | run state depends on nothing above it | it requires test-slots | |
 | `plugin/lib/consent.js` | run state depends on nothing above it | it requires afk-record | |
 | `plugin/lib/merge.js` | branch and lifecycle does not depend on conduct and steering | it requires steering | |
+| `plugin/lib/afk-record.js`, `conduct-record.js` | conduct and steering does not depend on test and CI | both require child-run | |
 | `plugin/lib/scope-branch.js`, `run-tree.js`, `tree-hash.js` | git runs through `git-spawn` | they spawn git themselves | |
 | `plugin/skills/conduct/SKILL.md`, `plugin/skills/abandon/SKILL.md` | skills stay backend-agnostic | they name the Jira store and its Abandoned resolution | |
 | `plugin/lib/kb-apply.js`, `kb-backend.js`, `kb-backend-config.js`, `md-to-storage.js` | knowledge-base backend specifics live in the seeds | Confluence storage conversion and folder handling sit in backend-neutral code | |
