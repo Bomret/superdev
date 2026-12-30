@@ -235,7 +235,7 @@ The identifier is a Forgejo **login**.
   `tea login list -o json`.
 - **Read an issue's assignees:** `tea issues <index> -o json` and its `assignees` array of logins, an empty
   array for an unassigned issue. Every read is this one, so the status report's survey makes one such read
-  per open anchor: **List feature slices** answers no
+  for each issue whose claim it reads. **List feature slices** answers no
   assignees, because `tea issues list`'s `assignees` field prints the assignees' display names as one string,
   never their logins (`tea` 0.16.0).
 - **Replace an issue's assignees:** write `{"assignees": ["<login>"]}` to a `mktemp` file and send it with

@@ -18,6 +18,7 @@ the detour for one question that must run before it can be answered.
 - `<tree>`: `<main>/.superdev/prototypes/<slug>`, absolute.
 - `<branch>`: `prototype/<slug>`.
 - `<start>`: the base branch `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` prints, or `HEAD` where it prints `absent`.
+  A value with a remote's prefix takes `scope-branch.md`'s **A remote's prefix**.
 
 **The `Prototype:` line.** Applies to every line that names a prototype branch in a slice `spec`. It takes one of two
 forms, and names the branch local until a push of it is confirmed (`## The push and its teardown`).

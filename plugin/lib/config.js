@@ -7,7 +7,7 @@
 const { fail } = require('./refusal.js');
 const { readConfigDoc } = require('./config-doc.js');
 const { bulletValue, parseRemote } = require('./remote.js');
-const { branchName } = require('./remote-ref.js');
+const { branchName, remotesFor } = require('./remote-ref.js');
 const { readPosture } = require('./deployment-doc.js');
 const { verificationCommandsOf } = require('./verification.js');
 
@@ -22,12 +22,17 @@ function spelledBase(docText) {
   return !value || (!span && /\s/.test(value)) ? null : value;
 }
 
-// The same value as the branch name alone: `refs/heads/` and a prefix naming the document's own remote go.
-function parseBase(docText) {
+// The same value as the branch name alone: `refs/heads/` and a prefix naming the document's own remote go. A name that then opens
+// with a configured remote's prefix, as `upstream/main` of `origin/upstream/main` does, keeps the document's remote in front:
+// alone it would read as the branch of a remote `upstream`.
+function parseBase(docText, cwd) {
   const value = spelledBase(docText);
   if (value === null) return null;
   const remote = parseRemote(docText);
-  return branchName(value, remote ? [remote] : []);
+  const name = branchName(value, remote ? [remote] : []);
+  if (name === value) return value;
+  const remotes = remotesFor(cwd, name, 'config');
+  return remotes.includes(remote) && remotes.some((r) => name.startsWith(`${r}/`)) ? `${remote}/${name}` : name;
 }
 
 // Whether `verification.md` fills the full test-command slot: `full` or `none`.
@@ -39,10 +44,11 @@ function commandsOf(docText) {
 // in backticks), read as `posture` is read (INV-0228). Any other value, the seed's placeholder included, is no opt-in.
 const UNATTENDED_RE = /^Unattended deploy:\s*`?allowed`?\s*$/m;
 
-// A key's reader over one document: the document's text at `at`, or at the top level, parsed, or null where it is absent.
+// A key's reader over one document: the document's text at `at`, or at the top level, parsed, or null where it is absent. `parse`
+// also takes the caller's directory.
 const fromDoc = (doc, parse) => (cwd, at) => {
   const text = readConfigDoc(cwd, doc, at, 'config');
-  return text === null ? null : parse(text);
+  return text === null ? null : parse(text, cwd);
 };
 
 // Each key's reader, taking the caller's directory and `--at` and answering the value, or null for absent. `option` marks a

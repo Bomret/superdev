@@ -324,10 +324,10 @@ The identifier is a Jira **`accountId`**.
 - **Resolve the operator:** `GET <base>/rest/api/3/myself` and take its `accountId`. A configured
   `issue-tracker.assignee` of `"-1"`, Jira's reserved automatic-assignee value, names no person and resolves
   through this call.
-- **Read an issue's assignees:** `fields.assignee.accountId`. The first read takes it from **List the
-  candidates**, and a later read is a fresh `GET <base>/rest/api/3/issue/<key>?fields=assignee`. Jira holds at
-  most one assignee, and a `null` `fields.assignee` is
-  unassigned.
+- **Read an issue's assignees:** `fields.assignee.accountId`. An anchor's first read takes it from **List the
+  candidates**. A later read of it, and every read of another issue, is a fresh `GET
+  <base>/rest/api/3/issue/<key>?fields=assignee`. Jira holds at most one assignee, and a `null`
+  `fields.assignee` is unassigned.
 - **Replace an issue's assignees:** build `{"accountId": "<id>"}` into `$p` and send it with `PUT
   <base>/rest/api/3/issue/<key>/assignee`, per *Transport*, then read `GET
   <base>/rest/api/3/issue/<key>?fields=assignee` back. One assignee replaces the one there. A token without the *Assign Issues* permission is refused with Jira's answer in `$o`.

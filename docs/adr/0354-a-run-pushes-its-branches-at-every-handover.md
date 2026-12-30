@@ -78,7 +78,6 @@ and stops.
   hand work each time.
 - *Name an unmerged slice branch at abandon and keep it.* The dropped work stays recoverable. It lost to the reuse
   danger of decision 7.
-
 - *Let the test of point 6 authorize a push.* A branch the host kept after a squash merge is then replaced on every
   machine. It lost because it can drop a commit another machine pushed, which nobody sees.
 

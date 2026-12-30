@@ -171,8 +171,8 @@ The identifier is a GitHub **login**.
 
 - **Resolve the operator:** `GET /user` and take its `login`.
 - **Read an issue's assignees:** the `assignees[].login` values on the issue object, an empty array for an
-  unassigned issue. The first read takes them from **List the candidates**, and a later read is a fresh
-  **Read a slice**.
+  unassigned issue. An anchor's first read takes them from **List the candidates**. A later read of it, and
+  every read of another issue, is a fresh **Read a slice**.
 - **Replace an issue's assignees:** write `{ "assignees": ["<login>"] }` to a file and send it with
   `PATCH /repos/<owner>/<repo>/issues/<number>` (`gh api -X PATCH repos/<owner>/<repo>/issues/<number> --input
   "$f"`), then read the `assignees` array back with **Read a slice**.
