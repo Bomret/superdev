@@ -161,8 +161,8 @@ Review a change end to end. §1 decides the mode before any dispatch.
 
 **The warranted cut**. Applies to every cut the simplicity lens recommends, through `simplicity-reviewer` in both modes or a slice's first review in the implement chain. Warrant a cut only when it honours the rules the repository documents for itself: its `AGENTS.md` or `CLAUDE.md` files, its `docs/agents/` configuration, and its invariant register. A repository that documents none leaves the cut to your judgment alone. This is the rule `${CLAUDE_PLUGIN_ROOT}/references/implement-full.md` applies per slice.
 
-- **A warranted cut** joins the findings as a Minor finding. It blocks nothing on its own and still enters the fix set.
-- **A declined cut** is named in §3's report with the rule it would break, and enters no fix set.
+- **A warranted cut** joins the findings as a Minor finding. It blocks nothing on its own, and is fixed where the review's other Minor findings are.
+- **A declined cut** is named in §3's report with the rule it would break, and is not fixed.
 
 **The skip rules.** Applies to every review. Evaluate them in this order.
 

@@ -9,7 +9,8 @@ batch. [ADR 0325](0325-a-defect-related-to-the-scope-is-fixed-in-the-run.md), wh
 Important or above. [ADR 0046](0046-a-deferred-finding-becomes-a-triage-record.md), whose record for a deferred finding is
 withdrawn. [ADR 0170](0170-prompt-concept-overlap-is-judged-by-rule-equivalence.md) and
 [ADR 0269](0269-reviewers-judge-prompt-prose-by-controlled-prose-sections.md), whose own grades and own end of the fix loop
-give way to the one rule.
+give way to the one rule. [ADR 0138](0138-the-per-slice-simplicity-pass-runs-beside-the-first-slice-review.md) and
+[ADR 0228](0228-an-ad-hoc-review-fixes-a-minor-only-remainder-inline.md), whose warranted cuts joined a scope's fix cycles.
 
 ## Context
 

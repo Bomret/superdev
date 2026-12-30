@@ -2,6 +2,8 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0361](0361-a-finding-blocks-by-its-effect-and-harmless-ones-are-fixed-once.md), under which a scope's warranted cut waits for the closing batch.
+
 **Amended by:** [ADR 0346](0346-small-work-is-offered-inline-whatever-its-kind.md), which lets the inline fix take
 Critical and Important findings that meet the four conditions for small work. It also changes decisions 3 and 4. One
 closing run replaces the focused run, and a second look runs before the re-review. A kept fix branch names
