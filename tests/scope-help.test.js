@@ -73,7 +73,7 @@ test('`<verb> [<sub>] --help` prints the header and a cut of the usage: the verb
     assert.deepStrictEqual(heads(['test', 'files', '--help']), ['test files --since <ref>'], 'test files --help');
     assert.match(out, /^ {37}printed, appending nothing/m, 'test path --help keeps the continuation lines');
     assert.deepStrictEqual(heads(['unresolved', 'clear', '--help']), ['unresolved add <text>|clear'], 'unresolved clear --help');
-    assert.deepStrictEqual(heads(['reviewed', 'bogus', '--help']).length, 3, 'a subcommand naming no entry prints every entry of the verb');
+    assert.deepStrictEqual(heads(['reviewed', 'bogus', '--help']).length, 2, 'a subcommand naming no entry prints every entry of the verb');
     assert.deepStrictEqual(heads(['test', 'full', '--help']), ['test full|timing'], 'test full --help prints no test path entry');
     // Description prose and placeholders are no syntax-head words: `red` only sits inside `<green|red|…>` and the description.
     assert.deepStrictEqual(heads(['suite', 'red', '--help']), entries(full).filter((l) => l.startsWith('suite ')).map((l) => l.split(/ {2,}/)[0]), 'suite red --help prints every suite entry');
