@@ -66,9 +66,10 @@ below holds for the wait:
 
 - **An acknowledgement is no report.** The `Agent` call's launch stub and the `SendMessage` call's `Resuming agent …`
   result acknowledge the start alone.
-- **Wait in the foreground.** The report reaches you at a later tool round. Wait with foreground Bash calls, one
-  short `sleep` each, every call ending well within 120 s, because the Bash tool's default `timeout` of 120000 ms moves
-  a longer call to the background.
+- **Wait in one foreground call.** Run `sleep 170` as the only call of its message, with the Bash tool's `timeout`
+  parameter set to 175000. A report that arrives cuts the wait short: the call returns with "moved to the background so
+  that a message that arrived … can reach you", and the report follows. Go on with the report at once. A call that
+  returns with no report is repeated. A second wait beside the first brings no report sooner.
 - **Background work keeps its own rules.** Run a test run, a `scope.js prepare` call, and the CI wait in the
   background, as `test-selection.md`'s **The background wait** and `agents/ship-step.md`'s `### Waits` state, and
   run every other wait in the foreground.
@@ -79,7 +80,7 @@ below holds for the wait:
   dispatch that ended with no report, so your caller's fresh-dispatch fallback applies.
 - **A child that stays alive and never reports.** The wait has no bound of its own, so a child that stays alive and never reports keeps your turn open until its report or stop notice arrives, or the operator stops the run.
 - **One hand-back.** End your turn once every child and every background command of your own has ended, because an
-  ended turn is your hand-back. A headless session's background wait does not reach a child's own background work
+  ended turn is your hand-back. A `sleep` a report moved to the background is no work and holds nothing: leave it. A headless session's background wait does not reach a child's own background work
   (`docs/known-issues.md`, `claude -p` stops background work ten minutes after its last turn), so this wait is the
   only one that holds it.
 
