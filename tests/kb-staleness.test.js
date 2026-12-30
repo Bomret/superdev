@@ -304,3 +304,17 @@ test('a base branch documented with another remote\'s prefix is counted against 
     assert.match(res.err, /landed upstream/);
   });
 });
+
+test('a base branch documented as the configured remote\'s branch of a prefixed name is counted against that branch', () => {
+  withState(() => {
+    const repo = stampedRepo();
+    configure(repo, '- **Remote:** `origin`.\n- **Base branch:** `origin/upstream/main`.');
+    for (const remote of ['origin', 'upstream']) git(['remote', 'add', remote, path.join(repo, 'nowhere')], repo);
+    git(['update-ref', 'refs/remotes/upstream/main', head(repo)], repo);
+    commit(repo, 'feat: landed on origin');
+    git(['update-ref', 'refs/remotes/origin/upstream/main', head(repo)], repo);
+    const res = call(['--scope', SCOPE], repo);
+    assert.equal(res.ok, false, 'the publish stops');
+    assert.match(res.err, /landed on origin/);
+  });
+});

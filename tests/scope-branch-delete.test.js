@@ -268,6 +268,24 @@ test('#base-other-remote: a base spelled with another configured remote\'s prefi
   assert.deepStrictEqual(allRefs(f), [null, null, null], r.stdout);
 });
 
+test('#base-other-remote-no-refetch: a base with another configured remote\'s prefix is asked of no remote, for the scope branch and the integration branch.', () => {
+  const f = fixture();
+  git(['remote', 'add', 'upstream', f.origin], f.repo);
+  git(['fetch', '-q', 'upstream'], f.repo);
+  const run = () => spawnDecided(process.execPath, [scopePath, 'branch', 'delete', '--root', f.root, '--base', 'upstream/main', '--remote', 'origin'], { cwd: f.repo, encoding: 'utf8' }, 'scope.js branch delete');
+  const integration = `integration/${path.basename(f.root)}`;
+  git(['checkout', '-q', '-b', integration], f.repo);
+  commit(f.repo, 'open.md', 'open\n', 'docs: open');
+  git(['checkout', '-q', 'main'], f.repo);
+  const kept = run();
+  assert.match(kept.stdout, new RegExp(`^not-contained ${integration} `, 'm'), kept.stdout + kept.stderr);
+  assert.doesNotMatch(kept.stdout, /refetch/, kept.stdout);
+  git(['branch', BRANCH, integration], f.repo);
+  const scope = run();
+  assert.match(scope.stdout, new RegExp(`^not-contained ${BRANCH} `), scope.stdout + scope.stderr);
+  assert.doesNotMatch(scope.stdout, /refetch/, scope.stdout);
+});
+
 // The ledger branch and the base name no ref, so nothing is deleted; the remote names no repository, so the remote
 // branch and its tracking ref stay, and only the contained local ref goes. The base stays in every case.
 for (const [label, branch, extra, kept] of [

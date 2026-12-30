@@ -36,6 +36,8 @@ nothing.
 - **A fast-forward of the local base branch** → none runs. The fetch moves `refs/remotes/<base>` and counts as that
   fast-forward.
 - **The second pass** of `scope.js contained` and `scope.js open` → run only where `<owner>` is their `<remote>`.
+- **A code-host call that names base**, such as `gh pr create --base <base>` → `<rest>` in place of `<base>`. The code host
+  knows a branch by its own name alone.
 
 **The verdict.** Applies to reading the verb's output. The first line is the verdict, and its exit status tells it
 apart in a script:

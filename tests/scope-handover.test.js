@@ -581,6 +581,15 @@ test('#missing-scope-branch: a ledger branch this repository lacks reads missing
   assert.strictEqual(r.status, 5);
 });
 
+test('#option-shaped-branch: a ledger branch that begins with -- is read as a missing branch, never as an option, and nothing is pushed.', () => {
+  const f = fixture({ branch: '--force' });
+  git(['branch', '-q', '-D', INTEGRATION], f.repo);
+  const before = git(['for-each-ref'], f.origin);
+  const r = handover(f);
+  assert.deepStrictEqual([r.status, r.lines], [3, ['missing --force']], r.out + r.err);
+  assert.strictEqual(git(['for-each-ref'], f.origin), before, 'the remote is unchanged');
+});
+
 test('#tag-namesake: a tag spelled like the integration branch is no branch, so only the scope branch is pushed.', () => {
   const f = fixture();
   git(['branch', '-q', '-D', INTEGRATION], f.repo);

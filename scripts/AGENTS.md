@@ -512,12 +512,13 @@ names. `typedBase` does the same for a verb whose base may also be a commit: a b
 
 A base can carry a configured remote's prefix, such as `upstream/main`. It then names that remote's tracking ref, never a local
 branch of that spelling. `remotesFor` reads the configured remotes for `typedBase`, and only where the spelling could carry such
-a prefix. `refetchRemote` names the remote `open` and `contained` refetch base from. It names none for a base that is a commit,
+a prefix. `refetchRemote` names the remote `open`, `contained`, and `branch delete` refetch base from. It names none for a base that is a commit,
 or for one with the prefix of a remote other than theirs. `baseHome` says which remote holds base, and under which name. Where
 that is not the remote a verb works on, `push`, `handover`, `follow`, and `slice-branches` read base as missing on their remote.
 `merge` and the knowledge-base staleness check read the tracking ref of the remote that holds it.
 
-`config base` prints the branch name without `refs/heads/`, `heads/`, or the prefix of the remote the document names. `follow`,
+`config base` prints the branch name without `refs/heads/`, `heads/`, or the prefix of the remote the document names. Where the name
+left would open with a configured remote's prefix, it keeps the document's remote in front, so `origin/upstream/main` prints as spelled. `follow`,
 `slice-branches`, and `merge` read the `Base branch:` value as spelled instead, through `config.js`'s `spelledBase`.
 
 `handover --root <run-root> [--remote <remote>] --base <base-ref> [--final]` pushes the run's scope branch, its local

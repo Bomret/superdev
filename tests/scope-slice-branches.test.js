@@ -287,3 +287,16 @@ test('#base-other-remote-prefix: a branch the remote holds under a base document
   assert.strictEqual(r.status, 0, r.out + r.err);
   assert.deepStrictEqual([slicesIn(f.repo), slicesIn(f.origin)], [ALL, ALL], r.out);
 });
+
+test('#base-own-remote-prefix: a base documented as origin/upstream/main is the branch upstream/main of origin, so the slices it holds are deleted.', () => {
+  const f = fixture();
+  squash(f);
+  git(['remote', 'add', 'upstream', path.join(f.copy, 'nowhere')], f.repo);
+  git(['push', '-q', 'origin', 'main:refs/heads/upstream/main'], f.repo);
+  git(['push', '-q', 'origin', '--delete', BRANCH], f.repo);
+  fs.mkdirSync(path.join(f.repo, 'docs', 'agents'), { recursive: true });
+  fs.writeFileSync(path.join(f.repo, 'docs', 'agents', 'code-management.md'), '- **Remote:** `origin`\n- **Base branch:** `origin/upstream/main`\n');
+  const r = run(f, { del: true });
+  assert.strictEqual(r.status, 0, r.out + r.err);
+  assert.deepStrictEqual([slicesIn(f.repo), slicesIn(f.origin)], [KEPT, KEPT], r.out);
+});
