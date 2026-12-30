@@ -51,8 +51,8 @@ apart in a script:
 
 - **`base <full sha>`** names the commit judged against: the commit the refetch brought where it ran, `<base>`
   resolved otherwise.
-- **`remote <name>`** names the remote of the second pass, and **`remote none`** that no remote was named, so no refetch
-  ran.
+- **`remote <name>`** names the remote of the second pass, a remote given as a URL reading `<remote>`, and
+  **`remote none`** that no remote was named, so no refetch ran.
 - **`judged local`** or **`judged refetched`**. `refetched` means the verdict came from the retest against the fetched
   base. `local` means the refetch did not run, brought no base, or had no remote to fetch from.
 - **`fallback ancestor`** appears where git lacks `merge-tree --write-tree` (git 2.38 or later has it) and the verb

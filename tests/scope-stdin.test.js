@@ -153,6 +153,18 @@ cases.section = [[['section', sectionFile], '## B\n', () => assert.strictEqual(p
 // route pairs the piped anchor lines with the run's dod.md: a piped line the dod.md lacks adds the hand-sync line.
 cases.route = [[['route', '--root', root], '- [ ] a criterion the dod.md lacks\n', () => assert.match(pipedOut, /^verify-ship\nhand-sync/, 'route read the piped anchor')]];
 
+// dod-sync reads the piped anchor body and prints it with the line the run's dod.md judges rewritten.
+const syncRoot = path.join(tmp, 'sync-root');
+fs.mkdirSync(syncRoot);
+fs.writeFileSync(path.join(syncRoot, 'dod.md'), '- [x] a piped criterion — met: piped\n');
+cases['dod-sync'] = [[['dod-sync', '--root', syncRoot], '- [ ] a piped criterion\n', () => assert.strictEqual(pipedOut, '- [x] a piped criterion — met: piped\n', 'dod-sync rewrote the piped body')]];
+
+// adf converts the piped text in both directions.
+cases.adf = [
+  [['adf', 'from-md'], 'a piped line\n', () => assert.match(pipedOut, /a piped line/, 'adf from-md read the piped Markdown')],
+  [['adf', 'to-md'], '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"a piped line"}]}]}', () => assert.strictEqual(pipedOut, 'a piped line\n', 'adf to-md read the piped document')],
+];
+
 // conduct classify reads one headless result on stdin and prints the verdict for its last line.
 const conducted = JSON.stringify({ subtype: 'success', is_error: false, session_id: 'abc', result: 'conducted: waiting' });
 cases.conduct = [[['conduct', 'classify', '--exit', '0'], conducted, () => assert.match(pipedOut, /^waiting\nsession abc/, 'conduct classify read the piped result')]];

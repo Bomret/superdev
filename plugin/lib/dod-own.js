@@ -7,7 +7,7 @@ const { fail } = require('./refusal.js');
 const { splitLines } = require('./ledger.js');
 const { maskFencedLines } = require('./md-sections.js');
 const { takeOption } = require('./options.js');
-const { parseDodLineReadings, dodSectionRange, DOD_LINE_RE } = require('./dod-line.js');
+const { parseDodLineReadings, dodSectionRange, shown, DOD_LINE_RE } = require('./dod-line.js');
 const { readSlices, ownerOf, missingOwnLines } = require('./dod-owner.js');
 
 // The fix for a line naming several repositories' slices: `dod-check` derives the integrating repository (ADR 0311).
@@ -43,7 +43,8 @@ function trimAnchor(stdinRaw, component, slices) {
     }
   }
   if (!problems.length) problems.push(...missingOwnLines(component, ownCriteria));
-  if (problems.length) fail('dod-own refused:\n' + problems.join('\n'));
+  // A problem quotes store text: printed as one line with no control character (INV-0216).
+  if (problems.length) fail('dod-own refused:\n' + problems.map(shown).join('\n'));
   return out;
 }
 

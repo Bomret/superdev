@@ -134,3 +134,8 @@ test('--help / -h: usage on stdout, exit 0, before any repository or backend is 
   }
 });
 
+
+test('a refusal prints no control or invisible character', () => {
+  const r = spawnSync(process.execPath, [publishKbPath, '--bo\u001b[31m\u009b\u200bgus'], { encoding: 'utf8' });
+  assert.match(r.stderr, /^publish-kb: unrecognized argument "--bogus"\n/);
+});

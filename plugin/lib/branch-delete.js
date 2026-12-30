@@ -14,10 +14,11 @@ const { takeOption, takeRootOption } = require('./options.js');
 const { readLines, getHeader } = require('./ledger.js');
 const { judgeContainment, holdsEveryChange, refetchMark, unreadMark } = require('./containment.js');
 const { confirmedTips } = require('./push-record.js');
-const { resolveRemote } = require('./remote.js');
+const { resolveRemote, shownRemote } = require('./remote.js');
 const { ancestor } = require('./slice-merge.js');
 const { configuredRemotes, sameBranch, baseRef } = require('./remote-ref.js');
-const { gitCall, lastLine, shownRemote, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, UNREACHABLE_RE, leaseRejected, remoteRejection, remoteDeclined, gitOwnText } = require('./push.js');
+const { gitCall, lastLine, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, UNREACHABLE_RE, leaseRejected, remoteRejection, remoteDeclined, gitOwnText } = require('./push.js');
+const { visible } = require('./printable.js');
 
 // A gate refusal (not contained, undecidable, nothing to judge) deletes nothing and exits 3. A ref kept or failed exits
 // 4. A usage refusal exits 1 through `fail`, and so does a read with no verdict (ADR 0290): its one stderr line follows the
@@ -67,7 +68,7 @@ function verbBranchDelete(cwd, args) {
   const trackingTip = trackingRef ? resolveCommit(trackingRef, cwd) : null;
   const judgedRef = localTip ? localRef : trackingTip ? trackingRef : null;
   if (!judgedRef) {
-    console.log([`nothing-to-judge ${branch}`, `neither ${localRef}${trackingRef ? ` nor ${trackingRef}` : ''} is present`, 'nothing deleted'].join('\n'));
+    console.log([`nothing-to-judge ${branch}`, `neither ${localRef}${trackingRef ? ` nor ${trackingRef}` : ''} is present`, 'nothing deleted'].map(visible).join('\n'));
     process.exitCode = GATE_EXIT;
     return;
   }
@@ -84,7 +85,7 @@ function verbBranchDelete(cwd, args) {
   if (verdict !== 'contained') {
     const mark = refetchMark(judged);
     const unread = unreadMark(judged);
-    console.log([...head, ...(mark ? [mark] : []), ...(unread ? [unread] : []), 'nothing deleted'].join('\n'));
+    console.log([...head, ...(mark ? [mark] : []), ...(unread ? [unread] : []), 'nothing deleted'].map(visible).join('\n'));
     process.exitCode = GATE_EXIT;
     return;
   }
@@ -105,12 +106,12 @@ function deleteContained(cwd, remote, named, branch, localTip, tested, head) {
     onRemote = deleteOnRemote(cwd, remote, named, branch, tested, 'remote not-reached no remote is configured or given');
   } catch (e) {
     // A read with no verdict after the local deletion (ADR 0290): report what was deleted, then refuse.
-    if (e.noVerdict) console.log([...head, local].join('\n'));
+    if (e.noVerdict) console.log([...head, local].map(visible).join('\n'));
     throw e;
   }
   const { tracking, remoteLine } = onRemote;
   const lines = [local, tracking, remoteLine];
-  console.log([...head, ...lines].join('\n'));
+  console.log([...head, ...lines].map(visible).join('\n'));
   return lines.every((l) => DONE_WORDS.includes(l.split(' ')[1]));
 }
 
@@ -123,7 +124,7 @@ function deleteIntegration(cwd, root, branch, fullBase, remote, named, scopeTip)
     const read = readRemote((args) => gitCall(args, cwd, true), remote, branch);
     if (!read.answered) {
       const why = read.call.signal != null ? boundEnded(cwd, read.call.signal) : lastLine(read.call, remote);
-      console.log(`unknown ${branch} on ${shownRemote(remote)}: the ls-remote did not answer: ${why}; nothing deleted`);
+      console.log(visible(`unknown ${branch} on ${shownRemote(remote)}: the ls-remote did not answer: ${why}; nothing deleted`));
       return false;
     }
     tested = read.tip;
@@ -133,7 +134,7 @@ function deleteIntegration(cwd, root, branch, fullBase, remote, named, scopeTip)
     const judged = judgeContainment(cwd, fullBase, tested, remote, { fetchTimeoutMs: pushTimeoutMs(cwd) });
     const verdict = judged.verdict === 'contained' && !localTip && takesBack(cwd, root, branch, judged.judgedBase, tested) ? 'not-contained' : judged.verdict;
     if (verdict !== 'contained') {
-      console.log([`${verdict} ${branch} ${tested}`, refetchMark(judged), unreadMark(judged), 'nothing deleted'].filter(Boolean).join('\n'));
+      console.log([`${verdict} ${branch} ${tested}`, refetchMark(judged), unreadMark(judged), 'nothing deleted'].filter(Boolean).map(visible).join('\n'));
       return false;
     }
   }

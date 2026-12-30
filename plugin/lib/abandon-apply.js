@@ -17,12 +17,13 @@
 const fs = require('fs');
 const path = require('path');
 const { fail } = require('./refusal.js');
+const { visible } = require('./printable.js');
 const { listWorktrees } = require('./git-spawn.js');
 const { realish } = require('./discard.js');
 const { deleteLeased, shownDelete, DONE_WORDS, GATE_EXIT, KEPT_EXIT } = require('./branch-delete.js');
 const { sharedBound } = require('./handover.js');
-const { printable } = require('./printable.js');
-const { gitCall, lastLine, shownRemote, shellWord } = require('./push.js');
+const { gitCall, lastLine, shellWord } = require('./push.js');
+const { shownRemote } = require('./remote.js');
 const { computeInventory, readTip } = require('./abandon.js');
 
 const word = (line) => line.split(' ')[1];
@@ -257,7 +258,7 @@ function verbApply(cwd, opts) {
     return;
   }
   const lines = removeItems(inv, opts.base);
-  console.log(lines.map(printable).join('\n'));
+  console.log(lines.map(visible).join('\n'));
   if (!lines.every((l) => DONE_WORDS.includes(word(l)))) process.exitCode = KEPT_EXIT;
 }
 

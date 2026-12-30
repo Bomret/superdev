@@ -13,7 +13,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { tmp, call, sliceJson, scopePath, run, writeDod, settleDod, scopeRoot, dated, RANGE } = require('./scope-setup');
+const { tmp, call, cli, sliceJson, scopePath, run, writeDod, settleDod, scopeRoot, dated, RANGE } = require('./scope-setup');
 const { publishText, SLUG_RE, readLedgerHeader } = require(scopePath);
 
 const made = [];
@@ -1900,4 +1900,45 @@ test('main()\'s success path lets the process exit naturally instead of forcing 
   assert.strictEqual(spawned.status, 0, 'CLI process exits 0 on success');
   assert.strictEqual(spawned.stdout.trim(), 'No superdev runs found in this repo.', 'CLI process flushes stdout');
   fs.rmSync(spawnEmpty, { recursive: true, force: true });
+});
+
+test('init and slice: a refusal quoting a slice id or status from the store prints no control or invisible character.', () => {
+  const slices = (...rows) => JSON.stringify({ anchor: '#1 — anchor', slices: rows.map(([id, status]) => ({ id, issue: '#2', title: 't', type: 'behavior', status })) });
+  const clean = (res, want) => {
+    assert.ok(!res.ok && res.err.includes(want), JSON.stringify(res.err));
+    assert.ok(!/[\u0000-\u001f\u007f-\u009f\u200b]/.test(res.err), JSON.stringify(res.err));
+  };
+  clean(cli(['init', 'feat/printed', 'planned'], slices(['0\u009b\u200b1'], ['0\u009b\u200b1'])), 'duplicate slice id "01"');
+  clean(cli(['init', 'feat/printed', 'planned'], slices(['0\u009b1', 'x\u001b[31my'])), 'slice 01 has unknown status "xy"');
+  clean(cli(['slice', '9\u009b\u200b9', 'merged', ...R]), 'no slice row with id "99"');
+});
+
+test('status: store and ledger text prints no control or invisible character, and each row stays whole.', () => {
+  const EVIL = '\u001b[31m\u009b\u200b';
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-selftest-printed-'));
+  made.push(repo);
+  const root = path.join(repo, '.superdev', 'scopes', 'demo');
+  fs.mkdirSync(root, { recursive: true });
+  const bullets = ['Degraded', 'Unresolved', 'Deferred', 'Related', 'Minors'].map((h) => `**${h}:**\n- ${h}${EVIL} [x]\n`).join('');
+  fs.writeFileSync(path.join(root, 'ledger.md'),
+    `# Ledger — demo\n\n**Stage:** implementing${EVIL}\n**Step:** review${EVIL}\n**Deploy:** prod${EVIL} deployed\n${bullets}\n` +
+    '| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n' +
+    `| 0${EVIL}1 | #2 | ti${EVIL}tle [y] | behavior | — | blocked |  |\n`, 'utf8');
+  const logged = [];
+  console.log = (s) => logged.push(String(s));
+  try {
+    run(['status'], repo, '');
+  } finally {
+    console.log = origOnly;
+  }
+  const out = logged.join('\n');
+  assert.ok(!/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b]/.test(out), JSON.stringify(out));
+  assert.ok(out.includes('| demo | implementing, step: review | 1 |'), out);
+  // The slice id is a name, so it shows each unsafe character as an escape; the title is free text, which drops them.
+  assert.ok(out.includes('| demo | blocked | 0\\\\u{1b}\\[31m\\\\u{9b}\\\\u{200b}1 title \\[y\\] |'), out);
+  for (const h of ['degraded', 'unresolved', 'deferred', 'related', 'minors']) {
+    assert.ok(out.includes(`| demo | ${h} | ${h[0].toUpperCase()}${h.slice(1)} [x] |`), out);
+  }
+  // The deploy record names targets, so it shows each unsafe character as an escape too.
+  assert.ok(out.includes('| demo | deploy | prod\\u{1b}[31m\\u{9b}\\u{200b} deployed |'), out);
 });

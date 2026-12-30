@@ -4,6 +4,7 @@
 
 const path = require('path');
 const { fail } = require('./refusal.js');
+const { visible } = require('./printable.js');
 const { underRunLock } = require('./run-digest.js');
 const {
   SUITE_RESULTS, readLines, headerRe, getHeader, readBullets, insertHeader, writeLines, tableRowIndexes, splitRow,
@@ -176,7 +177,8 @@ function tipOf(g, branch) {
 const failedRuns = (events, sha, kinds) => events.filter((e) => kinds.includes(e.run) && e.sha === sha && e.outcome === 'fail').length;
 
 // The refusal text of a red record, with each route's reason.
-const redRefusal = (why) => `suite record is red, not green (${why}) — not reusable`;
+// A reason can name a changed path, which can hold a line break, so it is shown through `visible`.
+const redRefusal = (why) => `suite record is red, not green (${visible(why)}) — not reusable`;
 
 // INV-0017's reuse rule: a green suite record is reusable on the exact commit it was recorded on, and
 // only where the run trace backs it (the latest full `run` line there reads `pass` and `clean`).
@@ -249,7 +251,7 @@ function reusableEvidence(g, root, branch) {
   if (unknownAfter(events, backing)) fail(`a run whose commit could not be read failed after the record @ ${recordedSha} — not reusable`);
   if (tip !== recordedSha) {
     const why = carryRefusal(g, recordedSha, tip, events);
-    if (why) fail(`suite record @ ${recordedSha} predates tip ${tip}: ${why} — not reusable`);
+    if (why) fail(`suite record @ ${recordedSha} predates tip ${tip}: ${visible(why)} — not reusable`);
   }
   console.log('reusable');
 }

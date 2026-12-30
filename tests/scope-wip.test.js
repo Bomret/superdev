@@ -88,6 +88,7 @@ test('a commit holds exactly the named edited, deleted, renamed, and new files, 
 const blocked = [
   ['a detached tree', { detach: true }, 'the tree is detached, not on slice/demo/01'],
   ['a tree on another branch', { on: 'fix/other' }, 'the tree is on fix/other, not on slice/demo/01'],
+  ['a tree on a branch with a zero-width character', { on: 'fix/o\u200bther' }, 'the tree is on fix/o\\u{200b}ther, not on slice/demo/01'],
   ['an unfinished merge', { op: ['merge', 'rival'] }, 'an unfinished merge'],
   ['an unfinished cherry-pick', { op: ['cherry-pick', 'rival'] }, 'an unfinished cherry-pick'],
   ['an unfinished revert', { op: ['revert', 'HEAD~1'] }, 'an unfinished revert'],

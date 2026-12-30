@@ -17,6 +17,7 @@ const { AGENT_RE, steerDir, steerFile, appendHint, appendStop, archiveParticipan
 const { SESSION_ID_RE: UUID_RE, findTranscript } = require('./session-transcript.js');
 const { agentSessions } = require('./agent-sessions.js');
 const { MAX_DEADLINE_S, deadlineSeconds } = require('./child-run.js');
+const { printable, visible } = require('./printable.js');
 
 // The record is `<main working tree>/.superdev/conduct/<type>-<slug>.md`: a `# Conduct record: <type>/<slug>` heading, the
 // record-wide `mode: <mode>` and `deadline: <seconds>` lines, one `## component: <component>` section per participant, and one
@@ -411,7 +412,7 @@ function elsewhere(cwd, args) {
     let isDir = false;
     try { isDir = fs.statSync(path.resolve(drivePath(given))).isDirectory(); } catch { /* reported below */ }
     if (!isDir) {
-      process.stderr.write(`superdev: conduct elsewhere: ${given} cannot be read (no existing directory); its conduct record for ${label} is unchecked\n`);
+      process.stderr.write(`${visible(`superdev: conduct elsewhere: ${given} cannot be read (no existing directory); its conduct record for ${label} is unchecked`)}\n`);
       continue;
     }
     const repo = repositoryOf(given);
@@ -422,7 +423,7 @@ function elsewhere(cwd, args) {
       held.push(repo);
     } catch (e) {
       if (e.code === 'ENOENT' || e.code === 'ENOTDIR') continue;
-      process.stderr.write(`superdev: conduct elsewhere: ${repo} cannot be read (${e.code || e.message}); its conduct record for ${label} is unchecked\n`);
+      process.stderr.write(`${visible(`superdev: conduct elsewhere: ${repo} cannot be read (${e.code || e.message}); its conduct record for ${label} is unchecked`)}\n`);
     }
   }
   if (held.length) {
@@ -456,12 +457,13 @@ function classify(args, stdin) {
   const marker = result ? markerVerdict(result.result) : 'failed no-marker';
   // A verdict that asks for a resume needs the session to resume; without one it reads on as failed no-session.
   const resumable = /^(relayed|ship-question|waiting)\b/.test(marker);
-  if (!marker.startsWith('failed') && (session || !resumable)) { console.log(marker); printSession(); return; }
+  // A marker's question and a limit's reset clause are an agent's words the operator reads (INV-0216).
+  if (!marker.startsWith('failed') && (session || !resumable)) { console.log(printable(marker)); printSession(); return; }
   const limit = [result ? result.result : parsed ? '' : stdin, stderrText].map(limitClause).find((l) => l !== null);
   if (limit !== undefined) {
     console.log('limited');
     printSession();
-    if (limit) console.log(`reset ${limit}`);
+    if (limit) console.log(`reset ${printable(limit)}`);
     return;
   }
   if (exit === '124') bad('timed out');
@@ -472,7 +474,7 @@ function classify(args, stdin) {
   if (result && result.subtype !== 'success') bad(result.subtype === 'error_max_turns' ? 'turn-limit' : 'subtype');
   if (result && !session) bad('no-session');
   if (!verdict) verdict = marker;
-  console.log(verdict);
+  console.log(printable(verdict));
   printSession();
 }
 
@@ -512,7 +514,7 @@ function auth(args, stdin) {
   if (status.authMethod === 'claude.ai' && status.apiKeySource == null && expiry != null) {
     const at = typeof expiry === 'string' ? Date.parse(expiry) : NaN;
     if (Number.isNaN(at)) return console.log('refused the claude.ai login expiry is unreadable');
-    if (at <= Date.now()) return console.log(`refused the claude.ai login expired at ${expiry}`);
+    if (at <= Date.now()) return console.log(`refused the claude.ai login expired at ${printable(expiry)}`);
   }
   console.log('usable');
 }

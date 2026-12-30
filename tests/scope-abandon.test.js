@@ -1448,6 +1448,30 @@ test('no code-management.md and no --remote keeps the no-remote inventory: no re
   assert.strictEqual(find(r, 'scope-remote'), undefined);
 });
 
+test('a branch name prints in the inventory with no control or invisible character', () => {
+  const f = fixture();
+  git(['branch', `slice/${SCOPE}/x\u009b\u200by`, BRANCH], f.repo);
+  const r = inv(f);
+  assert.strictEqual(r.status, 0, r.err);
+  assert.ok(find(r, 'slice-branch', `slice/${SCOPE}/x\\u{9b}\\u{200b}y`), r.out);
+  assert.doesNotMatch(r.out, /[\u009b\u200b]/);
+  const a = apply(f, r.token);
+  assert.ok(a.out.includes(`x\\u{9b}\\u{200b}y`), a.out + a.err);
+  assert.doesNotMatch(a.out, /[\u009b\u200b]/);
+});
+
+test('an unread remote given as a URL with a login names no login in the inventory', () => {
+  const f = fixture();
+  const bin = path.join(f.copy, 'gitbin');
+  fs.mkdirSync(bin);
+  const real = execFileSync('which', ['git'], { encoding: 'utf8' }).trim();
+  fs.writeFileSync(path.join(bin, 'git'), '#!/bin/sh\ncase "$*" in remote) kill -9 $$;; esac\nexec "' + real + '" "$@"\n', { mode: 0o755 });
+  const r = inv(f, { extra: ['--remote', 'https://bot:s3cret@example.invalid/r.git'], env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH } });
+  assert.strictEqual(r.status, 0, r.err);
+  assert.strictEqual(find(r, 'scope-remote')[1], '<remote> refs/heads/feat/demo');
+  assert.doesNotMatch(r.out, /s3cret/);
+});
+
 test('a tag spelled like base does not stand for the base branch, so the scope branch keeps its uncontained mark', () => {
   const f = fixture();
   git(['tag', 'main', BRANCH], f.repo);

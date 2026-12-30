@@ -5,6 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const { fail } = require('./refusal.js');
+const { printable, visible } = require('./printable.js');
 const { readLock } = require('./run-lock.js');
 const { listAgentSessions } = require('./agent-sessions.js');
 const { SESSION_ID_RE } = require('./session-transcript.js');
@@ -106,18 +107,18 @@ function rotateFinishedLedger(root, stage, log) {
     delete side.adopted;
     writeSide(root, side);
   });
-  log(`rotated ${stage} ledger to ${dest}`);
+  log(`rotated ${stage} ledger to ${visible(dest)}`);
 }
 
 function validateLabel(label) {
   const cut = label.indexOf('/');
-  if (cut < 0) fail(`label "${label}" has no "/" — a Scope name is <type>/<slug>`);
+  if (cut < 0) fail(`label "${printable(label)}" has no "/" — a Scope name is <type>/<slug>`);
   const type = label.slice(0, cut);
   const slug = label.slice(cut + 1);
-  if (!type) fail(`label "${label}" has an empty type segment`);
-  if (!slug) fail(`label "${label}" has an empty slug segment`);
-  if (!CHANGE_TYPES.includes(type)) fail(`label type "${type}" is not a change type (${CHANGE_TYPES.join(', ')})`);
-  if (!SLUG_RE.test(slug)) fail(`label slug "${slug}" fails the scope-slug charset [a-zA-Z0-9][a-zA-Z0-9_-]*`);
+  if (!type) fail(`label "${printable(label)}" has an empty type segment`);
+  if (!slug) fail(`label "${printable(label)}" has an empty slug segment`);
+  if (!CHANGE_TYPES.includes(type)) fail(`label type "${printable(type)}" is not a change type (${CHANGE_TYPES.join(', ')})`);
+  if (!SLUG_RE.test(slug)) fail(`label slug "${printable(slug)}" fails the scope-slug charset [a-zA-Z0-9][a-zA-Z0-9_-]*`);
   if (slug.toLowerCase().startsWith(DRAFT_PREFIX)) fail(`label slug "${slug}" starts with the "${DRAFT_PREFIX}" prefix, which only a draft design sketch takes`);
   return { type, slug };
 }
@@ -191,7 +192,7 @@ function writeInit(root, workTree, slug, label, stage, stdinJson, log) {
     seenIds.add(s.id);
     const dep = s['depends-on'] || '—';
     const status = s.status || 'todo';
-    if (!SLICE_STATUSES.includes(status)) fail(`slice ${s.id} has unknown status "${status}"`);
+    if (!SLICE_STATUSES.includes(status)) fail(`slice ${s.id} has unknown status "${printable(status)}"`);
     return (
       `| ${sanitizeCell(s.id)} | ${sanitizeCell(s.issue)} | ${sanitizeCell(s.title)} | ${sanitizeCell(s.type)} | ` +
       `${sanitizeCell(dep)} | ${status} | ${sanitizeCell(s.range || '—')} |`

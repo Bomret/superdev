@@ -22,6 +22,7 @@ const { checkRun } = require('./run-check.js');
 const { readLock: readRunLock, lockJudge } = require('./run-lock.js');
 const { SESSION_ID_RE } = require('./session-transcript.js');
 const { preRunRecords } = require('./pre-run-lock.js');
+const { printableLines, visible } = require('./printable.js');
 
 // Every outcome that set up nothing exits with this status, apart from the 1 a refusal exits with.
 const STOPPED_EXIT = 3;
@@ -85,7 +86,7 @@ function stop(word, lines) {
 function attach(cwd, branch, scopetree) {
   const holder = worktreeHolding(cwd, branch);
   if (holder && realOrSelf(holder) !== realOrSelf(scopetree)) {
-    return stop('held', [`the branch ${branch} is checked out in another worktree: ${holder}`]);
+    return stop('held', [visible(`the branch ${branch} is checked out in another worktree: ${holder}`)]);
   }
   if (!holder) gitOrFail(['worktree', 'add', '--end-of-options', scopetree, branch], cwd, `git worktree add ${scopetree} ${branch}`);
   return null;
@@ -122,9 +123,9 @@ function cut(cwd, branch, base, remote, scopetree) {
     const mark = refetchMark(judged);
     const unread = unreadMark(judged);
     return stop('not-contained', [
-      `the branch ${branch} carries commits base ${base} does not hold:`,
+      visible(`the branch ${branch} carries commits base ${base} does not hold:`),
       ...commits.map((c) => `  ${c}`),
-      `remedy: git branch -m ${branch} ${branch}-${date}`,
+      visible(`remedy: git branch -m ${branch} ${branch}-${date}`),
       ...(mark ? [mark] : []),
       ...(unread ? [unread] : []),
     ]);
@@ -133,7 +134,7 @@ function cut(cwd, branch, base, remote, scopetree) {
   if (held) return held;
   const dirty = git(['status', '--porcelain'], scopetree);
   if (dirty.status !== 0) fail(`open: git status in ${scopetree} failed`);
-  if (dirty.stdout.trim()) return stop('dirty', [`the scopetree ${scopetree} holds uncommitted changes:`, ...dirty.stdout.trimEnd().split('\n').map((l) => `  ${l}`)]);
+  if (dirty.stdout.trim()) return stop('dirty', [visible(`the scopetree ${scopetree} holds uncommitted changes:`), ...dirty.stdout.trimEnd().split('\n').map((l) => `  ${visible(l)}`)]);
   // The one reset scope-branch.md's `## Cutting the scope branch` permits: on a branch containment has just proved contained.
   gitOrFail(['reset', '-q', '--hard', judged.judgedBase], scopetree, `git reset --hard ${base}`);
   return { word: 'reused' };
@@ -220,11 +221,14 @@ function verbOpen(cwd, args) {
     verbStep(root, 'set', 'plan');
     appendTrace(root, { kind: 'step', op: 'set', name: 'plan' });
   }
-  return report({ word: outcome.word, lines: [`root ${root}`, `lock ${nonce}`] });
+  return report({ word: outcome.word, lines: [`lock ${nonce}`], root });
 }
 
-function report({ word, lines, exitCode }) {
-  console.log([word, ...lines].join('\n'));
+// A stop's lines can quote the lock's text and commit subjects, so the report prints through `printableLines` (INV-0216). A line that
+// names a branch, a path, or a hand command passes `visible` where it is built. A success's `root` line is data its caller reads
+// back, so it prints as written.
+function report({ word, lines, exitCode, root }) {
+  console.log([printableLines(word), ...(root ? [`root ${root}`] : []), printableLines(lines.join('\n'))].join('\n'));
   if (exitCode) process.exitCode = exitCode;
 }
 

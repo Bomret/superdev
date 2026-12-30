@@ -114,6 +114,13 @@ test('#delete: --delete-merged deletes the merged branches in both places, and k
   assert.deepStrictEqual([slicesIn(f.repo), slicesIn(f.origin)], [KEPT, KEPT]);
 });
 
+test('#printable: a slice branch prints a zero-width character of its id as an escape.', () => {
+  const f = fixture();
+  git(['branch', '-q', slice('0\u200b5'), slice('03')], f.repo);
+  const r = run(f);
+  assert.ok(r.lines.includes(`unmerged local ${slice('0\\u{200b}5')} ${tip(f.repo, slice('03'))}`), JSON.stringify(r.out));
+});
+
 // The record a handover keeps of the tips it pushed of `branch`.
 const recordPushed = (f, branch, sha) => fs.writeFileSync(path.join(f.root, 'pushed-tips.json'), JSON.stringify({ [branch]: [sha] }));
 

@@ -249,3 +249,22 @@ test('`scope.js ci --help` shows `--every` in both forms.', () => {
   assert.match(res.stdout, /ci --sha <sha> \[--every\] --wait --read <script>/);
   assert.match(res.stdout, /never from exit 3 or 4 alone/);
 });
+
+test('A check line prints no control or invisible character from the host\'s name, state, or link.', () => {
+  const EVIL = '\u001b[31m\u009b\u200b';
+  const r = ci(named, lines(['lint', `fail${EVIL}ure`, `https://ci/${EVIL}1`], ['test (ubuntu)', 'success']));
+  // The verdict reads the state as the host wrote it, so the escaped one is no failure.
+  assert.equal(r.code, 3, r.out);
+  const shown = '\\u{1b}[31m\\u{9b}\\u{200b}';
+  assert.deepEqual(r.out.split('\n')[1].split('\t').slice(1), ['lint', `fail${shown}ure`, `https://ci/${shown}1`]);
+});
+
+test('A check name under --every prints no control or invisible character.', () => {
+  const r = ci(named, lines(['li\u001b[31m\u009bnt', 'failure']), ['--every']);
+  assert.equal(r.out, `ci: failed ${named}\nfailed\tli\\u{1b}[31m\\u{9b}nt\tfailure`);
+});
+
+test('A head that resolves to no commit prints its invisible character as an escape.', () => {
+  const r = ci('no\u200bsuch', lines(['lint', 'success']));
+  assert.equal(r.out, 'ci: cannot-judge no\\u{200b}such (no\\u{200b}such resolves to no commit)');
+});

@@ -6,6 +6,7 @@ const path = require('path');
 const { readBytes, stateOf, sameState, readSide, writeSide, withRunLock } = require('./run-digest.js');
 const { TRACE_FILE, readRunTrace } = require('./trace-log.js');
 const { readPresent } = require('./refusal.js');
+const { visible } = require('./printable.js');
 
 const FILES = [['ledger.md', 'ledger'], [TRACE_FILE, 'journal'], ['dod.md', 'dod']];
 // The files read as the ledger is: absent is a state the digest records, and a present file that cannot be read refuses.
@@ -27,7 +28,7 @@ function checkRun(root) {
       const now = stateOf((STRICT.has(name) ? readPresent : readBytes)(path.join(root, name)));
       if (sameState(side[key], now)) continue;
       if (side[key]) {
-        process.stderr.write(`scope.js: ${name} in ${root} was changed outside scope.js\n`);
+        process.stderr.write(`scope.js: ${name} in ${visible(root)} was changed outside scope.js\n`);
         if (name === TRACE_FILE) side.traceEdited = true;
       }
       changed = true;

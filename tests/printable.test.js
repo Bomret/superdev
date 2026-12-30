@@ -5,7 +5,9 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { printable } = require('../plugin/lib/printable.js');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const { printable, visible } = require('../plugin/lib/printable.js');
 const { timePair } = require('./linear-time');
 
 test('a CSI escape sequence is stripped, its parameters and final byte with it', () => {
@@ -82,8 +84,20 @@ test('Linear time (ADR 0086, ADR 0149): a run of default-ignorable characters fo
   assert.ok(big < 9 * base, `filtering stays about linear: ${base}ns at 5000 runs, four times the input ${big}ns`);
 });
 
+test('visible shows each character printable drops as an escape, and keeps every other one', () => {
+  assert.strictEqual(visible('a\u001b[31m\t\u009b\u200b\u2028\u{e0041}é🚀'), 'a\\u{1b}[31m\\u{9}\\u{9b}\\u{200b}\\u{2028}\\u{e0041}é🚀');
+  assert.strictEqual(visible(null), '');
+});
+
 test('null and undefined read as an empty string, and a number as its text', () => {
   assert.strictEqual(printable(null), '');
   assert.strictEqual(printable(undefined), '');
   assert.strictEqual(printable(42), '42');
+});
+
+test('a scope.js refusal keeps its line breaks and tabs and prints no escape sequence', () => {
+  const scope = path.join(__dirname, '..', 'plugin', 'scripts', 'scope.js');
+  const r = spawnSync(process.execPath, [scope, 'branch', 'delete', 'a\tb\nc\u001b[31md'], { encoding: 'utf8' });
+  assert.strictEqual(r.status, 1);
+  assert.strictEqual(r.stderr, 'branch delete: unrecognized argument "a\tb\ncd"\n');
 });

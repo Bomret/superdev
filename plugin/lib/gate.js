@@ -4,21 +4,17 @@
 
 const { fail } = require('./refusal.js');
 const { VERSION_RE } = require('./conduct-record.js');
-const { maskFencedLines } = require('./md-sections.js');
+const { maskFencedLines, startsWithGateMarker } = require('./md-sections.js');
+const { printable, readBack } = require('./printable.js');
 
 const KINDS = ['base', 'release'];
 const GATE_PREFIX = '**Gate:** ';
 const CLEARED_PREFIX = '**Gate cleared:** ';
-// A marker that starts its line after leading whitespace, a blockquote run, a heading prefix, or a list bullet but is no
-// valid line: a mid-line mention (in backticks, say) is prose.
-const startsWithMarker = (line) => {
-  const rest = line.replace(/^\s*(?:(?:>\s*|#{1,6}\s+|(?:[-*+]|\d+[.)])\s+))*/, '');
-  return rest.startsWith('**Gate:**') || rest.startsWith('**Gate cleared:**');
-};
-
 const linesOf = (text) => text.split('\n').map((l) => l.replace(/\r$/, ''));
 
 // `**Gate:** base <key>` or `**Gate:** release <key> <target>`; the target is the rest of the line after the key, trimmed.
+// A refusal quotes a line as written. A caller reads an output line's key back, so it prints through `readBack` (INV-0216). Every decision
+// reads the text as written.
 function parseGate(line) {
   const m = /^(\S+)(?: (\S+)(?:\s+([\s\S]*\S))?)?\s*$/.exec(line.slice(GATE_PREFIX.length).trim());
   if (!m) fail(`gate: "${line}" is a malformed Gate line (<kind> <key>[ <target>], single spaces)`);
@@ -61,11 +57,12 @@ function check(args, stdin) {
     const value = argv.shift();
     if (flag !== '--blocker' || !value) fail('gate check takes only --blocker <key>=<component>');
     const eq = value.indexOf('=');
-    if (eq < 1 || eq === value.length - 1) fail(`gate check: --blocker "${value}" is not <key>=<component>`);
+    if (eq < 1 || eq === value.length - 1) fail(`gate check: --blocker "${printable(value)}" is not <key>=<component>`);
     const key = value.slice(0, eq);
-    if (blockers.has(key)) fail(`gate check: --blocker ${key} given twice`);
+    if (blockers.has(key)) fail(`gate check: --blocker ${printable(key)} given twice`);
     blockers.set(key, value.slice(eq + 1));
   }
+  if (!stdin.trim()) fail('gate check: the slice body on stdin is empty');
   const gates = [];
   const cleared = [];
   const components = new Set(blockers.values());
@@ -73,14 +70,14 @@ function check(args, stdin) {
   for (const line of maskFencedLines(linesOf(stdin), 'gate check: the slice body', 'read')) {
     if (line.startsWith(GATE_PREFIX)) gates.push(parseGate(line));
     else if (line.startsWith(CLEARED_PREFIX)) cleared.push(parseCleared(line, components));
-    else if (startsWithMarker(line)) fail(`gate: "${line}" holds a Gate marker but does not start with "**Gate:** " or "**Gate cleared:** "`);
+    else if (startsWithGateMarker(line)) fail(`gate: "${line}" holds a Gate marker but does not start with "**Gate:** " or "**Gate cleared:** "`);
   }
   for (const g of gates) if (!blockers.has(g.key)) fail(`gate check: the Gate line for ${g.key} names no cross-repository blocker: "${g.line}"`);
   let satisfied = true;
   for (const g of gates) {
     const ok = cleared.some((c) => c.kind === g.kind && c.component === blockers.get(g.key));
     if (!ok) satisfied = false;
-    console.log(`${ok ? 'cleared' : 'open'} ${g.kind} ${g.key}`);
+    console.log(`${ok ? 'cleared' : 'open'} ${g.kind} ${readBack(g.key)}`);
   }
   console.log(satisfied ? 'satisfied' : 'unsatisfied');
 }
@@ -114,7 +111,7 @@ function cycle(stdin) {
     const found = visit(k);
     if (found) {
       const low = found.indexOf([...found].sort()[0]);
-      return console.log('cycle ' + found.slice(low).concat(found.slice(0, low)).join(' '));
+      return console.log('cycle ' + found.slice(low).concat(found.slice(0, low)).map(readBack).join(' '));
     }
   }
   console.log('none');

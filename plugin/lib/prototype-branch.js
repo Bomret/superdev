@@ -8,13 +8,14 @@
 // its branch `unknown` under `--delete`.
 
 const { resolveCommit } = require('./git-spawn.js');
-const { resolveRemote } = require('./remote.js');
+const { resolveRemote, shownRemote } = require('./remote.js');
 const { configuredRemotes } = require('./remote-ref.js');
 const { fail } = require('./refusal.js');
+const { visible } = require('./printable.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { SLUG_RE, readLines, writeLines, getHeader, headerRe, insertHeader } = require('./ledger.js');
 const { withRunLock } = require('./run-digest.js');
-const { gitCall, lastLine, remoteRejection, shownRemote, boundEnded, CREDENTIAL_RE, statusLine, remoteDeclined, gitOwnText } = require('./push.js');
+const { gitCall, lastLine, remoteRejection, boundEnded, CREDENTIAL_RE, statusLine, remoteDeclined, gitOwnText } = require('./push.js');
 
 const HEADER = 'Prototypes';
 
@@ -74,7 +75,8 @@ function verbPrototypePush(cwd, args) {
   // and the refusal is the verb's one stderr line.
   const report = () => {
     if (pushed.length) record(root, pushed);
-    if (lines.length) console.log(lines.join('\n'));
+    // The lines name branches, a remote, and hand commands, so each prints through `visible` (INV-0216).
+    if (lines.length) console.log(lines.map(visible).join('\n'));
   };
   for (const slug of slugs) {
     let outcome;
@@ -157,7 +159,7 @@ function verbPrototypeDelete(cwd, root, given) {
   const lines = readLines(root);
   const recorded = prototypeBlock(lines).slice(1).map((l) => l.slice(2).split(' '));
   if (!recorded.length) {
-    console.log(`nothing is recorded: the ledger under ${root} carries no **${HEADER}:** bullet, so no prototype branch is deleted`);
+    console.log(`nothing is recorded: the ledger under ${visible(root)} carries no **${HEADER}:** bullet, so no prototype branch is deleted`);
     return;
   }
   const scope = scopeOf(root);
@@ -192,7 +194,7 @@ function verbPrototypeDelete(cwd, root, given) {
       out.push(...(local ? [local] : []), `unknown ${branch} ${e.message}`);
     }
   }
-  console.log(out.join('\n'));
+  console.log(out.map(visible).join('\n'));
   if (!out.every((l) => ['deleted', 'gone'].includes(l.split(' ')[1]))) process.exitCode = KEPT_EXIT;
 }
 

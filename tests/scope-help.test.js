@@ -110,6 +110,15 @@ test('A `-h` / `--help` that is a flag\'s value or a bullet\'s text is data, not
     assert.ok(!r.stdout.includes('usage:'), argv.join(' ') + ' prints no usage: ' + r.stdout);
   }
 
+  // A `-h` after each of these flags is that flag's value, whatever the verb then makes of it.
+  for (const argv of [
+    ['dod-line', '--prefix-file', '-h'], ['dod-line', '--tag-file', '-h'], ['dod-tags', '--qualify', '-h'],
+    ['dod-check', '--slices-file', '-h'], ['dod-check', '--edges-file', '-h'],
+  ]) {
+    const r = spawnScope(argv, '');
+    assert.ok(!r.stdout.includes('usage:'), argv.join(' ') + ' prints no usage: ' + r.stdout);
+  }
+
   // The refusals that print the usage print all of it, and `test`'s argument refusal still finds its line.
   const fullUsage = require('../plugin/lib/usage.js').usage();
   for (const argv of [['nosuchverb'], ['run-state']]) {
