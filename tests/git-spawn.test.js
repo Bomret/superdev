@@ -13,6 +13,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const { gitSpawn, gitThrow, parseBranchList } = require('../plugin/lib/git-spawn.js');
+const { SPAWN_CEILING_MS } = require('./spawn-verdict');
 
 const made = [];
 after(() => {
@@ -264,7 +265,7 @@ test('every git call under plugin/lib hides its console window on Windows', () =
     for (const file of modules) delete require.cache[file];
     const [spawn, runTree, scopeBranch, hash] = modules.map((file) => require(file));
     hidden('gitSpawn', () => spawn.gitSpawn(['rev-parse', 'HEAD'], dir));
-    hidden('gitSpawn with caller options', () => spawn.gitSpawn(['rev-parse', 'HEAD'], dir, { timeout: 60000 }));
+    hidden('gitSpawn with caller options', () => spawn.gitSpawn(['rev-parse', 'HEAD'], dir, { timeout: SPAWN_CEILING_MS }));
     hidden('gitThrow', () => spawn.gitThrow(['rev-parse', 'HEAD'], dir));
     hidden('treeState', () => runTree.treeState(dir));
     hidden('listBranches', () => scopeBranch.listBranches(dir));
