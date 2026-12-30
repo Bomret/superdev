@@ -2,7 +2,7 @@
 
 // Suite for the run digest (ADR 0328, INV-0117, INV-0181): scope.js detects an outside edit of a run's ledger, trace, or dod.md after
 // the fact. A sidecar in the run root seals these three and the review log, which scope-findings covers. Every scope.js verb that writes to a run checks it first, reports a mismatch once
-// on stderr, writes no trace record for it, re-seals, and goes on. Real repositories, real processes, and real lock files throughout
+// on stderr, writes no trace record for it, re-seals the three, and goes on. Real repositories, real processes, and real lock files throughout
 // (INV-0009).
 
 const { test, after } = require('node:test');
