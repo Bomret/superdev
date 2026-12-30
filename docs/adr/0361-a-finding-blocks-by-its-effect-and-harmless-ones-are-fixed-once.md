@@ -7,7 +7,9 @@
 [ADR 0174](0174-minor-only-verdicts-batch-their-fixes-and-continue-warm.md), whose Minor sweep gives way to the closing
 batch. [ADR 0325](0325-a-defect-related-to-the-scope-is-fixed-in-the-run.md), whose related defects were all graded
 Important or above. [ADR 0046](0046-a-deferred-finding-becomes-a-triage-record.md), whose record for a deferred finding is
-withdrawn.
+withdrawn. [ADR 0170](0170-prompt-concept-overlap-is-judged-by-rule-equivalence.md) and
+[ADR 0269](0269-reviewers-judge-prompt-prose-by-controlled-prose-sections.md), whose own grades and own end of the fix loop
+give way to the one rule.
 
 ## Context
 

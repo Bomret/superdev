@@ -2,6 +2,8 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0361](0361-a-finding-blocks-by-its-effect-and-harmless-ones-are-fixed-once.md), under which a form finding is graded by its effect and no lens ends the fix loop.
+
 ## Context
 
 `references/controlled-prose.md` is the writing standard for documentation (ADR 0012). Its `## Scope` covers

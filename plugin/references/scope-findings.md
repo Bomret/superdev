@@ -230,7 +230,7 @@ message. It carries each of these, the fix duties, the test-run bound, and the r
 
 **The scope review's reviewer.** Applies to every fix cycle of the scope review, whatever the severity mix of its fix
 list. `review-scope-mode.md`'s §2 **The warm re-review** owns how the cycle's re-review continues the `final-reviewer`
-whose verdict the cycle fixes, its subject, and its fresh whole-range fallback.
+whose verdict the cycle fixes, its subject, and its fresh replacement.
 
 ## A returned finding
 
