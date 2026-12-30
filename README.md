@@ -74,7 +74,7 @@ Full documentation: the [superdev wiki](https://github.com/Bomret/superdev/wiki)
 /superdev:implement    → drive the slices to merge onto the scope branch
 /superdev:review       → whole-scope review against the Definition of Done, with a fix loop
 /superdev:document     → reconcile in-repo docs + knowledge base with the code
-/superdev:submit-pr    → push the scope branch and open the PR
+/superdev:submit-pr    → push the scope branch and open the PR, or finish the draft a named CI check got it
 /superdev:ship         → merge the reviewed PR and deploy per the repo's posture
 /superdev:verify-ship  → check the Definition of Done on the deployed system
 /superdev:wrap-up      → close the scope and take the run down

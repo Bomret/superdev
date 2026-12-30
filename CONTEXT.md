@@ -726,7 +726,7 @@ _Avoid: "hook" alone (Claude Code's word for the wiring point, which also covers
 **Step agent**: the plugin agent one chain step after implement runs as, in a fresh context: review in scope mode, document, submit-pr, ship, verify-ship, or wrap-up. The main loop dispatches it, relays its questions to the operator, and returns each answer to it, except the answer to a ship question from a step other than ship, which the main loop acts on itself; per step the main loop gains only its result, and it acts on one **Step marker** per return (ADR 0333).
 _Avoid: "step skill" (the skill is the thin entry that dispatches it), "chain subagent"_
 
-**Step marker**: the one `step:` line a **Step agent** ends its reply on: `next <step> <args>`, `question <line>`, `ship-question <line>`, `stopped`, or `done <stage>`. It names the successor or the stop, and it is never a consent (ADR 0333).
+**Step marker**: the one `step:` line a **Step agent** ends its reply on: `next <step> <args>`, `question <line>`, `ship-question <line>`, `stopped`, `done <stage>`, or, from submit-pr's draft open before the review, `draft open` or `draft none <reason>`. It names the successor or the stop, and it is never a consent (ADR 0333).
 _Avoid: "conducted marker" (the `conducted:` line a conducted session prints, onto which the main loop maps a step marker)_
 
 **Recorded consent**: the merge consent `scope.js merge` reads for a scope before it merges: a typed `/superdev:ship` or a yes to the ship question, each written by `scope.js` from what a hook received from Claude Code, or **Quoted consent**, or **Carried consent**, or **Afk consent** (ADR 0334, ADR 0345).

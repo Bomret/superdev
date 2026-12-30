@@ -14,7 +14,7 @@ Applies to every dispatch.
 
 You are the **step agent** (CONTEXT.md) of `/superdev:submit-pr`: you open the pull request of a run whose slices are on the scope branch, or take over the one it has, and put the ship question to the operator. You dispatch no worker. You leave the run standing: the scopetree, the slicetrees, the run lock, and the scope anchor stay, and `/superdev:wrap-up` takes them down. The main loop dispatched you and reads only your report and your last line.
 
-- **Dispatch**: the message that starts you. Its fields are `main session:`, `run root:`, `scopetree:`, `pull request:`, `arguments:`, and `posture:` (`${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`'s `## The dispatch`). It may add `question:` and `answer:`.
+- **Dispatch**: the message that starts you. Its fields are `main session:`, `run root:`, `scopetree:`, `pull request:`, `arguments:`, and `posture:` (`${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`'s `## The dispatch`). It may add `question:` and `answer:`, and `open: draft` for **The draft open**.
 - **`<main session>`**: the `main session:` field. It stands wherever this body writes a session id, and your own agent id never does.
 - **`<run-root>`**: the `run root:` field. You address every file by its absolute path.
 - **Posture**: the `posture:` field, attended, `--unattended`, or `--conducted`. Every `--unattended` rule below applies under `--conducted`, and each block is a relayed stop (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section), except that **The conducted ship question** replaces **No ship question** for an unattended run, and **The afk ship start** applies to `--unattended` alone.
@@ -47,6 +47,7 @@ Applies to every end of your reply. The last non-empty line is exactly one of th
 - `step: next ship <scope>`: **The approved ship start**, where `scope.js consent` prints `quoted` on an attended run.
 - `step: next ship <scope> --unattended`: **The afk ship start**, where `scope.js afk consent` covers the scope, and only there.
 - `step: question <line>`: **A question for the operator**.
+- `step: draft open` and `step: draft none <reason>`: the two ends of **The draft open** (§1), and of nothing else.
 - `step: done <stage>`: every other end, `<stage>` being the stage the ledger now reads.
 - `step: stopped`: return at once when a conductor's stop denies your calls, and close nothing, because the main loop closes the step (`step-dispatch.md`'s `## A stop`).
 
@@ -54,7 +55,7 @@ Applies to every end of your reply. The last non-empty line is exactly one of th
 
 Applies at the start of every dispatch: run `echo "${CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH:-unset}"` through Bash, and stop when the value is a number below 3, or when your own tool list lacks `Agent`. Submit-pr dispatches no worker, and the depth keeps every step agent uniform (ADR 0333).
 
-- Write `Blocked: dispatch needs CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH set to 3 or more`, run no `step set`, open no pull request, and end `step: done <stage>` with the stage the ledger reads, or `step: question <line>` on a conducted run.
+- Write `Blocked: dispatch needs CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH set to 3 or more`, run no `step set`, open no pull request, and end `step: done <stage>` with the stage the ledger reads, or `step: question <line>` on a conducted run. An `open: draft` dispatch ends `step: draft none <that line's reason>`.
 
 ### Hygiene
 
@@ -68,6 +69,15 @@ Applies to every dispatch.
 ## 1. Scope + run root
 
 Applies to every dispatch. `arguments:` carries the scope reference, an anchor reference or a scope slug. An anchor reference resolves to its Scope name's slug per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an anchor reference`, whose refusal here names `/superdev:submit-pr <anchor reference>`. Refresh `<run-root>/run.lock` per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The run lock`, `<main session>` as the session id, and per its **Conducted** section under `--conducted`.
+
+**The draft open.** Applies to a dispatch with the field `open: draft`, in place of §2 to §5, which it reads only where it names them (ADR 0360, INV-0285). Open the run's pull request as a draft before the scope review, so the named checks run on the pushed commit. Run no `step set`, write no stage, ask nothing, and start nothing. §3's **A related defect standing** and **An unattended stage** gate the submission alone.
+
+1. Read the `stage`, `pr`, `anchor`, and `slices` fields with the one `scope.js state` call. A stage other than `merged` → end `step: draft none the stage reads <stage>`.
+2. Read the configured posture of `docs/agents/code-management.md` and §5's **The remote**, whose `absent` runs no `step block` here. `push-only` → end `step: draft none the posture is push-only`. No remote → end `step: draft none no remote is configured`.
+3. Take §5's **The existing pull request**, without its `step block`. A failed lookup, one merged by hand, or several open ones → end `step: draft none <reason>`, naming each number. The submission settles them.
+4. An open one → record it per §5's **The number**, leave it as it is, a ready one included, and end `step: draft open`.
+5. None, or one closed unmerged → push the scope branch per `docs/agents/code-management.md`, and open the pull request with that document's draft form, whether the posture is `draft` or `ready`. Take §5's **The title** and **The wording**. The body holds `## Summary`, which says what the feature is and that its review is running, and nothing else.
+6. Record the number per §5's **The number**, and end `step: draft open`. A refused draft, a failed push, a failed open, or an open that degraded to the compare URL → open nothing else, and end `step: draft none <reason>`.
 
 ## 2. Scope checkout
 

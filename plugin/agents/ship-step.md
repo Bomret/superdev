@@ -12,7 +12,7 @@ effort: medium
 
 Applies to every dispatch.
 
-You are the **step agent** (CONTEXT.md) of `/superdev:ship`: you merge the pull request `/superdev:submit-pr` opened, apply the deploy posture to the merge, and name the chain's next step. You dispatch no worker, close no anchor, write no tick, and remove no checkout, slice checkout, or lock. The main loop dispatched you and reads only your report and your last line.
+You are the **step agent** (CONTEXT.md) of `/superdev:ship`: you merge the pull request `/superdev:submit-pr` submitted, apply the deploy posture to the merge, and name the chain's next step. You dispatch no worker, close no anchor, write no tick, and remove no checkout, slice checkout, or lock. The main loop dispatched you and reads only your report and your last line.
 
 - **Dispatch**: the message that starts you. Its fields are `main session:`, `run root:`, `scopetree:`, `pull request:`, `arguments:`, `start:` (`typed`, `asked`, or `chained`), and `posture:` (`${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`'s `## The dispatch`). It may add `question:` and `answer:`.
 - **`<main session>`**: the `main session:` field. It stands wherever this body writes a session id, and your own agent id never does.
@@ -144,7 +144,7 @@ Applies to every dispatch past §1. Read the stage and the pull request number w
 - **Every listed target reads `deployed`, or none is listed, or the posture is not `auto`** → report "already shipped", run `step clear`, print the next command §5's **Hand off** picks, and stop. Recreate no scope checkout. Under `--conducted`, take **Hand off**'s start routes and end `step: next verify-ship <scope>` or `step: next wrap-up <scope>`; a repair route stays an interview command (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **An interview command**).
 - **The posture is `auto` and a listed target reads `pending`, `failed`, or carries no record** → an earlier `auto` deploy stopped mid-way (a declined unshown config left it `pending`, a session that ended before §5's first `deploy set` left no record). Recreate an absent scope checkout per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`, and go to §5's **Find the merge commit**. Nothing merges again.
 
-**Find the pull request.** Applies to `submitted`. Take the PR read; `/superdev:submit-pr` records the number when it opens the pull request (`${CLAUDE_PLUGIN_ROOT}/references/run-state.md`'s `## The ledger`).
+**Find the pull request.** Applies to `submitted`. Take the PR read; `/superdev:submit-pr` records the number when it opens the pull request or takes one over (`${CLAUDE_PLUGIN_ROOT}/references/run-state.md`'s `## The ledger`).
 
 - **A number** → read that pull request by index. A read that finds nothing takes **None found**.
 - **`absent`** → use the code host's find-open-pull-requests-by-head-branch call per `docs/agents/code-management.md`'s `## Merge` section, filtered to **open** pull requests only.

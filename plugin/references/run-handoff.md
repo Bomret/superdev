@@ -53,14 +53,15 @@ stage set merged --root <run-root>`. This stage write is the run's closer. Run t
 
 1. `skills/implement/SKILL.md`'s **The tick sync**.
 2. The final handover, per `scope-branch.md`'s `## The handover`.
-3. The run's one publish of the snapshot, per `run-state.md`'s `## Publishing run state`.
+3. The early draft, per `step-dispatch.md`'s **The early draft**. Its outcome holds back nothing below.
+4. The run's one publish of the snapshot, per `run-state.md`'s `## Publishing run state`.
 
 **Leave the run standing.** Applies at the end of the run. Keep the scopetree and `<run-root>/run.lock`, and leave the
 anchor at `in-progress`. `/superdev:review`, `/superdev:document`, and `/superdev:submit-pr` work in the scope checkout
 you leave, and `/superdev:wrap-up` takes the run down.
 
 **Report.** Applies to the run's report. Name the scope branch, the slice count, the commit range, the full run's
-result or that none ran, each failing test a slice named as inherited, each slice whose progress log holds the line
+result or that none ran, the draft pull request's URL or the reason the run has none, each failing test a slice named as inherited, each slice whose progress log holds the line
 `fix-cycle count lost`, and each branch the final handover did not push (`scope-branch.md`'s **The report of a
 handover**).
 
@@ -77,4 +78,4 @@ follows.
 
 **Print the next command.** Applies to every exit that starts no review, a failed start included. Print the resolved
 command, plus one line on what it does: review the integrated scope against the DoD, with `/superdev:ship` merging it. This line fills the Next block that closes the message, so it comes last. The exit stops
-there: no review, no doc pass, no pull request, and no cleanup.
+there: no review, no doc pass, no submission, and no cleanup.
