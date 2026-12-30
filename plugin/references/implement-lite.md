@@ -115,7 +115,7 @@ repairs it.
 section's **The grade**, an unrelated one per `## Observations`.
 
 **Escalation.** Applies to a slice you cannot get green after reasonable effort, and to a slice the target would force into a contradiction. It is a **wrong cut**: move the slice
-→ `blocked` and escalate, re-slice or hand to the human, per the Invariants' fix-loop cap. **`--unattended` → block**,
+→ `blocked` and escalate to a plan revision (`scope-mode.md`'s **A plan that needs a revision**) or the human, per the Invariants' fix-loop cap. **`--unattended` → block**,
 per `scope-mode.md`'s `## Unattended`; **`--conducted` → relayed stop**, per its `## Conducted`.
 
 **Commit and record.** Applies to every slice as it goes green. Commit on the scope branch in the scopetree, the
@@ -200,6 +200,9 @@ scopetree (`<range-base>` per `scope-mode.md`'s `## The scope's range base`; `<b
 rebuilt as `<type>/<scope>`). Continue an `in-progress` slice first, then pick up at the next `todo`
 slice in `depends-on` order.
 
+- Every slice `get revised` names takes **A revised slice** below, whatever its row reads.
+- No open slice left → run the documentation pass and go on to run handoff, which settles the open criteria. A run whose
+  revision left every slice `merged` starts there.
 - `scope-branch.md`'s `## Merged slices the branch lacks` ran before this step. It brought the row of each landed and
   each started slice up to the branch, and it stopped the run on a `merged` row whose commits the branch lacks.
 - A `malformed` entry names a slice row the ledger cannot read: resolve it first.
@@ -210,6 +213,23 @@ slice in `depends-on` order.
   unfinished: continue it on top of its last commit. Its slice base, its range's `<base>`, and its completed line's
   `<start commit>` are the first parent of the slice's oldest commit there, a work-in-progress commit
   (`commit-messages.md`'s `## A work-in-progress commit`) included.
+
+**A revised slice.** Applies to every unmerged slice `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" get revised --root
+<run-root>` names, a `todo` row, a row a started-slice move brought to `in-progress`, and a formerly `blocked` one alike. A
+plan revision changed its text after its work had started. Read its `spec` and `acceptance` from the store, and compare
+every commit of the slice and the uncommitted work with them, criterion by criterion, before any edit.
+
+- **Work the text no longer asks for** → take it out.
+- **A criterion the work does not meet** → build it as any increment. An observation the old work backed is made again.
+- **Work that already meets every criterion** → close the slice with its last commit, as **Commit and record** states.
+- **Its slice base** stays the first parent of its oldest commit, as for any `in-progress` slice.
+- **Its review** is the scope review's, which reads the whole range. The `merged` write takes the slice off the list.
+
+**A run that was at the full tier.** Applies to a resumed run with a slicetree under `<run-root>/slicetrees/`, a
+`slice/<scope>/<id>` branch of an unmerged slice, or a queued Minor (`get minors`), once a revision or a changed slice set
+brought it to this tier. Before the first lite slice, finish each such slice by the full tier's own rules: read
+`implement-full.md` and `implement-full-resume.md`, reconcile the slicetree there, review it, and merge it into the scope
+branch. A queued Minor stays in the queue for the scope review's closing batch. Then go on here.
 
 ## Leave the scopetree standing
 

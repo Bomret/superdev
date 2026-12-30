@@ -50,7 +50,7 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 
 ## Invariants (both playbooks)
 
-**The fix loop's cap.** Applies to every slice's fix loop. Run at most 3 cycles, each counting whichever findings drove it, and never a fourth. The one fix after an answered question on a returned finding is no cycle. After 3 cycles with a Critical or Important finding left that no exit below lets through, move the slice → `blocked` and escalate (re-slice, or hand to the human).
+**The fix loop's cap.** Applies to every slice's fix loop. Run at most 3 cycles, each counting whichever findings drove it, and never a fourth. The one fix after an answered question on a returned finding is no cycle. After 3 cycles with a Critical or Important finding left that no exit below lets through, move the slice → `blocked` and escalate: a plan revision, or a hand-over to the human (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **A plan that needs a revision**).
 
 **Exits from the loop.** Applies to every review verdict in the loop, attended and unattended. A finding the loop leaves outside its fix list is a follow-up.
 

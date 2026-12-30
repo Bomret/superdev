@@ -53,7 +53,7 @@ The skill's entry takes the flags out of `$ARGUMENTS` and refuses the two postur
 
 ## 3. Dispatch
 
-**The step.** Applies to a live run, before any other ledger or store write. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set document --root <run-root> --session ${CLAUDE_SESSION_ID}`. Every exit after it ends in one call from the list below, and a blocked stop, a refusal, and a `First:` wait each run `step block` first.
+**The step.** Applies to a live run, before any other ledger or store write. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set document --root <run-root> --session ${CLAUDE_SESSION_ID}`. A refusal that names a plan revision ends the step as `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **A standing revision** states, with no closer. Every exit after it ends in one call from the list below, and a blocked stop, a refusal, and a `First:` wait each run `step block` first.
 
 - `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step clear --root <run-root>`
 - a stage write

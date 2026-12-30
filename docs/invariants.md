@@ -482,7 +482,7 @@ Concepts: Tier, Ledger, Execution playbook
 Statement: The tier is never stored. A plan revision that changes it prints both values and stores neither. Every reader derives it from the loaded slice set by one threshold on its `behavior` slices: 3 or fewer is lite, more is full, and `mechanical` and `docs` slices never count. An underivable tier resolves to the blocking answer.
 Breaks: silently
 Check: none — no agreement pin across the derivation sites
-Paths: plugin/lib/tier.js, plugin/lib/revise-apply.js, plugin/skills/implement/SKILL.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/scope-mode.md, plugin/references/scope-findings.md, plugin/scripts/scope.js, plugin/lib/suite-base-get.js
+Paths: plugin/lib/tier.js, plugin/lib/revise-apply.js, plugin/skills/implement/SKILL.md, plugin/references/implement-lite.md, plugin/references/implement-full-resume.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/scope-mode.md, plugin/references/scope-findings.md, plugin/scripts/scope.js, plugin/lib/suite-base-get.js
 
 ### INV-0058
 

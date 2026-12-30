@@ -125,7 +125,7 @@ Applies to every dispatch past §1. Read the stage and the pull request number w
 
 ## 3. Read the pull request, and gate
 
-**The step.** Applies to every stage except a refusal for a stage short of `submitted`. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set ship --root <run-root> --session <main session>` before any other ledger or store write. Every exit after it ends in one call from the list below, and a blocked stop, a refusal, and a `First:` wait each run `step block` first.
+**The step.** Applies to every stage except a refusal for a stage short of `submitted`. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set ship --root <run-root> --session <main session>` before any other ledger or store write. A refusal that names a plan revision ends the step as `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **A standing revision** states, with no closer. Every exit after it ends in one call from the list below, and a blocked stop, a refusal, and a `First:` wait each run `step block` first.
 
 - `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step clear --root <run-root>`
 - a stage write

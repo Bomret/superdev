@@ -28,6 +28,8 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 
 **Another machine's progress.** Applies to every start of a step on a live run, before its dispatch prompt is filled and its baseline is taken. Take `run-state.md`'s `## Following a run another machine moved on`. Fill the prompt from the run as that section leaves it. A resumed dispatch is no start.
 
+**An unfinished plan revision.** Applies to every start of a step on a live run, right after **Another machine's progress**: review, document, submit-pr, and ship alike. Take `scope-mode.md`'s **A standing revision**, whose stop makes no dispatch.
+
 **The early draft.** Applies to a run at stage `merged` whose `pr` field reads `absent`, where the `## CI` section of `docs/agents/verification.md` at the scope branch's tip names a check (`test-selection.md`'s `## CI`). Two callers make it: run handoff before it starts the review, and `/superdev:review` before it dispatches a review the operator started (ADR 0360, INV-0285). Dispatch `superdev:submit-pr-step` with `open: draft`, the scope as `arguments:`, and the posture, wrapped in an after-step pair with the id `submit-pr-draft`.
 
 - **`step: draft open`** → go on to the review.

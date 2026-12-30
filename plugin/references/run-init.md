@@ -19,6 +19,10 @@ and reads the lock as `scope-mode.md`'s `## Conducted` states.
 continue. Take `run-state.md`'s `## Following a run another machine moved on` before step 2 reads the stage. A run it
 switched is a `resumed` run.
 
+**An unfinished plan revision.** Applies to a run root that holds a `ledger.md`, right after **Another machine's
+progress**. Take `scope-mode.md`'s **A standing revision**. An adopt that reads a `**Revision:**` line in step 7 takes it
+too, before any slice row changes.
+
 ### 2. The shipped-route stop
 
 **A run wrap-up has not closed.** Applies before every step that writes. Read the stage: a local

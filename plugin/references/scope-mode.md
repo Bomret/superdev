@@ -500,4 +500,17 @@ to an earlier stage. A run at `implementing`, `merged`, `reviewed`, `documented-
 
 **A standing revision.** Applies while the ledger holds `**Revision:**`. Every stage move is refused, and so are `init`,
 `open`, `merge`, and `step set` for `implement`, `review`, `document`, `submit`, and `ship`. Each refusal names
-`/superdev:plan` and Revise. Relay it and stop.
+`/superdev:plan` and Revise.
+
+- **At the start of a step** → before any write, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" get revision --root
+  <run-root>`, after `run-state.md`'s `## Following a run another machine moved on`. A printed value stops the step: say
+  that the plan revision begun at that time is unfinished, and name `/superdev:plan <anchor reference>` with **Revise** as
+  what finishes it. Nothing is built, reviewed, documented, submitted, or shipped until then.
+- **The verb's own refusal**, where a revision began after that read → relay it, and stop the same way.
+- **The stop** writes nothing to the run and publishes nothing, because the revision's session holds the run.
+  **`--unattended` → block**, per `## Unattended`; **`--conducted` → relayed stop**, per `## Conducted`. Each names that
+  command, and starts no revision itself: a revision is an attended operator's.
+
+**A plan that needs a revision.** Applies to every stop that names a wrong cut: a slice whose specification is wrong, too
+large, or missing a part. Name `/superdev:plan <anchor reference>` with **Revise** beside the hand-over to the human, on
+an attended stop, a block, and a relayed stop alike.
