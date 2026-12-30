@@ -1,3 +1,15 @@
+# [0.151.0](https://github.com/Bomret/superdev/compare/v0.150.0...v0.151.0) (2026-12-30)
+
+
+### Bug Fixes
+
+* **git-spawn:** hide the console window of git calls on Windows ([#1211](https://github.com/Bomret/superdev/issues/1211)) ([c486827](https://github.com/Bomret/superdev/commit/c486827fb4c80183d8243554bc427309e133e51c))
+
+
+### Features
+
+* **reviews-that-end:** keep harmless findings from restarting a review ([#1210](https://github.com/Bomret/superdev/issues/1210)) ([2792ee9](https://github.com/Bomret/superdev/commit/2792ee9b76b812c1169f880c8b8530a1b942a816)), closes [#1199](https://github.com/Bomret/superdev/issues/1199) [#1205](https://github.com/Bomret/superdev/issues/1205) [#1204](https://github.com/Bomret/superdev/issues/1204) [#1209](https://github.com/Bomret/superdev/issues/1209) [#1200](https://github.com/Bomret/superdev/issues/1200) [#1202](https://github.com/Bomret/superdev/issues/1202) [#1201](https://github.com/Bomret/superdev/issues/1201) [#1206](https://github.com/Bomret/superdev/issues/1206) [#1207](https://github.com/Bomret/superdev/issues/1207) [#1203](https://github.com/Bomret/superdev/issues/1203) [#1208](https://github.com/Bomret/superdev/issues/1208) [#1199](https://github.com/Bomret/superdev/issues/1199) [#1199](https://github.com/Bomret/superdev/issues/1199)
+
 # [0.150.0](https://github.com/Bomret/superdev/compare/v0.149.0...v0.150.0) (2026-12-30)
 
 
