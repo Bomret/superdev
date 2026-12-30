@@ -44,11 +44,12 @@ dependencies serve the release toolchain only (`docs/agents/toolchain.md`).
 
 ## One-suite run
 
-While working on one suite, run it alone: `node tests/<suite>.test.js` from the repo root, for example
-`node tests/steer.test.js`. It runs that suite and no tail, prints one line per case and a summary, and its exit
-code is the verdict. To run one case, pass a pattern that matches its name: `node --test-name-pattern="<pattern>"
-tests/<suite>.test.js`. The pattern is a regular expression, so escape a character such as `(`, `.`, or `?` that the
-name holds literally. The other cases of the suite are skipped. A case that uses state from an earlier case can fail
+While working, run the one case you need from the repo root, with a pattern that matches its name: `node
+--test-name-pattern="<pattern>" tests/<suite>.test.js`. Run the whole suite only where a change can affect all of it:
+`node tests/<suite>.test.js`, for example `node tests/steer.test.js`. Either form runs that suite and no tail, prints
+one line per case and a summary, and its exit code is the verdict. The pattern is a regular expression, so escape a character such as `(`, `.`, or `?` that the
+name holds literally. The other cases of the suite are skipped. A pattern that
+matches no case exits 0 too, so read the `pass` count. A case that uses state from an earlier case can fail
 when it runs alone. To time
 one suite alone, run it the same way under `time`, for example `time node tests/steer.test.js`: no
 other step shares the machine with it. A one-suite run does not replace the full command before the merge. `package.json` carries no test script,

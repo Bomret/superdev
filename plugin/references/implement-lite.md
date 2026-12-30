@@ -100,8 +100,8 @@ test on it, and where two fixtures both prove the behaviour take the cheaper one
 the behaviour under test. Your report carries both.
 
 **Test runs.** Applies to every test run of a slice. Every run is a file run through `scope.js test path`, per
-`test-selection.md`'s `## The two commands` and `## The build loop`: one run per increment and one final run of the
-slice's own test files. A slice that changes no test file makes no run, and you never run `test focused`, `test full`, or
+`test-selection.md`'s `## The two commands` and `## The build loop`: one run of the new test per increment and one final
+run of the affected cases. A slice that affects no case makes no run, and you never run `test focused`, `test full`, or
 `test whole`. `<ref>` there is the slice base, the `git rev-parse HEAD` you recorded when the slice started.
 
 **A failing test the slice did not cause is named, never fixed.** Applies to a test that also fails at the slice's

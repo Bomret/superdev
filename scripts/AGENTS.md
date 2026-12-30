@@ -589,7 +589,7 @@ printing one outcome line per item. Where `git remote` gave no verdict, the inve
 base opens with `refs/`, `heads/`, `remotes/`, or the prefix of the remote in use, each branch tip is then marked `unknown`. A tip this machine
 does not hold is marked `possible-loss` too. A run lock younger than its bound refuses both. The target forms (`--root`, `--intent-file`,
 `--prototype`), the marks, the outcome words, and the exits belong to the headers of `plugin/lib/abandon.js` and `abandon-apply.js`.
-`/superdev:abandon` is the only caller. `tests/scope-abandon.test.js` holds its cases.
+`/superdev:abandon` is the only caller. The `tests/scope-abandon-*.test.js` suites hold its cases.
 
 ### Run digest (ADR 0328)
 

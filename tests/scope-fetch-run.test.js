@@ -11,7 +11,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync, execFileSync } = require('node:child_process');
 const { scopePath, writeOperatorConfig } = require('./scope-setup');
-const { copyFixture, templateOnce } = require('./fixture-git');
+const { copyFixture, templateOnce, SILENT_REMOTE } = require('./fixture-git');
 const { spawnDecided } = require('./spawn-verdict');
 const { fakeGit, calls } = require('./fake-git');
 
@@ -139,7 +139,7 @@ for (const [name, set, word] of [
   ['unreachable', (m) => git(['remote', 'set-url', 'origin', 'https://user:SECRET@127.0.0.1:1/r.git'], m.b), 'unreachable'],
   ['listing-timed-out', (m) => {
     writeOperatorConfig(m.b, { 'code-host': { pushTimeoutMs: 500 } });
-    git(['config', 'remote.origin.uploadpack', 'sleep 900;'], m.b);
+    git(['config', 'remote.origin.uploadpack', SILENT_REMOTE], m.b);
   }, 'timed-out'],
   ['listing-killed', () => fakeGit({ match: '^ls-remote' }).env, 'timed-out'],
   ['fetch-killed', () => fakeGit({ match: '^fetch' }).env, 'timed-out'],

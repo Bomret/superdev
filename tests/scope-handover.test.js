@@ -11,7 +11,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
 const { scopePath, writeOperatorConfig } = require('./scope-setup');
-const { copyFixture, templateOnce } = require('./fixture-git');
+const { copyFixture, templateOnce, SILENT_REMOTE } = require('./fixture-git');
 const { spawnDecided, boundFromSamples } = require('./spawn-verdict');
 
 const SCOPE = 'push-me';
@@ -309,7 +309,7 @@ test('#one-bound: against an unresponsive remote the first call spends the one b
   const f = fixture();
   const bound = measuredBound(f);
   writeOperatorConfig(f.repo, { 'code-host': { pushTimeoutMs: bound } });
-  git(['config', 'remote.origin.uploadpack', 'exec sleep 900;'], f.repo);
+  git(['config', 'remote.origin.uploadpack', SILENT_REMOTE], f.repo);
   const r = handover(f);
   assert.strictEqual(r.status, 3, r.out + r.err);
   assert.deepStrictEqual(r.lines, [`timed-out ${BRANCH}`, `not-attempted ${INTEGRATION}`], r.out);
@@ -1104,7 +1104,7 @@ function awayRemote(f, away) {
   const env = gitShim(f, `case "$1" in ls-remote|fetch|push) echo "$1" >> '${log}';; esac`);
   if (away === 'timed-out') {
     writeOperatorConfig(f.repo, { 'code-host': { pushTimeoutMs: measuredBound(f) } });
-    git(['config', 'remote.origin.uploadpack', 'exec sleep 900;'], f.repo);
+    git(['config', 'remote.origin.uploadpack', SILENT_REMOTE], f.repo);
   } else git(['remote', 'set-url', 'origin', 'https://127.0.0.1:1/r.git'], f.repo);
   const calls = () => (fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n').length : 0);
   return {

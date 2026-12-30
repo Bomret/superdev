@@ -307,6 +307,26 @@ Verified 2026-12-23, from the local transcripts of the 32 days before it, in 449
 `timeout <seconds> sh -c '… exit= …'` was moved in 0 of 301 calls that set the tool's `timeout`, and in 13 of 251 that
 left it unset. Waits of any other form made up the other 165.
 
+## A step agent has no call that waits for a resumed child
+
+A subagent that resumes a child with `SendMessage` gets only an acknowledgement, and the child's report arrives later as
+a message. No tool blocks until it arrives. In auto mode, a subagent that ends its turn instead is told to hand back at once, which ends
+its run, and the child's report then goes to the main session.
+
+**Mitigation (implemented):** the subagent holds its turn open with one foreground `sleep 170` at a time. An arriving
+message moves that call to the background and reaches the subagent at once (`plugin/references/delegation.md`'s
+**Waiting for a child**).
+
+**Fix required at:** Claude Code, a blocking wait on a resumed subagent.
+
+Verified 2026-12-30, on Claude Code 2.1.358 in the desktop app, in auto mode, with two probe agents. The one that ended
+its turn got "Your report has not been delivered. Call SubagentHandback", and the main session received its child's report. The
+other waited with one `sleep 170`: its child's command ended at 01:24:35, and it went on by 01:25:00, with the call
+"moved to the background … so that a message that arrived while it was running can reach you". The documentation read
+that day (`https://code.claude.com/docs/en/sub-agents.md`, `https://code.claude.com/docs/en/tools-reference.md`) names no
+blocking wait, states that `TaskOutput` was removed in v2.1.277, and does not say when a report reaches a subagent that
+is still working.
+
 ## No alert on a pending AskUserQuestion
 
 A command that stops on an `AskUserQuestion` waits for an operator who may have walked away. Claude Code's own
