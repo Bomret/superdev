@@ -2,6 +2,8 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0362](0362-inline-work-claims-the-record-it-started-from.md).
+
 **Context.** Two people can implement one feature twice. `/superdev:status` recommends `/superdev:implement` for any
 `ready` anchor. `/superdev:implement` starts a run on any anchor. Neither reads who the anchor is assigned to.
 `/superdev:plan` assigns the epic and every slice to the planner at creation. So the assignee names the planner, not

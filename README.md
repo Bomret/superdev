@@ -152,6 +152,7 @@ Small work of any kind, a bug fix included, can leave the chain. Work is small w
 review covers it. It also needs no new ADR, invariant, or target-architecture change, and one revert undoes it. Brainstorm
 and a new plan offer to do such work inline before the interview starts, or later when only the interview shows it. The
 work runs in its own worktree on an `inline/<slug>` branch, with no slice store record, scope branch, or pull request.
+Work that starts from an existing issue assigns that issue to you, and asks first when somebody else holds it.
 An ad-hoc review offers to fix its findings inline, on a `review-fix/` branch, when the fix of each Critical and
 Important one is small work.
 

@@ -615,19 +615,19 @@ Paths: plugin/lib/kb-backend.js, plugin/skills/setup/SKILL.md
 
 Class: architecture
 Concepts: Assignee, Operator configuration, Slice store
-Statement: The assignee lives only in the untracked `.superdev/info.json`, resolved against the main working tree from any checkout: that file, else the API token's own identity, with `"none"` opting out of assigning. `/superdev:plan`, `/superdev:status`, and `/superdev:implement` resolve the operator's identity from it alike. No tracked store document carries an assignee bullet, and the plan-contract slice schema carries no assignee field. Tokens never enter the file. The file's `displayName` is display-only: no issue-tracker call reads it, so it never changes who is assigned.
+Statement: The assignee lives only in the untracked `.superdev/info.json`, resolved against the main working tree from any checkout: that file, else the API token's own identity, with `"none"` opting out of assigning. `/superdev:plan`, `/superdev:status`, `/superdev:implement`, and the inline off-ramp resolve the operator's identity from it alike. No tracked store document carries an assignee bullet, and the plan-contract slice schema carries no assignee field. Tokens never enter the file. The file's `displayName` is display-only: no issue-tracker call reads it, so it never changes who is assigned.
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/references/assignee.md, plugin/references/issue-tracker-*.md, plugin/skills/setup/SKILL.md, plugin/skills/status/SKILL.md, plugin/skills/implement/SKILL.md, plugin/references/run-init.md
+Paths: plugin/references/assignee.md, plugin/references/issue-tracker-*.md, plugin/skills/setup/SKILL.md, plugin/skills/status/SKILL.md, plugin/skills/implement/SKILL.md, plugin/references/run-init.md, plugin/references/inline-offramp.md
 
 ### INV-0075
 
 Class: process
 Concepts: Assignee, Operator configuration
-Statement: A malformed `.superdev/info.json`, or an absent or empty assignee, falls through to the token's identity and is reported once per run. It never stops the command that reads it: `/superdev:plan`, `/superdev:status`, or `/superdev:implement`.
+Statement: A malformed `.superdev/info.json`, or an absent or empty assignee, falls through to the token's identity and is reported once per run. It never stops the command that reads it: `/superdev:plan`, `/superdev:brainstorm`, `/superdev:status`, or `/superdev:implement`.
 Breaks: silently
 Check: none — no pin exists today
-Paths: plugin/references/assignee.md, plugin/skills/status/SKILL.md, plugin/references/run-init.md
+Paths: plugin/references/assignee.md, plugin/skills/status/SKILL.md, plugin/references/run-init.md, plugin/skills/brainstorm/SKILL.md
 
 ### INV-0076
 
@@ -1517,7 +1517,7 @@ Paths: plugin/scripts/**, plugin/lib/usage.js
 
 Class: process
 Concepts: Inline off-ramp, Slice store, Code host
-Statement: An inline off-ramp writes no slice, epic, intent record, scope branch, or pull request to the slice store or the code host, and edits no tracked file in the invoking checkout, nor switches its branch: its work runs in its own worktree on its own branch under the ignored `.superdev/`. It makes two store writes only. One is the settle comment or close on an intent record the plan was seeded from. The other is one comment naming the branch on each triage record or plain issue the work started from. That record or issue stays open. It settles and deletes an intent or a draft only at its exit report, so work that stops short of it loses neither (ADR 0346).
+Statement: An inline off-ramp writes no slice, epic, intent record, scope branch, or pull request to the slice store or the code host, and edits no tracked file in the invoking checkout, nor switches its branch: its work runs in its own worktree on its own branch under the ignored `.superdev/`. Its only store writes are these: the claim once the worktree is cut, on each triage record, plain issue, or intent record the work started from (ADR 0362); at the successful exit, the settle comment or close on the intent record the plan was seeded from, and one comment naming the branch on each other claimed record. Each of those other records stays open. It settles and deletes an intent or a draft only at its exit report, so work that stops short of it loses neither (ADR 0346).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
 Paths: plugin/references/inline-offramp.md, plugin/skills/brainstorm/SKILL.md, plugin/skills/plan/SKILL.md
@@ -1534,11 +1534,11 @@ Paths: plugin/lib/kb-gate.js, plugin/scripts/publish-kb.js
 ### INV-0208
 
 Class: process
-Concepts: Claim, Scope anchor, Assignee
-Statement: `/superdev:implement` never creates or adopts a run on a scope anchor claimed by someone else without the operator's explicit yes, and under `--unattended` it blocks instead. It never replaces an anchor's assignees with the operator over an assignee set naming someone else that the operator has not judged. That includes the set it reads just before the ledger write. `/superdev:status` never recommends a move on an anchor claimed by someone else.
+Concepts: Claim, Scope anchor, Triage record, Plain issue, Intent record, Inline off-ramp, Assignee
+Statement: `/superdev:implement` never creates or adopts a run on a scope anchor claimed by someone else without the operator's explicit yes, and under `--unattended` it blocks instead. It never replaces an anchor's assignees with the operator over an assignee set naming someone else that the operator has not judged. That includes the set it reads just before the ledger write. The inline off-ramp cuts no worktree for a triage record, plain issue, or intent record it reads as claimed by someone else without that yes, and replaces no assignee set naming someone else that the operator has not judged. That includes the set it reads just before the cut (ADR 0362). `/superdev:status` never recommends a move on an anchor, a triage record, an intent record, or an untriaged item claimed by someone else.
 Breaks: silently
 Check: none — the rule lives in skill prose, which no suite executes
-Paths: plugin/skills/implement/SKILL.md, plugin/skills/status/SKILL.md, plugin/references/run-init.md
+Paths: plugin/skills/implement/SKILL.md, plugin/skills/status/SKILL.md, plugin/references/run-init.md, plugin/references/inline-offramp.md
 
 ### INV-0209
 
