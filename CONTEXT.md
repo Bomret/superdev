@@ -359,7 +359,7 @@ _Avoid: "final review", "scope review" (the role and the agent, not just the ste
 _Avoid: "retry limit", "attempt count" (the 3 strikes are cycles, not attempts)_
 
 **Minor queue**: the run's ledger record of **Harmless findings** that wait for the **Closing batch**: one entry per slice merged with open ones, naming the slice by id. A harmless related defect goes to the **Review log** instead. The controller writes and clears it through `scope.js` (ADR 0174, ADR 0361, INV-0171).
-_Avoid: "backlog", "deferred Minors" (a deferred finding is a different thing, with a triage record)_
+_Avoid: "backlog", "deferred Minors" (a deferred finding states an **Enhancement**, and no run fixes it)_
 
 **Blocking finding**: a review finding whose reviewer names a concrete case in which it loses work, merges something wrongly, breaks a Definition-of-Done criterion, stops a user in normal use, or exposes a secret or lets someone do what they may not. Red test evidence is one too. Reviewers grade it Critical or Important (ADR 0361, INV-0284).
 _Avoid: "serious finding", "must-fix" (neither names the test)_
