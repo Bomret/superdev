@@ -895,3 +895,50 @@ test('A branch the remote holds under a base documented with another remote\'s p
   const r = follow(f, publish(f.b));
   assert.deepStrictEqual([r.status, r.lines[0]], [3, 'diverged shipped'], r.out + r.err);
 });
+
+// B revises the run at `stage` and publishes it: slice 02 is edited and the second criterion is open again.
+function reviseOn(repo, { finish = true } = {}) {
+  run(repo, ['revise', 'begin', '--session', '11111111-2222-4333-8444-555555555555']);
+  if (!finish) return;
+  const file = path.join(rootOf(repo), 'new-dod.md');
+  fs.writeFileSync(file, DOD('[x] The first criterion — #2 — met: seen'));
+  const slices = ['01', '02'].map((id) => ({ id, issue: `#${Number(id) + 1}`, title: 't', type: 'behavior' }));
+  run(repo, ['revise', 'apply', '--dod-file', file], { input: JSON.stringify({ anchor: '#1 — move', slices, edited: ['02'], dropped: [], reopened: ['The second criterion'] }) });
+}
+
+test('A machine at documented follows a revision finished elsewhere back to implementing, with the criteria the anchor holds.', () => {
+  const f = fixture();
+  for (const s of ['merged', 'documented']) for (const repo of [f.a, f.b]) run(repo, ['stage', 'set', s]);
+  fs.writeFileSync(path.join(f.root, 'dod.md'), DOD('[x] The first criterion — #2 — met: seen', '[x] The second criterion — #3 — met: old'));
+  reviseOn(f.b);
+  const body = publish(f.b, DOD('[x] The first criterion — #2 — met: seen'));
+  assert.deepStrictEqual(follow(f, body).lines, ['behind implementing', '  stage documented here, implementing published', '  revisions 0 here, 1 published']);
+  assert.match(follow(f, body, ['--apply']).out, /^followed implementing$/m);
+  assert.match(ledger(f), /\*\*Stage:\*\* implementing\n[^]*\*\*Revised:\*\* 02\n/);
+  assert.match(fs.readFileSync(path.join(f.root, 'dod.md'), 'utf8'), /^- \[ \] The second criterion — #3$/m);
+  assert.deepStrictEqual(follow(f, body).lines, ['current']);
+});
+
+test('A machine that revised without a publish keeps its own state, and is diverged once the older plan was submitted elsewhere.', () => {
+  const f = fixture();
+  for (const s of ['merged', 'documented']) for (const repo of [f.a, f.b]) run(repo, ['stage', 'set', s]);
+  const old = publish(f.b);
+  run(f.b, ['stage', 'set', 'submitted']);
+  const submitted = publish(f.b);
+  for (const finish of [false, true]) {
+    reviseOn(f.a, { finish });
+    const before = ledger(f);
+    assert.deepStrictEqual(follow(f, old, ['--apply']).lines, ['current']);
+    assert.match(follow(f, submitted, ['--apply']).out, /^diverged submitted$/m);
+    assert.strictEqual(ledger(f), before);
+  }
+});
+
+test('A revision begun elsewhere is behind, and following it holds this machine\'s run too.', () => {
+  const f = fixture();
+  reviseOn(f.b, { finish: false });
+  const body = publish(f.b);
+  assert.match(follow(f, body).out, /^behind implementing\n {2}a plan revision was begun elsewhere\n$/);
+  assert.match(follow(f, body, ['--apply']).out, /^followed implementing$/m);
+  assert.notStrictEqual(cli(f.a, ['step', 'set', 'review', '--root', f.root]).status, 0);
+});

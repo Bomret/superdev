@@ -10,6 +10,8 @@ the cited section. `scope-mode.md` holds the run basics.
 edits or parses the file directly.
 
 - `init` creates the document.
+- `revise begin`, `revise apply`, and `revise abort` start and end a plan revision, and `revise apply` rewrites the slice
+  table, `dod.md`, and the stage.
 - `stage`, `step`, `slice`, `degraded add|add-denial|reset-denials`, `unresolved add|clear`, `deferred
   add|resolve`, `minors add|clear`, `docs set|clear`, `pr set|clear`, `reviewed set`, `deploy set`, `suite
   set|rerun|failed|waive`, `suite reusable` where it records a run at the tip, and
@@ -51,6 +53,13 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
 - **`**Stage:**`** — how far the scope has moved through the chain. Read with `get stage`, written with `stage set
   <value>`. `scope-mode.md`'s `## The stage never moves backwards` owns the value set, which `scope.js` enforces in
   code.
+- **`**Revision:** <started at>`** — a plan revision that has begun and is not finished (ADR 0356). `revise begin` writes it,
+  and `revise apply` and `revise abort` remove it. Read with `get revision`. `scope-mode.md`'s `## The stage never moves
+  backwards` states what it holds back.
+- **`**Revisions:** <n>`** — how many plan revisions the run has finished. `revise apply` raises it, and `follow` compares it
+  before the stage. Read with `get revisions`.
+- **`**Revised:** <id>, …`** — the slices a revision edited after they had started, at both tiers. `revise apply` writes it,
+  and `slice <id> merged` takes the slice off. Read with `get revised`.
 - **`**Step:**`** — the chain step a command has started and not yet completed: `plan`, `implement`, `review`,
   `document`, `submit`, `ship`, `verify-ship`, or `wrap-up`. Its rules are in **The step line** and **The step
   closer**.

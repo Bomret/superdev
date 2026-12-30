@@ -65,7 +65,9 @@ function landed(cwd, { sha, parents, merged, completed, unfinished }) {
   return { id: completed.id, range: `${completed.start}..${sha}` };
 }
 
-function verbInterfaces(cwd, root, base) {
+// The slices the run's own commits past `base` land, by id, as `{ slices, unclosed }`: each one's block, empty where it decided none, and
+// the range of its last landing, in the order of its first, and the ids whose message has a block that never closes.
+function landedSlices(cwd, root, base) {
   const scope = path.basename(root);
   const branch = getHeader(readLines(root), 'Branch');
   if (!branch) fail('interfaces: the ledger records no branch');
@@ -84,18 +86,25 @@ function verbInterfaces(cwd, root, base) {
   // The slices of an integration branch stand on the second parent of its merge once the branch itself is gone.
   const integrated = commits.filter((c) => c.parents.length > 1 && c.integrates).map((c) => c.parents[1]);
   if (integrated.length) commits = ownCommits([...tipRefs, ...integrated]);
-  // Each landed slice's block, empty where it decided none, and the range of its last landing, in the order of its first.
   const slices = new Map();
+  const unclosed = [];
   for (const commit of commits) {
     const slice = landed(cwd, commit);
     if (!slice) continue;
     const { id, range } = slice;
-    if (commit.unclosed) console.error(`interfaces: slice ${visible(id)}'s merge message has no "${CLOSE}" line — its interfaces are not recorded`);
+    if (commit.unclosed) unclosed.push(id);
     slices.set(id, { range, block: commit.block.length ? commit.block : slices.get(id)?.block || [] });
   }
+  return { slices, unclosed };
+}
+
+function verbInterfaces(cwd, root, base) {
+  const scope = path.basename(root);
+  const { slices, unclosed } = landedSlices(cwd, root, base);
+  for (const id of unclosed) console.error(`interfaces: slice ${visible(id)}'s merge message has no "${CLOSE}" line — its interfaces are not recorded`);
   const text = [`# Interfaces — ${scope}`, ...[...slices].filter(([, { block }]) => block.length).map(([id, { block }]) => `\n## ${id}\n${block.join('\n')}`)].join('\n') + '\n';
   writeFileAtomic(path.join(root, 'interfaces.md'), text);
   for (const [id, { range }] of slices) console.log(`merged ${readBack(id)} ${range}`);
 }
 
-module.exports = { verbInterfaces, WIP_LINE, isWorkInProgress };
+module.exports = { verbInterfaces, landedSlices, WIP_LINE, isWorkInProgress };

@@ -492,3 +492,12 @@ rule of this section in code and refuses a write that breaks one.
 
 **The sanctioned move.** Applies to `/superdev:review` when its fix loop landed commits on a `documented-unreviewed`
 run. It writes `reviewed` over `documented-unreviewed`. `reviewed` is the value that gets the doc pass run again.
+
+**The backward move.** Applies to `scope.js revise apply`, the last write of a plan revision (ADR 0356). It is the one move
+to an earlier stage. A run at `implementing`, `merged`, `reviewed`, `documented-unreviewed`, or `documented` reads
+`implementing` afterwards, and a `planned` run stays `planned`. The same write ends the records that judged the old plan:
+`**Step:**`, `**Docs:**`, `**Reviewed:**`, `**Covered:**`, `**Suite:**`, `**Rerun:**`, `**Failed:**`, and `**Waived:**`.
+
+**A standing revision.** Applies while the ledger holds `**Revision:**`. Every stage move is refused, and so are `init`,
+`open`, `merge`, and `step set` for `implement`, `review`, `document`, `submit`, and `ship`. Each refusal names
+`/superdev:plan` and Revise. Relay it and stop.

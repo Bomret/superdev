@@ -36,7 +36,8 @@ const { readBytes, stateOf, sameState, readSide, writeSide, withRunLock } = requ
 //                 end where it surely merged nothing, are written only by `scope.js merge` (lib/merge.js). `withdraw`, `merging`, and `unmerged` have no further field.
 //   docs-restart  no further field: the run's one doc-pass review restart claim (INV-0229). Written only by `docs restart`.
 //   revision      `op` (begin): a plan revision began, so an afk record older than it gives this run no consent (ADR 0356, INV-0281).
-//                 Written only by `scope.js revise begin` (lib/revision.js).
+//                 Written by `scope.js revise begin` (lib/revision.js), and by
+//                 `scope.js follow --apply` where the run it takes over was revised on another machine.
 // A line that does not parse to an object of one of these kinds is skipped by every reader. No CLI verb takes a
 // caller-chosen record; `trace` only reads.
 const TRACE_KINDS = ['run', 'start', 'step', 'docs-restart', 'consent', 'revision'];

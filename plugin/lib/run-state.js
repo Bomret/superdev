@@ -128,6 +128,8 @@ function adoptLines(root, body, shipped = false) {
   }
   const raw = (name) => { const m = payload.map((l) => l.match(headerRe(name))).find(Boolean); return m ? m[1].trim() : null; };
   if (raw('Revision') && Number.isNaN(Date.parse(raw('Revision')))) fail('run-state payload\'s **Revision:** line holds no time');
+  if (raw('Revisions') && !/^\d{1,9}$/.test(raw('Revisions'))) fail('run-state payload\'s **Revisions:** line holds no count');
+  if (raw('Revised') && raw('Revised').split(', ').some((id) => !sliceIds.includes(id))) fail('run-state payload\'s **Revised:** line names an id its slice table does not hold');
   if (raw('PR')) checkPrValue(raw('PR'));
   if (raw('Docs')) checkDocsValue(raw('Docs'));
   if (raw('Deploy')) checkDeployValue(raw('Deploy'));

@@ -15,6 +15,10 @@
 // earlier state of the branch. Every call on a run whose own stage is `shipped` removes its pending fetch, which nothing
 // else would end.
 //
+// The count of finished plan revisions decides before the stage (ADR 0356): the side with the higher `**Revisions:**` count is
+// the later one, and at equal counts the side with a standing `**Revision:**` line. A run this machine revised is `diverged` once
+// the older plan was submitted or shipped elsewhere.
+//
 // `--apply` acts on `behind` and on `over shipped` and prints `followed <stage>` with the path the old ledger is kept at. It
 // prints `held` and changes nothing while another live session holds the run lock. The adopted ledger is written after the kept
 // copy, the consent withdrawal, and the verdicts, and before any branch moves: a call cut off before that write leaves the old
@@ -51,6 +55,10 @@ const { dodCriterionLines } = require('./dod-line.js');
 const { checkDodWritten } = require('./dod-gate.js');
 
 const STOP_EXIT = 3;
+
+// How many plan revisions the ledger `lines` counts as finished, and a half more while one stands.
+const revisionsOf = (lines) => Number(getHeader(lines, 'Revisions') || 0);
+const revisionRank = (lines) => revisionsOf(lines) + (getHeader(lines, 'Revision') === null ? 0 : 0.5);
 
 const rowIds = (lines) => tableRowIndexes(lines).map((i) => splitRow(lines[i])[0]);
 
@@ -145,8 +153,10 @@ function compare(cwd, root, remote, ledger, published) {
   const heldHere = (name) => heldBy(cwd, tips.get(name), judged.has(name) ? [judged.get(name)] : [...judged.values()]);
   const news = wanted.filter((name) => !ownTip(name) && !heldHere(name));
   const stage = getHeader(ledger, 'Stage');
-  const later = stage !== published.stage && stageMoveAllowed(stage, published.stage);
-  if (!later && !news.length) return { word: 'current', details: [] };
+  const revised = Math.sign(revisionRank(published.lines) - revisionRank(ledger));
+  const later = revised > 0 || (revised === 0 && stage !== published.stage && stageMoveAllowed(stage, published.stage));
+  const overtaken = revised < 0 && ['submitted', 'shipped'].includes(published.stage);
+  if (!later && !overtaken && !news.length) return { word: 'current', details: [] };
 
   const shipped = published.stage === 'shipped';
   let base;
@@ -171,11 +181,13 @@ function compare(cwd, root, remote, ledger, published) {
   const work = [...own, ...trees.flatMap((t) => treeWork(t, pending ? tips.get(t.branch) : null))];
   const details = [
     ...(stage === published.stage ? [] : [`stage ${stage} here, ${published.stage} published`]),
+    ...(revisionsOf(ledger) === revisionsOf(published.lines) ? [] : [`revisions ${revisionsOf(ledger)} here, ${revisionsOf(published.lines)} published`]),
+    ...(revised > 0 && getHeader(published.lines, 'Revision') !== null ? ['a plan revision was begun elsewhere'] : []),
     ...work,
     ...news.map((name) => `remote ${name} ${tips.get(name)}`),
   ];
   // A later stage here is a record the remote lacks, as a commit of its own is.
-  const ownStage = stage !== published.stage && !later;
+  const ownStage = revised < 0 || (stage !== published.stage && !later);
   return { word: work.length || ownStage ? 'diverged' : shipped ? 'over' : 'behind', stage: published.stage, details, tips, judged };
 }
 
@@ -246,10 +258,14 @@ function adoptPublished(root, judged, { stage, lines }, body) {
     const kept = keepLedger(root, getHeader(judged, 'Stage'));
     // No approval given before the switch may merge what the other machine made (INV-0117).
     if (!appendTrace(root, { kind: 'consent', op: 'withdraw' })) fail('follow: the run trace cannot be written, so an earlier merge consent would stand; the run stays as it was');
+    // Nor may an unattended batch's consent, where the other machine revised the plan (INV-0281).
+    if (revisionRank(lines) > revisionRank(judged) && !appendTrace(root, { kind: 'revision', op: 'begin' })) fail('follow: the run trace cannot be written; the run stays as it was');
     // The documentation pass lists the documents it judged current here, for the state before the switch.
     fs.rmSync(path.join(root, 'docs-current'), { force: true });
     const dod = readPresent(path.join(root, 'dod.md'), 'utf8');
-    if (dod !== null) writeSealed(root, 'dod.md', 'dod', mergeDod(dod, dodCriterionLines(body, 'anchor body', 'read').join('\n')).text);
+    const anchor = dodCriterionLines(body, 'anchor body', 'read').join('\n');
+    // A finished revision changed the criteria and opened some again, so the anchor's stand as they are.
+    if (dod !== null) writeSealed(root, 'dod.md', 'dod', revisionsOf(lines) > revisionsOf(judged) && anchor ? `${anchor}\n` : mergeDod(dod, anchor).text);
     writeAdopted(root, lines, shipped);
     return kept;
   });

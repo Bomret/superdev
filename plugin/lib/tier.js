@@ -36,8 +36,8 @@ function verbTier(root, args) {
 }
 
 // The tier of the run at `root`: `{ tier: 'full'|'lite', allBehavior }`, or `{ tier: 'unknown', reason }`. Reads the ledger only.
-function tierOf(root) {
-  const lines = readLines(root);
+const tierOf = (root) => tierOfLines(readLines(root));
+function tierOfLines(lines) {
   const rows = tableRowIndexes(lines).map((i) => ({ raw: lines[i].trim(), cells: splitRow(lines[i]) }));
   const reason = unknownReason(rows);
   if (reason) return { tier: 'unknown', reason };
@@ -45,4 +45,4 @@ function tierOf(root) {
   return { tier: behavior > FULL_OVER ? 'full' : 'lite', allBehavior: behavior === rows.length };
 }
 
-module.exports = { verbTier, tierOf };
+module.exports = { verbTier, tierOf, tierOfLines };

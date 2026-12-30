@@ -39,10 +39,10 @@ Paths: plugin/lib/containment.js, plugin/lib/git-spawn.js, plugin/hooks/scope-pr
 
 Class: architecture
 Concepts: Definition of Done (DoD), Append mode, Scope anchor
-Statement: A Definition of Done is a claim verified at one moment against one change. A ticked criterion is always readable against the change it was verified against, and is never pooled in one record with criteria from another run.
+Statement: A Definition of Done is a claim verified at one moment against one change. A ticked criterion is always readable against the change it was verified against, and is never pooled in one record with criteria from another run. A plan revision opens a reworded criterion, and one whose new owner is not merged, without its verdict and note (ADR 0356).
 Breaks: silently
-Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/skills/plan/**, plugin/references/run-init.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/plan-extend.md
+Check: tests/scope-revise-apply.test.js — the verdicts a revision keeps and ends; final-reviewer's invariant compliance judges the rest
+Paths: plugin/lib/revise-apply.js, plugin/skills/plan/**, plugin/references/run-init.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/plan-extend.md
 
 ### INV-0005
 
@@ -128,10 +128,10 @@ Paths: plugin/references/scope-mode.md, plugin/references/run-init.md, plugin/re
 
 Class: process
 Concepts: Definition of Done (DoD), Tick
-Statement: Every judged Definition-of-Done line carries a note. A ticked criterion names its evidence; an unticked one names why it is not met, that only a deploy can verify it, or that an attended operator accepted it as unmet, with any partial evidence. A bare tick is invalid, and a line nobody has judged yet carries no note.
+Statement: Every judged Definition-of-Done line carries a note. A ticked criterion names its evidence; an unticked one names why it is not met, that only a deploy can verify it, or that an attended operator accepted it as unmet, with any partial evidence. A bare tick is invalid, and a line nobody has judged yet carries no note. A criterion a plan revision opens again carries none either.
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/references/**, plugin/references/review-scope-*.md, plugin/skills/implement/**, plugin/skills/review/**, plugin/skills/document/**
+Paths: plugin/lib/revise-apply.js, plugin/references/**, plugin/references/review-scope-*.md, plugin/skills/implement/**, plugin/skills/review/**, plugin/skills/document/**
 
 ### INV-0015
 
@@ -479,10 +479,10 @@ Paths: plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugi
 
 Class: architecture
 Concepts: Tier, Ledger, Execution playbook
-Statement: The tier is never stored. Every reader derives it from the loaded slice set by one threshold on its `behavior` slices: 3 or fewer is lite, more is full, and `mechanical` and `docs` slices never count. An underivable tier resolves to the blocking answer.
+Statement: The tier is never stored. A plan revision that changes it prints both values and stores neither. Every reader derives it from the loaded slice set by one threshold on its `behavior` slices: 3 or fewer is lite, more is full, and `mechanical` and `docs` slices never count. An underivable tier resolves to the blocking answer.
 Breaks: silently
 Check: none — no agreement pin across the derivation sites
-Paths: plugin/skills/implement/SKILL.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/scope-mode.md, plugin/references/scope-findings.md, plugin/scripts/scope.js, plugin/lib/suite-base-get.js
+Paths: plugin/lib/tier.js, plugin/lib/revise-apply.js, plugin/skills/implement/SKILL.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/scope-mode.md, plugin/references/scope-findings.md, plugin/scripts/scope.js, plugin/lib/suite-base-get.js
 
 ### INV-0058
 
@@ -1472,10 +1472,10 @@ Paths: plugin/hooks/scope-prune.js, plugin/lib/containment.js
 
 Class: safety
 Concepts: Reviewed tip, Delta review, Ledger
-Statement: A scope review records a reviewed tip at every tip it judged, a finding open or not, together with the open findings, the fix cycles spent, and the state of the closing batch. No exit clears the record while the scope branch still holds the tip. A later review reads the whole range only when there is no record, the record is unreadable, its open findings are missing or altered, the recorded tip is no first-parent ancestor of the scope branch tip, or git cannot show what changed. A changed Definition of Done leads to a delta review that judges every criterion again (ADR 0273, ADR 0359).
+Statement: A scope review records a reviewed tip at every tip it judged, a finding open or not, together with the open findings, the fix cycles spent, and the state of the closing batch. No exit clears the record while the scope branch still holds the tip. A plan revision ends it, so the next review reads the whole range (ADR 0356). A later review reads the whole range only when there is no record, the record is unreadable, its open findings are missing or altered, the recorded tip is no first-parent ancestor of the scope branch tip, or git cannot show what changed. A changed Definition of Done leads to a delta review that judges every criterion again (ADR 0273, ADR 0359).
 Breaks: silently
 Check: the suite of `scope.js reviewed` — each whole-range fallback, the delta and unchanged cases, a record with findings open, a changed criterion, a digest unmoved by ticks and notes, and a ledger without the header
-Paths: plugin/scripts/scope.js, plugin/lib/reviewed-tip.js, plugin/lib/ledger.js, plugin/references/review-scope-*.md
+Paths: plugin/scripts/scope.js, plugin/lib/reviewed-tip.js, plugin/lib/revise-apply.js, plugin/lib/ledger.js, plugin/references/review-scope-*.md
 
 ### INV-0202
 
@@ -1590,10 +1590,10 @@ Paths: plugin/lib/config.js, plugin/lib/config-doc.js, plugin/lib/deployment-doc
 
 Class: safety
 Concepts: Covered tip, Reviewed tip, Ledger, Carried consent
-Statement: `/superdev:ship` merges an open pull request only when the scope tip is the covered tip, or every first-parent commit past the covered tip is a clean merge of base. A clean merge has a merged-in parent that is an ancestor of base and an empty remerge-diff. A merge that cannot be judged and a ledger with no covered-tip record read as uncovered. `scope.js merge` judges the tip the same way and merges nothing on an uncovered one (ADR 0354). A scope review writes the covered tip at every exit that judged the tip and wrote or left the review stage; a doc pass writes its ending tip only when its starting tip was covered; no other step writes it (ADR 0299).
+Statement: `/superdev:ship` merges an open pull request only when the scope tip is the covered tip, or every first-parent commit past the covered tip is a clean merge of base. A clean merge has a merged-in parent that is an ancestor of base and an empty remerge-diff. A merge that cannot be judged and a ledger with no covered-tip record read as uncovered. `scope.js merge` judges the tip the same way and merges nothing on an uncovered one (ADR 0354). A scope review writes the covered tip at every exit that judged the tip and wrote or left the review stage; a doc pass writes its ending tip only when its starting tip was covered; no other step writes it (ADR 0299). A plan revision ends it (ADR 0356).
 Breaks: silently
 Check: tests/scope-covered-tip.test.js — equal tip, a clean base merge on top, a base merge with a conflict resolution, a merge of a non-base branch, a hand commit on top, no record, and a doc pass from an uncovered start; tests/scope-merge.test.js — the merge verb's refusal of an uncovered tip and of one it cannot judge, under every consent kind, and the clean base merges it lets through
-Paths: plugin/scripts/scope.js, plugin/lib/covered-tip.js, plugin/lib/merge.js, plugin/lib/ledger.js, plugin/lib/run-state.js, plugin/skills/ship/SKILL.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/references/review-scope-*.md, plugin/agents/ship-step.md
+Paths: plugin/scripts/scope.js, plugin/lib/covered-tip.js, plugin/lib/revise-apply.js, plugin/lib/merge.js, plugin/lib/ledger.js, plugin/lib/run-state.js, plugin/skills/ship/SKILL.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/references/review-scope-*.md, plugin/agents/ship-step.md
 
 ### INV-0216
 
@@ -2152,8 +2152,8 @@ Class: safety
 Concepts: Plan revision, Slice, Ledger
 Statement: A plan revision never edits, drops, or closes a merged slice's record, and never drops a slice that has started. Every slice row that stays keeps its commit range, and every merged row keeps its status (ADR 0356).
 Breaks: silently
-Check: the suite of the verb that rewrites the slice table; final-reviewer's invariant compliance judges the store writes
-Paths: plugin/skills/plan/**, plugin/references/plan-authoring.md, plugin/lib/ledger-lifecycle.js
+Check: tests/scope-revise-apply.test.js — each refusal, each sign of a start, and the rows a revision keeps; final-reviewer's invariant compliance judges the store writes
+Paths: plugin/skills/plan/**, plugin/references/plan-authoring.md, plugin/lib/ledger-lifecycle.js, plugin/lib/revise-apply.js, plugin/lib/slice-start.js
 
 ### INV-0281
 
@@ -2161,8 +2161,8 @@ Class: safety
 Concepts: Plan revision, Quoted consent, Recorded consent
 Statement: No merge consent given before a plan revision opens the merge after it (ADR 0356).
 Breaks: silently
-Check: tests/scope-revise.test.js — a begin ends a typed, a quoted, a waiting, and an earlier afk consent, and none counts after the revision
-Paths: plugin/skills/plan/**, plugin/lib/consent*.js, plugin/lib/revision.js, plugin/lib/afk-record.js, plugin/lib/ledger-lifecycle.js
+Check: tests/scope-revise.test.js — a begin ends a typed, a quoted, a waiting, and an earlier afk consent, and none counts after the revision; tests/scope-follow.test.js — a machine that follows a revision ends its own
+Paths: plugin/skills/plan/**, plugin/lib/consent*.js, plugin/lib/revision.js, plugin/lib/afk-record.js, plugin/lib/follow.js, plugin/lib/ledger-lifecycle.js
 
 ### INV-0282
 

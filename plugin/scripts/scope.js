@@ -2,7 +2,7 @@
 'use strict';
 
 // scope.js: the run-state CLI (ADR 0022). Owns every ledger.md write and read in the chain.
-// Verbs: open, init, revise (`revise begin`, `revise plan`, `revise writing`, `revise wrote`, `revise writes`, `revise abort`), stage, step, slice, check (`check baseline` and `check after`), degraded, unresolved, deferred, related, minors, docs, pr, reviewed, findings, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
+// Verbs: open, init, revise (`revise begin`, `revise plan`, `revise writing`, `revise wrote`, `revise writes`, `revise abort`, `revise check`, `revise apply`), stage, step, slice, check (`check baseline` and `check after`), degraded, unresolved, deferred, related, minors, docs, pr, reviewed, findings, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
 // publish, adopt, trace, collisions, citations, source-set, push, handover, fetch-run, follow, slice-branches, wip (the read-only `wip` and the committing `wip commit`), prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, adf (`adf from-md` and `adf to-md`), dod-merge, interfaces, body-section, dod-line, dod-tags, dod-sync, dod-check, dod-own, dod (`dod compare`), ci, section, moved-rules, tier, dod-open, contained, red-evidence, review-files, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent` and `consent terms` are read-only; `consent pending`, `consent record`, `consent quote`, and `consent withdraw` write trace records), candidates, siblings, config, prerun, conduct, afk, gate, design, merge; `main()` also runs test, prepare, and child. Exit
 // nonzero with a stderr reason of one or more lines on any refusal. Every verb that writes to a run first checks the run's
 // digest sidecar and reports an outside edit of its ledger, trace, or dod.md once (lib/run-check.js, ADR 0328).
@@ -35,6 +35,7 @@ const libCollisions = () => require('../lib/collisions.js');
 const libLedgerLifecycle = () => require('../lib/ledger-lifecycle.js');
 const libLedgerRecords = () => require('../lib/ledger-records.js');
 const libRevision = () => require('../lib/revision.js');
+const libReviseApply = () => require('../lib/revise-apply.js');
 const libDodLine = () => require('../lib/dod-line.js');
 const libBodySection = () => require('../lib/body-section.js');
 const libDodTags = () => require('../lib/dod-tags.js');
@@ -183,7 +184,7 @@ function writtenRoot(verb, args) {
     || (verb === 'findings' && rest[0] !== 'list')
     || (verb === 'covered' && (rest[0] === 'set' || rest[0] === 'advance'))
     || verb === 'suite'
-    || (verb === 'revise' && rest[0] !== 'writes')
+    || (verb === 'revise' && !['writes', 'check'].includes(rest[0]))
     || (verb === 'prototype' && rest[0] === 'push' && !rest.includes('--delete'));
   return writes ? libOptions().takeRootOption(args.slice()) : null;
 }
@@ -206,7 +207,8 @@ function run(argv, cwd, stdinJson) {
     // Starts, records, and ends a plan revision, and writes the ledger, the trace, and the revision's local record (ADR 0356).
     case 'revise': {
       const root = path.resolve(cwd, takeRoot(args));
-      libRevision().verbRevise(cwd, root, args, stdinJson);
+      if (args[0] === 'check' || args[0] === 'apply') libReviseApply().verbReviseApply(cwd, root, args.shift(), args, stdinJson);
+      else libRevision().verbRevise(cwd, root, args, stdinJson);
       break;
     }
     case 'stage': {
@@ -740,7 +742,7 @@ function isBulletStdinInvocation(argv) {
 
 // `--help` / `-h` asks for usage unless it is the value of a flag that takes one or the text of a bullet
 // verb (`unresolved add -h`): those are data, and usage text standing in for them would be written on.
-const VALUE_FLAGS = ['--sha', '--root', '--range', '--exit', '--branch', '--tip', '--slice', '--match', '--match-file', '--prefix-file', '--tag-file', '--checkout', '--qualify', '--slices-file', '--edges-file', '--note', '--note-file', '--verdict', '--map-file', '--base', '--ci-head', '--ci-file', '--remote', '--lock', '--kind', '--last', '--stage', '--range-base', '--also', '--merge', '--target', '--repair', '--tag', '--since', '--listed', '--read', '--timeout', '--at', '--start', '--component', '--gate', '--path', '--mode', '--version', '--filter', '--anchor', '--state', '--session', '--reason', '--run', '--agent', '--question-file', '--message-file', '--tree', '--yes', '--wait', '--title-file', '--deadline', '--deploy-file', '--ending', '--failed', '--source', '--check', '--file', '--returns', '--commit', '--after-answer', '--heading', '--text-file', '--add-after', '--ref'];
+const VALUE_FLAGS = ['--sha', '--root', '--range', '--exit', '--branch', '--tip', '--slice', '--match', '--match-file', '--prefix-file', '--tag-file', '--checkout', '--qualify', '--slices-file', '--edges-file', '--note', '--note-file', '--verdict', '--map-file', '--base', '--ci-head', '--ci-file', '--remote', '--lock', '--kind', '--last', '--stage', '--range-base', '--also', '--merge', '--target', '--repair', '--tag', '--since', '--listed', '--read', '--timeout', '--at', '--start', '--component', '--gate', '--path', '--mode', '--version', '--filter', '--anchor', '--state', '--session', '--reason', '--run', '--agent', '--question-file', '--message-file', '--tree', '--yes', '--wait', '--title-file', '--deadline', '--deploy-file', '--ending', '--failed', '--source', '--check', '--file', '--returns', '--commit', '--after-answer', '--heading', '--text-file', '--add-after', '--ref', '--dod-file'];
 // How many values a flag of VALUE_FLAGS takes: `--repair` reads two (`open|closed <key>`), every other flag one.
 const flagArity = (flag) => (flag === '--repair' ? 2 : 1);
 // Whether `flag` takes values in `argv`: `--wait` takes one only for `consent record`, and is a boolean of `ci`.
@@ -784,7 +786,7 @@ const isConductStdinInvocation = (argv) => {
   return positional[1] === 'question' && positional[2] === '-';
 };
 
-// The verbs `run()` hands the whole stdin text to; `main()` reads stdin for these alone, plus a bullet verb given `-`, `findings add`, `suite waive`, and `revise plan`.
+// The verbs `run()` hands the whole stdin text to; `main()` reads stdin for these alone, plus a bullet verb given `-`, `findings add`, `suite waive`, and `revise plan`, `revise check`, and `revise apply`.
 const STDIN_VERBS = ['init', 'adopt', 'follow', 'dod-line', 'dod-tags', 'dod-check', 'dod-own', 'dod', 'dod-merge', 'ci', 'section', 'route', 'dod-sync', 'body-section', 'adf'];
 
 function main() {
@@ -798,7 +800,7 @@ function main() {
   const ciWait = argv[0] === 'ci' && argv.includes('--wait');
   // `dod-line --root` reads the run's dod.md, never stdin.
   const dodLineRoot = argv[0] === 'dod-line' && argv.includes('--root');
-  const needsStdin = (STDIN_VERBS.includes(argv[0]) && !ciWait && !dodLineRoot) || isBulletStdinInvocation(argv) || isConductStdinInvocation(argv) || argv[0] === 'gate' || (argv[0] === 'revise' && helpTarget(argv)[1] === 'plan') || (argv[0] === 'wip' && helpTarget(argv)[1] === 'commit') || (argv[0] === 'suite' && helpTarget(argv)[1] === 'waive') || (argv[0] === 'findings' && helpTarget(argv)[1] === 'add') || (argv[0] === 'consent' && argv[1] === 'record');
+  const needsStdin = (STDIN_VERBS.includes(argv[0]) && !ciWait && !dodLineRoot) || isBulletStdinInvocation(argv) || isConductStdinInvocation(argv) || argv[0] === 'gate' || (argv[0] === 'revise' && ['plan', 'check', 'apply'].includes(helpTarget(argv)[1])) || (argv[0] === 'wip' && helpTarget(argv)[1] === 'commit') || (argv[0] === 'suite' && helpTarget(argv)[1] === 'waive') || (argv[0] === 'findings' && helpTarget(argv)[1] === 'add') || (argv[0] === 'consent' && argv[1] === 'record');
   // A refusal prints its message and exits nonzero; any other error is a bug and propagates. The message may quote store,
   // ledger, host, or caller text, so it prints through `printableLines` (INV-0216).
   const settle = (e) => {
