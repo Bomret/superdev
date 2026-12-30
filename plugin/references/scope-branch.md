@@ -279,7 +279,7 @@ where that section applies. Publish the run state last (`run-state.md`'s `## Pub
 `deleted`. Name it once in the step's report, from the final handover's output. Then go on as if the call had succeeded:
 no stage, step, or slice row changes because of it.
 
-- The report gives the outcome word, the detail lines, and the `run by hand` command the verb printed.
+- The report gives the outcome word, the detail lines, and any `run by hand` command the verb printed.
 - On `refused`, the `run by hand` command fails until a person resolved the remote branch as the detail lines say. Name
   no command that would overwrite the remote's commits.
 - A plain handover's failure waits for that report, and so does a `skipped` line.

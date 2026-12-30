@@ -144,7 +144,7 @@ function usage() {
     '                                     no-remote-value|config-unreadable|unknown-remote|unreachable|credential-rejected|',
     '                                     remote-rejected|hook-refused|push-failed|remote-gone, a branch the remote held and',
     '                                     holds no more that this machine did not delete), each that pushed nothing with its hand',
-    '                                     command; a shipped or closed run and a repository with no remote print',
+    '                                     command where the local branch exists; a shipped or closed run and a repository with no remote print',
     '                                     "nothing <reason>"; all network calls share one bound, code-host.pushTimeoutMs; after a',
     '                                     timed-out or unreachable outcome each later call prints "skipped <reason>" and starts no',
     '                                     network call, until --final, the call at a step\'s end, tries once, or step set starts',
