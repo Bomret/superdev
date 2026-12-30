@@ -109,8 +109,8 @@ whoami call, **Resolve the operator**, which `/superdev:setup` cites.
 
 ### The claim
 
-**The claim.** Applies to every reader and writer of the assignees of a scope anchor, a triage record, or a plain
-issue. `/superdev:status` reads it. `/superdev:implement` reads and writes it on an anchor, and inline work reads and
+**The claim.** Applies to every reader and writer of the assignees of a scope anchor, a triage record, a plain
+issue, or an intent record. `/superdev:status` reads it. `/superdev:implement` reads and writes it on an anchor, and inline work reads and
 writes it on each record it started from (`inline-offramp.md`'s `## 3. The worktree`). Such an issue is claimed by
 someone else when it carries at least one assignee and the operator is none of them. An unassigned one is unclaimed.
 
