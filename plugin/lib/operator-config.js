@@ -5,6 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const { mainWorkTree } = require('./main-work-tree.js');
+const { printable } = require('./printable.js');
 
 const MAX_TIMER_MS = 2147483647;
 const noted = new Set();
@@ -26,7 +27,7 @@ function operatorSection(cwd, section) {
   } catch (e) {
     if (!noted.has('info.json')) {
       noted.add('info.json');
-      process.stderr.write(`superdev: .superdev/info.json is not valid JSON (${e.message}); every setting in it reads as absent\n`);
+      process.stderr.write(`superdev: .superdev/info.json is not valid JSON (${printable(e.message)}); every setting in it reads as absent\n`);
     }
     return {};
   }

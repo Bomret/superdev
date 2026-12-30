@@ -622,3 +622,22 @@ test('an MSYS-spelled cwd matches its worktree on win32', { skip: process.platfo
   f.after('w1');
   assert.match(clauseOf(f), /^other sessions live in this repository: `msys` in `[^`]+`$/);
 });
+
+test('a session name prints with no control or invisible character', () => {
+  const f = fresh();
+  f.sessions([{ sessionId: MAIN, cwd: f.repo }, other(S1, f.repo, 'na\u009b\u200bme')]);
+  f.baseline('t7');
+  stray(f);
+  const r = f.after('t7');
+  assert.match(r.stdout, /`na\\u\{9b\}\\u\{200b\}me` in `/);
+  assert.doesNotMatch(r.stdout, /[\u009b\u200b]/);
+});
+
+test('a not checked line quoting the baseline record shows its invisible character as an escape', () => {
+  const f = fresh();
+  f.baseline('d9');
+  const dir = path.join(f.root, 'after-step');
+  const file = path.join(dir, fs.readdirSync(dir)[0]);
+  fs.writeFileSync(file, JSON.stringify({ v: 1, dispatch: 'd9', failed: 'bad \u200bread' }) + '\n');
+  assert.match(f.after('d9').stdout, /^not checked the baseline was not taken: bad \\u\{200b\}read/);
+});

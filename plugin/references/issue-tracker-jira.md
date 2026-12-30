@@ -74,26 +74,49 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
   quotes it.
 - **A payload is built with `jq`, never typed as JSON.** Write each text value from the run or the
   configuration into its own file with a quoted heredoc (`<<'BODY_TEXT_EOF'`), and build the payload
-  with `jq -n --rawfile`, each value trimmed with `rtrimstr("\n")`. A description is an ADF file built the
-  same way, passed with `--slurpfile` and read as `$d[0]`, for example one paragraph per line:
-  `jq -Rs '{type: "doc", version: 1, content: [split("\n")[] | select(. != "") | {type: "paragraph",
-  content: [{type: "text", text: .}]}]}' < "$s" > "$d"`.
+  with `jq -n --rawfile`, each value trimmed with `rtrimstr("\n")`.
+- **A new description or comment is converted from Markdown.** Write its text as Markdown into a file,
+  and turn it into the ADF file `$d` with the automated workflow's own Markdown converter. The payload takes the
+  file with `--slurpfile` and reads it as `$d[0]`. A refused conversion sends nothing.
 - **A JQL query** goes on stdin: `curl -sf <auth> --get --data-urlencode jql@-
   --data-urlencode "fields=<fields>" "<base>/rest/api/3/search/jql"`, the JQL a quoted heredoc.
 - **Non-ASCII text reaches `jq`** through stdin or a file, never through `--arg` or a path argument. A `jq`
   filter carries no title, body, or label.
 - **A file path is an argument** only where the program reads a file by path alone: the tick's line edit with
-  its match, note, and tag files, and `jq --rawfile` and `--slurpfile`. Name those files with
-  `mktemp ./sd-XXXXXXXX` and remove them afterwards.
-- **ADF lines.** A line written into a description (an anchor line, a section heading, a checklist line)
-  is a single ADF `paragraph` node whose one `text` node is the literal line. A section is a `heading`
-  node plus its body nodes, a `codeBlock` for a graph.
+  its match, note, and tag files and its checkout path, the tag rewrite with its map file, and `jq --rawfile` and
+  `--slurpfile`.
+- **Temporary files.** Every call sequence here and in `docs/agents/issue-tracker-plan.md` that writes a file
+  runs in one shell call, in this form:
+
+  ```sh
+  (
+    tmp_dir=$(mktemp -d) || exit 1
+    trap 'cd / && rm -rf -- "$tmp_dir"' EXIT
+    trap 'exit 1' HUP INT TERM
+    cd "$tmp_dir" || exit 1
+    # the call sequence
+  )
+  ```
+
+  - **The directory variable.** The sequence never sets `tmp_dir`, so the trap removes the directory this shell
+    created and nothing else.
+  - **One sequence** is every step that uses its files: the reads before a write, the payload build, the send, the
+    read of a rejected write's answer, and the read-back. A retry is a new sequence that builds its files again.
+  - **File names** are relative and ASCII, such as `p=payload.json`, so a program's argument stays ASCII on
+    Windows.
+  - **The checkout.** A command that needs the checkout, a file in it, or the run's local record receives its
+    absolute path, taken before the `cd`.
+  - **Output.** The sequence prints what a later step needs, such as a created `key` or a rejected write's answer,
+    because the files are gone when the shell call ends.
+- **ADF lines.** A line written into a description (an anchor line, a gate line, a checklist line) is a single
+  ADF `paragraph` node whose text is the literal line. A span in backticks may stand as a `code`-marked `text`
+  node. A section is a `heading` node plus its body nodes, a `codeBlock` for a graph.
 - **A checklist line is read across all its text nodes:** Jira splits a line holding inline code into
   several `text` nodes and moves the backticks into a `code` mark, and it turns an issue reference into an
-  `inlineCard` node. Every reader of a description line (a checklist line, a gate line, an anchor line) joins
-  each `paragraph` node's text nodes, wrapping each `code`-marked node in backticks, and renders each
-  `inlineCard` node as its `attrs.url`, a card with no `attrs.url` as the empty string. Every other inline node
-  type is dropped:
+  `inlineCard` node. Each read through the `joined` filter below (an anchor line and an edit's read-back
+  of a checklist line) joins each `paragraph` node's text nodes, wrapping each `code`-marked node in backticks, and
+  renders each `inlineCard` node as its `attrs.url`, a card with no `attrs.url` as the empty string. Every other inline
+  node type is dropped:
 
   ```jq
   def joined: [.content[]? | if .type == "text" then (if any(.marks[]?; .type == "code") then "`" + .text + "`" else .text end) elif .type == "inlineCard" then (.attrs.url // "") else empty end] | join("");
@@ -274,13 +297,12 @@ repository with a *Repository component* configured makes them.
 - **Tell a shared anchor.** The anchor is shared when **List an anchor's slices in every repository** holds a
   slice whose one component is not this repository's *Repository component*. With no *Repository component*
   configured, no anchor is shared and none of these calls runs.
-- **Read a slice's gates.** Read the slice through **Read a slice** and turn its description into text, one line per
-  `paragraph` node with its text nodes joined as **A checklist line is read across all its text nodes** states. Pipe
-  that text to the gate check, naming each sibling blocker of the slice with that blocker's Repository component
-  from **List an anchor's slices in every repository**. It answers `cleared` or `open` with the gate's kind and
-  key per `**Gate:**` line, and then `satisfied` or `unsatisfied`. A slice with no `**Gate:**` line is
-  `satisfied`. A failed read, a refusal, or a missing `satisfied` line reads as `unsatisfied`, and its caller
-  reads the gates afresh each time it weighs the slice.
+- **Read a slice's gates.** Read the slice through **Read a slice**, turn its description into text through the
+  conversion of a structured body to Markdown, and run the gate check on that text, naming each sibling blocker of the
+  slice with that blocker's Repository component from **List an anchor's slices in every repository**. It answers
+  `cleared` or `open` with the gate's kind and key per `**Gate:**` line, and then `satisfied` or `unsatisfied`. A slice
+  with no `**Gate:**` line is `satisfied`. A failed read, a refusal, or a missing `satisfied` line reads as
+  `unsatisfied`, and its caller reads the gates afresh each time it weighs the slice.
 - **Write a Gate cleared line.** The conducting step's call for a gate that cleared, made on the gated slice through **Edit an
   issue's body**. The call appends one `paragraph` node (**ADF lines**) holding `**Gate cleared:** base
   <component>` or `**Gate cleared:** release <component> <version>`, `<component>` the producer's Repository component
@@ -353,13 +375,12 @@ that absorbed it, and none until a scope absorbs it.
   `fields.summary` starts with `[triage] `, deduplicate on `key`, and keep only the records whose
   `issuetype.id` a role allows.
 - **Comment on it:** write the comment text into `$t` with a quoted heredoc
-  (`cat > "$t" <<'BODY_TEXT_EOF' … BODY_TEXT_EOF`), build the payload with `jq -Rs
-  '{body: {type: "doc", version: 1, content: [{type: "paragraph", content: [{type: "text", text: rtrimstr("\n")}]}]}}'
-  < "$t" > "$c"`, then `curl -s --fail-with-body <auth> -X POST --data-binary @- "<base>/rest/api/3/issue/<key>/comment" < "$c" > "$o"`.
+  (`cat > "$t" <<'BODY_TEXT_EOF' … BODY_TEXT_EOF`), convert it into the ADF file `$d` (*REST conventions*),
+  build the payload with `jq '{body: .}' < "$d" > "$c"`, then `curl -s --fail-with-body <auth> -X POST --data-binary @- "<base>/rest/api/3/issue/<key>/comment" < "$c" > "$o"`.
 - **Read its comments:** `GET <base>/rest/api/3/issue/<key>/comment?orderBy=created&maxResults=100&startAt=<n>`,
   from `startAt=0`, repeated with `startAt` advanced by the number of `comments` returned until `startAt`
-  reaches `total` or a page returns none. Each comment's text is its ADF `body`'s `text` nodes joined in
-  document order, and its `created` orders it.
+  reaches `total` or a page returns none. Each comment's text is its ADF `body`
+  converted to Markdown by the automated workflow, and its `created` orders it.
 - **Close it:** read it with `GET <base>/rest/api/3/issue/<key>?fields=status`, where a done record is
   already closed, and close it into the done status with **Perform a transition**.
 
@@ -422,37 +443,25 @@ Only the automated workflow uses this section, and it gives no permission to tic
 
 This store ticks the anchor's own checklist.
 
-**ADF node shape unverified.** The mechanics below match the **text** the automated workflow writes
-for a checklist line, a `paragraph` or `listItem` node whose text begins `[ ] <criterion>`, never a
-`taskItem`/`blockTaskItem` node. Verify the shape against your instance's stored description, and report
-a live shape that differs.
+**ADF node shape unverified.** The edit below relies on the **text** of a checklist line: a `paragraph`
+node, at any depth, a list item included, where the line starts the paragraph or follows a `hardBreak` and
+begins `[ ] <criterion>` or `[x] <criterion>`. Where the description has a `Definition of Done` heading, the
+edit reads that section alone. A `taskItem` node holds its text without a paragraph, so no line in one
+matches. Verify the shape against your instance's stored description, and report a live shape that differs.
 
 - **Set a criterion to its judged state:** write the criterion text and the note each to their own file
   through a quoted heredoc (`<<'BODY_TEXT_EOF'`), named as **Transport** states. Then edit the anchor
-  description through **Edit an issue's body**. The producer joins each `paragraph` node's text nodes with
-  the `joined` filter, as **A checklist line is read across all its text nodes** (*REST conventions*)
-  states. It takes the paragraph whose joined text starts `[ ] ` or `[x] ` and holds the criterion out of `"$b"`
-  with `jq -er` into its own file, and runs the tick's one-line edit on that file, with the match and note
-  files and the verdict `met`, `not-met`, `ceiling`, or `accepted`. Only when that edit succeeds with
-  non-empty output does a second `jq --rawfile o <path>` replace that paragraph's
-  content with the output, splitting it on backticks back into text nodes with `code` marks:
-
-  ```jq
-  def nodes: rtrimstr("\n") | split("`") | if length % 2 == 1 then to_entries | map(select(.value != "") | {type: "text", text: .value} + (if .key % 2 == 1 then {marks: [{type: "code"}]} else {} end)) else [{type: "text", text: join("`")}] end;
-  ```
-
-  The filter is applied with the matched line's file as `--rawfile l <path>`:
-  `(.content[] | select(.type == "paragraph" and joined == ($l | rtrimstr("\n")))).content = ($o | nodes)`.
-  A line holding an issue reference matches through the card's URL that `joined` renders, and the
-  rebuild writes that URL back as plain text, so the written line carries no `inlineCard` node.
-  Write the amended ADF body to `"$f"`. On no matching line the edit prints nothing and fails, so the gate
-  stops the edit. Its read-back looks for a paragraph whose joined text is the line the edit wrote.
+  description through **Edit an issue's body**. The producer is the tick's edit of the whole ADF
+  description: it runs once on `"$b"` with the match and note files, the verdict `met`, `not-met`,
+  `ceiling`, or `accepted`, and the path of this repository's checkout. It changes the targeted line's
+  box and note and leaves every other node as it was, so cards, mentions, and marks survive. On no
+  matching line, or on several, it prints nothing and fails, so the gate stops the edit. Its read-back
+  takes the paragraph the producer changed from `"$f"` and looks for its joined text (**A checklist
+  line is read across all its text nodes**) among the read-back's paragraphs, joined the same way.
 - **With a *Repository component* configured** the producer matches by criterion text and tag, so a sibling
   repository's line with the same text is never edited. Write the line's tag as the run's local Definition of
-  Done carries it, empty for an untagged line, to its own file too. The producer runs the one-line edit with
-  that tag file and this repository's component on each paragraph whose joined text starts `[ ] ` or `[x] ` and
-  holds the criterion, and takes the one paragraph on which it succeeds with non-empty output. No such
-  paragraph, or two, stops the edit at the gate. With the component given, a plain `scope` or `docs` tag in the
+  Done carries it, empty for an untagged line, to its own file too. The producer also takes that tag file and
+  this repository's component. With the component given, a plain `scope` or `docs` tag in the
   local Definition of Done matches its own `scope (<component>)` or `docs (<component>)` line on the anchor.
 - **A criterion's tag renders as the issue `key`** (`<PROJ>-<n>`, for example `PROJ-12`), several as
   `<PROJ>-<n>, <PROJ>-<m>`, never bracketed. A `scope` tag stays `scope`, and a `docs` tag `docs`, in their

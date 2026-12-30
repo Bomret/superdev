@@ -116,6 +116,20 @@ test('#push-two: both local prototype branches reach the remote under the scope,
   assert.deepStrictEqual(bullets(f), [`prototype/${SCOPE}/a ${a}`, `prototype/${SCOPE}/b ${b}`], `records both: ${ledgerOf(f)}`);
 });
 
+test('#printed: a remote name and a run root print with each unsafe character shown as an escape.', () => {
+  const f = fixture();
+  // A branch name is validated before it prints, so the remote name is the outside text of a pushed or refused line.
+  const r = protoPush(f, ['prototype/a'], { remote: 'no\u009b\u200bne' });
+  assert.ok(r.out.includes('no\\u{9b}\\u{200b}ne'), r.out + r.err);
+  assert.doesNotMatch(r.out, /[\u009b\u200b]/);
+  const root = path.join(tmp('scope-proto-\u009b\u200b-'), SCOPE);
+  fs.mkdirSync(root);
+  fs.writeFileSync(path.join(root, 'ledger.md'), LEDGER);
+  const none = protoPush({ ...f, root }, [], { extra: ['--delete'] });
+  assert.match(none.out, /^nothing is recorded: the ledger under \S*\\u\{9b\}\\u\{200b\}/, none.out + none.err);
+  assert.doesNotMatch(none.out, /[\u009b\u200b]/);
+});
+
 test('#missing-branch: a branch missing locally prints missing with no git push, and the other branch still pushes and is recorded.', () => {
   const f = fixture();
   const a = git(['rev-parse', 'prototype/a'], f.repo);

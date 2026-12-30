@@ -656,6 +656,15 @@ test('each seed\'s check-status section holds one script whose output `scope.js 
   }
 });
 
+test('a refusal naming a remote that is a URL with a login prints <remote> and no login', () => {
+  const s = setup({ mainDoc: doc(scripted(0)).replace('\u0060origin\u0060', 'https://bot:s3cret@example.invalid/r.git') });
+  const r = merge(s);
+  assert.strictEqual(r.ok, false);
+  assert.match(r.err, /remote <remote> names no default branch \(refs\/remotes\/<remote>\/HEAD\)/);
+  assert.doesNotMatch(r.err, /s3cret/);
+  assert.strictEqual(ran(s), false);
+});
+
 test('a base branch documented with another remote\'s prefix is that remote\'s branch, never the tracking ref of a namesake', () => {
   const s = setup({ mainDoc: doc(scripted(0)).replace('`main`', '`upstream/main`') });
   git(s.cwd, 'remote', 'add', 'upstream', path.join(s.cwd, 'nowhere'));

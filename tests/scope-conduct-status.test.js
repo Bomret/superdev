@@ -218,3 +218,18 @@ test('status shows a steering entry as pending since its time, then taken with i
   steer('archive');
   assert.match(conduct(cwd, ['status', LABEL]).out, /alpha steering none/);
 });
+
+test('status shows an invisible character of a component name, a path, and a failing command as an escape', () => {
+  const a = fs.realpathSync(fs.mkdtempSync(path.join(scratch, 'p\u200b-')));
+  const root = runRootOf(a);
+  const trace = path.join(root, 'trace.jsonl');
+  fs.writeFileSync(trace, fs.readFileSync(trace, 'utf8').replace('node --test', 'node\u200b --test'));
+  const cwd = conductOf([['al\u200bpha', a]]);
+  const r = conduct(cwd, ['status', LABEL]);
+  assert.ok(r.ok, r.err);
+  assert.ok(r.out.includes('component al\\u{200b}pha\n'), r.out);
+  assert.ok(r.out.includes('al\\u{200b}pha path ' + a.replace('\u200b', '\\u{200b}')), r.out);
+  assert.ok(r.out.includes('command node\\u{200b} --test'), r.out);
+  assert.ok(r.out.includes('al\\u{200b}pha steering none'), r.out);
+  assert.ok(!r.out.includes('\u200b'), r.out);
+});

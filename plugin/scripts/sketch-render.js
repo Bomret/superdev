@@ -13,6 +13,8 @@
 const fs = require('fs');
 const path = require('path');
 const { drivePath } = require('../lib/drive-path.js');
+const { printableLines } = require('../lib/printable.js');
+const { exitWith } = require('../lib/refusal.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 const { SLUG_RE } = require('../lib/ledger.js');
 const { readSource } = require('../lib/sketch-source.js');
@@ -29,8 +31,7 @@ const USAGE = [
 ].join('\n');
 
 function mistaken(msg) {
-  process.stderr.write(`sketch-render: mistaken call: ${msg}\n`);
-  process.exit(2);
+  exitWith(`sketch-render: mistaken call: ${printableLines(msg)}\n`, 2);
 }
 
 // The output path for a source directory directly inside a `.superdev/design/src/` folder, or null for any other path.
@@ -61,8 +62,7 @@ function resolveSource(arg) {
 function refused(err) {
   if (!err.isRefusal) throw err;
   const where = err.line ? `${err.fragment}:${err.line}` : err.fragment;
-  process.stderr.write(`sketch-render: refused: ${where}: ${err.message}\n`);
-  process.exit(1);
+  exitWith(`sketch-render: refused: ${printableLines(`${where}: ${err.message}`)}\n`, 1);
 }
 
 // settle <source-dir> <option>: renders the source with the option applied, and only a render that passes writes

@@ -1,9 +1,9 @@
 'use strict';
 
 // spawn-verdict.js: `assertSpawnDecided`, `boundFromSamples`, `SPAWN_CEILING_MS`, `VERDICT_WINDOW_MS`, `PROBE_LIFE_S`,
-// `spawnDecided`, and `shq`, each stated below.
+// `spawnDecided`, `shq`, and `withOpenStdin`, each stated below.
 
-const { spawnSync } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 
 // No verdict (INV-0009, ADR 0086): a spawnSync result ended by its own bound decided nothing.
 // Call this right after a bounded spawnSync/execFileSync-style result, before asserting on it —
@@ -68,4 +68,22 @@ function shq(s) {
   return `'${String(s).replace(/'/g, `'\\''`)}'`;
 }
 
-module.exports = { assertSpawnDecided, boundFromSamples, PROBE_LIFE_S, SPAWN_CEILING_MS, VERDICT_WINDOW_MS, spawnDecided, shq };
+// One real Node process whose stdin is a pipe nobody writes to or closes, so a verb that reads it first never exits.
+// Resolves `{ status, out, err }` on the exit; the ceiling only turns that hang into a failure.
+const withOpenStdin = (argv, cwd) => new Promise((resolve, reject) => {
+  const child = spawn(process.execPath, argv, { cwd, stdio: ['pipe', 'pipe', 'pipe'] });
+  let out = '';
+  let err = '';
+  child.stdout.on('data', (d) => (out += d));
+  child.stderr.on('data', (d) => (err += d));
+  const ceiling = setTimeout(() => child.kill('SIGKILL'), SPAWN_CEILING_MS);
+  child.on('error', reject);
+  child.on('close', (status, signal) => {
+    clearTimeout(ceiling);
+    child.stdin.destroy();
+    if (signal) reject(new Error(`${argv.slice(1).join(' ')}: still running at the ceiling, stdin open (${signal})`));
+    else resolve({ status, out, err });
+  });
+});
+
+module.exports = { assertSpawnDecided, boundFromSamples, PROBE_LIFE_S, SPAWN_CEILING_MS, VERDICT_WINDOW_MS, spawnDecided, shq, withOpenStdin };

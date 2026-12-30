@@ -233,3 +233,24 @@ test('A red record at the tip prints the commit and the failed files its paired 
     assert.strictEqual(snap(), before, 'the ledger, the trace, the run root, and git are unchanged');
   }
 });
+
+test('The red and ci-failed lines print no control character, from the Failed record and from the host\'s check report; a file name holding none prints as written.', () => {
+  const EVIL = '\u001b[31m\u009b\u200b';
+  const h = make('\n## CI\n\n- `lint`\n');
+  const red = h.root([`**Suite:** red @ ${h.T}`, `**Failed:** tests/a${EVIL}.test.js tests/b.test.js @ ${h.T}`]);
+  const shown = '\\u{1b}[31m\\u{9b}\\u{200b}';
+  assert.strictEqual(verb(h.args(red), h.repo).out, `red ${h.T} files=tests/a${shown}.test.js tests/b.test.js`);
+  const named = h.root([`**Suite:** red @ ${h.T}`, `**Failed:** tests/\u2764\ufe0f.test.js @ ${h.T}`]);
+  assert.strictEqual(verb(h.args(named), h.repo).out, `red ${h.T} files=tests/\u2764\ufe0f.test.js`);
+  const tsv = path.join(h.repo, '.superdev', 'evil.tsv');
+  fs.writeFileSync(tsv, `lint\tfailure\thttps://ci/${EVIL}1\n`);
+  const out = verb(h.args(h.root([]), ['--ci-head', h.T, '--ci-file', tsv]), h.repo).out;
+  assert.strictEqual(out, `ci: failed ${h.T}\nci-failed lint https://ci/${shown}1 ${h.T}`);
+});
+
+test('The ci line shows an invisible character of an unresolvable head as an escape.', () => {
+  const tsv = path.join(f.repo, 'status.tsv');
+  fs.writeFileSync(tsv, 'lint\tsuccess\n');
+  const out = verb(f.args(f.root([]), ['--ci-head', 'no\u200bsuch', '--ci-file', tsv]), f.repo).out;
+  assert.ok(out.startsWith('ci: cannot-judge no\\u{200b}such (no\\u{200b}such resolves to no commit)'), out);
+});

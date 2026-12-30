@@ -418,3 +418,11 @@ test('Refusals that wait for a transcript that lags.', { concurrency: true }, as
     }),
   ]);
 });
+
+test('consent quote shows an invisible character of the run root name as an escape.', () => {
+  const { top, root } = repo(['al\u200bpha', 'implementing']);
+  transcript(top, [user(APPROVAL)]);
+  const r = quote(root);
+  assert.ok(r.ok, r.err);
+  assert.ok(r.out.includes('recorded for scope al\\u{200b}pha:'), r.out);
+});

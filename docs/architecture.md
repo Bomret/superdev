@@ -22,6 +22,7 @@ vocabulary.
 | lib: repo access and config | `plugin/lib/` git-spawn, main-work-tree, config-doc, config, deployment-doc, remote, operator-config, verification, siblings, section, moved-rules, local-paths, remote-ref | git calls, reads of a remote branch by its own name, readers of `docs/agents/*.md` and `.superdev/info.json`, and the placeholders for this machine's paths | `gitCall`, `mainWorkTree`, config readers, `localPathScrubber` |
 | lib: run state | `plugin/lib/` ledger*, run-digest, run-check, trace-log, run-lock, pre-run-lock, run-roots, run-starts, plan-open, discard, candidates, status, tier, denial, consent, docs-restart, design-sketch, interfaces, slice-merge, push-record, fetch-pending, handover-skip | The ledger, the run trace, the run lock, run lifecycle and verdict verbs, the consent record, the interface record, and the records a run keeps of its pushes and fetches | `withRunLock`, the trace writer and reader, lifecycle verbs |
 | lib: DoD and routing | `plugin/lib/` dod-*, route, reviewed-tip, covered-tip, docs-fresh | Definition-of-Done edits and checks, the shipped-run route, coverage records | `dod-*`, `route`, `covered`, `reviewed` verbs |
+| lib: store formats | `plugin/lib/` adf* | Converts Markdown to Atlassian Document Format (ADF) and back, and edits single paragraphs of an ADF body | the ADF verbs, the paragraph edit the `dod-*` verbs call |
 | lib: branch and lifecycle | `plugin/lib/` containment, contained, push, branch-delete, prototype-branch, scope-branch, scope-checkout, run-state, abandon*, merge, handover, fetch-run, follow, slice-branches, wip | Branch moves, pushes, the handover to and from another machine, work-in-progress commits, the merge verb, the published snapshot, abandoning a run | `push`, `handover`, `fetch-run`, `follow`, `slice-branches`, `wip`, `merge`, `branch`, `contained`, `publish`, `abandon` verbs |
 | lib: tree analysis | `plugin/lib/` run-tree, tree-hash, source-set, collisions, citations, after-step check | Where a path lands, tree hashes, the after-step check | run-tree helpers, the tree hash, the baseline and check verbs |
 | lib: test and CI | `plugin/lib/` test-verb, test-slots, prepare, run-supervision, ci, red-evidence, suite-base-get | Supervised test and prepare runs, CI judging, suite and base records | `test`, `prepare`, `ci`, `red-evidence`, `suite` verbs |
@@ -48,12 +49,14 @@ flowchart TD
   hooks --> state[lib: run state]
   cli --> state
   cli --> dod[lib: DoD and routing]
+  cli --> formats[lib: store formats]
   cli --> branch[lib: branch and lifecycle]
   cli --> tree[lib: tree analysis]
   cli --> test[lib: test and CI]
   cli --> conduct
   kb[lib: knowledge base] --> state
   dod --> state
+  dod --> formats
   dod --> tree
   branch --> state
   branch --> dod
@@ -63,6 +66,7 @@ flowchart TD
   conduct --> state
   state --> repo
   repo --> found[lib: foundation]
+  formats --> found
   sketch[lib: design sketch] --> found
   view[superdev-view mod] -.-> state
   tools[Maintainer tooling] -.-> skills
@@ -70,10 +74,10 @@ flowchart TD
 
 ## Rules
 
-INV-0001, INV-0066, INV-0068, INV-0153, INV-0255.
+INV-0001, INV-0066, INV-0068, INV-0153, INV-0255, INV-0277.
 
 Inside `plugin/lib/` each module depends only on the modules below it in the diagram: foundation, then repo access and
-config, then run state, then the rest.
+config, then run state, then the rest. *lib: store formats* depends on foundation alone.
 
 ## Seams
 

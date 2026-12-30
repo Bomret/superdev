@@ -8,6 +8,7 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 const { fakeGit, calls } = require('./fake-git.js');
 const { BRANCH, git, fixture, inv, find, apply, lineFor, detour, abandonCall, unreadableDoc } = require('./scope-abandon-setup');
 
@@ -209,4 +210,16 @@ test('an unreadable code-management.md with no --remote refuses the inventory an
   assert.strictEqual(t.status, 1, t.out);
   assert.match(t.err, /cannot be read \(EISDIR\)/, 'the detour inventory refuses the same way');
   assert.ok(fs.existsSync(d.intent), 'the intent file stays');
+});
+
+test('an unread remote given as a URL with a login names no login in the inventory', () => {
+  const f = fixture();
+  const bin = path.join(f.copy, 'gitbin');
+  fs.mkdirSync(bin);
+  const real = execFileSync('which', ['git'], { encoding: 'utf8' }).trim();
+  fs.writeFileSync(path.join(bin, 'git'), '#!/bin/sh\ncase "$*" in remote) kill -9 $$;; esac\nexec "' + real + '" "$@"\n', { mode: 0o755 });
+  const r = inv(f, { extra: ['--remote', 'https://bot:s3cret@example.invalid/r.git'], env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH } });
+  assert.strictEqual(r.status, 0, r.err);
+  assert.strictEqual(find(r, 'scope-remote')[1], '<remote> refs/heads/feat/demo');
+  assert.doesNotMatch(r.out, /s3cret/);
 });

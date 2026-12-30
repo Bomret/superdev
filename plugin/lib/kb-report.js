@@ -3,15 +3,17 @@
 // kb-report.js: renders a publish run's per-page results as the report text on stdout.
 
 // A page's body never appears here — every line names a filename/title/reason, never stdout a
-// backend returned. Every field that carries outside text (reason, title, filename, fix, parent, kept) passes through
-// `printable`, the shared definition of what text may reach the terminal (`lib/printable.js`, INV-0216).
-const { printable } = require('./printable.js');
+// backend returned. Outside text passes through
+// `lib/printable.js` (INV-0216): reason, title, fix, and kept through `printable`,
+// scope, backend, filename, and parent through `visible`.
+const { printable, visible } = require('./printable.js');
 function renderReport(scope, backendKind, results, unmerged = false) {
-  const lines = [`scope: ${scope}`, `backend: ${backendKind}`];
+  const lines = [`scope: ${visible(scope)}`, `backend: ${visible(backendKind)}`];
   if (unmerged) lines.push('unmerged: the ledger does not record this scope as shipped or closed — published with --allow-unmerged');
   for (const raw of results) {
     const r = { ...raw };
-    for (const k of ['title', 'reason', 'filename', 'fix', 'parent']) if (r[k] !== undefined) r[k] = printable(r[k]);
+    for (const k of ['title', 'reason', 'fix']) if (r[k] !== undefined) r[k] = printable(r[k]);
+    for (const k of ['filename', 'parent']) if (r[k] !== undefined) r[k] = visible(r[k]);
     if (r.kind === 'created' || r.kind === 'updated') lines.push(`published (${r.kind}): ${r.title}`);
     else if (r.kind === 'deleted') lines.push(`deleted: ${r.title}`);
     else if (r.kind === 'already-absent') lines.push(`already absent, done: ${r.title}`);

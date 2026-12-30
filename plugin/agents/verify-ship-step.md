@@ -94,7 +94,6 @@ Then read the stage and the pull request number with one `node "${CLAUDE_PLUGIN_
 
 **The anchor sync.** Applies to every run that reaches §4. Read the anchor's Definition-of-Done lines per `docs/agents/issue-tracker.md`. Run the anchor sync of `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s `## Pairing dod.md with the anchor` before any observation.
 
-- **A failed anchor write** → report it once.
 - **An anchor whose Definition-of-Done lines could not be read** → report it once. §6 then prints `/superdev:wrap-up <scope>` and starts no wrap-up.
 - **A `dod.md` line unpaired on the anchor** → report it by name as needing a hand-sync of the anchor's criterion text.
 

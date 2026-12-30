@@ -27,7 +27,7 @@ const { SLUG_RE, STAGES, ledgerPath, readLines, getHeader, tableRowIndexes, spli
 const { parseArgs } = require('./push.js');
 const { takeOption } = require('./options.js');
 const { SESSION_ID_RE } = require('./session-transcript.js');
-const { printable } = require('./printable.js');
+const { printable, visible } = require('./printable.js');
 const { listWorktrees, localRead } = require('./git-spawn.js');
 const { normalize } = require('./scope-checkout.js');
 const { runTrees, inspect, ignoresCase, nameFold, shown } = require('./wip.js');
@@ -166,13 +166,13 @@ function compare(cwd, root, remote, ledger, published) {
     const pushed = shipped ? [...confirmed.values()] : isSlice && confirmed.has(b.name) ? [confirmed.get(b.name)] : [];
     return pushed.some((tip) => ancestor(cwd, b.tip, tip) === true) || (shipped && landedOnBase(b));
   };
-  const own = local.filter((b) => !safe(b)).map((b) => `local ${printable(b.name)} ${b.tip}`);
+  const own = local.filter((b) => !safe(b)).map((b) => `local ${b.name} ${b.tip}`);
   const trees = holdingTrees(cwd, root, local.map((b) => b.name));
   const work = [...own, ...trees.flatMap((t) => treeWork(t, pending ? tips.get(t.branch) : null))];
   const details = [
     ...(stage === published.stage ? [] : [`stage ${stage} here, ${published.stage} published`]),
     ...work,
-    ...news.map((name) => `remote ${printable(name)} ${tips.get(name)}`),
+    ...news.map((name) => `remote ${name} ${tips.get(name)}`),
   ];
   // A later stage here is a record the remote lacks, as a commit of its own is.
   const ownStage = stage !== published.stage && !later;
@@ -182,7 +182,7 @@ function compare(cwd, root, remote, ledger, published) {
 // The verdict on the run as `{ word, stage?, details, tips?, judged?, published? }`. A published state that cannot be read, and every
 // answer the remote or git did not give, reads `unknown` (INV-0009).
 function judge(cwd, root, remote, ledger, body) {
-  const unknown = (reason) => ({ word: 'unknown', stage: printable(reason), details: [] });
+  const unknown = (reason) => ({ word: 'unknown', stage: reason, details: [] });
   let published;
   try {
     published = readPublished(root, body);
@@ -204,8 +204,9 @@ function judge(cwd, root, remote, ledger, body) {
   }
 }
 
+// The lines name stages, branches, and paths, and an `unknown` reason can quote one, so each prints through `visible` (INV-0216).
 function show({ word, stage, details }) {
-  console.log([[word, stage].filter(Boolean).join(' '), ...details.map((l) => `  ${l}`)].join('\n'));
+  console.log([[word, stage].filter(Boolean).join(' '), ...details.map((l) => `  ${l}`)].map(visible).join('\n'));
   if (word !== 'current' && word !== 'unknown') process.exitCode = STOP_EXIT;
 }
 
@@ -305,11 +306,11 @@ function replaceBranches(cwd, root, scope, tips, judged) {
     const now = localTip(cwd, name);
     if (now !== tip) {
       const why = now === old ? `git did not move it from ${old}; look for local changes, an ignored file at a path the remote tracks, or a leftover index.lock in its worktree` : `it left ${old} for ${now} during the call and stays there`;
-      console.log(`blocked ${printable(name)} ${tip}\n  ${why}, then run the call again`);
+      console.log(`blocked ${visible(name)} ${tip}\n  ${why}, then run the call again`);
       process.exitCode = STOP_EXIT;
       return false;
     }
-    if (rewritten) console.log(`replaced ${printable(name)} ${tip}\n  was ${old}`);
+    if (rewritten) console.log(`replaced ${visible(name)} ${tip}\n  was ${old}`);
   }
   return true;
 }
@@ -324,7 +325,7 @@ function verbFollow(cwd, args, body) {
   if (base !== undefined) fail('follow: unrecognized argument "--base"');
   const root = path.resolve(cwd, given);
   const scope = path.basename(root);
-  if (!SLUG_RE.test(scope)) fail(`follow: the run root's name "${printable(scope)}" is no scope name`);
+  if (!SLUG_RE.test(scope)) fail(`follow: the run root's name "${visible(scope)}" is no scope name`);
   const ledger = readLines(root);
   if (getHeader(ledger, 'Stage') === 'shipped') clearPending(root);
   if (!hasRunState(body)) return;
@@ -336,7 +337,7 @@ function verbFollow(cwd, args, body) {
   if (holder) return show({ word: 'held', stage: `${Math.round(holder.age / 60000)}m ${printable(holder.text)}`, details: verdict.details });
   checkRun(root);
   const kept = adoptPublished(root, ledger, published, body);
-  console.log(`followed ${stage}\n  kept ${kept}`);
+  console.log(`followed ${stage}\n  kept ${visible(kept)}`);
   if (word === 'behind' && replaceBranches(cwd, root, scope, tips, judged)) verbFetchRun(cwd, ['--root', root, '--remote', remote]);
 }
 

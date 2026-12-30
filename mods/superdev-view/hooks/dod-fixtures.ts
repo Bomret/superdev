@@ -35,10 +35,12 @@ export const DOD_SHORTEST_LINES: string[] = [
   '- [ ] Cr\u2028it — 01 — met: n\u2029ote',
 ]
 
-// Open lines scope.js never writes: a bare tick, an unjudged line, and a tick beside a note that settles nothing.
+// Open lines scope.js never writes: a bare tick, an unjudged line, a tick beside a note that settles nothing, and a tick
+// beside a note label with no text.
 export const DOD_OPEN_LINES: string[] = [
   '- [x] the widget renders',
   '- [ ] the widget renders',
   '- [x] the widget renders — 01 — not met: the note',
   '- [x] the widget renders — ceiling: the note',
+  '- [x] the widget renders — 01 — met: ',
 ]

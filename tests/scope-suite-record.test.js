@@ -11,7 +11,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { scopePath, run } = require('./scope-setup');
+const { scopePath, run, cli } = require('./scope-setup');
 
 const made = [];
 after(() => {
@@ -394,4 +394,39 @@ test('isTestPath: the one test-path classifier (ADR 0128)', () => {
   assert.ok(isTestPath(paths('bad entry', 'lib/*.t.js'), 'lib/r.t.js') && !isTestPath(paths('bad entry', 'lib/*.t.js'), 'tests/x.js'), 'a malformed entry is skipped');
   const defaults = ['services/api/tests/a.bats', 'src/test/java/FooTest.java', 'Libs/Weaver.Core.Tests/FooTests.cs', 'Libs/Weaver.Core.Test/Foo.cs', 'pkg/spec/x_spec.rb', 'src/latest/a.ts', 'contest/b.ts'];
   assert.deepEqual(defaults.map((p) => isTestPath('', p)), [true, true, true, true, true, false, false], 'default directories match at any depth by whole segment, .Tests and .Test directories too');
+});
+
+test('suite reusable: a refusal quoting a ledger header prints no control or invisible character.', () => {
+  const repo = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'scope-suite-printed-')));
+  made.push(repo);
+  const git = (args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
+  git(['init', '-q', '-b', 'main']);
+  git(['-c', 'user.email=t@example.com', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', 'commit', '-q', '--allow-empty', '-m', 'init']);
+  const tip = git(['rev-parse', 'HEAD']);
+  const EVIL = '\u001b[31m\u009b\u200b';
+  const cases = [
+    [`**Suite:** x${EVIL}y`, 'unreadable suite record: xy'],
+    [`**Suite:** x${EVIL}y @ ${tip}`, 'suite record is xy, not green'],
+    [`**Suite:** green @ a${EVIL}b`, 'no full run recorded at ab '],
+    // The sha reaches the refusal inside git's own answer to the ancestor question.
+    [`**Suite:** red @ a${EVIL}b`, 'suite record is red, not green (could not tell whether a\\u{1b}[31m\\u{9b}\\u{200b}b is an ancestor of '],
+  ];
+  const refused = (argv, want, label) => {
+    const r = cli(argv, '', repo);
+    assert.ok(!r.ok && r.err.includes(want) && !/[\u0000-\u001f\u007f-\u009f\u200b]/.test(r.err), `${label}: ${JSON.stringify(r.err)}`);
+  };
+  cases.forEach(([header, want], i) => {
+    const root = path.join(repo, `run${i}`);
+    fs.mkdirSync(root);
+    fs.writeFileSync(path.join(root, 'ledger.md'), `# Ledger — run${i}\n\n**Stage:** implementing\n${header}\n`);
+    refused(['suite', 'reusable', '--branch', 'main', '--root', root], want, header);
+  });
+  const root = path.join(repo, 'rerun');
+  fs.mkdirSync(root);
+  fs.writeFileSync(path.join(repo, 'a.test.js'), '');
+  git(['add', 'a.test.js']);
+  git(['-c', 'user.email=t@example.com', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'test']);
+  const next = git(['rev-parse', 'HEAD']);
+  fs.writeFileSync(path.join(root, 'ledger.md'), `# Ledger — rerun\n\n**Stage:** implementing\n**Rerun:** a.test.js @ ${next} x${EVIL}y\n`);
+  refused(['suite', 'rerun', 'a.test.js', '#2', '--root', root], `a.test.js @ ${next} xy`, 'rerun');
 });

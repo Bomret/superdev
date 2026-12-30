@@ -66,10 +66,10 @@ function gather(child) {
   return out;
 }
 // A `scope.js test` run from the main checkout holding the only slot until `<K>/go` exists; `<K>/held-done` marks its end.
-async function hold(K) {
+async function hold(K, cwd = repo) {
   const script = path.join(K, 'hold.sh');
   fs.writeFileSync(script, `touch ${K}/ready; while [ ! -e ${K}/go ]; do sleep 0.05; done; touch ${K}/held-done`);
-  const h = gather(spawn(process.execPath, [scopePath, 'test', 'path', 'f', '--', 'sh', script], { cwd: repo, stdio: ['ignore', 'ignore', 'pipe'] }));
+  const h = gather(spawn(process.execPath, [scopePath, 'test', 'path', 'f', '--', 'sh', script], { cwd, stdio: ['ignore', 'ignore', 'pipe'] }));
   h.release = async () => {
     fs.writeFileSync(path.join(K, 'go'), '');
     await h.done;
@@ -118,6 +118,26 @@ test('#waits: at one slot, a preparation started while a test run holds the slot
   assert.match(p.stderr, /^prepare: waiting for a test slot; held by test in /m);
   assert.ok(fs.existsSync(path.join(K, 'ran')));
   assert.equal(fs.existsSync(path.join(K, 'early')), false, 'the command ran after the holder ended');
+});
+
+test('#waits-printed: the waiting line shows the holder\'s tree with each unsafe character as an escape.', async () => {
+  const { tree, K } = worktree('');
+  fs.writeFileSync(path.join(tree, 'docs', 'agents', 'verification.md'), verification(section('`true`')));
+  git(tree, ['commit', '-q', '-am', 'prep']);
+  const evil = path.join(D, 'h\u009b\u200bt');
+  git(repo, ['worktree', 'add', '-q', '-b', 'held-evil', evil]);
+  fs.writeFileSync(path.join(evil, 'f'), '');
+  const h = await hold(K, evil);
+  let p;
+  try {
+    p = prepare(tree);
+    await waitFor(() => waits(p.stderr) === 1 || p.ended, 'the waiting line');
+  } finally {
+    await h.release();
+  }
+  await p.done;
+  assert.match(p.stderr, /held by test in \S*h\\u\{9b\}\\u\{200b\}t /);
+  assert.doesNotMatch(p.stderr, /[\u009b\u200b]/);
 });
 
 test('#interrupt: a waiter sent SIGINT ends at once and leaves no slot record of its own and no stamp.', async () => {

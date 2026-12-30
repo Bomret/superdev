@@ -41,6 +41,15 @@ const call = (argv, stdinJson, cwd) => {
   }
 };
 
+// `call`, through the real CLI in a child process, so a refusal comes back as stderr prints it: `main()` filters it there,
+// which `call` bypasses.
+const cli = (argv, stdinJson, cwd) => {
+  const r = require('./spawn-verdict').spawnDecided(process.execPath, [scopePath, ...argv],
+    { cwd: cwd || tmpDir(), input: stdinJson || '', encoding: 'utf8' }, 'scope.js ' + argv.slice(0, 2).join(' '));
+  const out = r.stdout.replace(/\n$/, '');
+  return r.status === 0 ? { ok: true, out } : { ok: false, err: r.stderr.replace(/\n$/, ''), exitCode: r.status, out };
+};
+
 const sliceJson = JSON.stringify({
   anchor: '#187 — Run state owned by a deterministic CLI (scope.js)',
   slices: [
@@ -259,6 +268,7 @@ module.exports = {
     return tmpDir();
   },
   call,
+  cli,
   sliceJson,
   writeDod,
   settleDod,

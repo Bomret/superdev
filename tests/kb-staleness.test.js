@@ -269,6 +269,28 @@ test('--help names --allow-stale', () => {
   assert.match(res.out, /--allow-stale/);
 });
 
+test('an invisible character in the base name shows as an escape in the refusal and the fetch command', () => {
+  withState(() => {
+    const repo = stampedRepo();
+    configure(repo, '- **Remote:** origin\n- **Base branch:** ma\u200bin');
+    const res = call(['--scope', SCOPE], repo);
+    assert.equal(res.ok, false);
+    assert.ok(res.err.includes('origin/ma\\u{200b}in is not in this checkout — fetch with git fetch origin refs/heads/ma\\u{200b}in'), res.err);
+    assert.ok(!res.err.includes('\u200b'), res.err);
+  });
+});
+
+test('a remote configured as a URL holding a login prints as <remote> in the refusal and the fetch command', () => {
+  withState(() => {
+    const repo = stampedRepo();
+    configure(repo, '- **Remote:** https://bot:s3cret@example.invalid/r.git');
+    const res = call(['--scope', SCOPE], repo);
+    assert.equal(res.ok, false);
+    assert.ok(res.err.includes('<remote>/main is not in this checkout — fetch with git fetch <remote> refs/heads/main'), res.err);
+    assert.ok(!res.err.includes('s3cret'), res.err);
+  });
+});
+
 test('a base branch documented with another remote\'s prefix is counted against that remote\'s branch', () => {
   withState(() => {
     const repo = stampedRepo();

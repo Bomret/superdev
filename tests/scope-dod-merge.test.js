@@ -62,6 +62,15 @@ test('#anchor-tags: the local verdict moves onto the anchor\'s line, which keeps
   assert.strictEqual(fs.readFileSync(dod, 'utf8'), '- [x] works — #11 — met: a\n- [ ] fast — #12 — not met: 3 s\n- [ ] added — #13\n');
 });
 
+test('#empty-note: a local line whose note is empty carries no verdict; the anchor line stays.', () => {
+  fs.writeFileSync(dod, '- [x] works — 01 — met: \n- [x] fast — 02 — met:\n');
+  const anchor = '- [ ] works — 01 — not met: red\n- [ ] fast — 02\n';
+  const r = merge(anchor);
+  assert.ok(r.ok, r.err);
+  assert.match(r.out, /dod-merge: kept 0 verdicts/, r.out);
+  assert.strictEqual(fs.readFileSync(dod, 'utf8'), anchor);
+});
+
 test('#ambiguous: two local lines pair with one anchor line; the anchor line stays as it is.', () => {
   fs.writeFileSync(dod, '- [x] works — 01 — met: a\n- [ ] works — 01 — not met: b\n');
   const r = merge('- [ ] works — 01\n');
@@ -83,4 +92,46 @@ test('#own-tag: of two local lines with one criterion, the one with the anchor l
   const r = merge('- [ ] works — 01\n- [ ] works — 02\n');
   assert.ok(r.ok, r.err);
   assert.strictEqual(fs.readFileSync(dod, 'utf8'), '- [x] works — 01 — met: a\n- [ ] works — 02\n');
+});
+
+test('#paired-as-compared: an issue URL pairs with its key, emphasis and backticks aside; the anchor\'s text and tag stay.', () => {
+  fs.writeFileSync(dod, '- [x] ships `https://acme.atlassian.net/browse/PROJ-1` -- **fast** — PROJ-2 — met: a\n');
+  const r = merge('- [ ] ships PROJ-1 — fast — PROJ-2\n');
+  assert.ok(r.ok, r.err);
+  assert.match(r.out, /dod-merge: kept 1 verdict/, r.out);
+  assert.strictEqual(fs.readFileSync(dod, 'utf8'), '- [x] ships PROJ-1 — fast — PROJ-2 — met: a\n');
+});
+
+// Lines whose text or tag only the exact comparison tells apart: the existing dod.md's verdicts stay on a resume.
+const keeps = (local, anchor, merged, kept) => {
+  fs.writeFileSync(dod, local);
+  const r = merge(anchor);
+  assert.ok(r.ok, r.err);
+  assert.match(r.out, new RegExp(`dod-merge: kept ${kept} verdict`), r.out);
+  assert.strictEqual(fs.readFileSync(dod, 'utf8'), merged);
+};
+
+test('#exact-qualifier: lines differing only in the scope qualifier keep their own verdicts.', () => {
+  const anchor = '- [ ] Release risk: none — scope (web)\n- [ ] Release risk: none — scope (api)\n';
+  const local = '- [x] Release risk: none — scope (web) — met: a\n- [ ] Release risk: none — scope (api)\n';
+  keeps(local, anchor, local, 1);
+});
+
+test('#exact-asterisk: lines differing only in an asterisk inside inline code keep their own verdicts.', () => {
+  const local = '- [x] lists `a*` — 01 — met: a\n- [x] lists `a` — 01 — met: b\n';
+  keeps(local, '- [ ] lists `a*` — 01\n- [ ] lists `a` — 01\n', local, 2);
+});
+
+test('#exact-underscore: untagged lines differing only in an underscore keep their own verdicts.', () => {
+  const local = '- [x] reads foo_bar — met: a\n- [x] reads foobar — met: b\n';
+  keeps(local, '- [ ] reads foo_bar\n- [ ] reads foobar\n', local, 2);
+});
+
+test('#exact-twice: one local line against two identical anchor lines gives both its verdict.', () => {
+  keeps('- [x] works — 01 — met: a\n', '- [ ] works — 01\n- [ ] works — 01\n', '- [x] works — 01 — met: a\n- [x] works — 01 — met: a\n', 2);
+});
+
+test('#other-tag: the first pass leaves one line of a repeated text; it takes no verdict from another tag.', () => {
+  const local = '- [x] works — 01 — met: a\n- [x] works — 03 — met: c\n';
+  keeps(local, '- [ ] works — 01\n- [ ] works — 02\n', '- [x] works — 01 — met: a\n- [ ] works — 02\n', 1);
 });

@@ -270,6 +270,18 @@ test('#dirty: a contained branch whose scopetree holds an uncommitted change sto
   assert.ok(!fs.existsSync(path.join(f.root, 'ledger.md')), 'no ledger is written');
 });
 
+test('#dirty-printed: a changed file name prints with each unsafe character shown as an escape.', () => {
+  const f = fixture();
+  git(['config', 'core.quotepath', 'false'], f.repo);
+  git(['branch', BRANCH, 'main'], f.repo);
+  git(['worktree', 'add', '-q', f.scopetree, BRANCH], f.repo);
+  fs.writeFileSync(path.join(f.scopetree, 'scr\u009b\u200batch.md'), 'x\n');
+  const r = open(f);
+  assert.strictEqual(r.word, 'dirty');
+  assert.ok(r.out.includes('scr\\u{9b}\\u{200b}atch.md'), r.out);
+  assert.doesNotMatch(r.out, /[\u009b\u200b]/);
+});
+
 test('#held: a different worktree holds the branch.', () => {
   const f = fixture();
   git(['branch', BRANCH, 'main'], f.repo);
@@ -288,7 +300,7 @@ test('#held: the holding worktree\'s path holds a newline and is named whole.', 
   git(['worktree', 'add', '-q', elsewhere, BRANCH], f.repo);
   const r = open(f);
   assert.strictEqual(r.word, 'held');
-  assert.ok(r.out.includes(elsewhere), 'names the holding worktree whole');
+  assert.ok(r.out.includes(elsewhere.replace('\n', '\\u{a}')), 'names the holding worktree whole, on one line: ' + r.out);
 });
 
 test('#closed: a closed ledger from a retired label is rotated aside, and the run is cut fresh.', () => {
@@ -432,6 +444,23 @@ test('#unreadable-doc (INV-0213): a code-management.md that cannot be read stops
   assert.strictEqual(fs.existsSync(path.join(f.root, 'ledger.md')), false, 'no ledger written');
   const named = open(f, ['--remote', 'origin']);
   assert.strictEqual(named.status, 0, `--remote is used whatever the document's state: ${named.out}${named.err}`);
+});
+
+test('#printed: the lock content and a commit subject print no control or invisible character, each line kept.', () => {
+  const EVIL = '\u001b[31m\u009b\u200b';
+  const locked = fixture();
+  fs.mkdirSync(locked.root, { recursive: true });
+  fs.writeFileSync(locked.lock, `plan ab${EVIL}c123\n`);
+  const l = open(locked);
+  assert.strictEqual(l.word, 'locked', l.out);
+  assert.match(l.out, /names another session: plan abc123\n/);
+  const ahead = fixture();
+  git(['checkout', '-q', '-b', BRANCH], ahead.repo);
+  commit(ahead.repo, 'work.md', 'w\n', `real ${EVIL}work`);
+  git(['checkout', '-q', 'main'], ahead.repo);
+  const n = open(ahead);
+  assert.strictEqual(n.word, 'not-contained', n.out);
+  assert.match(n.out, /real work\n/);
 });
 
 test('#prefix-namesake: a base with a configured remote\'s prefix is never a local branch of that name, so an unmerged scope branch is not reused and no branch is cut from it.', () => {

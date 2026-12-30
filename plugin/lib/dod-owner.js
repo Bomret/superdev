@@ -4,7 +4,7 @@
 // `dod-own` at run init and `dod-check` at plan time apply this one rule (ADR 0285, ADR 0311).
 
 const { fail } = require('./refusal.js');
-const { readOptionFile, QUALIFIED_TAG_RE } = require('./dod-line.js');
+const { readOptionFile, shown, QUALIFIED_TAG_RE } = require('./dod-line.js');
 const { STORE_REF_RE } = require('./dod-tags.js');
 
 // A slices-map key: a store reference, or, where the caller accepts them, a draft slice id.
@@ -29,7 +29,7 @@ function readSlices(verb, file, { draftIds = false } = {}) {
       problems.push(`${draftIds ? 'key' : 'reference'} ${m[1]} listed twice${two}: ${line}`);
     }
   }
-  if (problems.length) fail(`${verb} refused the slices file:\n` + problems.join('\n'));
+  if (problems.length) fail(`${verb} refused the slices file:\n` + problems.map(shown).join('\n'));
   return slices;
 }
 
@@ -90,7 +90,7 @@ function readEdges(verb, file, slices) {
       out.get(from).push({ to, gate: Boolean(gate) });
     }
   }
-  if (problems.length) fail(`${verb} refused the edges file:\n` + problems.join('\n'));
+  if (problems.length) fail(`${verb} refused the edges file:\n` + problems.map(shown).join('\n'));
   return out;
 }
 

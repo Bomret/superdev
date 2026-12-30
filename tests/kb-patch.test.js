@@ -346,3 +346,8 @@ test('one fence rule: a backtick line whose info string holds a backtick, or a t
   );
 });
 
+
+test('a refusal prints no control or invisible character', () => {
+  const r = require('node:child_process').spawnSync(process.execPath, [kbPatchPath, '--bo\u001b[31m\u009b\u200bgus', 'x'], { encoding: 'utf8' });
+  assert.match(r.stderr, /^kb-patch: unrecognized argument "--bogus"\n/);
+});

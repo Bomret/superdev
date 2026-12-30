@@ -9,7 +9,7 @@ const assert = require('node:assert');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const { SCOPE, BRANCH, git, commit, fixture, inv, find, abandonCall, shimEnv, unreadableDoc } = require('./scope-abandon-setup');
+const { SCOPE, BRANCH, git, commit, fixture, inv, find, abandonCall, shimEnv, unreadableDoc, apply } = require('./scope-abandon-setup');
 
 test('the inventory lists every item with its tip and marks the dirty tree, the uncontained branches, and the staged pages', () => {
   const f = fixture();
@@ -239,4 +239,16 @@ test('with an explicit --remote an unreadable code-management.md still inventori
   assert.strictEqual(r.status, 0, r.err);
   assert.ok(find(r, 'scope-remote', 'origin'), 'the explicit remote is read');
   assert.doesNotMatch(r.out, /code-management|run-state/, r.out);
+});
+
+test('a branch name prints in the inventory with no control or invisible character', () => {
+  const f = fixture();
+  git(['branch', `slice/${SCOPE}/x\u009b\u200by`, BRANCH], f.repo);
+  const r = inv(f);
+  assert.strictEqual(r.status, 0, r.err);
+  assert.ok(find(r, 'slice-branch', `slice/${SCOPE}/x\\u{9b}\\u{200b}y`), r.out);
+  assert.doesNotMatch(r.out, /[\u009b\u200b]/);
+  const a = apply(f, r.token);
+  assert.ok(a.out.includes(`x\\u{9b}\\u{200b}y`), a.out + a.err);
+  assert.doesNotMatch(a.out, /[\u009b\u200b]/);
 });

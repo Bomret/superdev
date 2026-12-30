@@ -10,27 +10,28 @@ const path = require('path');
 const { fail, readPresent } = require('./refusal.js');
 const { takeOption } = require('./options.js');
 const { readPosture } = require('./deployment-doc.js');
-const { parseDodLineReadings, dodCriterionLines, collapseWhitespace } = require('./dod-line.js');
+const { dodCriterionLines } = require('./dod-line.js');
+const { readCriterionLine, pairCriteria } = require('./dod-compare.js');
 const { readCriterion } = require('./dod-open.js');
 const { readDeployRecord } = require('./ledger-records.js');
+const { printable } = require('./printable.js');
 
-const CONTROL_RE = new RegExp('[\\x00-\\x1f\\x7f-\\x9f\\u2028\\u2029]');
-
-// A key or target name: one non-empty line with no control character, and no option-shaped word that is a missing value.
+// A key or target name: one non-empty line that `printable` leaves as it is, and no option-shaped word that is a missing value.
 function checkName(flag, value) {
   if (value === undefined || value === '' || value.startsWith('--')) fail(`route ${flag} needs a value`);
-  if (CONTROL_RE.test(value)) fail(`route ${flag} value must hold no newline or control character`);
+  if (printable(value) !== value) fail(`route ${flag} value must hold no newline, control character, or invisible character`);
   return value;
 }
 
-// The flags of one call: `{ merge, targets, open, closed, failed, none }`.
+// The flags of one call: `{ merge, targets, open, closed, failed, none, component }`.
 function parseFlags(args) {
-  const out = { merge: null, targets: [], open: [], closed: [], failed: false, none: false };
+  const out = { merge: null, targets: [], open: [], closed: [], failed: false, none: false, component: undefined };
   for (let i = 0; i < args.length; i += 1) {
     const flag = args[i];
     if (flag === '--repairs-failed') out.failed = true;
     else if (flag === '--repairs-none') out.none = true;
     else if (flag === '--target') out.targets.push(checkName(flag, args[++i]));
+    else if (flag === '--component') out.component = checkName(flag, args[++i]);
     else if (flag === '--merge') {
       out.merge = checkName(flag, takeOption(args.slice(i), flag, 'route '));
       i += 1;
@@ -74,12 +75,9 @@ function criterionLinesOrNull(text, label) {
   }
 }
 
-const keysOf = (line) => new Set(parseDodLineReadings(line).map((r) => collapseWhitespace(r.criterion)));
-const verdictOf = (line) => parseDodLineReadings(line)[0].verdict;
-
-// `route --root <run-root> [--merge <sha>] [--target <name>]… [--repair open|closed <key>]… [--repairs-failed] [--repairs-none]`
+// `route --root <run-root> [--component <name>] [--merge <sha>] [--target <name>]… [--repair open|closed <key>]… [--repairs-failed] [--repairs-none]`
 // with the anchor's Definition of Done on stdin. Prints the verdict line, then one `repair <key> is open; finish its chain first`
-// line per open repair on a `repair` verdict, then `hand-sync` where a `dod.md` line has no matching anchor line.
+// line per open repair on a `repair` verdict, then `hand-sync` where a `dod.md` line pairs with no anchor line (dod-compare.js).
 function verbRoute(cwd, root, args, anchorText) {
   const flags = parseFlags(args);
   const posture = postureAt(cwd, flags.merge);
@@ -93,12 +91,11 @@ function verbRoute(cwd, root, args, anchorText) {
   let unpaired = false;
   let differs = false;
   if (fromDod && anchor) {
-    for (const line of dodLines) {
-      const keys = keysOf(line);
-      const hit = anchor.find((a) => [...keysOf(a)].some((k) => keys.has(k)));
-      if (!hit) unpaired = true;
-      else if (verdictOf(hit) !== verdictOf(line)) differs = true;
-    }
+    const read = (line) => readCriterionLine(line, flags.component);
+    const dod = dodLines.map(read);
+    const { partner } = pairCriteria(dod, anchor.map(read), flags.component);
+    unpaired = partner.size < dod.length;
+    differs = [...partner].some(([a, d]) => a.verdict !== d.verdict);
   }
 
   const out = [];

@@ -561,6 +561,23 @@ test('an unreadable code-management.md refuses with no --remote, deleting nothin
   assert.strictEqual(named.lines.remote.word, 'deleted', `--remote is used whatever the document's state: ${named.out}`);
 });
 
+test('#nothing-to-judge-printed: a branch name from the ledger prints no control or invisible character.', () => {
+  const f = fixture({ ledger: '# Ledger — delete-me\n\n**Stage:** shipped\n**Branch:** feat/x\u001b[31m\u009b\u200by\n' });
+  const r = del(f);
+  const shown = 'feat/x\\u{1b}[31m\\u{9b}\\u{200b}y';
+  assert.strictEqual(r.out, `nothing-to-judge ${shown}\nneither refs/heads/${shown} nor refs/remotes/origin/${shown} is present\nnothing deleted\n`, r.err);
+});
+
+test('#verdict-printed: a branch that exists prints with no control or invisible character on every line.', () => {
+  const branch = 'feat/x\u009b\u200by';
+  const f = fixture({ ledger: `# Ledger — delete-me\n\n**Stage:** shipped\n**Branch:** ${branch}\n` });
+  git(['branch', branch, 'main'], f.repo);
+  const r = del(f);
+  assert.match(r.out, /^contained feat\/x\\u\{9b\}\\u\{200b\}y /, r.out + r.err);
+  assert.match(r.out, /^local deleted feat\/x\\u\{9b\}\\u\{200b\}y was /m);
+  assert.doesNotMatch(r.out, /[\u009b\u200b]/);
+});
+
 test('#tag-namesake-base: a tag spelled like base does not stand for the base branch, so an uncontained branch keeps every ref.', () => {
   const f = fixture();
   notContained(f);
