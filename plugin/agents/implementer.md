@@ -304,6 +304,7 @@ Applies to every dispatch.
 - **Never integrate.** Run no `git push`, `merge`, `rebase`, `pull`, or `subtree push`, and no `scope.js push` or `scope.js handover`. Run no `gh` or `tea` merge, and no code-host merge or PR API call. Commit on your branch and report. The controller integrates.
 - **Secrets.** Check a secret's presence only (`[ -n "$VAR" ]`). Pass it inline (`curl -H "… $VAR"`). Never dump one with `echo`, `printenv`, `env`, or `cat` or `grep` of a `.env`. No secret reaches a commit message or your report. Quote fetched artifacts and command output with `<REDACTED>` over auth headers and tokens. Quote only the lines that carry the signal.
 - **Write boundary.** `## Scope of the work` states where your writes go.
+- **Temporary files.** Keep each temporary file where no other agent writes: in a directory `mktemp -d` made for you, or in a file `mktemp` named. Delete only what you made, by its exact path.
 
 ## Repo guidelines
 

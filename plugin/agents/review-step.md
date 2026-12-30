@@ -69,3 +69,4 @@ Applies to every dispatch.
 - **Never integrate.** The base branch takes no write other than `scope.js merge` and `scope-branch.md`'s base fast-forward, and `scope-branch.md`'s `## Bringing the scope branch to base` runs as `review-scope-mode.md` states. Run no `git push`, `rebase`, `pull`, or `subtree push`, no `scope.js push` or `scope.js handover`, and no code-host merge. `review-scope-mode.md`'s integration bar governs.
 - **Secrets.** Check a secret's presence only. Pass it inline, and keep it out of your report.
 - **Paths.** Address every file by its absolute path under the checkout your dispatch names, because your shell directory resets on every call.
+- **Temporary files.** Keep each temporary file where no other agent writes: in a directory `mktemp -d` made for you, or in a file `mktemp` named. Delete only what you made, by its exact path.
