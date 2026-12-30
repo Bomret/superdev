@@ -9,7 +9,7 @@ migrates to the epic that promotion creates.
 below: a `shipped` ledger refuses append outright, rather than only when its stage differs from
 `shipped`.
 **Amended by:** [ADR 0356](0356-a-plan-is-revised-until-its-pull-request-opens.md),
-which adds a plan revision beside append: it edits unmerged slices and works until the pull request opens.
+which adds a plan revision beside append: it edits unmerged slices and works until the feature is submitted.
 
 **Context.** `/plan` writes a feature's slice DAG **once**, in full. The interview (`cross-exam.md`) runs
 until "the design tree is exhausted," and step 6 creates `docs/plans/<feature-slug>/` (or the equivalent

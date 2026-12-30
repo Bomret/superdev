@@ -129,6 +129,25 @@ pair per slice.
 
 The issue number is server-assigned, unique, and stable, so append names no continuation rule for `id`.
 
+## Plan revision
+
+`/superdev:plan` can change the plan of a feature that is not submitted.
+
+Every body change goes through **Edit an issue's body**, and a new slice through **Create an issue**, **Link a slice to its
+epic**, and **Record a dependency** above. The sub-issue cap counts every child of the anchor: open, closed, abandoned, and new.
+
+- **Remove a dependency:** `gh issue edit <blocked> --repo Bomret/superdev --remove-blocked-by <blocker>` (`gh issue edit
+  --help`, 2.108.0, checked 2026-12-30). Read the edge back with **Read a slice**: `blockedBy.nodes` holds no node with the
+  blocker's `url`, after the cut-short check. A blocker the read lacked before the call needs no removal.
+- **Change a title:** `gh issue edit <n> --repo Bomret/superdev --title "$title"`, `title` set from a quoted heredoc as
+  **Create an issue** sets it, and compare the `title` of a **Read a slice** with it.
+- **Change the test-applicability label:** `gh issue edit <n> --repo Bomret/superdev --remove-label <old> --add-label <new>`,
+  read back (**Read every label write back**): the issue carries the new one alone of `behavior`, `mechanical`, and
+  `docs`, and every other label it had.
+- **Close a dropped slice:** **Remove a dependency** for each edge that names it, then **Close as abandoned**. Read it back
+  with `gh issue view <n> --repo Bomret/superdev --json state,stateReason`: `CLOSED` and `NOT_PLANNED`. It keeps its parent
+  link.
+
 ## When a skill says "write slices to the store"
 
 Check the sub-issue cap first. **≥2 slices**: create the epic first (global DoD, type label, Scope line),

@@ -64,6 +64,13 @@ acceptance criteria for the whole feature. `/implement`'s run init and the final
 - **A plan with two or more slices** → carries a global Definition of Done (the epic) beside the per-slice
   `acceptance` fields.
 
+### The slice body
+
+**The slice body.** Applies to every slice's issue a plan creates. Its body holds two headings on lines of their own, the
+`spec` under `## What to build` and the `acceptance` checklist under `## Acceptance`, on every store. A line that follows
+neither section, such as an anchor line, keeps the place the store document gives it. A section edit finds each part by
+its heading (`plan-authoring.md`'s `### An edit by section`).
+
 ### Criterion tags
 
 **The tag.** Applies to every criterion of an epic's Definition of Done. Each criterion carries a **tag**: the slice
@@ -200,6 +207,18 @@ is itself the anchor, the shape `plan-authoring.md`'s `## Append mode` reads as 
 
 - Each store's own `## Scope anchor` section specialises *Recognise one* and *Ambiguous* to this rule.
 - **Two open anchors whose Scope names share a slug** are ambiguous too (`### Ambiguous anchors`).
+
+### An abandoned child
+
+**An abandoned child.** Applies to every listing of a feature's slices, whatever command reads it. A child closed as
+abandoned (`### Closing as abandoned`) is no slice of the feature: leave it out of the slices, the tier, and the
+Definition of Done's owners. Each store's **List feature slices** states the signal its read carries. A store whose signal
+is a comment reads the comments of each closed child, and a failed read of them is a failed listing.
+
+- **A `depends-on` that names one** → it matches no slice, so it reads as an outside blocker with the verdict
+  `abandoned` (`### Outside blocker`).
+- **The slices of every repository on a shared anchor** (*A shared anchor* below) → that listing keeps an abandoned child,
+  because it tells which repositories take part.
 
 ### The anchor dependency
 
@@ -672,8 +691,8 @@ commands and vocabulary live in the active `docs/agents/issue-tracker.md`, and t
 - `id` ↔ the issue key/number (record the mapping in the plan or ledger so `depends-on` can reference real keys).
 - `title` ↔ issue title.
 - `depends-on` ↔ the tracker's "is blocked by" link type.
-- `spec` ↔ issue description body ("What to build").
-- `acceptance` ↔ a checklist in the description (or sub-tasks).
+- `spec` ↔ the `## What to build` section of the issue's body (`### The slice body`).
+- `acceptance` ↔ a checklist in the body's `## Acceptance` section.
 - `test-applicability` ↔ a label.
 - the feature ↔ the scope anchor's reference, its slices grouped by the tracker's parent link where it has one
   (`## Scope name`).
@@ -731,8 +750,8 @@ that leaves the status marker on the closed issue contradicts this rule.
 
 ### Closing as abandoned
 
-**Close as abandoned.** Applies to a slice, a scope anchor, or an intent record `/superdev:abandon` drops. Read it
-first: a record already closed needs nothing more. Otherwise strip its status markers as `### Closing an issue`
+**Close as abandoned.** Applies to a slice, a scope anchor, or an intent record `/superdev:abandon` drops, and to a slice
+a plan revision drops. Read it first: a record already closed needs nothing more. Otherwise strip its status markers as `### Closing an issue`
 states, then close it with the store's abandoned signal, which every reader of an abandoned close reads. A failed
 status-marker strip, or a failed write of the signal apart from the close, is reported once and the issue still
 closes. A close that itself fails stays a failed store call for its caller.
@@ -740,8 +759,8 @@ closes. A close that itself fails stays a failed store call for its caller.
 ### Loading slices
 
 **Load slices from the store.** Applies to every skill that loads a feature's slices. Read the scope anchor, list the
-feature's slices, read each, and reconstruct the slice fields from the store's field mapping. Fan the per-slice reads
-out in parallel. A blocker that is a slice beneath the anchor becomes that slice's `depends-on`. An outside blocker
+feature's slices without its abandoned children (`### An abandoned child`), read each, and reconstruct the slice
+fields from the store's field mapping. Fan the per-slice reads out in parallel. A blocker that is a slice beneath the anchor becomes that slice's `depends-on`. An outside blocker
 stays with its slice, keyed by repository and number, and is weighed each time a consumer weighs the slice, never once
 at load (`### Outside blocker`). A feature with no slice beneath its anchor (a single-slice feature) takes the lone
 slice issue's own `acceptance` as its global Definition of Done.
@@ -775,12 +794,13 @@ quirks, and leaves the rest to the sections below.
 
 **Write slices to the store.** Applies to every plan `/superdev:plan` writes to the store.
 
+- **The body of each slice** → `### The slice body`'s two headings.
 - **Two or more slices** → create the epic first, holding the global Definition of Done and the anchor's identity the
   store carries (a type label and the Scope line, `### The Scope line`). Then create one issue per slice, in parallel,
   and once every slice's reference is known, link each slice under the epic (`### The parent link`) and write the
   dependencies (`### The dependency write`), in parallel.
 - **Exactly one slice** → skip the epic. Create only the slice issue, carrying the anchor's identity and the global
-  Definition of Done folded into its `acceptance` checklist, and write no parent link and no dependency.
+  Definition of Done folded into the checklist under its `## Acceptance`, and write no parent link and no dependency.
 - **A prerequisite feature the interview named** → either way, write the anchor dependency on the anchor: the epic, or
   the lone slice issue (`### The anchor dependency`).
 - **The read-backs** → each write's read-back runs once the write it checks has returned.
@@ -801,8 +821,8 @@ feature-level relations never collide on one issue. Each write's read-back looks
   repair label (`### The repair label`).
 - **The Absorbs line and the Intent line** → appended, and revised in place on an append that absorbs more records or
   is seeded from another intent record.
-- **The Structural line** → appended, and revised in place on an append, which appends it to an anchor that carries
-  none.
+- **The Structural line** → appended, and revised in place on an append or a plan revision, which appends it to an
+  anchor that carries none.
 
 ### The tag rewrite
 

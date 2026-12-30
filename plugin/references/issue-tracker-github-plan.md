@@ -123,6 +123,25 @@ The planning step can extend a feature that already has issues.
 
 The `number` is the slice's `id`.
 
+## Plan revision
+
+The planning step can change the plan of a feature that is not submitted.
+
+Every body change goes through **Edit an issue's body**, and a new slice through **Create an issue**, **Link a slice to its
+epic**, and **Record a dependency** above. The sub-issue cap counts every child of the anchor: open, closed, abandoned, and new.
+
+- **Remove a dependency:** `DELETE
+  /repos/<owner>/<repo>/issues/<blocked-number>/dependencies/blocked_by/<the blocker's global id>` (GitHub REST API,
+  *Remove dependency an issue is blocked by*, checked 2026-12-30). Read the edge back through **Read a slice's blockers**: the blocker is gone from
+  the listing. A blocker the listing lacked before the call needs no removal.
+- **Change a title:** `PATCH /repos/<owner>/<repo>/issues/<number>` with `{ "title": "<title>" }`, and compare the `title`
+  of a **Read a slice** with it.
+- **Change the test-applicability label:** `DELETE /repos/<owner>/<repo>/issues/<number>/labels/<old>`, then `POST
+  /repos/<owner>/<repo>/issues/<number>/labels` with `{ "labels": ["<new>"] }`. Read `labels` back with **Read a slice**: it
+  carries the new one alone of `behavior`, `mechanical`, and `docs`, and every other label it had.
+- **Close a dropped slice:** **Remove a dependency** for each edge that names it, then **Close as abandoned**. Read it back
+  with **Read a slice**: `state` is `closed` and `state_reason` is `not_planned`. It keeps its parent link.
+
 ## When a skill says "write slices to the store"
 
 Check the sub-issue cap first, then write the slices: the parent link is **Link a slice to its epic**, and

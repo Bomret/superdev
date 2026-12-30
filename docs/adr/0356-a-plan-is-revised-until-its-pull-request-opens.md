@@ -1,4 +1,4 @@
-# 0356: A plan is revised until its pull request opens
+# 0356: A plan is revised until its feature is submitted
 
 **Status:** Accepted
 
@@ -10,7 +10,7 @@ can change the plan of a started run, on any slice store. Operators therefore ed
 the run disagreed while the run went on building.
 
 **Decision.** `/superdev:plan` has a fourth plan kind, the **plan revision**. An attended operator starts it from
-`planned` until the pull request opens.
+`planned` until the feature is submitted. A draft pull request that opened before the review ends nothing (ADR 0360).
 
 1. A revision edits every slice that is not merged, adds slices, and drops slices that never started. A merged slice's
    record stays as it is. A started slice is edited and never dropped, because at the `lite` tier its commits already

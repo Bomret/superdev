@@ -75,11 +75,13 @@ signal in the list. Name the signal that fired and what clears it.
 
 **No override.** Applies to every refusal. No override argument exists. Fixing the state is the only escape.
 
-**Name the remedy.** Applies to every refusal a stage, a done anchor, or a snapshot raised. Name the remedy
+**Name the remedy.** Applies to every refusal an active run, a stage, a done anchor, or a snapshot raised. Name the remedy
 `plan-authoring.md`'s `## Append mode` gives.
 
 - **A stage from `implementing` on, a done anchor, or a `shipped` or `closed` snapshot** → a **new feature** carrying
   `**Blocked by feature:** #<anchor>` (`plan-contract.md` → *Scope anchor*), opened now.
+- **A stage from `implementing` to `documented`** → beside it, the **revise** choice, which changes the running feature's
+  own plan. Recommend it where the new work belongs to this feature's goal.
 - **A shipped feature whose run root's `dod.md` holds a `not met:` line** → the **repair** choice.
 - **A feature only its snapshot shows shipped** → read those lines off the Definition-of-Done lines in the same body
   file, in place of `dod.md`.

@@ -108,6 +108,28 @@ The planning step can extend a feature that already has issues.
 
 The issue index is the slice's `id`.
 
+## Plan revision
+
+The planning step can change the plan of a feature that is not submitted. Every body change goes through **Edit an issue's
+body**, and a new slice through **Create an issue** and **Record a dependency** above.
+
+- **Remove a dependency:** an edge sits in one of two places, so read both. **List a slice's native blockers** shows a native
+  one, and the blocked issue's body shows a `**Depends on:** #<blocker>` line.
+  - **Native** → build the blocker's `IssueMeta` as **Record a dependency** does, and send `tea api -i -X DELETE
+    '/repos/{owner}/{repo}/issues/<index>/dependencies' -d @"$c"` (Forgejo API, `issueRemoveIssueDependencies`,
+    codeberg.org/swagger.v1.json, checked 2026-12-30), judging the HTTP status from stderr. `200` is a removal. Read it back through **List a
+    slice's native blockers**: the blocker is gone.
+  - **The body line** → one **Edit an issue's body** that deletes every `**Depends on:**` line whose blocker the revision
+    removes. The read-back looks for each line's absence, and for every other `**Depends on:**` line.
+- **Change a title:** `tea issues edit <index> -t "$title"`, `title` set from a quoted heredoc as **Create an issue** sets
+  it, and compare the `title` of a **Read a slice** with it.
+- **Change the test-applicability label:** remove the old one and add the new one through *tea conventions* **Add or remove a
+  label by id**, read back (**Read every label write back**): the issue carries the new one alone of `behavior`,
+  `mechanical`, and `docs`, and every other label it had.
+- **Close a dropped slice:** **Remove a dependency** for each edge that names it, then **Close as abandoned**. Read it back:
+  **Read a slice** shows `state` `closed`, and **Read its comments** shows the `Closed as abandoned.` comment. It keeps the
+  feature label.
+
 ## When a skill says "write slices to the store"
 
 Write the slices: this store writes no parent link, and the dependency is **Record a dependency**.

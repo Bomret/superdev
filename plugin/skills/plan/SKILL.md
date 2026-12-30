@@ -402,7 +402,7 @@ A triage record already written is amended instead, through the store's own `## 
 
 **The Scope name.** Applies before anything is written. State the Scope name with the slice list, and check it again by §1's **A Scope name in use**: a refusal writes nothing to the store.
 
-**The records.** Applies to the approved slices. Write them per the plan document as issues, with the plan-contract's `id`, `depends-on`, `test-applicability`, `spec`, and `acceptance` fields.
+**The records.** Applies to the approved slices. Write them per the plan document as issues, with the plan-contract's `id`, `depends-on`, `test-applicability`, `spec`, and `acceptance` fields, each slice's body in the form of plan-contract.md's `### The slice body`.
 
 - **Exactly one slice** → the epic is optional (plan-contract.md): fold the global Definition of Done into that slice's `acceptance` and write only the slice. It carries no tags and runs no `dod-tags`.
 - **Two or more slices** → write the epic carrying the global Definition of Done, each criterion tagged in `plan-contract.md`'s line format (*Criterion tags*), plus each slice.
