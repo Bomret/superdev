@@ -158,14 +158,14 @@ Applies to every open anchor, triage record, intent record, running, stranded, `
 | `awaiting wrap-up` | an open anchor over a `shipped` run, not `deploy resume`, that the shipped-run rule sends to wrap-up; or a `shipped` run root whose anchor is closed, not `deploy resume`; or a `closed` run root over an open shared anchor whose every slice is closed and every Definition-of-Done line settled | `/superdev:wrap-up <anchor reference>`, naming the hand-sync first where the rule does; for a `closed` run over a shared anchor, `/superdev:wrap-up <anchor reference>` (it closes the anchor) |
 | `in flight` | a run root short of `shipped`, not `planned`, not `awaiting merge` or `merge unrecorded` | the chain command its stage has not reached |
 | `elsewhere` | an open anchor with no run root whose snapshot stage is past `planned` and short of `shipped` | `elsewhere: <stage>, step <step>` — finish the run on the machine that holds it, or, when none does, `/superdev:implement <anchor reference>`, which adopts it |
-| `claimed` | an open anchor with no run root or a matched run root at `planned`, claimed by someone else (`## Claims`) | `claimed by <assignees> — theirs; /superdev:implement asks before taking it over` |
+| `claimed` | an open anchor with no run root or a matched run root at `planned`, or a triage record no open anchor's Absorbs line names, claimed by someone else (`## Claims`) | for an anchor, `claimed by <assignees> — theirs; /superdev:implement asks before taking it over`; for a triage record, `claimed by <assignees> — theirs` |
 | `waiting` | an anchor dependency it records is unsatisfied (`${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md` → *The anchor dependency*); a native outside blocker on the anchor reads `open` or `abandoned` (*Outside blocker* there), none reading `unreadable`; or a `closed` run root over an open shared anchor while another repository's slice under it is open, or while every slice is closed and a Definition-of-Done line on the anchor is unsettled | the anchor it waits on; for a blocker closed as abandoned, `waits on <blocker> — abandoned; edit its Blocked by feature line`; for each native outside blocker, `waits on <repository>#<number>`, and for an abandoned one `waits on <repository>#<number> — abandoned; remove the relation on the host`; for a shared anchor with an open slice, `waits on <components> — open slices there`, naming each component with an open slice; for one with only unsettled lines, `waits on <owners> — unsettled lines`, naming each unsettled line's owner |
 | `absorbed` | a triage record or an untriaged item an open anchor's Absorbs line names | the absorbing anchor's own next step, naming that anchor; for a `claimed` absorbing anchor, its claim, with no `/superdev:implement` |
 | `needs planning` | a triage record no open anchor's Absorbs line names, or an anchor that is neither itself a slice nor has slices beneath it, in this repository or, for a root under another recorded sibling's component, in that sibling | for a triage record, `/superdev:plan` with the record's title in double quotes as its argument, which names the record to plan; for an anchor, `/superdev:plan`; for a root under another sibling's component with no slice, `/superdev:plan` in that sibling's checkout (the path `scope.js siblings` printed, else its component name) |
 | `intent` | an open intent record | `/superdev:plan` — it offers the record |
 | `unreleased` | an anchor with no release signal (store document's `## Release`) | a release decision |
 | `ready` | every remaining anchor: released, dependencies and native outside blockers satisfied, and no run root or a matched run root at `planned` | `/superdev:implement <anchor reference>`; for an anchor whose slices span two or more components, sibling-only or not, per `${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md` → *A shared anchor*'s **The route.** bullet, `/superdev:conduct <anchor reference>`, the components read from `docs/agents/issue-tracker.md`'s **List an anchor's slices in every repository**, made only for an anchor on this row and only with a Repository component configured (the call missing: route from the own-component listing, with one gap line above the table naming `/superdev:setup`); for a sibling-only anchor under one component, `/superdev:implement <anchor reference>` in that repository's checkout (the path `scope.js siblings` printed, else its component name) |
-| `untriaged` | an open store record the store document's `## Untriaged item` rule reads as untriaged | read it; `/superdev:plan <reference>` plans it — a human decides |
+| `untriaged` | an open store record the store document's `## Untriaged item` rule reads as untriaged | read it; `/superdev:plan <reference>` plans it — a human decides; for one claimed by someone else (`## Claims`), `claimed by <assignees> — theirs` |
 
 ## Shipped routing
 
@@ -180,10 +180,11 @@ Applies to every triage record and untriaged item. Read every open anchor's Abso
 
 ## Claims
 
-Applies once the listings answered. Read each open anchor's claim per `${CLAUDE_PLUGIN_ROOT}/references/assignee.md`'s `## Claim`, resolving the operator once per survey and reading the assignees through the store document's **Read an issue's assignees** call.
+Applies once the listings answered. Read the claim of each open anchor, each triage record no open anchor's Absorbs line names, and each untriaged item the table shows, per `${CLAUDE_PLUGIN_ROOT}/references/assignee.md`'s `## Claim`, resolving the operator once per survey and reading the assignees through the store document's **Read an issue's assignees** call.
 
-- **Claimed by someone else** → the anchor's row is `claimed`, naming its assignees, unless an earlier bucket fits it first.
-- **Unassigned, or the operator among its assignees** → the anchor routes as if no claim existed.
+- **An anchor or a triage record claimed by someone else** → its row is `claimed`, naming its assignees, unless an earlier bucket fits it first.
+- **An untriaged item claimed by someone else** → it stays `untriaged`, and its act names its assignees.
+- **Unassigned, or the operator among its assignees** → the item routes as if no claim existed.
 - **A gap** (`assignee.md`'s **A gap means no check**) → its line goes above the table, no row is `claimed`, and every other row routes as if no claim existed.
 
 ## Submitted runs
@@ -236,4 +237,4 @@ Rank the eligible rows by these rules:
 - **Stranded.** A stranded run root is the most expensive item in the backlog. It ranks right after `blocked`.
 - **One command away.** Every `awaiting …` row, `merge unrecorded`, and `needs repair` come next after `stranded` and before `in flight`, in the table's order.
 - **Last.** An `untriaged` item ranks last.
-- **Never the move.** A `running`, `elsewhere`, `claimed`, or `absorbed` row is never the move. When every other row is one of these, the line names why no move is recommended, such as every remaining anchor being claimed by someone else.
+- **Never the move.** A `running`, `elsewhere`, `claimed`, or `absorbed` row, and an `untriaged` row claimed by someone else, is never the move. When every other row is one of these, the line names why no move is recommended, such as every remaining anchor being claimed by someone else.

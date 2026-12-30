@@ -11,7 +11,7 @@
 - `<cut>`: the commit `<branch>` was cut from, `git -C <tree> rev-parse HEAD` right after the cut.
 - `<sources>`: the **Triage record**s and **Plain issue**s the work started from. They are the record the argument or a picked intent's source line names and every record the operator picked to absorb before the offer.
 
-**The writes outside the worktree.** Applies to every section. The off-ramp writes to the slice store only what `## 7. The successful exit` lists, and it writes nothing to the code host (INV-0206).
+**The writes outside the worktree.** Applies to every section. The off-ramp writes to the slice store only the claim of `## 3. The worktree` and what `## 7. The successful exit` lists, and it writes nothing to the code host (INV-0206).
 
 ## 1. The criterion
 
@@ -36,12 +36,23 @@
 
 ## 3. The worktree
 
-**Ignore `.superdev/`.** Applies first. Run the ignore check of `review-inline-fix.md`'s `## 1. The ignore check`, with its three outcomes.
+**Read the claim.** Applies first, to each of `<sources>`. Resolve the operator and read the record's assignees with a fresh read, per `assignee.md`'s `## Claim`.
+
+- **Claimed by someone else** → name the record and its assignees, and ask one question for all such records per `question-form.md`: do the work inline anyway? Only an unambiguous yes takes them over (its **An acting question**). On any other answer the calling skill goes on as after "continue superdev".
+- **A gap** (`assignee.md`'s **A gap means no check**) → go on, and write no claim.
+
+**Ignore `.superdev/`.** Applies once the claim is read. Run the ignore check of `review-inline-fix.md`'s `## 1. The ignore check`, with its three outcomes.
 
 **Cut the worktree.** Applies once the ignore check passed. Run `git -C <main> worktree add -b <branch> <tree> HEAD`, never `-B`.
 
 - **The command fails** (the branch exists, the directory exists, a worktree registration names the path, the ref name is invalid, or `HEAD` names no commit) → the off-ramp ends here. The calling skill removes, deletes, and writes nothing more, so every intent, record, draft, and design sketch stays as it was. Its closing message ends on its Next block with a `Blocked: <what git reported>` line, and the fence holds the calling skill's own command, `/superdev:brainstorm` or `/superdev:plan`.
 - **It succeeds** → tell the operator `<tree>` and `<branch>`. Say that uncommitted changes in the invoking checkout are not carried over.
+
+**Write the claim.** Applies right after a successful cut, to each of `<sources>`. Read its assignees again, then run **Replace an issue's assignees** with the operator, per `assignee.md`'s `## Claim`.
+
+- **The operator among the assignees, or `"assignee": "none"` configured** → write nothing.
+- **Someone else, in a set the operator did not judge** → write nothing, name the record and its assignees, and go on.
+- **A failed read or replace** → report it once and go on.
 
 ## 4. The work
 
@@ -112,12 +123,13 @@
 - The closing run and its result, the reason a selector run was replaced, or the `not run: <reason>` record.
 - Each inherited failure.
 - What the disposal settled and deleted, and each record it commented on.
+- Each record the work claimed, and each assignee the claim displaced.
 - That committing, merging, `git -C <main> worktree remove <tree>`, and `git -C <main> branch -D <branch>` stay the operator's.
 - The offered review: after committing, run an ad-hoc `/superdev:review <cut>..<branch>`. A working-tree review from the main checkout sees the ignored worktree as empty.
 
 ## 8. The stopped exit
 
-**Keep everything.** Applies to every stop after the cut. `<tree>`, `<branch>`, the intent, the drafts, and the design sketch stay as they are. Post no comment to any record.
+**Keep everything.** Applies to every stop after the cut. `<tree>`, `<branch>`, the intent, the drafts, the design sketch, and each claim stay as they are. Post no comment to any record.
 
 - **A stop that began at `/superdev:brainstorm` §6** → set the intent file to `status: ready`, so `/superdev:plan` offers it.
 
@@ -131,5 +143,5 @@
 - `<tree>` and `<branch>`, both always, and whether `<tree>` holds uncommitted changes.
 - `<cut>`.
 - Each inherited failure.
-- Each of `<sources>`, by reference.
+- Each of `<sources>`, by reference, with whether the work claimed it and each assignee the claim displaced.
 - The intent, the drafts, and the design sketch that stay.

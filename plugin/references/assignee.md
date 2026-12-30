@@ -1,6 +1,6 @@
 # Assignee
 
-The account every issue a run creates is assigned to, the **Claim** `/superdev:implement` writes over that assignment,
+The account every issue a run creates is assigned to, the **Claim** `/superdev:implement` and inline work write,
 and the operator configuration file that names the account beside the operator's other settings. `## Assignee` and
 `## Claim` state the generic contracts, and the active `docs/agents/issue-tracker.md` specialises each in a section of
 the same name.
@@ -86,7 +86,7 @@ inside a submodule. `scope.js root <slug>` prints a run root and resolves no mai
 ### Applied at creation
 
 **Applied at creation.** Applies to the epic and every slice. Set the assignee when the issue is created. The one
-follow-up write over issues that already exist is the claim, which `/superdev:implement` alone makes (`## Claim`).
+follow-up write over them is the claim, which `/superdev:implement` alone makes (`## Claim`).
 
 ### A bad assignee never costs the run its issues
 
@@ -109,9 +109,10 @@ whoami call, **Resolve the operator**, which `/superdev:setup` cites.
 
 ### The claim
 
-**The claim.** Applies to every reader and writer of a scope anchor's assignees: `/superdev:status` reads it, and
-`/superdev:implement` reads and writes it. An anchor is claimed by someone else when it carries at least one assignee
-and the operator is none of them. An unassigned anchor is unclaimed.
+**The claim.** Applies to every reader and writer of the assignees of a scope anchor, a triage record, or a plain
+issue. `/superdev:status` reads it. `/superdev:implement` reads and writes it on an anchor, and inline work reads and
+writes it on each record it started from (`inline-offramp.md`'s `## 3. The worktree`). Such an issue is claimed by
+someone else when it carries at least one assignee and the operator is none of them. An unassigned one is unclaimed.
 
 ### The operator
 
@@ -140,8 +141,8 @@ its own conventions:
 ### Reading assignees
 
 **Reading assignees.** Applies to every **Read an issue's assignees**. It answers the identifiers an issue is
-assigned to, and an empty set for an unassigned issue. A command's first read of an anchor may take them from the
-listing that already returned the anchor. Every later read of the same anchor in one command is a fresh read of the
+assigned to, and an empty set for an unassigned issue. A command's first read of an issue may take them from a
+listing that already returned them. Every later read of the same issue in one command is a fresh read of the
 issue, so it sees an assignee set after the listing.
 
 ### Replacing assignees
