@@ -415,7 +415,7 @@ line per bullet `scope.js get deferred` prints, an earlier invocation's included
 
 **The reviewed tip.** Applies to every write of the reviewed tip: §2's **The record after a verdict**, and once more at every exit that judged a tip, a finding open or not, after the exit's last write to the review log and before its closer, so the record says whether work stands open (ADR 0273, ADR 0359, INV-0201). Run `scope.js reviewed set --root <run-root> --branch <branch> --tip <judged tip>`, whether the stage line was written or left alone. `<judged tip>` is the scope tip the last verdict judged: the entry dispatch's `<branch>` tip, the last re-review's `<cycle-tip>`, a conflict-resolving merge's `<merge-tip>`, or `<sha>` on `unchanged`. A conflict-free base merge §4.1's **The moved base** made after that verdict leaves it as it stood, and the next invocation's delta reads that merge.
 
-- **A closing batch that landed commits** → `<judged tip>` is its last commit, a revert included (`review-scope-batch.md`'s **The batch's end**).
+- **A closing batch that landed commits** → `<judged tip>` is the tip `review-scope-batch.md`'s **The batch's end** names, or a later re-review's `<cycle-tip>`.
 - **An exit no verdict of this invocation precedes** → leave the record as it stands.
 - **A refused `reviewed set`** (as with no `dod.md` in the run root) → report it in one line and go on to the exit's closer. The next invocation continues from the earlier record, or reads the whole range where none stands.
 
