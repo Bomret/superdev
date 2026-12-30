@@ -101,6 +101,12 @@ esac
   `gh api 'repos/Bomret/superdev/pulls?head=Bomret:<scope-branch>&state=open'`).
   Leaving `--state open` off would surface closed and merged pull requests too, including an old one left
   over from a reused branch name. Never widen the filter to catch one of those.
+- **Find every pull request of a head branch**, to learn whether a branch already has one: `gh pr list --repo
+  Bomret/superdev --head <scope-branch> --state all --limit 100 --json
+  number,state,isDraft,isCrossRepository,headRefOid,title,url`. Leave out an entry with `isCrossRepository` true, because
+  its branch is another repository's. `state` reads `OPEN`, `CLOSED`, or `MERGED`. An old one of a reused branch name is
+  listed too, so compare each `headRefOid` with the branch's own commits. A failed call, or one that returns 100 entries,
+  is a failed listing and never "none".
 - **`<tested-tip-sha>` above is never read from the host.** It is the local scope-branch tip
   `scope.js suite reusable` just accepted (a ship suite waiver for it included), the carry covered, ship's own local
   run passed, or whose named checks `scope.js ci` judged green, resolved with `git rev-parse <branch>` in the scope checkout.
@@ -134,9 +140,9 @@ cat "$c"
 ## Edit the pull request body
 
 Only the automated workflow uses this section, and it gives no permission to edit a pull request unasked.
-A run that resolves a deferred finding after `/superdev:submit-pr` opened the pull request rebuilds that
-pull request's `## Deferred to a plan` section (`references/scope-findings.md`'s `## Deferred findings`,
-ADR 0121). Only an open pull request is edited.
+`/superdev:submit-pr` brings the title and body of a pull request it takes over to the run's final state (ADR 0360). A
+run that resolves a deferred finding while its pull request is open rebuilds that pull request's `## Deferred to a plan`
+section (`references/scope-findings.md`'s `## Deferred findings`, ADR 0121). Only an open pull request is edited.
 
 - **Read it**: `gh pr view <number> --repo Bomret/superdev --json state,body` (or
   `gh api repos/Bomret/superdev/pulls/<number>` for `state`, `merged`, and `body`), into a file. Only `state`
@@ -149,6 +155,8 @@ ADR 0121). Only an open pull request is edited.
   a failed producer, or an empty result stops the chain before the edit, and the body stays as it was.
   Stdin from a pipe is never the body source: a pipe drops the producer's exit status, and an empty body
   replaces the pull request's own.
+- **Edit the title**: `gh pr edit <number> --repo Bomret/superdev --title "$title"`, on an open pull request only,
+  `title` set from the quoted heredoc of **Open the PR**.
 
 ## Close the pull request
 

@@ -74,9 +74,10 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
   `docs fresh --branch <branch> --base <base-ref>` judges that record read-only, with no trace record, no digest seal,
   and no run lock: `fresh` and the run root's judged-current list `docs-current`, one path per line or its one `none:
   <reason>` line, or `stale <reason>` (ADR 0301, INV-0050).
-- **`**PR:** #<n>`** — the pull request `/superdev:submit-pr` opened for the scope branch. Read with `get pr`,
-  written with `pr set <n>` (a bare number, `#` optional) the moment the pull request opens, and removed with `pr
-  clear`.
+- **`**PR:** #<n>`** — the scope branch's pull request, which `/superdev:submit-pr` opened or took over. Read with `get pr`,
+  written with `pr set <n>` (a bare number, `#` optional) the moment the step knows it, and removed with `pr clear`. The
+  stage says how far it is: below `submitted` the pull request is still in review and nothing merges it, and from
+  `submitted` on it awaits the merge (INV-0285).
 - **`**Deploy:** <target> <state>[ exit <n>][, …]`** — one entry per deploy target (`docs/agents/deployment.md`'s
   targets table), in the order each target was first recorded. Its rules are in **The deploy record**.
 - **`**Suite:** <result> @ <sha>`** — the **suite record** (CONTEXT.md). Its rules are in **The suite

@@ -178,7 +178,8 @@ longer lists the finding, resolve it in this order:
      on it** and leave the record open, reporting a failed read once per run.
    - A store document with no `## Triage record` **Comment on it** call leaves the record open, reported once per run.
    - A bullet that names no record closes nothing.
-3. **Rebuild the open pull request's deferred section**, when `scope.js get pr` names a pull request, through
+3. **Rebuild the open pull request's deferred section**, when `scope.js get pr` names a pull request, also below
+   `submitted`, through
    `docs/agents/code-management.md`'s `## Edit the pull request body` section. With bullets left, write the `##
    Deferred to a plan` heading and every bullet `get deferred` still prints, one `- ` line each, to `<section-file>`;
    with none left, set `sec=` empty, which drops the heading. Print the new body with

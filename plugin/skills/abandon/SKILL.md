@@ -58,7 +58,7 @@ Applies once the target resolved. Build the whole inventory and show it in full 
 
 **The backend items, for a run.**
 
-- **The pull request**: the open pull request for the scope branch, as the code-host document's `## Merge` read finds it. None open → none listed.
+- **The pull request**: the open pull request for the scope branch, at every stage, one still in review below `submitted` included. Take the number the `pr` field of §2's `state` read records, and on `absent` the one the code-host document's `## Merge` section finds by head branch. List it to be closed. None open → none listed.
 - **The slice records**: every open slice of this repository under the anchor (**List the slices beneath it**), and the anchor itself. A slice already closed `completed` is listed as staying closed.
 - **The absorbed records**: each record **Read an anchor's Absorbs line** names, listed as comment only. The record stays open.
 - **The intent records**: each record **Read an anchor's Intent line** names, listed as a comment. A record already closed is marked: the operator reopens it to plan its parts again. Read a closed record's comments first, through the store document's `## Intent record` **Read its comments** call: a comment whose `Planned:` line names this anchor and that carries a `Links:` line marks this plan as one that cut a chain (`${CLAUDE_PLUGIN_ROOT}/references/plan-chain.md`), so the record gets no reopen mark, and the inventory says that the first link's own part is carried by no open record and names the waiting links below instead. A `Links:` comment of another plan changes nothing. A comment read that fails, or a store document without that call, names the record, says its comments could not be read, and suggests no reopen.
