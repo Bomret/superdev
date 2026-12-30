@@ -6,6 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const { readLedgerHeader, STAGES } = require('./ledger.js');
+const { printable } = require('./printable.js');
 
 // `{ ok: true }` publishes; `{ ok: false, overridable, message }` refuses, and `--allow-unmerged` lifts an overridable one.
 function checkGate(mainCheckout, scope) {
@@ -49,7 +50,7 @@ function checkGate(mainCheckout, scope) {
       message: `scope "${scope}" stands at stage ${stage}, below shipped — run /superdev:ship ${scope} first`,
     };
   }
-  return { ok: false, overridable: true, message: `scope "${scope}" has a ledger at stage "${stage}", outside the stage vocabulary` };
+  return { ok: false, overridable: true, message: `scope "${scope}" has a ledger at stage "${printable(stage)}", outside the stage vocabulary` };
 }
 
 module.exports = { checkGate };

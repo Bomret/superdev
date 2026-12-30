@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 
-**Amended by:** [ADR 0358](0358-a-finding-blocks-by-its-effect-and-harmless-ones-are-fixed-once.md), under which a cycle carries blocking findings alone.
+**Amended by:** [ADR 0361](0361-a-finding-blocks-by-its-effect-and-harmless-ones-are-fixed-once.md), under which a cycle carries blocking findings alone.
 
 **Amended by:** [ADR 0125](0125-missing-red-never-blocks-a-slice-at-the-fix-cap.md),
 [ADR 0170](0170-prompt-concept-overlap-is-judged-by-rule-equivalence.md),

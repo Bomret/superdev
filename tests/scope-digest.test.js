@@ -177,7 +177,7 @@ test('#dod-line: `dod-line --root` checks the digest first, and its own write re
   const tick = () => sc(f, ['dod-line', '--root', f.root, '--match-file', match, '--verdict', 'met', '--note-file', note]);
   const r = tick();
   assert.strictEqual(r.status, 0, r.stderr);
-  assert.strictEqual(r.stderr, '', 'the tick reports nothing');
+  assert.strictEqual(r.stderr, 'dod-line: met: The fixture run is done\n', 'the tick reports the changed line alone');
   assert.strictEqual(fs.readFileSync(dodFile(f), 'utf8'), '- [x] The fixture run is done — met: shown\n');
   assert.strictEqual(warnings(write(f)).length, 0, 'the verb after the tick reports no outside edit');
   fs.writeFileSync(dodFile(f), '- [ ] The fixture run is done\n');

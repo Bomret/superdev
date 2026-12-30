@@ -11,6 +11,7 @@ const { drivePath } = require('./drive-path.js');
 const { prepareCommandOf } = require('./verification.js');
 const { superviseRuns } = require('./run-supervision.js');
 const { acquireSlot } = require('./test-slots.js');
+const { visible } = require('./printable.js');
 
 // The exit status of a prepare command that ran and did not succeed, apart from a refusal's 1.
 const PREPARE_FAILED_EXIT = 3;
@@ -93,7 +94,7 @@ async function verbPrepare(cwd, args) {
     let stamp = null;
     if (stampPath) try { stamp = JSON.parse(fs.readFileSync(stampPath, 'utf8')); } catch { /* no stamp: prepare */ }
     if (!stillPrepared(stamp, real, prep.command)) return false;
-    process.stderr.write(`prepare: skipped \`${prep.command}\`: it succeeded at ${stamp.head.slice(0, 12)}, and every tracked change since is Markdown\n`);
+    process.stderr.write(`prepare: skipped \`${visible(prep.command)}\`: it succeeded at ${stamp.head.slice(0, 12)}, and every tracked change since is Markdown\n`);
     return true;
   };
   if (skipped()) return;
@@ -139,7 +140,7 @@ async function verbPrepare(cwd, args) {
     let result;
     try { result = await runPrepare(sup, prep.command, real); } finally { sup.stop(); }
     if (!result.ok) {
-      process.stderr.write(`prepare: \`${prep.command}\` did not succeed: ${result.reason}\n`);
+      process.stderr.write(`prepare: \`${visible(prep.command)}\` did not succeed: ${result.reason}\n`);
       process.exitCode = PREPARE_FAILED_EXIT;
     } else {
       const after = tracked();
@@ -147,7 +148,7 @@ async function verbPrepare(cwd, args) {
         // Without a pairing on either side, every path either listing names is named.
         const union = [...new Set([...before.names, ...after.names])];
         const changed = before.parts && after.parts ? union.filter((name) => before.parts.get(name) !== after.parts.get(name)) : union;
-        process.stderr.write(`prepare: \`${prep.command}\` changed a tracked file: ${changed.sort().join(', ')}\n`);
+        process.stderr.write(`prepare: \`${visible(prep.command)}\` changed a tracked file: ${changed.sort().map(visible).join(', ')}\n`);
         process.exitCode = PREPARE_FAILED_EXIT;
       } else if (stampPath && !after.text) {
         const head = gitSpawn(['rev-parse', '--verify', 'HEAD^{commit}'], real).stdout.trim();

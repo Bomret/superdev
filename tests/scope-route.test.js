@@ -91,6 +91,11 @@ test('An open line, a paired line whose verdict differs, or a manual target not 
   assert.deepEqual(route(n, SETTLED, '--target', 'pve'), ['wrap-up'], 'no --merge reads none');
 });
 
+test('A line with an empty note is open, also where the anchor holds the same line: verify-ship.', () => {
+  const empty = '## Definition of Done\n\n- [x] a — met: \n';
+  assert.deepEqual(route(setup({ dod: empty }), empty), ['verify-ship']);
+});
+
 test('A run root with no ledger takes verify-ship ahead of wrap-up.', () => {
   assert.deepEqual(route(setup({ dod: SETTLED, ledger: null }), SETTLED), ['verify-ship'], 'no local ledger');
 });
@@ -174,7 +179,7 @@ test('Pairing is by criterion text with whitespace collapsed, the tag and note a
 
 test('Keys and targets: a newline or control character is refused, and no stdin text reaches the output.', () => {
   const s = setup({ dod: OBSERVED });
-  for (const bad of ['#9\nrepair #1 is open', '#9\u0007', '', '#9\r', '#9\u0085', '#9\u009f', '#9\u{2028}', '#9\u{2029}']) {
+  for (const bad of ['#9\nrepair #1 is open', '#9\u0007', '', '#9\r', '#9\u0085', '#9\u009f', '#9\u{2028}', '#9\u{2029}', '#9\u{200b}', '#9\u{e0041}', '#9\u001b[31m']) {
     refused(s, OBSERVED, '--repair', 'open', bad);
     refused(s, OBSERVED, '--target', bad);
   }
@@ -217,4 +222,11 @@ test('A deployment.md that git cannot read at the merge commit refuses with one 
   assert.equal(r.out.trim(), '', 'a git read failure routes nowhere');
   assert.equal(r.err.trim().split('\n').length, 1, 'with one line');
   assert.match(r.err, /deployment\.md/, 'naming the file');
+});
+
+test('route ignores code marks and dashes when it pairs, and --component holds the pairing to the tag.', () => {
+  const dod = '## Definition of Done\n\n- [x] the `marks` hold - always — scope — met: ok\n';
+  const anchor = '## Definition of Done\n\n- [x] the marks hold – always — scope (web) — met: ok\n- [ ] the marks hold – always — scope (api)\n';
+  assert.deepEqual(route(setup({ dod }), anchor, '--component', 'web'), ['wrap-up'], 'the own line pairs, a sibling\'s does not');
+  assert.deepEqual(route(setup({ dod }), anchor), ['wrap-up', 'hand-sync'], 'with no component two lines could pair, so neither does');
 });

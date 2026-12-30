@@ -75,6 +75,16 @@ function contained(repo, args, env = {}) {
   return { status: r.status, lines: r.stdout.split('\n').filter(Boolean), out: r.stdout, err: r.stderr };
 }
 
+test('The remote line hides a remote given as a URL that carries a login, and shows a remote name\'s unsafe characters as escapes.', () => {
+  const repo = fixture();
+  const url = contained(repo, ['main', 'fix/open', '--remote', 'https://user:s3cret@127.0.0.1:1/r.git']);
+  assert.ok(url.lines.includes('remote <remote>'), url.out + url.err);
+  assert.doesNotMatch(url.out, /s3cret/);
+  const named = contained(repo, ['main', 'fix/open', '--remote', 'no\u009b\u200bne']);
+  assert.ok(named.lines.includes('remote no\\u{9b}\\u{200b}ne'), named.out + named.err);
+  assert.doesNotMatch(named.out, /[\u009b\u200b]/);
+});
+
 test('#verdicts: each verdict, its exit status, and the lines after it.', () => {
   const repo = fixture();
   const mainTip = git(['rev-parse', 'main'], repo);

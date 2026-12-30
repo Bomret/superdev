@@ -188,3 +188,10 @@ test('--help and the report describe the ledger gate, nothing of a branch', () =
   });
 });
 
+
+test('a stage outside the vocabulary prints no control or invisible character', () => {
+  const repo = makeRepo();
+  made.push(repo);
+  writeLedger(repo, 'odd', '**Stage:** od\u001b[31m\u009b\u200bd\n');
+  assert.equal(checkGate(repo, 'odd').message, 'scope "odd" has a ledger at stage "odd", outside the stage vocabulary');
+});

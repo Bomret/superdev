@@ -54,6 +54,20 @@ test('Each recorded sibling prints with its path, in the document\'s order, and 
   assert.strictEqual(r.err, '');
 });
 
+test('A rejected path\'s line on stderr shows the component\'s unsafe characters as escapes; stdout keeps the name as recorded.', () => {
+  const name = 'wea\u009b\u200bver';
+  const r = siblings(repo(DOC_HEAD + bullet(name), sib({ [name]: 'relative' })));
+  assert.match(r.err, /siblings\.wea\\u\{9b\}\\u\{200b\}ver is not an absolute path/);
+  assert.doesNotMatch(r.err, /[\u009b\u200b]/);
+  assert.strictEqual(r.out, `${name}\tabsent\n`);
+});
+
+test('An info.json that is not JSON is named with the parser\'s message, which quotes the file, without control or invisible characters.', () => {
+  const r = siblings(repo(DOC_HEAD + bullet('weaver'), '\u001b[31m\u009b\u200b'));
+  assert.match(r.err, /is not valid JSON \(/);
+  assert.doesNotMatch(r.err, /[\u001b\u009b\u200b]/);
+});
+
 test('A component written without backticks reads the same.', () => {
   const dir = repo(DOC_HEAD + bullet('Weaver Core, weaver'), sib({ 'Weaver Core': '/w/core' }));
   assert.strictEqual(siblings(dir).out, 'Weaver Core\t/w/core\nweaver\tabsent\n');

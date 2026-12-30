@@ -17,7 +17,7 @@ const { takeOption } = require('./options.js');
 const { drivePath } = require('./drive-path.js');
 const { readLines, getHeader } = require('./ledger.js');
 const { normalize } = require('./scope-checkout.js');
-const { printable } = require('./printable.js');
+const { printable, visible } = require('./printable.js');
 
 const OUTPUT_BOUND = 1 << 28;
 // A blocked or refused commit exits with this status, apart from the 1 of a usage refusal.
@@ -101,7 +101,7 @@ function inspect({ dir, branch, expected }) {
     const files = read(['rev-parse', ...OPERATIONS.flatMap(([file]) => ['--git-path', file])], dir).split(/\r?\n/);
     const open = OPERATIONS.find((_, i) => fs.existsSync(path.resolve(dir, drivePath(files[i]))));
     if (open) return { paths, reason: `an unfinished ${open[1]}` };
-    if (branch !== expected) return { paths, reason: `the tree is ${branch === null ? 'detached' : `on ${printable(branch)}`}, not on ${printable(expected)}` };
+    if (branch !== expected) return { paths, reason: `the tree is ${branch === null ? 'detached' : `on ${branch}`}, not on ${expected}` };
     return { paths, reason: paths.some((p) => p.kind === 'unmerged') ? 'unmerged paths' : null };
   } catch (e) {
     if (!e.isRefusal) throw e;
@@ -131,7 +131,8 @@ function verbWip(cwd, root) {
   for (const tree of runTrees(cwd, root)) {
     const { paths, reason } = inspect(tree);
     const name = shown(tree.name);
-    console.log(reason ? `blocked ${name} ${reason}` : `${paths.length ? 'ready' : 'clean'} ${name} ${printable(tree.branch)}`);
+    // A branch name, also one a reason holds, prints through `visible` (INV-0216).
+    console.log(visible(reason ? `blocked ${name} ${reason}` : `${paths.length ? 'ready' : 'clean'} ${name} ${tree.branch}`));
     for (const p of paths) console.log(`  ${p.kind} ${shown(p.path)}`);
   }
 }
@@ -207,7 +208,7 @@ function verbWipCommit(cwd, root, args, stdin) {
   if (!isWorkInProgress(readPresent(message, 'utf8') ?? '')) fail(`wip commit: the message in ${messageFile} needs the line "${WIP_LINE}"; nothing committed`);
   const { paths: changed, reason: blocked } = inspect(tree);
   if (blocked) {
-    console.log(`blocked ${shown(name)} ${blocked}`);
+    console.log(visible(`blocked ${shown(name)} ${blocked}`));
     process.exitCode = NO_COMMIT_EXIT;
     return;
   }

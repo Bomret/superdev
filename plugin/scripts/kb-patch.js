@@ -14,8 +14,9 @@
 // the run-state adopt share.
 
 const fs = require('fs');
-const { fail } = require('../lib/refusal.js');
+const { exitWith, fail } = require('../lib/refusal.js');
 const { merge } = require('../lib/md-sections.js');
+const { printableLines } = require('../lib/printable.js');
 
 function readFileOrFail(p, what) {
   try {
@@ -45,8 +46,7 @@ function main() {
     process.stdout.write(merge(readFileOrFail(live, 'live'), readFileOrFail(staged, 'staged')));
   } catch (err) {
     if (!err.isRefusal) throw err;
-    process.stderr.write(`kb-patch: ${err.message}\n`);
-    process.exit(1);
+    exitWith(`kb-patch: ${printableLines(err.message)}\n`, 1);
   }
 }
 

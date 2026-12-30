@@ -20,11 +20,11 @@ const fs = require('fs');
 const path = require('path');
 const { answered, boundedNetwork, readRemoteTip, configuredRemotes, branchName, sameBranch } = require('./remote-ref.js');
 const { drivePath } = require('./drive-path.js');
-const { resolveRemote } = require('./remote.js');
+const { resolveRemote, shownRemote } = require('./remote.js');
 const { fail } = require('./refusal.js');
 const { checkSliceId, readLines, getHeader, tableRowIndexes, splitRow } = require('./ledger.js');
-const { judgeReplace, refusalLines, commitLines, RESOLVE, parseArgs, shownRemote, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, UNREACHABLE_RE, leaseRejected, remoteRejection, statusLine, gitOwnText } = require('./push.js');
-const { printable } = require('./printable.js');
+const { judgeReplace, refusalLines, commitLines, RESOLVE, parseArgs, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, UNREACHABLE_RE, leaseRejected, remoteRejection, statusLine, gitOwnText } = require('./push.js');
+const { visible } = require('./printable.js');
 const { knownTips, expectedTip, recordTips, stillAt, recordConfirmed, recordScopePush, recordDeleted } = require('./push-record.js');
 const { mergedSlices, sliceMerged, listRemoteSlices, slicesListed } = require('./slice-merge.js');
 const { deleteLeased } = require('./branch-delete.js');
@@ -142,7 +142,7 @@ function handoverBranch(cwd, network, remote, root, base, remotes, name, local) 
   if (judged.replace) return push([`--force-with-lease=${ref}:${tip}`], 'overwritten');
   if ('failed' in judged) return networkFailure(cwd, judged.failed);
   if (judged.moved) return BASE_MOVED;
-  if (!judged.against) return ['push-failed', `the remote has no branch ${printable(branchName(base, [remote]))} to judge its tip against`];
+  if (!judged.against) return ['push-failed', `the remote has no branch ${branchName(base, [remote])} to judge its tip against`];
   return ['refused', ...refusalLines(cwd, 'the remote branch', tip, base, judged)];
 }
 
@@ -152,13 +152,13 @@ function openSlices(ledger, scope) {
   return [...new Set(ids)].map((id) => ({ id, name: `slice/${scope}/${id}` }));
 }
 
-// Why a slice's branch name is unusable, as one printable line, or null. The id is judged before git reads the name it forms.
+// Why a slice's branch name is unusable, or null. The id is judged before git reads the name it forms.
 function invalidSliceName(cwd, id, name) {
   try {
     checkSliceId(id);
   } catch (e) {
     if (!e.isRefusal) throw e;
-    return printable(e.message);
+    return e.message;
   }
   return answered('check-ref-format', ['check-ref-format', `refs/heads/${name}`], cwd).status === 0 ? null : 'git takes no branch of that name';
 }
@@ -237,8 +237,14 @@ function* deleteLanded(cwd, network, remote, root, scope, ledger, held) {
     if (word === 'deleted' || word === 'gone') recordDeleted(root, name);
     if (word === 'gone') continue;
     const outcome = word === 'deleted' ? word : word === 'kept-moved' ? 'kept' : 'delete-failed';
-    yield { outcome, name, details: [printable(text.replace(/^:? /, ''))], away };
+    yield { outcome, name, details: [text.replace(/^:? /, '')], away };
   }
+}
+
+// One branch's outcome line and its detail lines below it. They name branches, a remote, and hand commands, so each prints
+// through `visible` (INV-0216).
+function report(word, name, details) {
+  for (const line of [`${word} ${name}`, ...details.map((l) => `  ${l}`)]) console.log(visible(line));
 }
 
 function verbHandover(cwd, args) {
@@ -300,10 +306,8 @@ function verbHandover(cwd, args) {
     }
     if (outcome === null) continue;
     const [word, ...details] = outcome;
-    const name = printable(target.name);
     total++;
-    console.log(`${word} ${name}`);
-    for (const line of details) console.log(`  ${line}`);
+    report(word, target.name, details);
     if (!final && AWAY.includes(word)) recordSkip(root);
     if (word === 'pushed' || word === 'overwritten') {
       done++;
@@ -315,11 +319,10 @@ function verbHandover(cwd, args) {
       }
     }
     // Only a configured remote's name is shown: any other value may be a URL holding a token. An invalid name goes into no command.
-    else if (word !== 'invalid-name') console.log(`  run by hand: git push -u ${remote ? shownRemote(remote) : '<remote>'} ${shellWord(name)}`);
+    else if (word !== 'invalid-name') console.log(visible(`  run by hand: git push -u ${remote ? shownRemote(remote) : '<remote>'} ${shellWord(target.name)}`));
   }
   for (const { outcome, name, details, away } of deleteLanded(cwd, network, remote, root, scope, ledger, held)) {
-    console.log(`${outcome} ${printable(name)}`);
-    for (const line of details) console.log(`  ${line}`);
+    report(outcome, name, details);
     if (!final && away) recordSkip(root);
   }
   if (done < total) process.exitCode = done ? SOME_PUSHED_EXIT : NONE_PUSHED_EXIT;

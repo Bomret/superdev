@@ -12,12 +12,12 @@
 const path = require('path');
 const { fail } = require('./refusal.js');
 const { readLines, getHeader } = require('./ledger.js');
-const { parseArgs, shownRemote } = require('./push.js');
+const { parseArgs } = require('./push.js');
 const { readConfigDoc } = require('./config-doc.js');
 const { spelledBase } = require('./config.js');
-const { resolveRemote } = require('./remote.js');
+const { resolveRemote, shownRemote } = require('./remote.js');
 const { judgeContainment } = require('./containment.js');
-const { printable } = require('./printable.js');
+const { visible } = require('./printable.js');
 const { answered, localTip, sharedBound, networkFailure, remoteTip } = require('./handover.js');
 const { mergedSlices, sliceMerged, slicePrefix, listRemoteSlices, slicesListed } = require('./slice-merge.js');
 const { deleteLocal, deleteLeased, shownDelete, DONE_WORDS, GATE_EXIT, KEPT_EXIT } = require('./branch-delete.js');
@@ -62,13 +62,13 @@ function verbSliceBranches(cwd, args) {
   const remote = resolveRemote(cwd, given, 'slice-branches');
   const network = sharedBound(cwd);
   const local = localSlices(cwd, scope);
-  const show = (word, place, { name, tip }) => console.log(`${word} ${place} ${printable(name)} ${tip}`);
+  const show = (word, place, { name, tip }) => console.log(visible(`${word} ${place} ${name} ${tip}`));
 
   const listed = remote ? network(listRemoteSlices(remote, scope)) : { status: 0, stdout: '' };
   const { failure, holder } = listed && listed.status === 0 ? findHolder(cwd, network, remote, branch) : { failure: networkFailure(cwd, listed) };
   if (failure) {
     const [word, detail] = failure;
-    console.log(`unknown remote ${shownRemote(remote)}: ${word}${detail ? `, ${detail}` : ''}; nothing deleted`);
+    console.log(visible(`unknown remote ${shownRemote(remote)}: ${word}${detail ? `, ${detail}` : ''}; nothing deleted`));
     for (const b of local) show('unknown', 'local', b);
     process.exitCode = GATE_EXIT;
     return;
@@ -87,7 +87,7 @@ function verbSliceBranches(cwd, args) {
       continue;
     }
     const line = b.place === 'local' ? deleteLocal(cwd, b.name, b.tip) : shownDelete(remote, b.name, deleteLeased(cwd, network, remote, b.name, b.tip));
-    console.log(printable(line));
+    console.log(visible(line));
     if (!DONE_WORDS.includes(line.split(' ')[1])) process.exitCode = KEPT_EXIT;
     else if (b.place === 'remote') recordDeleted(root, b.name);
   }

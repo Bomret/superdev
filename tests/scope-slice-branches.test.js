@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync, execFileSync } = require('node:child_process');
 const { scopePath, writeOperatorConfig } = require('./scope-setup');
-const { copyFixture, templateOnce } = require('./fixture-git');
+const { copyFixture, templateOnce, SILENT_REMOTE } = require('./fixture-git');
 const { spawnDecided } = require('./spawn-verdict');
 const { fakeGit } = require('./fake-git');
 
@@ -112,6 +112,13 @@ test('#delete: --delete-merged deletes the merged branches in both places, and k
   assert.deepStrictEqual(r.lines.filter((l) => l.startsWith('unmerged')), kept, r.out);
   for (const id of ['01', '02']) for (const place of ['local deleted ', 'remote deleted origin ']) assert.ok(r.lines.some((l) => l.startsWith(`${place}${slice(id)} `)), `${place}${id}: ${r.out}`);
   assert.deepStrictEqual([slicesIn(f.repo), slicesIn(f.origin)], [KEPT, KEPT]);
+});
+
+test('#printable: a slice branch prints a zero-width character of its id as an escape.', () => {
+  const f = fixture();
+  git(['branch', '-q', slice('0\u200b5'), slice('03')], f.repo);
+  const r = run(f);
+  assert.ok(r.lines.includes(`unmerged local ${slice('0\\u{200b}5')} ${tip(f.repo, slice('03'))}`), JSON.stringify(r.out));
 });
 
 // The record a handover keeps of the tips it pushed of `branch`.
@@ -227,7 +234,7 @@ for (const [away, set] of [
   ['unreachable', (f) => git(['remote', 'set-url', 'origin', 'https://user:SECRET@127.0.0.1:1/r.git'], f.repo)],
   ['timed-out', (f) => {
     writeOperatorConfig(f.repo, { 'code-host': { pushTimeoutMs: 500 } });
-    git(['config', 'remote.origin.uploadpack', 'sleep 900;'], f.repo);
+    git(['config', 'remote.origin.uploadpack', SILENT_REMOTE], f.repo);
   }],
 ]) {
   test(`#away-${away}: an ${away} remote reads unknown, names each local branch with its tip, and deletes nothing in either place.`, () => {

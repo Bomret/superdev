@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 
-**Amended by:** [ADR 0358](0358-a-finding-blocks-by-its-effect-and-harmless-ones-are-fixed-once.md), under which a harmless finding waits for the closing batch.
+**Amended by:** [ADR 0361](0361-a-finding-blocks-by-its-effect-and-harmless-ones-are-fixed-once.md), under which a harmless finding waits for the closing batch.
 
 **Amends:** [ADR 0098](0098-the-fix-loop-fixes-every-finding-and-only-correctness-holds-the-stage.md), whose
 attended ask on every verdict is withdrawn. [ADR 0095](0095-an-operator-can-accept-an-unmet-criterion.md)'s accept

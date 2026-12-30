@@ -133,7 +133,7 @@ _Avoid: "TDD log", "increment trace", "run log", "transcript" (the transcript is
 **Observed run**: a test run that `scope.js test` executes itself, so the **Run trace** records the command's own exit status as its outcome, whatever pipe, background, or wrapper the caller puts around the call. A test command run any other way is not one (ADR 0127).
 _Avoid: "wrapped run", "recorded run" (every run record is recorded), "traced run"_
 
-**File run**: an **Observed run** of named test files through `scope.js test path`, the one kind of run a scope's build and fix loops make. The other kind is the full command, the first fence of `docs/agents/verification.md` (ADR 0313). A file run over the test files changed since a ref lists them first with `scope.js test files --since <ref>`, and the caller names them in its own runner's form through `scope.js test path --listed <ref> <file>… -- <command>`. The **`--listed` mark** records the run's `since` field, so the carry reads it as naming no file, and a helper on its list never counts as a file a file run named (ADR 0335).
+**File run**: an **Observed run** of named test files through `scope.js test path`, the one kind of run a scope's build and fix loops make. A **case run** is a file run whose command picks single cases by the runner's own filter, and it backs no whole file (ADR 0358). The other kind is the full command, the first fence of `docs/agents/verification.md` (ADR 0313). A file run over the test files changed since a ref lists them first with `scope.js test files --since <ref>`, and the caller names them in its own runner's form through `scope.js test path --listed <ref> <file>… -- <command>`. The **`--listed` mark** records the run's `since` field, so the carry reads it as naming no file, and a helper on its list never counts as a file a file run named (ADR 0335).
 _Avoid: "focused run" (the focused command is gone), "path run", "single-file run"_
 
 **Prepare command**: the one shell command that makes a new worktree of the repository ready to run its tests, such as an install of its dependencies. `docs/agents/verification.md`'s `## Prepare command` section states it, or states `none` when a new worktree needs no preparation. It runs at the root of every worktree superdev creates for a test run: the **Scopetree** at implement start and again at review start, each **Slicetree**, and setup's probe worktree (ADR 0218). `scope.js prepare`
@@ -355,22 +355,22 @@ _Avoid: "blocked by", "dependency" (too generic, where "depends-on" is the expli
 **Final-reviewer**: the whole-scope review gate after all slices are merged. It checks the integrated diff against the global DoD. It is read-only (`Read`, `Grep`, `Bash`, and `Agent`, with no `Edit`) and runs no test, reviewing against the suite result the dispatching command hands it, so its findings drive the dispatching command's 3-strike fix loop. It never applies a fix itself. `/superdev:plan` also dispatches it in derive mode, before slicing, to write **Derived criteria** that the plan's controller compares against the drafted DoD (ADR 0158).
 _Avoid: "final review", "scope review" (the role and the agent, not just the step)_
 
-**3-strike fix loop**: the fix cycles a scope review or a per-slice review drives over its **Blocking findings**. Each cycle dispatches one fix carrying every blocking finding listed, and repeats until none is left. A fix for a finding that names failing behaviour opens with a RED test. The cap is 3 cycles. At the cap, a blocking finding still open means a wrong cut (hidden dependency, boundary too big), not a buggy slice: move it to blocked and escalate. A blocking finding that returns in another form after its fix stops the loop with a question about the rule behind it, and one more fix follows the answer. **Harmless findings** wait for the **Closing batch** (ADR 0358, INV-0084, INV-0094).
+**3-strike fix loop**: the fix cycles a scope review or a per-slice review drives over its **Blocking findings**. Each cycle dispatches one fix carrying every blocking finding listed, and repeats until none is left. A fix for a finding that names failing behaviour opens with a RED test. The cap is 3 cycles. At the cap, a blocking finding still open means a wrong cut (hidden dependency, boundary too big), not a buggy slice: move it to blocked and escalate. A blocking finding that returns in another form after its fix stops the loop with a question about the rule behind it, and one more fix follows the answer. **Harmless findings** wait for the **Closing batch** (ADR 0361, INV-0084, INV-0094).
 _Avoid: "retry limit", "attempt count" (the 3 strikes are cycles, not attempts)_
 
-**Minor queue**: the run's ledger record of **Harmless findings** that wait for the **Closing batch**: one entry per slice merged with open ones, naming the slice by id. A harmless related defect goes to the **Review log** instead. The controller writes and clears it through `scope.js` (ADR 0174, ADR 0358, INV-0171).
+**Minor queue**: the run's ledger record of **Harmless findings** that wait for the **Closing batch**: one entry per slice merged with open ones, naming the slice by id. A harmless related defect goes to the **Review log** instead. The controller writes and clears it through `scope.js` (ADR 0174, ADR 0361, INV-0171).
 _Avoid: "backlog", "deferred Minors" (a deferred finding is a different thing, with a triage record)_
 
-**Blocking finding**: a review finding whose reviewer names a concrete case in which it loses work, merges something wrongly, breaks a Definition-of-Done criterion, stops a user in normal use, or exposes a secret or lets someone do what they may not. Red test evidence is one too. Reviewers grade it Critical or Important (ADR 0358, INV-0284).
+**Blocking finding**: a review finding whose reviewer names a concrete case in which it loses work, merges something wrongly, breaks a Definition-of-Done criterion, stops a user in normal use, or exposes a secret or lets someone do what they may not. Red test evidence is one too. Reviewers grade it Critical or Important (ADR 0361, INV-0284).
 _Avoid: "serious finding", "must-fix" (neither names the test)_
 
-**Harmless finding**: a review finding that is no **Blocking finding**. Reviewers grade it Minor. It starts no review round and becomes no **Triage record**, and the run fixes it in the **Closing batch** or names it in the report (ADR 0358, INV-0094).
+**Harmless finding**: a review finding that is no **Blocking finding**. Reviewers grade it Minor. It starts no review round and becomes no **Triage record**, and the run fixes it in the **Closing batch** or names it in the report (ADR 0361, INV-0094).
 _Avoid: "nit", "nice to have"_
 
-**Closing batch**: the one fix a run makes of all its **Harmless findings**, after the blocking ones and inside the scope review. One reviewer reads it once and raises what it broke. A break is fixed or the change is taken back, in at most three cycles (ADR 0358).
+**Closing batch**: the one fix a run makes of all its **Harmless findings**, after the blocking ones and inside the scope review. One reviewer reads it once and raises what it broke. A break is fixed or the change is taken back, in at most three cycles (ADR 0361).
 _Avoid: "Minor sweep", "cleanup pass"_
 
-**Warm cycle**: a fix cycle of the **Closing batch** after its first, run by continuing the batch's fix implementer through SendMessage instead of dispatching a fresh one (ADR 0174, ADR 0358).
+**Warm cycle**: a fix cycle of the **Closing batch** after its first, run by continuing the batch's fix implementer through SendMessage instead of dispatching a fresh one (ADR 0174, ADR 0361).
 _Avoid: "resume" (a resumed run is a run kind)_
 
 **Warm re-review**: a scope review's re-review after any fix cycle, or after a conflict-resolving base merge, made by continuing the `final-reviewer` whose verdict it follows. Its subject is the cycle's range, or the merge's remerge-diff, plus its **Reach** (ADR 0273).
@@ -434,7 +434,7 @@ fix loop, or the full tier's per-slice loop, defers it. The scope review records
 `### Deferred to a plan` heading and hands it to `/superdev:plan`. The slice loop hands it to the controller,
 which records it as a ledger bullet without a report heading.
 It reaches two homes: a `**Deferred:**` bullet in the run's ledger, and the pull-request body
-`/superdev:submit-pr` copies the bullet into. It gets no **Triage record** (ADR 0035, ADR 0358). A deferred finding re-enters the fix loop only at the scope
+`/superdev:submit-pr` copies the bullet into. It gets no **Triage record** (ADR 0035, ADR 0361). A deferred finding re-enters the fix loop only at the scope
 review, when `final-reviewer` names a **Guard-rail remedy** for it (ADR 0211), or when its bullet states a
 **Defect** (ADR 0325). Once a re-review confirms that fix, the run resolves it: the
 ledger bullet goes, a triage record an earlier version filed closes only when its own body names this run's scope anchor and no
@@ -469,7 +469,7 @@ another instance of a defect or **Failure-mode class** the scope fixes or a crit
 or breaks the feature's contract in a parallel implementation. A defect whose relation is unclear is one. It is
 graded by its effect. A **Blocking finding** gets a **Triage record** and a `**Related:**` ledger bullet, and the scope
 review fixes it; one still standing at the cap is an **Unresolved defect**. A harmless one joins the **Closing batch**
-and gets neither (ADR 0325, ADR 0358).
+and gets neither (ADR 0325, ADR 0361).
 _Avoid: "in-scope bug" (the scope did not plan it), "regression" (the scope need not have caused it)_
 
 **Observation**: a real **Defect** a run meets that no slice of it covers and that the relation test finds

@@ -11,7 +11,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync, execFileSync } = require('node:child_process');
 const { scopePath, writeOperatorConfig } = require('./scope-setup');
-const { copyFixture, templateOnce } = require('./fixture-git');
+const { copyFixture, templateOnce, SILENT_REMOTE } = require('./fixture-git');
 const { spawnDecided } = require('./spawn-verdict');
 const { fakeGit, calls } = require('./fake-git');
 
@@ -139,7 +139,7 @@ for (const [name, set, word] of [
   ['unreachable', (m) => git(['remote', 'set-url', 'origin', 'https://user:SECRET@127.0.0.1:1/r.git'], m.b), 'unreachable'],
   ['listing-timed-out', (m) => {
     writeOperatorConfig(m.b, { 'code-host': { pushTimeoutMs: 500 } });
-    git(['config', 'remote.origin.uploadpack', 'sleep 900;'], m.b);
+    git(['config', 'remote.origin.uploadpack', SILENT_REMOTE], m.b);
   }, 'timed-out'],
   ['listing-killed', () => fakeGit({ match: '^ls-remote' }).env, 'timed-out'],
   ['fetch-killed', () => fakeGit({ match: '^fetch' }).env, 'timed-out'],
@@ -317,19 +317,19 @@ test('#blocked-ignored: an ignored file at a path the remote tracks is not overw
   assert.match(r.out, /ignored file/);
 });
 
-test('#printable: a slice branch prints without the bidirectional characters of its id, whether it is created or stops the call.', () => {
+test('#printable: a slice branch prints the bidirectional characters of its id as escapes, whether it is created or stops the call.', () => {
   const f = fixture();
   const odd = slice('0\u202e4');
   commitOn(f.a, odd, '04.md', { from: BRANCH });
   git(['push', '-q', 'origin', odd], f.a);
   const m = machineB(f, { rows: { ...ROWS, '0\u202e4': 'in-progress' } });
   const created = fetchRun(m);
-  assert.ok(created.lines.includes(`created ${slice('04')} ${tip(f.a, odd)}`), JSON.stringify(created.out));
+  assert.ok(created.lines.includes(`created ${slice('0\\u{202e}4')} ${tip(f.a, odd)}`), JSON.stringify(created.out));
   commitOn(m.b, odd, 'own.md');
   commitOn(f.a, odd, 'theirs.md');
   git(['push', '-q', 'origin', odd], f.a);
   const diverged = fetchRun(m);
-  assert.strictEqual(diverged.lines[0], `diverged ${slice('04')} ${tip(f.a, odd)}`, JSON.stringify(diverged.out));
+  assert.strictEqual(diverged.lines[0], `diverged ${slice('0\\u{202e}4')} ${tip(f.a, odd)}`, JSON.stringify(diverged.out));
 });
 
 test('#missing: a scope branch neither the remote nor this machine has stops the call.', () => {

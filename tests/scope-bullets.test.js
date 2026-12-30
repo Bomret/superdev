@@ -10,7 +10,7 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { call, sliceJson, writeDod, scopeRoot } = require('./scope-setup');
+const { call, cli, sliceJson, writeDod, scopeRoot } = require('./scope-setup');
 
 let n = 0;
 // A run at `implementing` under a slug of its own; returns its `--root` pair.
@@ -108,6 +108,16 @@ test('#resolve: deferred resolve with the text get deferred printed removes the 
   const r = call(['deferred', 'resolve', printed, ...R]);
   assert.ok(r.ok, r.err);
   assert.deepStrictEqual(bulletsUnder(R, 'Deferred'), []);
+});
+
+test('#printable: a resolve that matches nothing and minors add on an unknown slice quote their text with no control or invisible character.', () => {
+  const R = freshRun();
+  const clean = (res, want) => {
+    assert.ok(!res.ok && res.err.includes(want), JSON.stringify(res.err));
+    assert.ok(!/[\u0000-\u001f\u007f-\u009f\u200b]/.test(res.err), JSON.stringify(res.err));
+  };
+  clean(cli(['deferred', 'resolve', 'no \u001b[31msuch\u009b\u200b one', ...R]), 'no deferred bullet reads exactly "no such one"');
+  clean(cli(['minors', 'add', '9\u009b\u200b9', ...R]), 'no slice "99"');
 });
 
 const A40 = 'a'.repeat(40);

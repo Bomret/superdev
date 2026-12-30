@@ -12,7 +12,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync, execFileSync } = require('node:child_process');
 const { scopePath, writeOperatorConfig } = require('./scope-setup');
-const { copyFixture, templateOnce } = require('./fixture-git');
+const { copyFixture, templateOnce, SILENT_REMOTE } = require('./fixture-git');
 const { spawnDecided } = require('./spawn-verdict');
 const { fakeGit } = require('./fake-git');
 const { runRecord } = require('./trace-record');
@@ -197,14 +197,14 @@ test('A scope branch rewritten here is no news of another machine while the remo
   assert.strictEqual(follow(f, body).lines[0], 'diverged implementing');
 });
 
-test('A branch prints without the bidirectional characters of its slice id.', () => {
+test('A branch prints the bidirectional characters of its slice id as escapes.', () => {
   const f = fixture();
   const odd = `slice/${SCOPE}/0\u202e3`;
   const file = path.join(rootOf(f.b), 'ledger.md');
   fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^\| 02 \|.*$/m, (row) => `${row}\n${row.replace('| 02 |', '| 0\u202e3 |')}`));
   const sha = commitOn(f.b, odd, '03.md', BRANCH);
   git(['push', '-q', 'origin', odd], f.b);
-  assert.deepStrictEqual(follow(f, publish(f.b)).lines, ['behind implementing', `  remote slice/${SCOPE}/03 ${sha}`]);
+  assert.deepStrictEqual(follow(f, publish(f.b)).lines, ['behind implementing', `  remote slice/${SCOPE}/0\\u{202e}3 ${sha}`]);
 });
 
 test('A slice branch rewritten elsewhere is behind when this machine\'s push of its tip was confirmed.', () => {
@@ -309,7 +309,7 @@ test('A remote that never answers is unknown once the configured bound ends the 
   const f = fixture();
   const body = land(f, { stage: ['merged'] });
   writeOperatorConfig(f.a, { 'code-host': { pushTimeoutMs: 500 } });
-  git(['config', 'remote.origin.uploadpack', 'sleep 900;'], f.a);
+  git(['config', 'remote.origin.uploadpack', SILENT_REMOTE], f.a);
   const before = state(f);
   const r = follow(f, body, ['--apply']);
   assert.deepStrictEqual([r.status, r.lines.length], [0, 1], r.out + r.err);

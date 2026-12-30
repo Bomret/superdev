@@ -20,6 +20,8 @@ const callIn = (argv, cwd) => call(argv, '', cwd);
 const { runRecord } = require('./trace-record');
 const runLine = (kind, result, sha, tree, files) => runRecord([kind, result, sha, tree, files || '-', '1', 'cmd', '.']);
 const pathRun = (result, sha, files, tree = 'clean') => runLine('path', result, sha, tree, files);
+// The record of a `test path --listed <from>` run at `sha`.
+const listedRun = (from, sha, files, tree = 'clean') => runRecord(['path', 'pass', sha, tree, files, '1', 'cmd', '.', '-', `since=${from}`]);
 
 // One fixture repository, with the verification configuration declaring a complete selector. R is the record's commit.
 const fixture = () => fixtureRepo('carry-ladder', (dir) => {
@@ -127,7 +129,7 @@ test('suite reusable: the Markdown carry refuses a Markdown file under a test pa
   }
 });
 
-test('suite reusable: a delta of Markdown and test files carries on a passing file run of the changed test files (ADR 0313)', () => {
+test('suite reusable: a delta of Markdown and test files carries on a passing --listed run of the changed test files (ADR 0313, ADR 0358)', () => {
   const { repo, R } = fixture();
   try {
     const root = rooter(repo);
@@ -139,23 +141,25 @@ test('suite reusable: a delta of Markdown and test files carries on a passing fi
     });
     const reusable = (rt) => callIn(['suite', 'reusable', '--branch', 'files', '--root', rt], repo);
     let r = reusable(root(`green @ ${R}`, backed));
-    assert.ok(!r.ok && /no passing clean file run of tests\/a\.test\.js/.test(r.err), 'no file run at T refuses: ' + (r.err || ''));
-    r = reusable(root(`green @ ${R}`, [...backed, pathRun('pass', T, 'tests/a.test.js', 'dirty')]));
-    assert.ok(!r.ok && /no passing clean file run/.test(r.err), 'a dirty-tree file run refuses: ' + (r.err || ''));
-    r = reusable(root(`green @ ${R}`, [...backed, pathRun('pass', R, 'tests/a.test.js')]));
+    assert.ok(!r.ok && /no passing clean `--listed` run of tests\/a\.test\.js/.test(r.err), 'no file run at T refuses: ' + (r.err || ''));
+    r = reusable(root(`green @ ${R}`, [...backed, listedRun(R, T, 'tests/a.test.js', 'dirty')]));
+    assert.ok(!r.ok && /no passing clean `--listed` run/.test(r.err), 'a dirty-tree file run refuses: ' + (r.err || ''));
+    r = reusable(root(`green @ ${R}`, [...backed, listedRun(R, R, 'tests/a.test.js')]));
     assert.ok(!r.ok, 'a file run at another commit backs nothing: ' + (r.err || ''));
-    r = reusable(root(`green @ ${R}`, [...backed, pathRun('pass', T, 'tests/other.test.js')]));
-    assert.ok(!r.ok && /no passing clean file run of tests\/a\.test\.js/.test(r.err), 'a run of another file refuses: ' + (r.err || ''));
+    r = reusable(root(`green @ ${R}`, [...backed, listedRun(R, T, 'tests/other.test.js')]));
+    assert.ok(!r.ok && /no passing clean `--listed` run of tests\/a\.test\.js/.test(r.err), 'a run of another file refuses: ' + (r.err || ''));
     r = reusable(root(`green @ ${R}`, [...backed, pathRun('pass', T, 'tests/a.test.js')]));
-    assert.ok(r.ok && r.out === 'reusable', 'a passing file run of the changed test file carries: ' + (r.err || ''));
-    r = reusable(root(`green @ ${R}`, [...backed, pathRun('fail', T, 'tests/a.test.js'), pathRun('pass', T, 'tests/a.test.js')]));
+    assert.ok(!r.ok && /no passing clean `--listed` run of tests\/a\.test\.js/.test(r.err), 'a run with no --listed mark can have run single cases, so it refuses: ' + (r.err || ''));
+    r = reusable(root(`green @ ${R}`, [...backed, listedRun(R, T, 'tests/a.test.js')]));
+    assert.ok(r.ok && r.out === 'reusable', 'a passing --listed run of the changed test file carries: ' + (r.err || ''));
+    r = reusable(root(`green @ ${R}`, [...backed, pathRun('fail', T, 'tests/a.test.js'), listedRun(R, T, 'tests/a.test.js')]));
     assert.ok(!r.ok && /path run at the tip failed/.test(r.err), 'a failed file run at T is not hidden by a later pass: ' + (r.err || ''));
     // The run line is from the tree root: a line from a subdirectory with a relative name resolves against it.
-    r = reusable(root(`green @ ${R}`, [...backed, runRecord(['path', 'pass', T, 'clean', 'a.test.js', '1', 'cmd', 'tests'])]));
-    assert.ok(!r.ok && /no passing clean file run/.test(r.err), 'a run from a subdirectory is no run from the root: ' + (r.err || ''));
+    r = reusable(root(`green @ ${R}`, [...backed, runRecord(['path', 'pass', T, 'clean', 'a.test.js', '1', 'cmd', 'tests', '-', `since=${R}`])]));
+    assert.ok(!r.ok && /no passing clean `--listed` run/.test(r.err), 'a run from a subdirectory is no run from the root: ' + (r.err || ''));
     // A test file an earlier file run names carries by file run, a new test whose first run was a RED run included.
     const fresh = branchCommit(repo, 'fresh', R, () => put(repo, 'tests/fresh.test.js', 'n\n'));
-    r = callIn(['suite', 'reusable', '--branch', 'fresh', '--root', root(`green @ ${R}`, [...backed, pathRun('fail', R, 'tests/fresh.test.js'), pathRun('pass', fresh, 'tests/fresh.test.js')])], repo);
+    r = callIn(['suite', 'reusable', '--branch', 'fresh', '--root', root(`green @ ${R}`, [...backed, pathRun('fail', R, 'tests/fresh.test.js'), listedRun(R, fresh, 'tests/fresh.test.js')])], repo);
     assert.ok(r.ok && r.out === 'reusable', 'a new test file an earlier RED run named carries on its passing file run: ' + (r.err || ''));
     // A test file no earlier run line names (a helper, which `test files --since` also lists) takes the selector,
     // never the file carry, whatever the carry run names.
@@ -182,7 +186,7 @@ test('suite reusable: a delta of Markdown and test files carries on a passing fi
     const tailed = (sha, files) => runRecord(['path', 'pass', sha, 'clean', files, '1', 'cmd', '.', '-', `since=${R}`, 'tail=tails/x.log']);
     r = callIn(['suite', 'reusable', '--branch', 'helper-again', '--root', root(`green @ ${R}`, [...backed, tailed(R, 'tests/helper.js'), pathRun('pass', again, 'tests/helper.js')])], repo);
     assert.ok(!r.ok && /tests\/helper\.js changed since and is not Markdown or a test file a file run named/.test(r.err), 'a --since line that also ends in a tail= mark still names no file: ' + (r.err || ''));
-    r = callIn(['suite', 'reusable', '--branch', 'helper-again', '--root', root(`green @ ${R}`, [...backed, pathRun('pass', R, 'tests/helper.js'), pathRun('pass', again, 'tests/helper.js')])], repo);
+    r = callIn(['suite', 'reusable', '--branch', 'helper-again', '--root', root(`green @ ${R}`, [...backed, pathRun('pass', R, 'tests/helper.js'), listedRun(R, again, 'tests/helper.js')])], repo);
     assert.ok(r.ok, 'a file run that named it explicitly counts: ' + (r.err || ''));
     // A deletion-only test change takes the selector too.
     const del = branchCommit(repo, 'del', R, () => fs.rmSync(path.join(repo, 'tests', 'a.test.js')));

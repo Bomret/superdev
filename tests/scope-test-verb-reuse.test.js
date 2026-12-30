@@ -192,6 +192,15 @@ const setTrace = (raw) => {
   return root;
 };
 
+test('a reused pass prints the matched record\'s timestamp without control or invisible characters', () => {
+  fresh();
+  runPath();
+  const [record] = runs(path.dirname(path.dirname(S)));
+  setTrace([JSON.stringify({ ...record, ts: '2000-01-01\u001b[31m\u009b\u200bT' })]);
+  assert.match(runPath().stdout, /^test: passed at [0-9a-f]{40} by 2000-01-01T$/m);
+  assert.equal(ran(), 1, 'the pass was reused');
+});
+
 test('red-evidence over a non-empty range reads a passing file run record, and a failing one beside it stands', () => {
   fresh();
   const file = FILE;

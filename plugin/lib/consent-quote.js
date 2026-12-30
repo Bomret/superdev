@@ -21,6 +21,7 @@ const { checkRun } = require('./run-check.js');
 const { conductorHolds, quotedState, sealedTrace } = require('./consent.js');
 const { runsOf, questionStoodAt } = require('./consent-record.js');
 const { takeDeploy, readTerms, termLines } = require('./consent-terms.js');
+const { visible } = require('./printable.js');
 
 // The stages a run accepts a quote at.
 const QUOTE_STAGES = ['implementing', 'merged', 'reviewed', 'documented-unreviewed', 'documented', 'submitted'];
@@ -247,7 +248,7 @@ function verbConsentQuote(root, args) {
     if (Date.now() >= deadline) fail(`consent quote: ${reason}; nothing recorded`);
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, POLL_MS);
   }
-  console.log(`consent quote: recorded for scope ${path.basename(root)}: ${jsonLine(message)}`);
+  console.log(`consent quote: recorded for scope ${visible(path.basename(root))}: ${jsonLine(message)}`);
   for (const line of termLines(terms)) console.log(`  ${line}`);
 }
 

@@ -235,6 +235,13 @@ test('a git older than 2.36 still judges a chain that holds no base merge, and c
   assert.strictEqual(r.stdout.trim(), `covered advance: recorded ${hand}`, 'advance from a start equal to the record');
 });
 
+test('covered advance names a missing branch with each unsafe character shown as an escape', () => {
+  const f = fresh();
+  f.set();
+  const r = f.sc(['covered', 'advance', '--start', f.rev('feat/demo'), '--branch', 'feat/no\u009b\u200bne', '--base', 'main', '--root', f.root]);
+  assert.strictEqual(r.stdout.trim(), 'covered advance: not recorded branch-missing feat/no\\u{9b}\\u{200b}ne', r.stderr);
+});
+
 test('covered check --sha judges a commit other than the branch tip, and an absent commit reads uncovered without a fetch', () => {
   const f = fresh();
   f.set('feat/demo~1');
@@ -349,6 +356,13 @@ test('get covered, state, and --help show the record and the verbs', () => {
   const help = f.sc(['covered', '--help']).stdout;
   assert.deepStrictEqual(help.split('\n').filter((l) => /^ {2}covered /.test(l)).map((l) => l.trim().split(/\s+/).slice(0, 2).join(' ')), ['covered set', 'covered advance', 'covered check'], 'covered --help: ' + help);
   assert.match(f.sc(['--help']).stdout, /get stage\|step\|branch\|anchor\|docs\|pr\|reviewed\|covered\|/, 'get lists covered');
+});
+
+test('`covered check` names a commit whose subject holds escapes with no control or invisible character', () => {
+  const f = fresh();
+  f.set();
+  const hand = f.handCommit('test \u001b[31m\u009b\u200bfix');
+  assert.deepStrictEqual(f.check().slice(1), [`${hand} test fix`]);
 });
 
 test('a base with a configured remote\'s prefix makes no merge of a local namesake a base merge', () => {

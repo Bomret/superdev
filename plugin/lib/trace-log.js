@@ -117,9 +117,11 @@ function readEvidenceRuns(root) {
     .filter((e) => e.kind === 'run' && !(e.beforeAdopt && e.outcome === 'pass'));
 }
 
-// A record as the one JSON line `trace` prints: `JSON.stringify`, with DEL, every C1 control character, U+2028, and U+2029
-// also written as `\uXXXX`, so the line holds no raw control character and no line separator.
-const jsonLine = (record) => JSON.stringify(record).replace(/[\x7f-\x9f\u2028\u2029]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+// A value as one JSON line, the line `trace` and the consent verbs print: `JSON.stringify`, with DEL, every C1 control character, U+2028,
+// U+2029, and every default-ignorable code point also written as `\uXXXX`, an astral one as its surrogate pair (INV-0216). The line holds no
+// raw control or invisible character, and it decodes to the value as written.
+const escaped = (c) => c.split('').map((u) => '\\u' + u.charCodeAt(0).toString(16).padStart(4, '0')).join('');
+const jsonLine = (record) => JSON.stringify(record).replace(/[\x7f-\x9f\u2028\u2029]|\p{Default_Ignorable_Code_Point}/gu, escaped);
 
 // The flag parser of the read-only trace verbs. Returns `{ flags }`: the value of each of `names` given, read through
 // `takeOption`, so each at most once and never empty or starting with `--`. Any other argument is refused, every message naming `verb`.

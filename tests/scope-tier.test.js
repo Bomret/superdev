@@ -83,3 +83,23 @@ test('The verb writes nothing: the run root\'s files are byte-identical after a 
   call(['tier', '--root', root]);
   assert.deepStrictEqual(snap(), before, 'tier wrote no file in the run root');
 });
+
+test('A reason quoting a ledger cell or row prints no control or invisible character, and the tier still reads unknown.', () => {
+  const EVIL = '\u001b[31m\u009b\u200b';
+  for (const [rows, want] of [
+    [[[`x${EVIL}y`]], 'slice 01 has type "xy"'],
+    [[`| 0${EVIL}5 | #5 | broken |`], '| 05 | #5 | broken |'],
+  ]) {
+    const out = tier(rows);
+    assert.strictEqual(out[0], 'tier: unknown');
+    assert.ok(out[2].includes(want), JSON.stringify(out[2]));
+    assert.ok(!/[\u0000-\u001f\u007f-\u009f\u200b]/.test(out[2]), JSON.stringify(out[2]));
+  }
+});
+
+test('The reason shows an invisible character of a slice id as an escape.', () => {
+  const root = rootWith([B]);
+  const ledger = path.join(root, 'ledger.md');
+  fs.writeFileSync(ledger, fs.readFileSync(ledger, 'utf8').replace('| 01 |', '| 0\u200b1 |').replace('| behavior |', '| odd |'));
+  assert.ok(call(['tier', '--root', root]).out.includes('slice 0\\u{200b}1 has type "odd"'));
+});

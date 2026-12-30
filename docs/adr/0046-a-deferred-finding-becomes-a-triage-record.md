@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 
-**Amended by:** [ADR 0358](0358-a-finding-blocks-by-its-effect-and-harmless-ones-are-fixed-once.md), under which a deferred finding gets no triage record.
+**Amended by:** [ADR 0361](0361-a-finding-blocks-by-its-effect-and-harmless-ones-are-fixed-once.md), under which a deferred finding gets no triage record.
 
 **Amended by:** [ADR 0048](0048-a-local-store-triage-record-needs-its-scope-to-ship.md). It qualifies the
 Consequences claim that a scope that never ships loses nothing. On the local plan-file store, the record

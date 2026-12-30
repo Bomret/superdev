@@ -37,4 +37,7 @@ function resolveRemote(cwd, given, verb) {
   return parseRemote(readConfigDoc(cwd, 'code-management.md', null, verb));
 }
 
-module.exports = { bulletValue, parseRemote, resolveRemote };
+// How a message names a remote: its name, or `<remote>` where it is a URL, which may carry a token.
+const shownRemote = (remote) => (remote && !/:\/\/|@/.test(remote) ? remote : '<remote>');
+
+module.exports = { bulletValue, parseRemote, resolveRemote, shownRemote };

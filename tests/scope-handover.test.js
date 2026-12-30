@@ -11,7 +11,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
 const { scopePath, writeOperatorConfig } = require('./scope-setup');
-const { copyFixture, templateOnce } = require('./fixture-git');
+const { copyFixture, templateOnce, SILENT_REMOTE } = require('./fixture-git');
 const { spawnDecided, boundFromSamples } = require('./spawn-verdict');
 
 const SCOPE = 'push-me';
@@ -309,7 +309,7 @@ test('#one-bound: against an unresponsive remote the first call spends the one b
   const f = fixture();
   const bound = measuredBound(f);
   writeOperatorConfig(f.repo, { 'code-host': { pushTimeoutMs: bound } });
-  git(['config', 'remote.origin.uploadpack', 'exec sleep 900;'], f.repo);
+  git(['config', 'remote.origin.uploadpack', SILENT_REMOTE], f.repo);
   const r = handover(f);
   assert.strictEqual(r.status, 3, r.out + r.err);
   assert.deepStrictEqual(r.lines, [`timed-out ${BRANCH}`, `not-attempted ${INTEGRATION}`], r.out);
@@ -877,13 +877,23 @@ test('#slice-invalid-id: a slice id that forms no branch name of this scope read
   assert.strictEqual(tip(f.origin, `slice/${SCOPE}/a/b`), null);
 });
 
-test('#slice-invalid-id-printable: the reason for an invalid slice id shows none of the id\'s control, bidirectional, or zero-width characters.', () => {
+test('#slice-invalid-id-printable: an invalid slice id and its reason show the id\'s control, bidirectional, and zero-width characters as escapes.', () => {
   const f = fixture();
   slices(f, { 'a/b\u009b31m\u202e\u200bz': 'in-progress' });
   const r = handover(f);
-  assert.deepStrictEqual(r.lines, [...both, `invalid-name slice/${SCOPE}/a/b31mz`], r.out + r.err);
-  assert.match(r.out, /slice id "a\/b31mz" is refused/, JSON.stringify(r.out));
+  assert.deepStrictEqual(r.lines, [...both, `invalid-name slice/${SCOPE}/a/b\\u{9b}31m\\u{202e}\\u{200b}z`], r.out + r.err);
+  assert.match(r.out, /slice id "a\/b\\u\{9b\}31m\\u\{202e\}\\u\{200b\}z" is refused/, JSON.stringify(r.out));
   assert.doesNotMatch(r.out, /[\u009b\u202e\u200b]/, JSON.stringify(r.out));
+});
+
+test('#hand-command-printable: the hand command names a branch with a zero-width character as an escape, never a branch without it.', () => {
+  const odd = 'feat/pa\u200by';
+  const f = fixture({ branch: odd });
+  git(['branch', '-q', odd, 'main'], f.repo);
+  git(['remote', 'set-url', 'origin', path.join(f.copy, 'gone')], f.repo);
+  const r = handover(f);
+  assert.ok(r.lines.includes('unreachable feat/pa\\u{200b}y'), r.out + r.err);
+  assert.ok(r.out.includes("run by hand: git push -u origin 'feat/pa\\u{200b}y'"), JSON.stringify(r.out));
 });
 
 test('#slice-set-back: a confirmed push leaves the pushed tip alone in the record, so a remote branch set back to an earlier tip of this machine is refused.', () => {
@@ -1094,7 +1104,7 @@ function awayRemote(f, away) {
   const env = gitShim(f, `case "$1" in ls-remote|fetch|push) echo "$1" >> '${log}';; esac`);
   if (away === 'timed-out') {
     writeOperatorConfig(f.repo, { 'code-host': { pushTimeoutMs: measuredBound(f) } });
-    git(['config', 'remote.origin.uploadpack', 'exec sleep 900;'], f.repo);
+    git(['config', 'remote.origin.uploadpack', SILENT_REMOTE], f.repo);
   } else git(['remote', 'set-url', 'origin', 'https://127.0.0.1:1/r.git'], f.repo);
   const calls = () => (fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n').length : 0);
   return {

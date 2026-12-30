@@ -82,7 +82,7 @@ Applies to a slice dispatch. A fix dispatch follows the RED-test rule below.
 - `behavior`: build test-first as `## Test-driven development` states.
 - `mechanical` (pure move, rename, or format): write no new test. The existing suite is the net.
 - `docs`: write no new test.
-- `mechanical` and `docs`: make one file run over the test files your changed paths include, per `### Running tests`, and no run where none is a test file.
+- `mechanical` and `docs`: make one run of the affected cases once your work is committed, per `### Running tests`, and no run where your work affects none.
 
 ## Test-driven development
 
@@ -131,24 +131,24 @@ Applies to a `behavior` slice dispatch and to a fix dispatch whose finding names
 Build in vertical tracer-bullet increments: one test, one implementation, repeat. Tests written in bulk verify imagined behavior. Never write all the tests first.
 
 ```
-RED:   write ONE test for the next behavior → run its test file once → watch the new test fail and the file's earlier tests pass
-GREEN: write the minimal code to pass it → the next increment's run, or the final run, shows it pass
+RED:   write ONE test for the next behavior → run that test alone, once → watch it fail
+GREEN: write the minimal code to pass it → the final run shows it pass
 ```
 
 - **Every acceptance criterion gets at least one increment.** Each criterion is the RED test of its own increment. That includes the failure and boundary cases the criteria name.
 - **A criterion that needs an outward-facing change to verify** (a deploy or a migration) gets no increment. Verifying observes and changes no system outside the repository. An app instance a verify skill starts for your checkout, with the state it alone owns, counts as inside (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Verification ceiling`). Report it as `### Listed lines` states for `ceiling`.
 - **Never refactor while RED.** Get to green first. Then refactor with the suite as your net.
-- **Commit each increment** on your branch once its code is written, its message composed per `${CLAUDE_PLUGIN_ROOT}/references/commit-messages.md` from the change type and the store reference your dispatch hands. Those commits are your resume points, and the next increment's run or the final run checks each one green. A commit git refuses ends your dispatch `BLOCKED`, with git's own output in your report.
+- **Commit each increment** on your branch once its code is written, its message composed per `${CLAUDE_PLUGIN_ROOT}/references/commit-messages.md` from the change type and the store reference your dispatch hands. Those commits are your resume points, and the final run checks them green. A commit git refuses ends your dispatch `BLOCKED`, with git's own output in your report.
 
 ### Running tests
 
 Applies to every test run in any dispatch.
 
-Run only the tests that verify your work, and make each run answer a question no earlier run at the same commit answered (`${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s `## Every run answers a question`). Run each through the runner `${CLAUDE_PLUGIN_ROOT}/scripts/scope.js test`, as `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md` states in `## The two commands` and `## The build loop`. Every run you make is a file run of test files, and the one wide run a fix dispatch allows is the red-evidence closer below.
+Run only the tests that verify your work, and make each run answer a question no earlier run at the same commit answered (`${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s `## Every run answers a question`). Run each through the runner `${CLAUDE_PLUGIN_ROOT}/scripts/scope.js test`, as `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md` states in `## The two commands` and `## The build loop`. Every run you make is a file run that picks the cases it needs, and the one wide run a fix dispatch allows is the red-evidence closer below.
 
-- Your runs: one `scope.js test path <file> -- <command>` per increment, naming the one test file the increment works on, run after you write its new test and before you write the code that passes it. That run shows the new test failing and the file's earlier tests passing. You make no separate GREEN run per increment. Once the last increment is committed, list your range's changed test files with `scope.js test files --since <range-start>` in the foreground from the tree root, then run one `scope.js test path --listed <range-start> <file>... -- <command>` from the tree root, as `test-selection.md`'s **A run over the changed test files** states. You report a refusal, and an empty list makes no run. It is the last GREEN and the final check. A failing final run is a RED step: fix, commit, and run it again.
+- Your runs: one `scope.js test path <file> -- <command>` per increment, its command picking the new test alone by the runner's filter, run after you write that test and before you write the code that passes it. That run shows the new test failing. You make no separate GREEN run per increment. Once the last increment is committed, make one such run from the tree root over the affected cases: every case your range since `<range-start>` added or changed, and every existing case that checks a behavior you changed. `test-selection.md`'s **A case run** states the form and the check that the filter matched. Work that affects no case makes no run. It is the last GREEN and the final check. A failing final run is a RED step: fix, commit, and run it again.
 - On an inline fix dispatch, run any revert, each test run, and the restore as separate Bash calls.
-- Red evidence on a review fix dispatch: each failed test file a red-evidence finding on your list names gets its own `scope.js test path` run at the cycle's tip, unless the final run's recorded path set holds it. A red-evidence finding that names no failed test file gets one `scope.js test full` run at the cycle's tip on a clean tree, per `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s `## The build loop`.
+- Red evidence on a review fix dispatch: each failed test file a red-evidence finding on your list names gets its own `scope.js test path` run of the whole file at the cycle's tip. A red-evidence finding that names no failed test file gets one `scope.js test full` run at the cycle's tip on a clean tree, per `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s `## The build loop`.
 - `<range-start>`: `<base>` on a slice dispatch and a slice fix dispatch, `<sweep-base>` on a sweep fix dispatch, and `<cycle-base>` on a review fix dispatch and an inline fix dispatch.
 - Run every test run in the background, its exit status written into its output file, as `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s **The background wait** states. A run may first wait for a test slot, so the Bash ceiling never decides its end.
 - Wait for that file's `exit=` line with Bash calls that each end within 170 s: `timeout 170 sh -c 'until grep -q "^exit=" "$1"; do sleep 5; done' _ "<output file>"`, with the Bash tool's `timeout` parameter set to 175000. Repeat that call until the file holds the line.
@@ -281,7 +281,7 @@ Keep each edit inside the bound `## Scope of the work` states.
 
 Applies to every dispatch.
 
-Rely on what is already in context. The loop runs each increment's test file once and the final file run once by design.
+Rely on what is already in context. The loop runs each increment's new test once and the affected cases once at the end by design.
 
 - Scope with `git diff --stat` and `git log --oneline -N`.
 - Locate a spot with `grep -n` and read it at an offset and limit.

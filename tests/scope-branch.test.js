@@ -70,6 +70,13 @@ test('A ledger branch that does not exist, or that names a tag, falls back to th
   assert.strictEqual(verdict(setup({ remote: ['feat/x'], ledger: ledgerOf('feat/x') })), 'guess-remote feat/x', 'a ledger branch only on the remote is a remote guess');
 });
 
+test('A branch name keeps an invisible character, and shows a control character as an escape (INV-0216).', () => {
+  const heart = 'feat/\u2764\ufe0f';
+  assert.strictEqual(verdict(setup({ local: [heart], ledger: ledgerOf(heart) })), `ledger ${heart}`, 'an invisible character stays, so the name still names the branch');
+  const control = 'feat/a\u009bb';
+  assert.strictEqual(verdict(setup({ local: [control], ledger: ledgerOf(control) })), 'ledger feat/a\\u{9b}b', 'a control character prints as an escape');
+});
+
 test('The shape scan: no ledger, a ledger with no branch line, one match, a remote-only match, ambiguity, none.', () => {
   assert.strictEqual(verdict(setup({ local: ['feat/x'] })), 'guess feat/x', 'one local match is a guess');
   assert.strictEqual(verdict(setup({ local: ['feat/x'], ledger: '# Run state\n\n**Stage:** implement\n' })), 'guess feat/x', 'a ledger without a Branch line scans');

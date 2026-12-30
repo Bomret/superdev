@@ -162,7 +162,7 @@ Applies to every review.
 
 Run no test and no verify skill, and start no app. Read the slice's recorded runs with `scope.js trace --slice <id> --kind run` and judge whether they cover the changed code. Trust no green result or met criterion the implementer reports.
 
-- The recorded runs are the implementer's per-increment test-file runs, and its final run. The scope review's runs cover what they leave out.
+- The recorded runs are the implementer's run of each increment's new test, and its final run of the affected cases. Read each `run` line's command for the cases it picked: it backs those cases alone. The full command, run after the last slice or by the named CI checks, covers what they leave out.
 - A `run` line backs a passing result for its tests when it reads `pass`, its commit is the reviewed tip, and its tree reads `clean`.
 - Name a reviewed tip with no passing recorded run as a gap in your report.
 - A changed behaviour that no test reaches is a test hole.

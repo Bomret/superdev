@@ -9,6 +9,7 @@ const { fail } = require('./refusal.js');
 const { readLines, getHeader } = require('./ledger.js');
 const { listAgentSessions } = require('./agent-sessions.js');
 const { SESSION_ID_RE } = require('./session-transcript.js');
+const { printable } = require('./printable.js');
 
 // The age past which a run lock is dead.
 const STALENESS_MS = 60 * 60 * 1000;
@@ -88,7 +89,7 @@ function verbLock(root) {
   if (!held) return console.log('proceed absent');
   const age = `${Math.round(held.age / 60000)}m`;
   if (!lockJudge()(held).live) return console.log(`proceed stale ${age}`);
-  console.log(`live ${age} ${stage} ${held.text.replace(/\s+/g, ' ')}`.trimEnd());
+  console.log(printable(`live ${age} ${stage} ${held.text.replace(/\s+/g, ' ')}`).trimEnd());
 }
 
 module.exports = { STALENESS_MS, readLock, lockJudge, verbLock };

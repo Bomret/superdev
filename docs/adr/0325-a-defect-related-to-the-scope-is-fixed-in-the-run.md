@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 
-**Amended by:** [ADR 0358](0358-a-finding-blocks-by-its-effect-and-harmless-ones-are-fixed-once.md), under which a related defect is graded by its effect.
+**Amended by:** [ADR 0361](0361-a-finding-blocks-by-its-effect-and-harmless-ones-are-fixed-once.md), under which a related defect is graded by its effect.
 
 **Amends:** [ADR 0035](0035-a-review-fix-changes-how-not-what.md), whose boundary deferred a finding whatever its
 severity when its remedy added a capability. [ADR 0088](0088-an-observation-is-recorded-where-it-is-met.md), whose

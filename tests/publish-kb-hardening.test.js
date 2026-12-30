@@ -94,7 +94,7 @@ test('the report strips escapes, control characters, and bidi controls', () => {
   assert.match(out, /^left staged: TxY — bad redend$/m);
 });
 
-test('the report strips default-ignorable characters from every field', () => {
+test('the report prints no default-ignorable character: free text drops it, a file name and a parent show it as an escape', () => {
   const zw = '​­﻿\u{e0041}️';
   const out = renderReport('s', 'b', [
     { kind: 'left-staged', title: `T${zw}x`, reason: `r${zw}e` },
@@ -103,9 +103,9 @@ test('the report strips default-ignorable characters from every field', () => {
   ]);
   assert.equal(/\p{Default_Ignorable_Code_Point}/u.test(out), false, `stripped: ${JSON.stringify(out)}`);
   assert.match(out, /^left staged: Tx — re$/m);
-  assert.match(out, /^link kept in parent "PQ": kl$/m);
+  assert.match(out, /^link kept in parent "P(\\u\{[0-9a-f]+\})+Q": kl$/m);
   assert.match(out, /fix: fg;/);
-  assert.match(out, /ab\.md/);
+  assert.match(out, /a(\\u\{[0-9a-f]+\})+b\.md/);
 });
 
 test('one frontmatter splitter', () => {

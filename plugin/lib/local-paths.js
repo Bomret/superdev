@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { mainWorkTree } = require('./main-work-tree.js');
 const { drivePath } = require('./drive-path.js');
+const { localRead, refuseKilled } = require('./git-spawn.js');
 
 const windows = () => process.platform === 'win32';
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -53,6 +54,17 @@ function givenCheckout(dir, main) {
   return resolved(given) === resolved(main) ? given : null;
 }
 
+// The top level of the checkout `cwd` lies in, which for a linked worktree is no part of the main checkout: as git spells
+// it, and as `cwd` spells it, which a symlink can make differ. Empty where `cwd` lies in no working tree.
+function ownCheckout(cwd) {
+  const r = localRead(['rev-parse', '--show-toplevel', '--show-cdup'], cwd);
+  refuseKilled('rev-parse', r);
+  if (r.status !== 0) return [];
+  const [top, up = ''] = r.stdout.split('\n');
+  const given = path.resolve(cwd, up);
+  return resolved(given) === resolved(top) ? [top, given] : [top];
+}
+
 // Each spelling of the directories `raws` names, as given and resolved, without a trailing separator. A value that is empty,
 // unset, relative, or a filesystem root names none.
 function spellings(raws) {
@@ -83,9 +95,9 @@ function dashed(dir) {
   return names.length > 1 ? dir.replace(/[^A-Za-z0-9]/g, '-') : null;
 }
 
-// A function replacing the main checkout of `cwd`'s repository, each run's own worktrees under it, and the home directory
-// by their placeholders, the longest path first, in each directory's own spelling and its dash-encoded one. Windows
-// ignores letter case. `cwd` is a run root or any directory of the repository.
+// A function replacing the main checkout of `cwd`'s repository, each run's own worktrees under it, the checkout `cwd`
+// lies in, and the home directory by their placeholders, the longest path first, in each directory's own spelling and its
+// dash-encoded one. Windows ignores letter case. `cwd` is a run root or any directory of the repository.
 function localPathScrubber(cwd) {
   const sep = windows() ? '[\\\\/]{1,8}' : '/';
   // What follows the checkout's path in one of a run's own worktrees: its scopetree, or a slicetree. The path shape alone
@@ -96,7 +108,7 @@ function localPathScrubber(cwd) {
   // The same worktrees in a dash-encoded name.
   const dashedWorktree = '(?:--superdev-scopes-[A-Za-z0-9-]{1,200}?-(?:scopetree|slicetrees-[A-Za-z0-9-]{1,64}))?';
   const rules = [
-    ...spellings(main ? [main, givenCheckout(cwd, main)] : []).map((dir) => [dir, worktree, dashedWorktree, '[checkout]']),
+    ...spellings(main ? [main, givenCheckout(cwd, main), ...ownCheckout(cwd)] : []).map((dir) => [dir, worktree, dashedWorktree, '[checkout]']),
     ...spellings(home).map((dir) => [dir, '', '', '[home]']),
   ]
     .sort((a, b) => b[0].length - a[0].length)

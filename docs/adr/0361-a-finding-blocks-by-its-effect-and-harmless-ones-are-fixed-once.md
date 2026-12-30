@@ -1,4 +1,4 @@
-# 0358: A finding blocks by its effect, and harmless ones are fixed once
+# 0361: A finding blocks by its effect, and harmless ones are fixed once
 
 **Status:** Accepted
 

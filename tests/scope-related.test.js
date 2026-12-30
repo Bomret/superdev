@@ -10,7 +10,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { tmp, call, sliceJson, writeDod, settleDod, scopeRoot, dated } = require('./scope-setup');
+const { tmp, call, cli, sliceJson, writeDod, settleDod, scopeRoot, dated } = require('./scope-setup');
 
 // A fresh run at `implementing` under its own slug, returning the `--root` arguments.
 const freshRun = (slug) => {
@@ -86,6 +86,18 @@ test('stage set refuses reviewed, documented-unreviewed, documented, and submitt
   }
   assert.ok(call(['related', 'resolve', '-', ...R], dated('defect A — #1') + '\n').ok);
   assert.ok(call(['stage', 'set', 'reviewed', ...R]).ok, 'reviewed passes once no bullet stands');
+});
+
+test('stage set: the refusal that lists the standing bullets prints them with no control or invisible character.', () => {
+  const R = freshRun('rel-hold-printed');
+  assert.ok(call(['stage', 'set', 'merged', ...R]).ok);
+  const ledger = path.join(R[1], 'ledger.md');
+  assert.ok(call(['related', 'add', '-', ...R], 'defect A\n').ok);
+  fs.writeFileSync(ledger, ledgerText(R).replace('defect A', 'defect \u001b[31mA\u009b\u200b'));
+  const r = cli(['stage', 'set', 'reviewed', ...R]);
+  assert.ok(!r.ok && r.err.includes('Standing: defect A ('), JSON.stringify(r.err));
+  // The edit above also draws the outside-change note, on a line of its own.
+  assert.ok(!/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b]/.test(r.err), JSON.stringify(r.err));
 });
 
 test('stage set shipped and closed pass while a bullet stands: a merged pull request cannot be held.', () => {

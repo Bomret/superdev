@@ -13,7 +13,8 @@ const { takeOption, takeRootOption } = require('./options.js');
 const { readLines, getHeader } = require('./ledger.js');
 const { judgeContainment, unreadMark } = require('./containment.js');
 const { operatorBoundMs } = require('./operator-config.js');
-const { printable } = require('./printable.js');
+const { printable, visible } = require('./printable.js');
+const { shownRemote } = require('./remote.js');
 const { stillAt, recordScopePush, confirmedTips, knownTips, expectedTip } = require('./push-record.js');
 
 // A pushed outcome exits 0. Every outcome that pushed nothing exits with this status, apart from the 1 a usage
@@ -79,8 +80,9 @@ function parseArgs(args, verb, required) {
   return opts;
 }
 
+// The lines name branches, a remote, and hand commands, so each prints through `visible` (INV-0216).
 function report(word, lines) {
-  console.log([word, ...lines].join('\n'));
+  console.log([word, ...lines].map(visible).join('\n'));
   if (word !== 'pushed' && word !== 'overwritten') process.exitCode = NOT_PUSHED_EXIT;
 }
 
@@ -134,7 +136,7 @@ function judgeAndSend({ cwd, root, remote, remotes, base, branch, ref, local, se
   if (judged.replace) return send([`--force-with-lease=${ref}:${tip}`], 'overwritten');
   if ('failed' in judged) return failed(judged.failed, base);
   if (judged.moved) return report('push-failed', ['the remote base branch moved since it was read', byHand]);
-  if (!judged.against) return report('push-failed', [`the remote has no branch ${printable(branchName(base, [remote]))} to judge its tip against`, byHand]);
+  if (!judged.against) return report('push-failed', [`the remote has no branch ${branchName(base, [remote])} to judge its tip against`, byHand]);
   const [head, ...rest] = refusalLines(cwd, `the remote ${shown} ${branch}`, tip, base, judged);
   return report('refused', [head, ...rest.map((l) => `  ${l}`), byHand]);
 }
@@ -192,10 +194,6 @@ function failedFetchWord(result) {
   return CREDENTIAL_RE.test(result.stderr || '') ? 'credential-rejected' : 'unreachable';
 }
 
-// How a remote prints in any output line: its name, or `<remote>` where it is a URL, so no output shows a remote URL
-// or a credential: a remote may be given as a URL, and a URL may carry a token.
-const shownRemote = (remote) => (remote && !/:\/\/|@/.test(remote) ? remote : '<remote>');
-
 // One word of a hand command: git allows shell syntax such as `;` or `$` in a branch name, so any word with such a character is quoted.
 const shellWord = (word) => (/^[\w./:=-]+$/.test(word) ? word : `'${word.replace(/'/g, `'\\''`)}'`);
 
@@ -212,4 +210,4 @@ function lastLine(result, remote) {
   return lines[lines.length - 1].replace(URL_RE, shownRemote(remote));
 }
 
-module.exports = { verbPush, judgeReplace, refusalLines, commitLines, RESOLVE, parseArgs, gitCall, lastLine, shownRemote, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, UNREACHABLE_RE, leaseRejected, remoteRejection, statusLine, remoteDeclined, gitOwnText };
+module.exports = { verbPush, judgeReplace, refusalLines, commitLines, RESOLVE, parseArgs, gitCall, lastLine, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, UNREACHABLE_RE, leaseRejected, remoteRejection, statusLine, remoteDeclined, gitOwnText };

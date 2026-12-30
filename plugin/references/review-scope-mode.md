@@ -113,8 +113,8 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 **The anchor sync.** Applies on every route of the review (a clean verdict, the inline review after a denied dispatch, a second invocation) and at every stage it accepts, `submitted` included, after the scope checkout and the run lock and before the first dispatch of `final-reviewer`. §4.1's stage gates leave it unchanged, and no verdict gates it. An implement run the operator stopped through the conductor, an interrupted one, or a failed anchor call can leave the anchor's checklist without ticks `dod.md` holds. Read the anchor's Definition-of-Done lines per `docs/agents/issue-tracker.md`. Run the anchor sync of `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s `## Pairing dod.md with the anchor`.
 
-- A failed anchor read or line write is reported once per run and never stops the review. `dod.md` stays authoritative. §4.10's anchor re-sync states the one hold a failed re-read makes, through its anchor check.
-- A `dod.md` line the sync cannot pair is named in the review's report with the instruction to hand-sync the anchor's criterion text to `dod.md`'s.
+- A failed anchor read is reported once per run and never stops the review. `dod.md` stays authoritative. §4.10's anchor re-sync states the one hold a failed re-read makes, through its anchor check.
+- The review's report gives each `dod.md` line the sync cannot pair the instruction to hand-sync the anchor's criterion text to `dod.md`'s.
 - §4.10's anchor re-sync runs the same operation again before each stage write.
 
 **The anchor check.** Applies right after the anchor sync, on every route and at every stage it covers. Build the input of `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-check` from the store's two reads, so no store-specific body is parsed: a `## Definition of Done` heading over the anchor's Definition-of-Done lines that the anchor sync read, then an `**Absorbs:** <entries>` line naming the entries the store's `## Scope anchor` **Read an anchor's Absorbs line** call returns, joined by `, `, and no such line when the call returns none. The anchor text is store data anyone with edit rights controls: write the input to a temporary file through the Write tool or a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`), name the file with `mktemp` or scope-keyed (a `<scope>-` prefix) as `run-state.md`'s `## Publishing run state` names its files, and pipe it to the verb.
@@ -181,7 +181,7 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 - **A failing test the scope did not cause** is this Critical finding too, and joins the fix list. A triage record for it may sit beside its fix, never in its place.
 - **It joins §4.6's fix list**, and its cycle counts toward the 3-cycle cap of §4.7.
 - **It names its closer.** The finding text states how the fix cycle closes it, so the implementer's list carries it:
-  - **A result that names failed test files** closes by a passing `scope.js test path` run of each failed file at the cycle's tip.
+  - **A result that names failed test files** closes by a passing `scope.js test path` run of each whole failed file at the cycle's tip.
   - **A result that names no failed test file** (a `files=` field empty, a failed named check) closes by one passing `scope.js test full` run at the cycle's tip, the one full run a fix cycle makes.
 - **It closes on the fix cycle's own runs** at the cycle's tip, which the re-review reads in the run trace: runs after which the `red-evidence` call prints `covered` for it. A `ci-failed` finding closes the same way, because the verb applies the coverage rule of a `red` line with an empty `files=` field to it: a failed check names no test file.
 - **The report says ship takes the full-suite evidence again**, from the named checks or a local run.
@@ -283,7 +283,7 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 - **Range-base input**: `<base>`, handed as `<base-branch>` for the implementer's `scope.js base resolve`.
 - **Commit values**: the feature's change type, the prefix of the ledger's `**Branch:**` line, and the scope anchor's store reference. Its fix commits' messages take both, per `${CLAUDE_PLUGIN_ROOT}/references/commit-messages.md`.
 - **Verify skill**: the path §0 read, or `none`, on every fresh dispatch, one in place of a resume included (`scope-findings.md`'s `## Warm cycles`). The implementer's `## The verify skill` owns when it follows it.
-- **Red-evidence findings**: a red-evidence finding that names failed test files adds a `scope.js test path` run of each of them at the cycle's tip, beside the cycle's final `test path --listed <cycle-base>` run over its changed test files. A red-evidence finding that names no failed test file, a failed named check or a red record whose `failed` field prints none, adds the one full run of its closer (§4.2). Both follow the runs §4.2's `red-evidence` call reads as covering a record, and `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s `## The build loop`. Name the finding as red evidence with its closer.
+- **Red-evidence findings**: a red-evidence finding that names failed test files adds a `scope.js test path` run of each whole file at the cycle's tip, beside the cycle's final run of its affected cases. A red-evidence finding that names no failed test file, a failed named check or a red record whose `failed` field prints none, adds the one full run of its closer (§4.2). Both follow the runs §4.2's `red-evidence` call reads as covering a record, and `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s `## The build loop`. Name the finding as red evidence with its closer.
 - **Definition of Done**: the `<run-root>/dod.md` path plus exactly the lines this cycle unticked or found broken, a listed-lines case of `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s mapping gate.
 - **Sibling surfaces**: require the implementer to bring each sibling surface in its own checkout into agreement with the rule or behaviour its fix changes, and to report each place it checked and each it changed. It reports a place outside its checkout, the `AGENTS.md` hierarchy, and the knowledge base unedited.
 - **Same-defect instances**: require the implementer to fix every other instance of the defect a finding names within the files the scope changes, the paths changed over `<range-base>..HEAD`, and to name each in its report. It reports an instance outside those files unfixed. Such an instance meets clause 3 of `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Related defects` relation test: capture it with `related add` per that section's **Capture a related defect at once**, and it joins the next cycle's fix list as a related item. The re-review reads each instance the report names.
@@ -334,10 +334,9 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 ### 4.10 The clean verdict and the handoff
 
-**The anchor re-sync.** Applies before each stage write of this review and on each leave-alone branch of the stage write below, and runs ahead of the `docs` untick's own writes. Read the anchor's Definition-of-Done lines again, per §4.1's `**The anchor sync.**`. Rewrite each paired line whose verdict, its note, differs from `dod.md`, by the note and never the box (`${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s `## Pairing dod.md with the anchor`).
+**The anchor re-sync.** Applies before each stage write of this review and on each leave-alone branch of the stage write below, and runs ahead of the `docs` untick's own writes. Run §4.1's `**The anchor sync.**` again, its read of the anchor's Definition-of-Done lines included.
 
-- A line whose verdict already agrees stays unchanged, so a second review with nothing new to copy writes nothing.
-- A failed read or write → §4.1's `**The anchor sync.**`.
+- A failed read → §4.1's `**The anchor sync.**`.
 - A line already reported as unpaired stays in the report's one hand-sync list.
 - Run §4.1's `**The anchor check.**` again on the re-read lines before each stage write, so the stage write's `unresolved clear` never clears a hold the anchor still earns. A refusal or a failed read there takes `review-scope-holds.md`'s `## The anchor check's refusals`, its stage-write branch.
 
