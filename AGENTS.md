@@ -316,7 +316,7 @@ Add no label and set no status, because those mark planned work. See `docs/agent
 
 ### Tests
 
-While you work, run one test file: `node tests/<suite>.test.js`. Before you hand a change over, run
+While you work, run the one test case you need: `node --test-name-pattern="<pattern>" tests/<suite>.test.js`. Before you hand a change over, run
 `node scripts/run-tests.js --related <path>...` with the changed paths: it runs the repository's checks and every test
 file those paths reach. The full command is `node scripts/run-tests.js`, and CI runs it on every pull request to
 `main`. A fresh checkout needs no preparation. See `docs/agents/verification.md`.
