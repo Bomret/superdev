@@ -104,6 +104,15 @@ test('the same source and text prints the existing id, and another source, commi
   assert.strictEqual(f.add('Same', 'blocking', '--source', '01', '--returns', 'F1'), 'F5');
 });
 
+test('a failed check at one commit is one finding, however its text is worded', () => {
+  const f = fresh();
+  const [a, b] = [f.rev('HEAD'), f.rev('HEAD~1')];
+  assert.strictEqual(f.add('unit is red', 'blocking', '--check', 'unit', '--sha', a), 'F1');
+  assert.strictEqual(f.add('The check unit failed', 'blocking', '--check', 'unit', '--sha', a), 'F1');
+  assert.strictEqual(f.add('unit is red', 'blocking', '--check', 'lint', '--sha', a), 'F2');
+  assert.strictEqual(f.add('unit is red', 'blocking', '--check', 'unit', '--sha', b), 'F3');
+});
+
 test('a harmless finding a later review grades blocking becomes blocking, by its id or by the same text, and a closed one opens again', () => {
   const f = fresh();
   const head = (id) => f.list().match(new RegExp(`^${id} .*$`, 'm'))[0];

@@ -90,8 +90,9 @@ function oneOf(value, allowed, verb) {
 
 const mergedFiles = (scrub, ...lists) => [...new Set(lists.flat().map(scrub))];
 
-// A finding is one the log already holds when its source, its check and commit, the finding it returns, and its text are the same.
-const IDENTITY = ['source', 'check', 'sha', 'returns', 'text'];
+// A finding is one the log already holds when its fields named here are the same: a failed check is one finding per check and
+// commit, however its text is worded.
+const identityOf = (given) => (given.check ? ['check', 'sha'] : ['source', 'check', 'returns', 'text']);
 
 function add(root, args, input) {
   const verb = 'findings add';
@@ -110,7 +111,7 @@ function add(root, args, input) {
   const log = openLog(root, verb);
   if (returns !== undefined) findingOf(log, returns, verb);
   const given = { source, check, sha, returns, text };
-  const known = log.findings.find((f) => IDENTITY.every((k) => f[k] === given[k]));
+  const known = log.findings.find((f) => identityOf(given).every((k) => f[k] === given[k]));
   // A blocking report of a known finding raises its grade and opens it again, except one the operator accepted.
   if (known) {
     if (grade === 'blocking' && known.state !== 'accepted' && (known.grade !== grade || !isOpen(known))) {
