@@ -231,7 +231,7 @@ test('red-evidence keeps red for a ship waiver and for a review waiver of anothe
   }
   const rt = root([`**Suite:** red @ ${f.T}`]);
   assert.ok(waive(rt, 'review', f.T).ok);
-  assert.strictEqual(evidence(rt, 'lint\tfailure\thttp://l/1\n'), `waived ${f.T}\nci: failed ${f.T}\nci-failed lint http://l/1 ${f.T}`);
+  assert.strictEqual(evidence(rt, 'lint\tfailure\thttp://l/1\n'), `waived ${f.T}\nci: red ${f.T}\nci-failed lint http://l/1 ${f.T}`);
 });
 
 test('adopt drops the waiver line and keeps the bullet, and a ledger without the line adopts as published', () => {
