@@ -9,6 +9,9 @@ of a consent record the main loop writes through a verb now holds for one kind, 
 typed forms that open the merge. [ADR 0268](0268-the-repair-loop-after-a-ship-refusal-chains-to-ship.md), whose repair
 loop also starts ship on quoted consent.
 
+**Amended by:** [ADR 0353](0353-a-run-hands-over-through-its-anchor-and-its-branch.md), which keeps the run trace in the
+local run root. The push that decision 6 gives as its reason does not happen, and the record still holds no operator text.
+
 ## Context
 
 On 2026-12-23 an operator typed "Yes, ship PR #1081 sobald full-suite grün ist" into an attended run. superdev recorded
