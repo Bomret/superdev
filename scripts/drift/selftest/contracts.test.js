@@ -175,12 +175,14 @@ module.exports = ({ assert, path, fixture, found }) => {
   const unreadMention = 'End every report with exactly one `Unread:` line, its last line.\n\n';
   const unreadBodies = {
     'agents/final-reviewer.md': `### Output and verdict\n\n${unreadMention}\`\`\`\n### Assessment\nReasoning: [1–2 sentences]\nUnread: [none | <path>, <path>, …]\n\`\`\`\n`,
+    'agents/test-reviewer.md': `## Report\n\n${unreadMention}\`\`\`\nUnread: [none | <path>, <path>, …]\n\`\`\`\n`,
     'agents/doc-reader.md': `### The Unread line\n\n${unreadMention}${unreadFormat}`,
     'agents/test-auditor.md': `## Format\n\n${unreadMention}${unreadFormat}`,
     'agents/test-gap-auditor.md': `## Format\n\n${unreadMention}${unreadFormat}`,
   };
   const unreadLines = {
     'agents/final-reviewer.md': 'Unread: [none | <path>, <path>, …]\n',
+    'agents/test-reviewer.md': 'Unread: [none | <path>, <path>, …]\n',
     'agents/doc-reader.md': unreadFormat,
     'agents/test-auditor.md': unreadFormat,
     'agents/test-gap-auditor.md': unreadFormat,

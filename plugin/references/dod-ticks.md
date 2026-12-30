@@ -184,7 +184,7 @@ as that operator's own attended decision, and a conducted run with no such answe
   are the one exception to `## Only a controller ticks`: abandon has no run left to hold `dod.md`, so it writes each
   line straight to the anchor through the store document's `## Definition of Done ticks` call, which is what a
   sibling's wrap-up reads.
-- The stage gate treats an `accepted:` line as settled: review raises no Critical finding and holds no stage on it,
+- The stage gate treats an `accepted:` line as settled: review raises no finding and holds no stage on it,
   and run handoff, document's re-check, and ship's gate read it the same way.
 - Review still challenges the line's facts through a holds tick (`### A holds tick`). Review never turns an unmet
   criterion into `accepted:` on its own.

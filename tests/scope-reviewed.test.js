@@ -1,7 +1,7 @@
 'use strict';
 
-// Suite for plugin/scripts/scope.js's reviewed-tip verbs (ADR 0273, INV-0201): `reviewed set`, `reviewed clear`, and
-// `get reviewed`, the ledger's `**Reviewed:**` record of the scope tip a clean scope review judged beside a digest of
+// Suite for plugin/scripts/scope.js's reviewed-tip verbs (ADR 0273, INV-0201): `reviewed set` and
+// `get reviewed`, the ledger's `**Reviewed:**` record of the scope tip a scope review judged beside a digest of
 // `dod.md`'s criterion texts and tags. The git repository is built once and copied per case.
 
 const { test, after } = require('node:test');
@@ -93,19 +93,6 @@ test('every refusal names one reason and writes nothing', () => {
   }
 });
 
-test('reviewed clear removes the header; an absent header is no error and writes nothing', () => {
-  const { root, R, at } = fresh();
-  assert.ok(at(['reviewed', 'set', '--branch', 'feat/demo', ...R]).ok, 'set before clear');
-  assert.ok(at(['reviewed', 'clear', ...R]).ok, 'reviewed clear');
-  assert.strictEqual(at(['get', 'reviewed', ...R]).out, 'absent', 'cleared');
-  assert.doesNotMatch(ledgerOf(root), /\*\*Reviewed:\*\*/, 'no header line left');
-  const before = ledgerOf(root);
-  const traceBefore = traceOf(root);
-  assert.ok(at(['reviewed', 'clear', ...R]).ok, 'clearing an absent header succeeds');
-  assert.strictEqual(ledgerOf(root), before, 'clearing an absent header leaves the ledger unchanged');
-  assert.strictEqual(traceOf(root), traceBefore, 'clearing an absent header writes no trace event');
-});
-
 test('the digest ignores ticks, notes, and line endings, and follows every criterion change', () => {
   const base = '## Definition of Done\n\n- [ ] The first thing holds — #1\n- [ ] The second thing holds — scope\n- [ ] A third, untagged\n';
   const variants = {
@@ -144,7 +131,7 @@ test('a ledger without the header reads absent, and set inserts it without distu
   assert.deepStrictEqual(after.filter((_, k) => k !== i), before, 'every other line stays as it was');
 });
 
-test('both writes check the run digest first, warn of an outside edit on stderr, and write no trace record', () => {
+test('reviewed set checks the run digest first, warns of an outside edit on stderr, and writes no trace record', () => {
   const { root, R, at } = fresh();
   fs.appendFileSync(path.join(root, 'ledger.md'), '\nan outside edit\n');
   const origErr = process.stderr.write;
@@ -156,8 +143,7 @@ test('both writes check the run digest first, warn of an outside edit on stderr,
     process.stderr.write = origErr;
   }
   assert.match(err, /ledger\.md in .* was changed outside scope\.js/, 'the digest check warns of the outside edit: ' + err);
-  assert.ok(at(['reviewed', 'clear', ...R]).ok, 'reviewed clear');
-  assert.strictEqual(traceOf(root), '', 'neither write records a trace record');
+  assert.strictEqual(traceOf(root), '', 'the write leaves no trace record');
 });
 
 test('the run-status pane\'s fixtures hold what scope.js writes (INV-0144) mods/superdev-view/hooks/ledger-fixtures.ts carries the record with a placeholder sha and digest; the pin puts this run\'s own sha and digest in its place and compares every line, and the trace holds only the step record.', () => {
@@ -185,7 +171,6 @@ test('the run-status pane\'s fixtures hold what scope.js writes (INV-0144) mods/
   const fill = (lines) => lines.map((l) => l.replace(PLACEHOLDER, rec));
   assert.deepStrictEqual(fs.readFileSync(path.join(root, 'ledger.md'), 'utf8').split('\n'), fill(between('ledger-fixtures.ts', 'ledger-reviewed')),
     'scope.js writes the ledger with a reviewed-tip record that superdev-view parses');
-  assert.ok(call(['reviewed', 'clear', '--root', root], '', repo).ok, 'reviewed clear');
   const traced = traceOf(root).trim().split('\n').map((l) => { const { ts, ...rest } = JSON.parse(l); return rest; });
-  assert.deepStrictEqual(traced, [{ slice: 'scope', kind: 'step', op: 'set', name: 'review' }], 'the record\'s writes leave no trace record; the step set is the one record');
+  assert.deepStrictEqual(traced, [{ slice: 'scope', kind: 'step', op: 'set', name: 'review' }], 'the record\'s write leaves no trace record; the step set is the one record');
 });

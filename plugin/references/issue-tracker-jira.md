@@ -15,7 +15,7 @@ makes, creating issues and writing anchor lines, live in `docs/agents/issue-trac
   default. They are the project's creatable types.
   - **Scope anchor**: `<Epic (id 10000): a feature's root>`, types that can parent other issues.
   - **Slice**: `<Story (id 10001): a user-facing change>, <Task (id 10002): internal work>`
-  - **Triage record**: `<Task (id 10002): a deferred finding>, <Bug (id 10003): a defect>`
+  - **Triage record**: `<Bug (id 10003): a defect>`
   - **Choosing a type.** A create picks the role's type whose "use for" line fits the issue, else the
     role's default, and names it by `id`.
 - **Repository component** (optional): `<component name>`, the Jira component that marks an issue as this
@@ -358,7 +358,7 @@ that absorbed it, and none until a scope absorbs it.
 - **Create it:** `POST <base>/rest/api/3/issue` with
   `{ "fields": { "project": {"key":"<PROJ>"}, "summary": "<the finding, one line>",
   "components": [{"name":"<component>"}] (only with a *Repository component* configured; a caller that names
-  a sibling repository's component, for a deferred finding or a related defect whose fix belongs there,
+  a sibling repository's component, for a related defect whose fix belongs there,
   passes that one in place of the configured one),
   "issuetype": {"id":"<triage type id>"}, "description": <ADF body: the record's body>,
   "labels": ["<triage>"] } }`, the body the record's body, with the scope anchor's key as its reference. The type is one the *Triage record* role allows, picked by its "use for"

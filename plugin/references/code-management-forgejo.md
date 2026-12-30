@@ -96,6 +96,12 @@ esac
   a match sitting on a later page reads as zero. Leaving
   `--state open` off would surface closed and merged pull requests too, including an old one left over from
   a reused branch name — never widen the filter to catch one of those.
+- **Find every pull request of a head branch**, to learn whether a branch already has one: `tea api -i
+  '/repos/{owner}/{repo}/pulls?state=all&page=<p>&limit=50'` with `--login <login> --repo <owner>/<repo>`, through every
+  page until one returns fewer than 50 entries. Keep the entries whose `head.ref` is the branch and whose
+  `head.repo.full_name` is `<owner>/<repo>`, and take `number`, `state`, `merged`, `draft`, `head.sha`, `title`, and
+  `html_url`. An old one of a reused branch name is listed too, so compare each `head.sha` with the branch's own commits.
+  A page that answers anything but 200 is a failed listing and never "none".
 - **`<tested-tip-sha>` above is never read from the host.** It is the local tip of the branch whose tests passed, or whose
   local suite result the operator waived for that commit, resolved with `git rev-parse <branch>`. The host's own head
   sha is never the merge's pin.
@@ -150,6 +156,9 @@ Only an open pull request is edited.
   merged or closed pull request, a failed producer, or an empty result stops the chain before the edit,
   and the body stays as it was. Read the HTTP status from stderr (`-i`): `tea api` exits 0 on a 4xx or
   5xx answer.
+- **Edit the title**: `tea pr edit <index> --login <login> --repo <owner>/<repo> --title "$title"`, on an open pull
+  request only, `title` set from the quoted heredoc of **Open PR**. A draft carries its mark in the title, so on a draft
+  put `WIP: ` in front of the new title, and **Mark ready** strips it again.
 
 ## Close the pull request
 

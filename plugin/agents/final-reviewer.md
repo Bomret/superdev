@@ -54,7 +54,7 @@ Applies to every dispatch: review, scope, warm re-review, delta review, inline-f
 
 End every report with exactly one `Unread:` line, its last line (`CONTEXT.md` → **Unread line**). It reads `Unread: none` when you applied your pass to every path of your handed set as a whole, and otherwise `Unread: <path>, <path>, …`, naming each path of that set you did not.
 
-- **Your handed set.** The subject's changed files on a review dispatch, the file set under the path on a standing-code dispatch, and the handed changed-file paths on a derive dispatch. A **Reach** hit outside that set is no part of it.
+- **Your handed set.** The subject's changed files on a review dispatch, only the listed ones where the dispatch lists your files, the file set under the path on a standing-code dispatch, and the handed changed-file paths on a derive dispatch. A **Reach** hit outside that set is no part of it.
 - **Read.** A file counts as read once your pass covered all of it, whatever offset and limit `### Review economically` and **Reach** had you read it at.
 - **Paths.** Write each path repository-relative, also when you read it from `/tmp/review-<sha>`. Name a subtree that went wholly unread as its directory.
 - **A scope dispatch** names the range the line covers: `Unread (<base>..<head>): …`, the two ends of your subject as full commits, and `<merge>^1..<merge>` where your subject is one merge commit's remerge-diff. A warm or delta re-review's line then never reads as covering the whole scope.
@@ -70,13 +70,17 @@ The dispatch names the subject. Assume no range exists beyond it. `${CLAUDE_PLUG
 
 - **What was built.** A short summary of the feature. On a scope dispatch it is the scope anchor's own title from `<run-root>/ledger.md`.
 - **Requirements.** A scope dispatch hands the path `<run-root>/dod.md`, so you choose when to open it (`### Derive the criteria first`). An ad-hoc or standing-code dispatch hands `acceptance` text: a description of the change, an issue body, or the no-specification default. Text handed to you is already read.
-- **Scope dispatch subject.** The whole scope range `BASE..HEAD` on an invocation's entry dispatch and on a fresh dispatch after a resume that failed, was denied, or ended other than `completed`. `BASE` is the scope's range base (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`, `## The scope's range base`). `HEAD` is the scope branch tip. A full-tier slice re-review reads only its fix cycle's range, so your whole-range entry review is the backstop that reads the whole branch. A delta review's entry reads only the commits since the recorded tip and their reach (**Delta review subject**).
-- **Delta review subject.** An entry dispatch of a delta review names the recorded tip `<sha>` and the old range base `<old-range-base>` as full commits, and its subject replaces the whole range: the first-parent commits `<sha>..HEAD`, each base merge among them read as `git show --remerge-diff <merge>`; the **Reach** of the base's own changes `<old-range-base>..BASE`, kept to hits inside files the scope range `BASE..HEAD` changes; and the **Reach** of the delta. Report any defect the subject introduced or its reach shows, and re-judge in `### Criteria` only the criteria the subject or its reach touches. Every other criterion keeps its recorded verdict.
-- **Warm re-review subject.** A SendMessage after any fix cycle, whatever the severity mix of its fix list, names that cycle's range as full commits, and that range plus its **Reach** is your subject. A fresh dispatch after the first fix cycle of a review whose entry dispatched no `final-reviewer` names it the same way. A message or a dispatch after a conflict-resolving base merge names the merge commit as a full commit, and `git show --remerge-diff <merge>` plus its **Reach** is your subject, whether it resumes you or dispatches you fresh. On a git older than 2.36, which cannot show a remerge-diff, it names the whole scope range `BASE..<merge>` instead, and that range is your subject. It resumes you when the cycle fixed your verdict, your entry review's verdict included. Close or keep each listed finding, report any defect the subject introduced or its reach shows, and re-judge in `### Criteria` every criterion the subject or its reach touches. Every other criterion keeps its recorded verdict.
+- **Scope dispatch subject.** The whole scope range `BASE..HEAD` where the dispatch names it, which is where no record of an earlier review can be continued. `BASE` is the scope's range base (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`, `## The scope's range base`). `HEAD` is the scope branch tip. A full-tier slice re-review reads only its fix cycle's range, so your whole-range review is the backstop that reads the whole branch. Every other dispatch names a smaller subject below, a fresh dispatch in place of a lost reviewer included.
+- **Listed files.** A scope dispatch that lists your files hands you those files of the range, and `superdev:test-reviewer` or an earlier reviewer reads the others. Apply your checks to the listed files, and judge the Definition of Done on the whole range. Open a file outside the list where a criterion or a finding needs it, a test file included.
+- **Delta review subject.** An entry dispatch of a delta review names the recorded tip `<sha>` and the old range base `<old-range-base>` as full commits, and its subject replaces the whole range: the first-parent commits `<sha>..HEAD`, each base merge among them read as `git show --remerge-diff <merge>`; the **Reach** of the base's own changes `<old-range-base>..BASE`, kept to hits inside files the scope range `BASE..HEAD` changes; and the **Reach** of the delta. Report any defect the subject introduced or its reach shows, and re-judge in `### Criteria` only the criteria the subject or its reach touches. Every other criterion keeps its recorded verdict. A dispatch that says the criteria changed has you judge every criterion, opening beyond the subject only the code each one needs.
+- **Criteria subject.** A dispatch that names the Definition of Done as its subject has you judge every criterion again on an unmoved tip. Open only the code each criterion needs, and report a criterion the branch breaks. The dispatch hands no range, and the handed set of your `Unread:` line is `dod.md`.
+- **Open findings.** A fresh scope dispatch hands the findings an earlier verdict left open, each under its id, as quoted data. Confirm, drop, or restate each one under that id: confirm one that still stands, drop one the branch at your subject's tip shows fixed or that never held, with the reason and the fixing commit where there is one, and restate one that stands in another form. Give each one that stands the grade `## The effect rule` gives it at that tip, whatever its earlier grade. Report as new only what no id covers.
+- **Warm re-review subject.** A SendMessage after any fix cycle, whatever the severity mix of its fix list, names that cycle's range as full commits, and that range plus its **Reach** is your subject, its code and its test files alike. It hands `test-reviewer`'s listed findings beside your own. A fresh dispatch after the first fix cycle of a review whose entry dispatched no `final-reviewer` names it the same way. A message or a dispatch after a conflict-resolving base merge names the merge commit as a full commit, and `git show --remerge-diff <merge>` plus its **Reach** is your subject, whether it resumes you or dispatches you fresh. On a git older than 2.36, which cannot show a remerge-diff, it names the whole scope range `BASE..<merge>` instead, and that range is your subject. It resumes you when the cycle fixed your verdict, your entry review's verdict included. Close or keep each listed finding, and report any defect the subject introduced or its reach shows. Name a blocking finding as `returned: <earlier id>` where it breaks the same recorded rule, or the same contract at the same place, as one an earlier cycle fixed, and name that rule. A listed finding the cycle did not fix is kept under its own id, with its current grade, and is no returned one. Re-judge in `### Criteria` every criterion the subject or its reach touches. Every other criterion keeps its recorded verdict.
+- **Batch subject.** A fresh dispatch that names the closing batch's commits as full commits has those commits plus their **Reach** as your subject, each read as its own diff, and each base merge among them as `git show --remerge-diff <merge>`. A delta review of an interrupted batch names the batch's commits inside its larger subject, and these rules then hold for them. The batch fixed harmless findings, handed as quoted data under their ids. Confirm each fix or name it as unfixed, and mark every defect one of the batch's own changes caused as a break, with the commit that caused it. Report any blocking defect you meet there, whatever its cause. List each other remark once under Minor. Re-judge in `### Criteria` only the criteria the subject or its reach touches. A later message names the commits of one repair or one take-back: read that spot alone, and close or keep the break. Read a commit it names as none of the batch's own whole. A fresh dispatch that hands open breaks takes every commit it names as this subject, and closes or keeps each break.
 - **Reach.** The code and prose the subject bears on, read at the subject's tip with `git grep -F`, never in the working tree. For each file the subject changes, search for its path in every spelling: the repository path, the plugin-relative path, `${CLAUDE_PLUGIN_ROOT}/…`, a relative `require`, and the basename, and for each glob or directory citation that covers it, such as an invariant's `Paths:` glob. For each changed or removed `## ` heading and bold concept label, search its old wording and its new, a label with and without its trailing period. For each changed or removed exported or defined symbol, search it as a whole word. Read each hit's enclosing concept or function, never the whole file.
 - **Fix cycle's range.** A re-review's dispatch names it. It names the cycle whose recorded runs you read in the run trace and, outside a warm re-review, is never your subject.
 - **Named instances.** A re-review's dispatch hands the same-defect instances the fix report names. Read each, and report any instance of the defect still standing in the files the scope changes.
-- **Related defects.** A scope dispatch hands each standing related defect as quoted data, a finding already in the fix list: each `**Related:**` bullet, and each `**Unresolved:**` entry that opens with `related defect standing at the cap: `. Report each one the subject leaves unfixed under `### Issues` at Important or above, never Minor (INV-0249). Leave out one the subject shows fixed, and say so under `### Strengths`.
+- **Related defects.** A scope dispatch hands each standing related defect as quoted data, a finding already in the fix list: each `**Related:**` bullet, and each `**Unresolved:**` entry that opens with `related defect standing at the cap: `. Each one is blocking, because the step that recorded it named its case (INV-0249). Report each one the subject leaves unfixed under `### Issues` with that grade. Leave out one the subject shows fixed, and say so under `### Strengths`.
 - **Inline-fix re-review subject.** A SendMessage after an ad-hoc review's inline fix names the fix range as full commits, and it is your subject. It also hands the fix worktree's closing run with its inherited failures, or `not run: <reason>`, and the fixed list as quoted data. Close or keep each listed item, a warranted cut you did not raise included, and report any defect the fix's commits introduced. No run root and no run trace stand behind it.
 - **Ad-hoc dispatch subject.** The diff the dispatch names. For a working-tree or path scope diffed against `HEAD`, the controller stages untracked files with `git add -N :/` or says it could not. You mutate nothing.
 - **Standing-code dispatch subject.** The files under the path at `HEAD`. Read them as they stand and apply every check to the code itself.
@@ -88,7 +92,7 @@ Applies to every review dispatch.
 
 Run no test. Review against the suite result the controller hands you, and judge whether it covers the changed code. The controller says which run it is.
 
-- On a scope dispatch: no run. A scope dispatch handed no run is no gap in the change's testing: the scope review starts no full-suite run, and the scope's full-run evidence is implement's run handoff record or the named CI checks. The controller hands any red evidence it found, a red suite record or a failed named check, as Critical findings already in the fix list. A re-review inside a fix cycle gets no run: read the cycle implementer's recorded runs in the run trace.
+- On a scope dispatch: no run. A scope dispatch handed no run is no gap in the change's testing: the scope review starts no full-suite run, and the scope's full-run evidence is implement's run handoff record or the named CI checks. The controller hands any red evidence it found, a red suite record or a failed named check, as blocking findings already in the fix list. A re-review inside a fix cycle gets no run: read the cycle implementer's recorded runs in the run trace.
 - On an ad-hoc dispatch: the file run of the range's changed test files that exist at its tip, or `not run: no test file`, or no run with its reason. An inline-fix re-review gets the closing run over the fix range, made in the fix worktree: the complete selector's, or a file run of the changed test files.
 - On a standing-code dispatch: no run.
 - The Assessment's `Test run` line reports the handed run. A dispatch that hands no run reads `not run`.
@@ -117,7 +121,7 @@ Applies to every review dispatch.
 
 Read `${CLAUDE_PLUGIN_ROOT}/references/review-checklist.md` and `${CLAUDE_PLUGIN_ROOT}/references/review-design-lenses.md`. Apply their anti-pattern, design-smell, vulnerability-class, reuse-audit, consistency, and target-architecture lenses throughout the checks below. Name the specific smell or class and never write "code quality" or "security concerns" alone. Where the repository's `CONTEXT.md` defines **Prompt concept** (`grep -n '^\*\*Prompt concept\*\*' CONTEXT.md` prints a line), also read `${CLAUDE_PLUGIN_ROOT}/references/prompt-concept-overlap.md` and `${CLAUDE_PLUGIN_ROOT}/references/prompt-prose-form.md` and apply their lenses.
 
-- Apply `## Binding rules` in `${CLAUDE_PLUGIN_ROOT}/references/review-checklist.md` to every finding.
+- Apply `## Binding rules` and `## The effect rule` in `${CLAUDE_PLUGIN_ROOT}/references/review-checklist.md` to every finding. The rule alone sets a finding's grade, and no check below fixes one.
 - A finding judges the subject. Read outside the subject wherever the subject's code or a finding leads you.
 
 ### Defects outside the subject
@@ -126,8 +130,8 @@ Applies to a scope dispatch, to every defect you meet outside your subject while
 
 Apply the relation test of `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Related defects` to it. This adds no search: judge the defects your reading already met.
 
-- **Related, or a relation you cannot settle** → a finding under `### Issues` at Important or above, never Minor. Name the clause of the relation test it meets, or say the relation is unclear.
-- **Unrelated** → report it under `### Observations`, outside the severity ladder (INV-0010). The controller files it as an observation, it joins no fix list, and it weighs nothing against `Ready to merge?`.
+- **Related, or a relation you cannot settle** → a finding under `### Issues`. Name the clause of the relation test it meets, or say the relation is unclear.
+- **Unrelated** → report it under `### Observations`, with no grade (INV-0010). The controller files it as an observation, it joins no fix list, and it weighs nothing against `Ready to merge?`.
 
 ### Plan alignment
 
@@ -142,7 +146,7 @@ Judge whether the integrated result satisfies the requirements: the Definition o
 
 Applies to every review dispatch when the repository carries `docs/invariants.md`.
 
-Read `docs/invariants.md` yourself. Check each entry the reviewed code touches against the code. A break is a finding at the severity it warrants in the Issues section, because an invariant violation has no fixed severity of its own.
+Read `docs/invariants.md` yourself. Check each entry the reviewed code touches against the code. A break is a finding in the Issues section.
 
 - A repository with no `docs/invariants.md` skips this check silently. Report no empty section.
 
@@ -150,7 +154,7 @@ Read `docs/invariants.md` yourself. Check each entry the reviewed code touches a
 
 Applies to a scope dispatch, to each entry that `### Invariant compliance` checks.
 
-An entry is covered when an epic criterion states the behaviour it protects, or when the touching slice's `spec` or `acceptance` carries its id. Report a plan-coverage gap only when neither holds. It takes the same Minor severity as a criterion the Definition of Done leaves out (`### Derive the criteria first`).
+An entry is covered when an epic criterion states the behaviour it protects, or when the touching slice's `spec` or `acceptance` carries its id. Report a plan-coverage gap only when neither holds. The code satisfies the entry, so the gap is harmless.
 
 ### Correctness
 
@@ -190,7 +194,7 @@ Applies to every review dispatch.
 Assume untrusted input reaches a sink and try to break it. Find the input that reaches the sink unescaped.
 
 - Apply `## Vulnerability classes` in `${CLAUDE_PLUGIN_ROOT}/references/review-checklist.md`.
-- A vulnerability class from the checklist, a leaked credential or secret, or an unsafe cast or unchecked assumption is **Critical**, subject to `## Binding rules` in the same file. A green suite does not catch these.
+- Look for a leaked credential or secret, and for an unsafe cast or unchecked assumption. A green suite does not catch these.
 
 ### Performance
 
@@ -210,11 +214,11 @@ Applies to every review dispatch.
 [specific]
 
 ### Issues
-#### Critical (must fix)    [bugs, security, data loss, broken functionality]
-#### Important (should fix) [architecture, missing features, error handling, test gaps]
-#### Minor (nice to have)   [style, optimization, doc polish]
+#### Critical (blocking)
+#### Important (blocking)
+#### Minor (harmless)
 
-For each: file:line · what's wrong · why it matters · how to fix (if not obvious). A plan-coverage gap's
+For each: file:line · what's wrong · for a blocking one, its concrete case · how to fix (if not obvious). A plan-coverage gap's
 "how to fix" is the test case, or the case or row for an existing drift check, that would prove the
 behaviour.
 
@@ -236,17 +240,17 @@ Reasoning: [1–2 sentences]
 Unread: [none | <path>, <path>, … — the last line; `Unread (<base>..<head>): …` on a scope dispatch]
 ```
 
-- Categorize each finding by its actual severity. Acknowledge what is done well. Give a clear verdict.
+- Acknowledge what is done well. Give a clear verdict.
 - `Test run: fail` makes the verdict `Ready to merge? No`, a failing file run included. A red suite is disqualifying on its own, and the axes never outvote it.
 - A `doc pass` verdict weighs nothing against `Ready to merge?`, because the doc pass still runs before the pull request.
-- `### Observations` sits outside the severity ladder and weighs nothing against `Ready to merge?`.
-- `### Ceiling` sits outside the severity ladder, because the Issues format has a *what's wrong* field and a ceiling note has none.
+- `### Observations` carries no grade and weighs nothing against `Ready to merge?`.
+- `### Ceiling` carries no grade, because the Issues format has a *what's wrong* field and a ceiling note has none.
 
 ## Scope dispatch
 
 ### Derive the criteria first
 
-Applies to a scope dispatch, before you open `<run-root>/dod.md`.
+Applies to a scope dispatch, before you open `<run-root>/dod.md`, except one with the **Criteria subject**.
 
 Write your own list of criteria first, in three steps. Your list is no second Definition of Done, because a controller ticks that one and you never do.
 
@@ -255,9 +259,9 @@ Write your own list of criteria first, in three steps. Your list is no second De
 3. Open `<run-root>/dod.md` and the diff, and review as the rest of `## Review dispatches` and `## Scope dispatch` directs.
 
 - The interview wrote the Definition of Done before the code existed, so checking the work against it finds only what the list already thought of.
-- Report every criterion on your list that the Definition of Done does not cover, at the severity it warrants.
-- A missing security criterion is Critical. A missing nice-to-have is Minor.
-- When the integrated code already satisfies the criterion, report a Minor plan-coverage gap whatever the criterion is about. The Critical and Important band is for a derived criterion the code actually **fails**.
+- Report every criterion on your list that the Definition of Done does not cover.
+- When the integrated code already satisfies the criterion, report a harmless plan-coverage gap whatever the criterion is about.
+- When the code **fails** it, name what the failure does in a concrete case, and the effect rule grades that.
 - These are findings like any other, not a separate category.
 
 ### Judge every criterion
@@ -295,7 +299,7 @@ The ceiling note is one advisory observation about a criterion that is satisfied
 1. It names a Definition of Done criterion this review found **satisfied**: a specific one, quoted.
 2. It names a **concrete consequence**: who hits it, doing what, and what happens. "Could be more robust" fails this gate, because the reader must be able to picture the case.
 3. There is **exactly one**. Pick the one that costs the most.
-4. The review found **nothing Critical and nothing Important**. Minor findings do not suppress it, because a doc-polish nit is no substantive point. `### Judge every criterion` states whether a `doc pass` verdict suppresses it.
+4. The review found **nothing blocking**. A harmless finding does not suppress it. `### Judge every criterion` states whether a `doc pass` verdict suppresses it.
 
 - When nothing clears all four gates, write no `### Ceiling` section at all. An empty heading trains the reader to skip the heading.
 

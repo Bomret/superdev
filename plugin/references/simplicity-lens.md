@@ -11,7 +11,7 @@ The over-engineering lens `simplicity-reviewer` applies to a whole scope's range
 
 Applies to every dispatch.
 
-Flag unnecessary complexity and nothing else: correctness, security, and performance belong to a separate reviewer. Obtain the diff with the `git diff <range>` the controller gives you, or read each commit the controller names with `git show <commit>`.
+Flag unnecessary complexity and nothing else: correctness, security, and performance belong to a separate reviewer. Unnecessary complexity has no effect that `${CLAUDE_PLUGIN_ROOT}/references/review-checklist.md`'s `## The effect rule` names, so every cut is harmless by that rule. Obtain the diff with the `git diff <range>` the controller gives you, or read each commit the controller names with `git show <commit>`.
 
 **Prose in the diff.** Applies to every prose hunk. Tag a rule nothing reaches `delete:`, a rule the diff states twice or restates where another file owns it `shrink:`, and a branch for a case that never occurs `yagni:`.
 

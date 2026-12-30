@@ -11,7 +11,8 @@ edits or parses the file directly.
 
 - `init` creates the document.
 - `stage`, `step`, `slice`, `degraded add|add-denial|reset-denials`, `unresolved add|clear`, `deferred
-  add|resolve`, `minors add|clear`, `docs set|clear`, `pr set|clear`, `reviewed set|clear`, `deploy set`, `suite set|rerun|failed|waive`, `suite reusable` where it records a run at the tip, and
+  add|resolve`, `minors add|clear`, `docs set|clear`, `pr set|clear`, `reviewed set`, `deploy set`, `suite
+  set|rerun|failed|waive`, `suite reusable` where it records a run at the tip, and
   `base set` move it.
 - `get`, `state`, `status`, `deploy get`, `reviewed check`, and `docs fresh` read it back.
 
@@ -19,6 +20,19 @@ edits or parses the file directly.
 of the run trace, `<run-root>/trace.jsonl`, and of `<run-root>/dod.md`, in `<run-root>/digest.json`. The next verb that writes to the run
 reports a change made any other way with one warning on stderr naming the file, writes no trace record for it, and
 then goes on.
+
+**The review log.** Applies to `<run-root>/findings.json`, the scope review's findings, fix cycles, and closing-batch
+state (CONTEXT.md, ADR 0359). `scope.js findings` is its only read and write path, and `findings --help` prints each
+form. The digest seals the log too.
+
+- `findings add` reads the finding's text on stdin, through a quoted heredoc, and prints the finding's id. The same
+  source and text, or the same `--check` and `--sha` whatever the text, prints the id the log already holds. `findings add
+  blocking` then raises that finding to blocking and opens it again where it was closed, unless it reads `accepted`.
+  `findings add harmless` leaves it as it stands.
+- **A damaged log**, one changed or removed any other way, stays damaged through every later write. Each other
+  `findings` call refuses it by name. `findings reset` moves it aside and starts an empty one.
+- `init` over a `closed` ledger, and an adopt or a switch, move the log, `follow-ups.md`, and an earlier version's
+  `sweep.md` aside, so each run starts without them. The publish carries none of them.
 
 **An adopted run.** Applies to a run root whose ledger `adopt` or `follow --apply` wrote. The verb records that in
 `digest.json`, which no snapshot carries. `docs restart` then prints `spent` (INV-0229), and no pass the run trace recorded before the adopt
@@ -62,9 +76,10 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
   `docs fresh --branch <branch> --base <base-ref>` judges that record read-only, with no trace record, no digest seal,
   and no run lock: `fresh` and the run root's judged-current list `docs-current`, one path per line or its one `none:
   <reason>` line, or `stale <reason>` (ADR 0301, INV-0050).
-- **`**PR:** #<n>`** — the pull request `/superdev:submit-pr` opened for the scope branch. Read with `get pr`,
-  written with `pr set <n>` (a bare number, `#` optional) the moment the pull request opens, and removed with `pr
-  clear`.
+- **`**PR:** #<n>`** — the scope branch's pull request, which `/superdev:submit-pr` opened or took over. Read with `get pr`,
+  written with `pr set <n>` (a bare number, `#` optional) the moment the step knows it, and removed with `pr clear`. The
+  stage says how far it is: below `submitted` the pull request is still in review and nothing merges it, and from
+  `submitted` on it awaits the merge (INV-0285).
 - **`**Deploy:** <target> <state>[ exit <n>][, …]`** — one entry per deploy target (`docs/agents/deployment.md`'s
   targets table), in the order each target was first recorded. Its rules are in **The deploy record**.
 - **`**Suite:** <result> @ <sha>`** — the **suite record** (CONTEXT.md). Its rules are in **The suite
@@ -79,15 +94,20 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
   `## Bringing the scope branch to base`), as a full commit. Written with `base set <sha>`, which refuses a sha that
   does not resolve to a commit. Read only through `base resolve` (`scope-mode.md`'s `## The scope's range base`). A
   ledger with no such line has no merged tip on record.
-- **`**Reviewed:** <sha> <digest>`** — the **reviewed tip** (CONTEXT.md): the scope tip a clean scope review judged, as
-  a full commit, beside a SHA-256 digest of `dod.md`'s criterion texts and tags in file order. Written with `reviewed
+- **`**Reviewed:** <sha> <digest> [open <log id>]`** — the **reviewed tip** (CONTEXT.md): the scope tip the last scope
+  review judged, as a full commit, beside a SHA-256 digest of `dod.md`'s criterion texts and tags in file order. `open`
+  stands where the review log held a blocking finding still open, a closing batch in state `open`, or a harmless finding
+  still open before the batch state read `done`, and names that log. A record without it had nothing open. Written with `reviewed
   set --branch <branch> [--tip <sha>]`, which records `--tip` or the branch tip, refuses a `--tip` that is no ancestor
   of the branch tip, and computes the digest itself. It refuses, writing nothing, when `dod.md` is missing, unreadable,
-  or holds no criterion. A tick, an untick, a note, and the line endings leave the digest unchanged. Removed with
-  `reviewed clear`, which succeeds and changes nothing when the line is absent. Read with `get reviewed`, which prints
-  `<sha> <digest>` or `absent`. `reviewed check --branch <branch> --base <base-ref>` reads it without writing and
-  prints one verdict: `delta <sha> <old range base>`, `unchanged <sha>`, or `whole <reason>`. A ledger with no such line
-  has no reviewed tip on record, and `reviewed check` reads it as `whole no-record` (ADR 0273, INV-0201).
+  or holds no criterion. A tick, an untick, a note, and the line endings leave the digest unchanged. Read with `get reviewed`, which prints
+  the record or `absent`. `reviewed check --branch <branch> --base <base-ref>` reads it without writing and prints one
+  verdict (ADR 0273, ADR 0359, INV-0201):
+  - `delta <sha> <old range base>`: commits stand after the record.
+  - `unchanged <sha>`, or `unchanged <sha> open` for a record with `open`: the tip has not moved.
+  - Either ends in ` criteria-changed` where `dod.md`'s criteria differ from the digest.
+  - `whole <reason>`: the record cannot be continued. `no-record` names a ledger without the line, `log-missing` an
+    `open` record whose log is gone or is another one, and `log-damaged` one whose log is damaged.
 - **`**Covered:** <sha>`** — the **covered tip** (CONTEXT.md): the scope tip the chain's gates last covered, as a full
   commit. Written with `covered set --branch <branch> [--tip <sha>]`, which records `--tip` or the branch tip and
   refuses a `--tip` that is no ancestor of the branch tip, and with `covered advance --start <sha> --branch <branch>
@@ -134,7 +154,7 @@ root, derived from the id and never written into the bullet.
 
 - `minors add <id>` writes a bullet. It refuses an id the slice table lacks, and leaves one bullet for an id added
   twice.
-- `minors clear` removes the line once the Minor sweep settles. It succeeds and changes nothing when the line is
+- `minors clear` removes the line once the scope review's closing batch settles. It succeeds and changes nothing when the line is
   absent.
 - `get minors` prints one id per line, and nothing on an empty or absent queue.
 - `status` prints the queued ids, `publish` carries the line in the snapshot, and `adopt` restores it, refusing a
@@ -250,7 +270,7 @@ block**, per `scope-mode.md`'s `## Unattended`, without **Blocking** step 4. **`
 **A command publishes once, at its end.** Applies to every command that made one of these ledger writes: `init`'s
 first write of `**Stage:**`, `stage set`, `degraded add`, `degraded add-denial`, `degraded reset-denials`,
 `unresolved add`, `unresolved clear`, `deferred add`, `deferred resolve`, `related add`, `related resolve`, `minors add`, `minors clear`, `docs set`,
-`docs clear`, `pr set`, `pr clear`, `reviewed set`, `reviewed clear`, `suite set`, `suite waive`, every `suite reusable` that exits 0, `deploy set`, and every `prototype push` that records a branch. It publishes the snapshot once, as the last act of
+`docs clear`, `pr set`, `pr clear`, `reviewed set`, `suite set`, `suite waive`, every `suite reusable` that exits 0, `deploy set`, and every `prototype push` that records a branch. It publishes the snapshot once, as the last act of
 the exit that ends it: after the exit's closer (`## The ledger`'s **The step closer**) and after any ledger write the
 exit makes past that closer. A write site records its write and goes on, and the one publish carries every write the
 command made.

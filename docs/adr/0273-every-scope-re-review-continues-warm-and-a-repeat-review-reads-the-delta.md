@@ -2,6 +2,8 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0359](0359-a-scope-is-read-whole-once-by-two-reviewers.md), under which the reviewed tip holds open findings and a changed criterion voids no record.
+
 **Amends:** [ADR 0174](0174-minor-only-verdicts-batch-their-fixes-and-continue-warm.md), whose warm scope re-review
 after a Minor-only cycle becomes the re-review after every fix cycle, its implementer-side warm cycle and the Minor
 sweep unchanged; [ADR 0137](0137-a-slice-re-review-reads-its-fix-cycle-s-changes.md), whose scope `final-reviewer`

@@ -38,7 +38,7 @@ _Avoid: "epic" (only an epic-bearing feature has one, and the anchor role also f
 **Release**: the human agreement that a written plan may be built, carried as a durable signal on the scope anchor. Its consumers are `/plan`, which asks which one it is doing, `/implement`, which asks for confirmation before building an unreleased feature, and `/status`, whose backlog survey groups an anchor carrying no release signal as `unreleased`. How a given store expresses it is stated in that store's own `## Release` section, which specialises `plan-contract.md` → *Release* (ADR 0034).
 _Avoid: "ready" (that is the `todo` lifecycle state, consumed the moment work starts), "approved" (unused elsewhere)_
 
-**Run root**: the part of `.superdev/scopes/<scope>/` that stays in the repository's main working tree, at both tiers. It holds `dod.md`, `ledger.md`, `run.lock`, and on the full tier `interfaces.md` (the cross-slice interface record). It holds `pushed-tips.json` once a handover, a push, or a fetch recorded a tip of a run branch in it. `doc-notes.md` exists only when a run left notes. `scope.js root <scope>` resolves its absolute path from any cwd — the invoking checkout, a scopetree, or a slicetree of the same repository (ADR 0080). Never moves into a scopetree or slicetree, so it survives their removal as the post-mortem trail and lets `/status` enumerate runs without touching either.
+**Run root**: the part of `.superdev/scopes/<scope>/` that stays in the repository's main working tree, at both tiers. It holds `dod.md`, `ledger.md`, `run.lock`, and on the full tier `interfaces.md` (the cross-slice interface record). It holds `findings.json`, the **Review log**, once a run logged a finding in it. It holds `pushed-tips.json` once a handover, a push, or a fetch recorded a tip of a run branch in it. `doc-notes.md` exists only when a run left notes, and `follow-ups.md` only when it met a harmless finding after its closing batch. `scope.js root <scope>` resolves its absolute path from any cwd — the invoking checkout, a scopetree, or a slicetree of the same repository (ADR 0080). Never moves into a scopetree or slicetree, so it survives their removal as the post-mortem trail and lets `/status` enumerate runs without touching either.
 _Avoid: "run directory", "scope dir" (too generic, because this is the main-worktree-resident subset, not the whole `.superdev/scopes/<scope>/` namespace)_
 
 **Definition of Done (DoD)**: the checkable acceptance criteria for the whole feature, sourced from the epic if one exists, or from the lone slice's `acceptance` if not. `.superdev/scopes/<scope>/dod.md` is the concrete verification plan that gates the final-reviewer and PR. A controller ticks it while the run works, from an implementer's report (`references/dod-ticks.md`, ADR 0091).
@@ -120,7 +120,7 @@ _Avoid: "log", "report", "transcript" (logs are broader, and this is slice-speci
 **Self-check**: the implementer's walk of its own diff against its slice's `spec` before it reports: each acceptance item, each named edge case, each cited invariant, and on a `behavior` slice the failing test before each change. Each item is `covered` only where the entry quotes what the item or its cited reference demands beside what the work does, `not covered`, or `not observable` where the implementer has no tool to observe it. Its result goes to the progress log, so the slice reviewer reads it only after its blind pass (ADR 0205, ADR 0231).
 _Avoid: "self-review" (a review is an independent reader's act)_
 
-**Verify skill**: a repository's own Claude Code skill holding the procedure to start, drive, inspect, and stop its running app, conventionally `.claude/skills/verify/SKILL.md`. `docs/agents/verification.md` names its path or `none`. On a `behavior` slice the implementer reads it by that path and follows it against its own change, and its **Self-check** quotes what it observed. A scope-review fix and a Minor-sweep fix follow it too when a fix changes behavior, and every follower runs its Stop before its Start. It also serves the operator as `/verify`, replacing the bundled skill of that name (ADR 0277, ADR 0279).
+**Verify skill**: a repository's own Claude Code skill holding the procedure to start, drive, inspect, and stop its running app, conventionally `.claude/skills/verify/SKILL.md`. `docs/agents/verification.md` names its path or `none`. On a `behavior` slice the implementer reads it by that path and follows it against its own change, and its **Self-check** quotes what it observed. A scope-review fix and the **Closing batch** follow it too when a fix changes behavior, and every follower runs its Stop before its Start. It also serves the operator as `/verify`, replacing the bundled skill of that name (ADR 0277, ADR 0279).
 _Avoid: "smoke test" (a test runs under the runner; this drives the app itself), "exerciser" (names the rejected second-grader agent)_
 
 **Run configuration**: the parts of `docs/agents/verification.md` that decide what a test run executes and what a carry trusts: the full command, the `## Prepare command`, the `## Test paths` entries, and the `## Complete selector` command and files, each as `plugin/lib/verification.js` reads it. A **Suite record** carries across a change to `verification.md` only where the run configuration at the recorded commit and at the tip is the same. `## Timing command` and the file's prose are outside it (ADR 0230).
@@ -143,7 +143,7 @@ _Avoid: "setup command" (`/superdev:setup` owns "setup"), "install step" (the co
 **Warrant**: the justification a piece of work carries. It scales rigor (which review gates run), and a dispatcher may weigh it in its **Dispatch sizing**. Derived from a slice's test-applicability and complexity, never a plan field. A `behavior` slice warrants more than a `mechanical` one.
 _Avoid: "priority", "estimate", "weight"_
 
-**Warranted cut**: a cut the simplicity lens recommends (through `simplicity-reviewer` or a slice's first review) the controller accepts because it honours the rules the repository documents for itself, by the rule `/superdev:review`'s warranted-cut concept states; the controller names each cut it declines with the rule it would break. A warranted cut joins the review's fix set as a Minor finding, in the full tier's per-slice loop, in scope review, and in ad-hoc review alike. Only the entry review gets the over-engineering pass, so a cut never starts the next cycle (ADR 0228). Distinct from **Warrant**, the justification that scales a piece of work's cost and rigor.
+**Warranted cut**: a cut the simplicity lens recommends (through `simplicity-reviewer` or a slice's first review) the controller accepts because it honours the rules the repository documents for itself, by the rule `/superdev:review`'s warranted-cut concept states; the controller names each cut it declines with the rule it would break. A warranted cut is a **Harmless finding**. A scope run fixes it in the **Closing batch**, and an ad-hoc review fixes it in its **Inline fix** (ADR 0228, ADR 0361). Distinct from **Warrant**, the justification that scales a piece of work's cost and rigor.
 
 **Inline fix**: an ad-hoc `/superdev:review`'s fix of its remaining findings, warranted cuts included. It needs one attended yes, and every Critical and Important finding must be **Small work**. It runs only where the subject ends at a commit. One dispatched implementer fixes the whole list on a fresh `review-fix/<short SHA>` branch, cut from the reviewed tip into a **Fix worktree**, and one cycle closes it: one closing run there (INV-0173) and a warm re-review of the fix range. Review merges, pushes, and opens nothing; the operator brings the branch in. `--chained` and `--unattended` make none (ADR 0228, ADR 0346, INV-0031).
 _Avoid: "quick fix", "auto-fix"_
@@ -355,15 +355,22 @@ _Avoid: "blocked by", "dependency" (too generic, where "depends-on" is the expli
 **Final-reviewer**: the whole-scope review gate after all slices are merged. It checks the integrated diff against the global DoD. It is read-only (`Read`, `Grep`, `Bash`, and `Agent`, with no `Edit`) and runs no test, reviewing against the suite result the dispatching command hands it, so its findings drive the dispatching command's 3-strike fix loop. It never applies a fix itself. `/superdev:plan` also dispatches it in derive mode, before slicing, to write **Derived criteria** that the plan's controller compares against the drafted DoD (ADR 0158).
 _Avoid: "final review", "scope review" (the role and the agent, not just the step)_
 
-**3-strike fix loop**: the fix cycles a final review or a per-slice review drives. Each cycle dispatches one fix carrying every listed finding, Minors included, and repeats until the review lists none. A full-tier per-slice review whose remaining findings are only Minor ends the slice's loop instead: the slice merges, and its Minors go to the **Minor queue** (ADR 0174). A final review also ends the loop when a re-review leaves only Minor Prompt-concept overlap or Prompt-prose form findings and no broken criterion. A per-slice review has no such exit. ADR 0170 and ADR 0269 state the exit. A fix for a finding that names failing behaviour opens with a RED test. The cap is 3 cycles. At the cap, a remaining Critical or Important finding means a wrong cut (hidden dependency, boundary too big), not a buggy slice: move it to blocked and escalate. A remainder of only Minor findings advances instead (INV-0094).
+**3-strike fix loop**: the fix cycles a scope review or a per-slice review drives over its **Blocking findings**. Each cycle dispatches one fix carrying every blocking finding listed, and repeats until none is left. A fix for a finding that names failing behaviour opens with a RED test. The cap is 3 cycles. At the cap, a blocking finding still open means a wrong cut (hidden dependency, boundary too big), not a buggy slice: move it to blocked and escalate. A blocking finding can return in another form after its fix. The loop then stops with a question about the rule behind it. One more fix follows the answer. **Harmless findings** wait for the **Closing batch** (ADR 0361, INV-0084, INV-0094).
 _Avoid: "retry limit", "attempt count" (the 3 strikes are cycles, not attempts)_
 
-**Minor queue**: the run's record of Minor findings that full-tier slice reviews left on slices they merged, one ledger entry per slice naming the slice by id. The controller writes and clears it through `scope.js`. The **Minor sweep** settles it (ADR 0174, INV-0171).
-_Avoid: "backlog", "deferred Minors" (a deferred finding is a different thing, with a triage record)_
+**Minor queue**: the run's ledger record of **Harmless findings** that wait for the **Closing batch**. Each entry names by id one slice merged with open ones. A harmless related defect goes to the **Review log** instead. The controller writes and clears it through `scope.js` (ADR 0174, ADR 0361, INV-0171).
+_Avoid: "backlog", "deferred Minors" (a deferred finding states an **Enhancement**, and no run fixes it)_
 
-**Minor sweep**: the one fix loop a full-tier run gives its **Minor queue**, after the last slice merges and before run handoff. One fix carries every finding collected for the queued slices, a slice review over the sweep's range judges it, and it runs under the **3-strike fix loop**'s slice rules. A Critical or Important finding left at its cap blocks the run, and an attended `/superdev:implement` run reopens it for 3 more cycles from the scope branch's tip (ADR 0174).
+**Blocking finding**: a review finding whose reviewer names a concrete case of harm. In that case it loses work or merges something wrongly. It can also break a Definition-of-Done criterion, stop a user in normal use, expose a secret, or permit a forbidden act. Red test evidence is one too. Reviewers grade it Critical or Important (ADR 0361, INV-0284).
+_Avoid: "serious finding", "must-fix" (neither names the test)_
 
-**Warm cycle**: a fix cycle whose fix list holds only Minor findings, run by continuing the loop's previous fix implementer through SendMessage instead of dispatching a fresh one. The **Minor sweep**'s re-review is always a fresh `slice-reviewer` (ADR 0174).
+**Harmless finding**: a review finding that is no **Blocking finding**. Reviewers grade it Minor. It starts no review round and becomes no **Triage record**, and the run fixes it in the **Closing batch** or names it in the report (ADR 0361, INV-0094).
+_Avoid: "nit", "nice to have"_
+
+**Closing batch**: the one fix a run makes of all its **Harmless findings**, after the blocking ones and inside the scope review. One reviewer reads it once and raises what it broke. A break is fixed or the change is taken back, in at most three cycles (ADR 0361).
+_Avoid: "Minor sweep", "cleanup pass"_
+
+**Warm cycle**: a fix cycle of the **Closing batch** after its first, run by continuing the batch's fix implementer through SendMessage instead of dispatching a fresh one (ADR 0174, ADR 0361).
 _Avoid: "resume" (a resumed run is a run kind)_
 
 **Warm re-review**: a scope review's re-review after any fix cycle, or after a conflict-resolving base merge, made by continuing the `final-reviewer` whose verdict it follows. Its subject is the cycle's range, or the merge's remerge-diff, plus its **Reach** (ADR 0273).
@@ -372,10 +379,13 @@ _Avoid: "incremental review", "partial review"_
 **Reach**: the code and prose a changed range bears on: every tracked file that names a changed file's path, a changed `## ` heading or bold concept label, or a changed exported or defined symbol, read at the enclosing concept or function. A warm re-review and a delta review read it beside their range (ADR 0273).
 _Avoid: "blast radius", "impact set"_
 
-**Reviewed tip**: the ledger's record of the scope tip a clean scope review judged, beside a digest of `dod.md`'s criterion texts and tags. It is the start of a later **Delta review** (ADR 0273, INV-0201).
+**Reviewed tip**: the ledger's record of the scope tip the last scope review judged, beside a digest of `dod.md`'s criterion texts and tags. Where that review left work open, it also names the **Review log** that holds it. It is the start of a later **Delta review** (ADR 0273, ADR 0359, INV-0201).
 _Avoid: "last reviewed commit", "review checkpoint"_
 
-**Delta review**: a scope review that reads only what changed since the **Reviewed tip** and its **Reach**, a base merge read as its conflict resolution plus the reach of the base's own changes inside the scope's files. Every other criterion keeps its recorded verdict (ADR 0273, INV-0201).
+**Review log**: the run root's record of the findings that the scope review weighs. It holds each finding's grade and state, the spent fix cycles, and the state of the **Closing batch**. `/superdev:implement` also writes a harmless **Related defect** to it. It stays on its machine and belongs to one run (ADR 0359, INV-0201).
+_Avoid: "findings file", "review report" (the report is what the operator reads)_
+
+**Delta review**: a scope review that reads only what changed since the **Reviewed tip** and its **Reach**. It reads a base merge as its conflict resolution plus the reach of the base's own changes inside the scope's files. Every other criterion keeps its recorded verdict. When the Definition of Done changes, the review judges every criterion again and opens only the code each one needs (ADR 0273, ADR 0359, INV-0201).
 _Avoid: "incremental review", "diff review"_
 
 **Covered tip**: the ledger's record of the scope tip the chain's gates last covered. It is the tip a scope review judged, a finding standing or not, or the tip a doc pass ended at after it started from a covered tip. `/superdev:ship` merges a tip only when it equals the covered tip or every first-parent commit past the record is a clean merge of base. `scope.js merge` refuses every other tip (ADR 0354). ADR 0299 and INV-0215 state the rule.
@@ -422,14 +432,12 @@ _Avoid: "audit mode" (no flag selects it; an empty scoped diff is what resolves 
 named. A finding that states a **Defect** never defers, whatever its remedy adds (ADR 0325). It starts no fix loop, holds no run stage, and is not an **Unresolved defect**. The scope review's
 fix loop, or the full tier's per-slice loop, defers it. The scope review records it under its report's
 `### Deferred to a plan` heading and hands it to `/superdev:plan`. The slice loop hands it to the controller,
-which records it as a **Triage record** and a ledger bullet without a report heading.
-It reaches several homes at once: a **Triage record** in the slice store, a `**Deferred:**` bullet in the
-run's ledger carrying that record's reference, and the pull-request body `/superdev:submit-pr` copies the
-bullet into. The triage record outlives the run root and the closed scope anchor regardless of whether
-the scope ever ships (ADR 0035, 0046, 0110). A deferred finding re-enters the fix loop only at the scope
+which records it as a ledger bullet without a report heading.
+It reaches two homes: a `**Deferred:**` bullet in the run's ledger, and the pull-request body
+`/superdev:submit-pr` copies the bullet into. It gets no **Triage record** (ADR 0035, ADR 0361). A deferred finding re-enters the fix loop only at the scope
 review, when `final-reviewer` names a **Guard-rail remedy** for it (ADR 0211), or when its bullet states a
 **Defect** (ADR 0325). Once a re-review confirms that fix, the run resolves it: the
-ledger bullet goes, the triage record closes only when its own body names this run's scope anchor and no
+ledger bullet goes, a triage record an earlier version filed closes only when its own body names this run's scope anchor and no
 open scope anchor absorbs it (on any other record, and when a read of the record or of an Absorbs line fails or
 is denied, the run comments with the fixing commit and leaves it open), and an open pull request's
 deferred section is rebuilt (ADR 0121, ADR 0145).
@@ -458,9 +466,10 @@ _Avoid: "scope growth" (it names the effect on a run, not what the finding state
 **Related defect**: a **Defect** a run meets that no slice of it covers and that the relation test ties to the
 scope: it sits in code the scope's diff changes, on a path the feature's changed code calls or is called by, is
 another instance of a defect or **Failure-mode class** the scope fixes or a criterion names in a parallel place,
-or breaks the feature's contract in a parallel implementation. A defect whose relation is unclear is one. It gets
-a **Triage record** and a `**Related:**` ledger bullet, and the scope review fixes it at Important or above; one
-still standing at the cap is an **Unresolved defect** (ADR 0325).
+or breaks the feature's contract in a parallel implementation. A defect whose relation is unclear is one. It is
+graded by its effect. A **Blocking finding** gets a **Triage record** and a `**Related:**` ledger bullet, and the scope
+review fixes it. One still standing at the cap is an **Unresolved defect**. A harmless one joins the **Closing batch**
+and gets neither (ADR 0325, ADR 0361).
 _Avoid: "in-scope bug" (the scope did not plan it), "regression" (the scope need not have caused it)_
 
 **Observation**: a real **Defect** a run meets that no slice of it covers and that the relation test finds
@@ -476,9 +485,8 @@ _Avoid: "out-of-range finding" (it is not a finding — nothing judged it)_
 
 **Tool-neutral text**: text superdev writes to the **Slice store** (a record's title, body, or comment, the published run state included) or to a pull request (its title, body, or a comment on it). It is also text superdev writes to a repository document in a consumer repository. Such documents are `docs/agents/`, the `AGENTS.md` hierarchy, `CONTEXT.md`, an ADR, the invariant register, and the target architecture. Tool-neutral text describes the behavior and the step. It names neither superdev nor its commands, scripts, or paths, unless superdev is the subject of the work. A literal value that holds the name, such as a repository name, stays as the repository holds it. `references/neutral-text.md` states the rule (ADR 0343, ADR 0348, INV-0269).
 
-**Triage record**: the slice-store record a **Deferred finding**, a **Related defect**, or an **Observation**
-gets — created by the scope review's fix loop or the full tier's per-slice loop at the moment it defers, by the
-controller at the moment it meets a related defect or an observation, and by `/superdev:plan` at the moment its interview places a found
+**Triage record**: the slice-store record a blocking **Related defect** or an **Observation** gets (ADR 0361) — created
+by the controller at the moment it meets one, and by `/superdev:plan` at the moment its interview places a found
 defect later. It is neither a slice nor a scope anchor, which is what keeps every run and every sweep from
 selecting it as work to build. How a given store expresses it is stated in that store's own
 `## Triage record` section, which specialises `store-records.md` → *Triage record* (ADR 0046). Every
@@ -534,7 +542,7 @@ _Avoid: "test review" (review is the code-review family, and this one neither re
 
 ## Separation of concerns
 
-**Execution playbook**: the linear, tier-specific procedure that runs a scope's whole `/implement` execution, start to finish. It is `references/implement-full.md` (full tier) or `references/implement-lite.md` (lite tier), computed and `Read` by the controller once the tier is known. The full playbook keeps its rare branches (a resumed run, a slice's fix cycles and deferred findings, a denied dispatch, the Minor sweep) in their own `references/implement-full-*.md` files, each read only when its branch fires (ADR 0244). Each playbook opens by reading `references/run-init.md` (run init) and closes by reading `references/run-handoff.md` (run handoff). The `/implement` command body therefore keeps config and input, the tier computation, the invariants, the mechanical-finding definition, the issue-status map, and red flags. Control never returns to it once a playbook starts.
+**Execution playbook**: the linear, tier-specific procedure that runs a scope's whole `/implement` execution, start to finish. It is `references/implement-full.md` (full tier) or `references/implement-lite.md` (lite tier), computed and `Read` by the controller once the tier is known. The full playbook keeps its rare branches (a resumed run, a slice's fix cycles and deferred findings, a denied dispatch) in their own `references/implement-full-*.md` files, each read only when its branch fires (ADR 0244). Each playbook opens by reading `references/run-init.md` (run init) and closes by reading `references/run-handoff.md` (run handoff). The `/implement` command body therefore keeps config and input, the tier computation, the invariants, the mechanical-finding definition, the issue-status map, and red flags. Control never returns to it once a playbook starts.
 _Avoid: "command" (the playbook is the file the command delegates to, not the command itself)_
 
 **Review checklist**: the shared file (`references/review-checklist.md`) naming the binding rules, concrete anti-patterns, and vulnerability classes, read at dispatch time, beside the lens files that only some reviewers read. The lens files are `references/review-design-lenses.md` (design smells, a reuse-audit lens, a consistency lens with convention drift, cross-slice divergence, and glossary drift), `references/test-cost.md`, `references/test-gaps.md`, `references/dependency-verification.md`, `references/prompt-concept-overlap.md`, and `references/prompt-prose-form.md`. `final-reviewer` applies the checklist and the design lenses, `slice-reviewer` applies anti-patterns and vulnerability classes, and `test-auditor` applies the test lenses plus `test-cost.md`'s `## Test cost`, which only it reads because those two need a measured duration (ADR 0066). A reviewer reads `prompt-concept-overlap.md` and `prompt-prose-form.md` only where the reviewed repository's `CONTEXT.md` defines **Prompt concept**. It follows the same shared-file-read-at-dispatch pattern as `Execution playbook`, one level down: a checklist of things to look for, not a procedure to follow.
@@ -718,7 +726,7 @@ _Avoid: "hook" alone (Claude Code's word for the wiring point, which also covers
 **Step agent**: the plugin agent one chain step after implement runs as, in a fresh context: review in scope mode, document, submit-pr, ship, verify-ship, or wrap-up. The main loop dispatches it, relays its questions to the operator, and returns each answer to it, except the answer to a ship question from a step other than ship, which the main loop acts on itself; per step the main loop gains only its result, and it acts on one **Step marker** per return (ADR 0333).
 _Avoid: "step skill" (the skill is the thin entry that dispatches it), "chain subagent"_
 
-**Step marker**: the one `step:` line a **Step agent** ends its reply on: `next <step> <args>`, `question <line>`, `ship-question <line>`, `stopped`, or `done <stage>`. It names the successor or the stop, and it is never a consent (ADR 0333).
+**Step marker**: the one `step:` line a **Step agent** ends its reply on: `next <step> <args>`, `question <line>`, `ship-question <line>`, `stopped`, `done <stage>`, or, from submit-pr's draft open before the review, `draft open` or `draft none <reason>`. It names the successor or the stop, and it is never a consent (ADR 0333).
 _Avoid: "conducted marker" (the `conducted:` line a conducted session prints, onto which the main loop maps a step marker)_
 
 **Recorded consent**: the merge consent `scope.js merge` reads for a scope before it merges: a typed `/superdev:ship` or a yes to the ship question, each written by `scope.js` from what a hook received from Claude Code, or **Quoted consent**, or **Carried consent**, or **Afk consent** (ADR 0334, ADR 0345).
@@ -760,7 +768,7 @@ _Avoid: "code-management" (that is the doc slug), "GitHub" (that is one host)_
 **Commit convention**: a repository's rule for the messages superdev writes there: commits, merge commits, and pull-request titles. It is the prose rule, with one example per kind, in `docs/agents/code-management.md`'s `## Commit messages` section; a repository without that section follows Conventional Commits (ADR 0284).
 _Avoid: "commit format", "commit standard", "commit style"_
 
-**PR posture**: the three-state config value controlling how `/superdev:submit-pr` opens the PR: `draft` (open as draft), `ready` (open ready-for-review), or `push-only` (push the branch, skip opening a PR). Set per code host during `/setup`, recorded in `code-management.md`.
+**PR posture**: the three-state config value controlling how `/superdev:submit-pr` opens the PR: `draft` (open as draft), `ready` (open ready-for-review), or `push-only` (push the branch, skip opening a PR). Set per code host during `/setup`, recorded in `code-management.md`. Where the repository names a CI check, the run opens a draft before the scope review, except under `push-only`. `/superdev:submit-pr` applies the posture when it takes that draft over (ADR 0360).
 _Avoid: "PR mode", "draft mode" (only one of the three states)_
 
 **Knowledge base**: the optional human-first record, organized as **topic pages**, distinct from the agent-first `AGENTS.md` docs. It may be `none`. The doc-writer reconciles it, and writes a remote backend's pages as **staged pages** rather than sending them. `/superdev:publish-kb` is the only command that reaches a remote backend (ADR 0023).
@@ -782,10 +790,12 @@ The subagents the controller dispatches. Each runs in isolated context and only 
 **Implementer**: builds **one** slice test-first (TDD), the laziest version that works. Never merges (a hook enforces it).
 _Avoid: "developer", "coder"_
 
+**Test-reviewer**: the second reviewer of a scope's first full review. It reads the changed test files beside **Final-reviewer**, which reads the code, and judges whether each test proves what its name claims. It is read-only and runs no test (ADR 0359).
+
 **Slice-reviewer**: per-slice correctness gate (full tier, `behavior` slices). It verifies against the slice's acceptance, reads the slice's recorded runs in the run trace, and reads the produced artifact, hunting uncovered input. It runs no test.
 _Avoid: "reviewer" (unqualified, so say which)_
 
-**Simplicity-reviewer**: the over-engineering reviewer. It names what to delete and what a standard-library or native feature replaces; its findings are advisory and gate nothing. Read-only. Two dispatch sites, one per tier: `full` runs it per `behavior` slice, beside the slice's first review, and the warranted cuts join that review's fix list (ADR 0138), and `/superdev:review` then skips it on a full-tier scope whose every slice is `behavior`, leaving the cross-slice case to `final-reviewer`'s Brevity axis; a full-tier scope with a `mechanical` or `docs` slice gets the whole-scope dispatch a `lite` scope gets (ADR 0210). `lite` has no per-slice review, so `/superdev:review`'s whole-scope dispatch is the only pass it gets (ADR 0037).
+**Simplicity-reviewer**: the over-engineering reviewer. It names what to delete and what a standard-library or native feature replaces; its findings are advisory and gate nothing. Read-only. Two dispatch sites, one per tier: `full` runs it per `behavior` slice, beside the slice's first review, and the warranted cuts join that review's findings as harmless ones (ADR 0138, ADR 0361). `/superdev:review` then skips it on a full-tier scope whose every slice is `behavior`, leaving the cross-slice case to `final-reviewer`'s Brevity axis. A full-tier scope with a `mechanical` or `docs` slice gets the whole-scope dispatch a `lite` scope gets (ADR 0210). `lite` has no per-slice review, so `/superdev:review`'s whole-scope dispatch is the only pass it gets (ADR 0037).
 _Avoid: "the simplicity review" unqualified (name the tier, because which site runs is what differs); "linter", "critic"_
 
 **Doc-writer**: reconciles the in-repo docs (the AGENTS.md tree) and the knowledge base with the merged code, removing stale text. Run by `/document`.
@@ -812,12 +822,93 @@ _Avoid: "sub-subagent", "helper" (unqualified), "worker"_
 **Dispatch prose**: the text a command sends to a subagent, as distinct from that subagent's own body. Both reach the model in one prompt, and the dispatch is the later, more specific instruction, so it wins a conflict between them. A behaviour contract stated in an agent body therefore also has to hold in every dispatch that reaches it (ADR 0035).
 _Avoid: "the prompt" (ambiguous between the two halves)_
 
-**Dispatch sizing**: the dispatcher's choice of the model and the effort one dispatch runs at, judged from the work it hands over. A value the operator names for a dispatch holds over that judgment. A choice left out takes the default the agent's definition states. `final-reviewer` is never sized below its default (ADR 0357, INV-0282, INV-0283).
+**Dispatch sizing**: the dispatcher's choice of the model and the effort one dispatch runs at, judged from the work it hands over. A value the operator names for a dispatch holds over that judgment. A choice left out takes the default the agent's definition states. `final-reviewer` and `test-reviewer` are never sized below their default (ADR 0357, INV-0282, INV-0283).
 _Avoid: "tier" (the execution tier is `lite` or `full`), "model selection" (effort is half of it)_
 
 **Prompt prose**: the text a model loads as instructions: a skill, an agent body, a reference either one reads, a `docs/agents/` file, a `CLAUDE.md` or `AGENTS.md`. A README, an ADR, this glossary, and a knowledge-base page are human-facing docs. `/superdev:review`'s skip rules count prompt prose as code, so `simplicity-reviewer` reads a diff that changes it (ADR 0267). A repository whose glossary defines **Prompt concept** adds a form check. `final-reviewer` and `slice-reviewer` judge the form of governed prompt prose by the controlled-prose sections `references/prompt-prose-form.md` names. That is the **Prompt-prose form** lens (ADR 0269).
 
-**Prompt concept**: the unit of prompt prose in a **governed body**: an agent body, or a file this entry lists. The listed files are `plugin/skills/review/SKILL.md`, `plugin/references/review-scope-mode.md`, `plugin/references/review-scope-holds.md`, `plugin/references/review-scope-denials.md`, `plugin/references/review-scope-base.md`, `plugin/references/review-scope-deferrals.md`, `plugin/references/implement-lite.md`, `plugin/references/implement-full-fix-cycle.md`, `plugin/references/implement-full-minor-sweep.md`, `plugin/references/implement-full.md`, `plugin/references/implement-full-resume.md`, `plugin/references/implement-full-denied.md`, `plugin/references/run-init.md`, `plugin/references/run-handoff.md`, `plugin/references/run-state.md`, `plugin/references/scope-findings.md`, `plugin/references/shipped-run.md`, `plugin/references/scope-mode.md`, `plugin/references/scope-branch.md`, `plugin/references/merge-conflicts.md`, `plugin/references/dod-ticks.md`, `plugin/references/test-selection.md`, `plugin/skills/ship/SKILL.md`, `plugin/skills/submit-pr/SKILL.md`, `plugin/skills/document/SKILL.md`, `plugin/references/document-procedure.md`, `plugin/skills/verify-ship/SKILL.md`, `plugin/skills/wrap-up/SKILL.md`, `plugin/skills/implement/SKILL.md`, `plugin/skills/plan/SKILL.md`, `plugin/skills/setup/SKILL.md`, `plugin/skills/status/SKILL.md`, `plugin/skills/brainstorm/SKILL.md`, `plugin/skills/upgrade/SKILL.md`, `plugin/skills/publish-kb/SKILL.md`, `plugin/skills/review-tests/SKILL.md`, `plugin/skills/sweep/SKILL.md`, `plugin/skills/conduct/SKILL.md`, `plugin/skills/afk/SKILL.md`, `plugin/references/plan-contract.md`, `plugin/references/store-records.md`, `plugin/references/neutral-text.md`, `plugin/references/assignee.md`, `plugin/references/plan-authoring.md`, `plugin/references/plan-extend.md`, `plugin/references/plan-repair.md`, `plugin/references/plan-chain.md`, `plugin/references/diagnosis.md`, `plugin/references/design-sketch.md`, `plugin/references/prototype.md`, `plugin/references/cross-exam.md`, `plugin/references/question-form.md`, `plugin/references/prior-art.md`, `plugin/references/domain-modeling.md`, `plugin/references/doc-verification.md`, `plugin/references/intent-handoff.md`, `plugin/references/inline-offramp.md`, `plugin/references/review-checklist.md`, `plugin/references/review-design-lenses.md`, `plugin/references/target-architecture.md`, `plugin/references/simplicity-lens.md`, `plugin/references/dependency-verification.md`, `plugin/references/review-inline-fix.md`, `plugin/references/write-probe.md`, `plugin/references/prompt-concept-overlap.md`, `plugin/references/prompt-prose-form.md`, `plugin/references/test-cost.md`, `plugin/references/test-gaps.md`, `plugin/references/doc-pass.md`, `plugin/references/response-shapes.md`, `plugin/references/commit-messages.md`, `plugin/references/delegation.md`, `plugin/references/dispatch-sizing.md`, `plugin/references/merge-approval.md`, `plugin/references/agent-skills-block.md`, and `plugin/references/step-dispatch.md` (ADR 0190, ADR 0270, ADR 0271). It is a rule set with a clear boundary. Each one holds seven invariants:
+**Prompt concept**: the unit of prompt prose in a **governed body**: an agent body, or a file this entry lists (ADR 0190, ADR 0270, ADR 0271).
+
+The listed files are:
+
+- `plugin/skills/review/SKILL.md`
+- `plugin/references/review-scope-mode.md`
+- `plugin/references/review-scope-holds.md`
+- `plugin/references/review-scope-batch.md`
+- `plugin/references/review-scope-denials.md`
+- `plugin/references/review-scope-base.md`
+- `plugin/references/review-scope-deferrals.md`
+- `plugin/references/implement-lite.md`
+- `plugin/references/implement-full-fix-cycle.md`
+- `plugin/references/implement-full.md`
+- `plugin/references/implement-full-resume.md`
+- `plugin/references/implement-full-denied.md`
+- `plugin/references/run-init.md`
+- `plugin/references/run-handoff.md`
+- `plugin/references/run-state.md`
+- `plugin/references/scope-findings.md`
+- `plugin/references/shipped-run.md`
+- `plugin/references/scope-mode.md`
+- `plugin/references/scope-branch.md`
+- `plugin/references/merge-conflicts.md`
+- `plugin/references/dod-ticks.md`
+- `plugin/references/test-selection.md`
+- `plugin/skills/ship/SKILL.md`
+- `plugin/skills/submit-pr/SKILL.md`
+- `plugin/skills/document/SKILL.md`
+- `plugin/references/document-procedure.md`
+- `plugin/skills/verify-ship/SKILL.md`
+- `plugin/skills/wrap-up/SKILL.md`
+- `plugin/skills/implement/SKILL.md`
+- `plugin/skills/plan/SKILL.md`
+- `plugin/skills/setup/SKILL.md`
+- `plugin/skills/status/SKILL.md`
+- `plugin/skills/brainstorm/SKILL.md`
+- `plugin/skills/upgrade/SKILL.md`
+- `plugin/skills/publish-kb/SKILL.md`
+- `plugin/skills/review-tests/SKILL.md`
+- `plugin/skills/sweep/SKILL.md`
+- `plugin/skills/conduct/SKILL.md`
+- `plugin/skills/afk/SKILL.md`
+- `plugin/references/plan-contract.md`
+- `plugin/references/store-records.md`
+- `plugin/references/neutral-text.md`
+- `plugin/references/assignee.md`
+- `plugin/references/plan-authoring.md`
+- `plugin/references/plan-extend.md`
+- `plugin/references/plan-repair.md`
+- `plugin/references/plan-chain.md`
+- `plugin/references/diagnosis.md`
+- `plugin/references/design-sketch.md`
+- `plugin/references/prototype.md`
+- `plugin/references/cross-exam.md`
+- `plugin/references/question-form.md`
+- `plugin/references/prior-art.md`
+- `plugin/references/domain-modeling.md`
+- `plugin/references/doc-verification.md`
+- `plugin/references/intent-handoff.md`
+- `plugin/references/inline-offramp.md`
+- `plugin/references/review-checklist.md`
+- `plugin/references/review-design-lenses.md`
+- `plugin/references/target-architecture.md`
+- `plugin/references/simplicity-lens.md`
+- `plugin/references/dependency-verification.md`
+- `plugin/references/review-inline-fix.md`
+- `plugin/references/write-probe.md`
+- `plugin/references/prompt-concept-overlap.md`
+- `plugin/references/prompt-prose-form.md`
+- `plugin/references/test-cost.md`
+- `plugin/references/test-gaps.md`
+- `plugin/references/doc-pass.md`
+- `plugin/references/response-shapes.md`
+- `plugin/references/commit-messages.md`
+- `plugin/references/delegation.md`
+- `plugin/references/dispatch-sizing.md`
+- `plugin/references/merge-approval.md`
+- `plugin/references/agent-skills-block.md`
+- `plugin/references/step-dispatch.md`
+
+A prompt concept is a rule set with a clear boundary. Each one holds seven invariants:
 
 - **Boundary.** It has a name, and its content clearly belongs to it.
 - **Encapsulation.** It reads without any sibling. A pointer to another concept is a reference, not content.

@@ -247,16 +247,17 @@ state --root <run-root>`, its `stage` and `slices` fields. A `malformed` entry n
 read: stop and report it.
 
 - **`closed`** → take **The first start**, then run `init`. It rotates the existing ledger aside to
-  `ledger-closed-<stamp>.md`, and the run's `trace.jsonl` to `trace-closed-<stamp>.jsonl` under the same name stem, before writing the fresh one. `<stamp>` is
+  `ledger-closed-<stamp>.md` before writing the fresh one. The run's `trace.jsonl`, its review log `findings.json`,
+  `follow-ups.md`, `sweep.md`, `doc-notes.md`, and the `reports` directory go aside the same way, each as
+  `<name>-closed-<stamp>` with its extension, so the new run starts without them. `<stamp>` is
   the UTC time as `YYYY-MM-DDTHHMMSS`, `toISOString()` with its colons removed, and `-2`, `-3`, … is appended while
-  either the ledger name or the trace name is taken. A rotation never overwrites an existing file. It clears two
+  one of these names is taken. A rotation never overwrites an existing file. It clears two
   records of the closed run and nothing else. `pushed-tips.json` loses its slice tips and keeps the tips of the scope and
   integration branch, which a push of the new run may replace. `fetch-pending`, a fetch that never ended clean, is deleted.
   - A record that cannot be cleared stops `init` with the closed ledger in place.
-  - A trace that cannot be moved stops `init` with the closed ledger in place.
-  - A ledger that cannot be moved puts the trace back and stops `init` with both files in place.
-  - A trace that cannot go back either stops `init` with the ledger in place, naming the stranded
-    `trace-closed-<stamp>.jsonl` to move back to `trace.jsonl` by hand.
+  - A file that cannot be moved puts back each one already moved and stops `init` with all of them in place.
+  - A file that cannot go back either stops `init` with the ledger in place, naming the stranded file and the name to
+    move it back to by hand.
 - **`planned` with at least one slice row** → skip `init`. Take **The first start**, then **The fetch**, and move the
   stage forward before your playbook's first dispatch: `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" stage set
   implementing --root <run-root>`. Then continue at step 8.

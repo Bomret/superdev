@@ -33,7 +33,10 @@ docs to a knowledge base. It needs no other plugin.
   merges.
 - `/superdev:review` reviews the whole scope against the Definition of Done. It starts from a red suite record
   or a failed CI check as a finding. It asks you first whether to set a red suite record aside. Its fix cycles run
-  single test files. A cycle runs the full suite once only when a red result names no failed test file.
+  single test files. For a failed CI check, the fixer reads the check's own output to find the failing test. Where it
+  finds none, the review asks you. A repository without a named CI check runs the full suite once in a cycle when a
+  red record names no failed test file. The cycles carry only findings that change the merge decision. One
+  closing batch then fixes the harmless ones, and one reviewer reads it once.
 - The chain continues through docs, pull request, merge, deploy, and verification. Each chain command starts
   the next one in the same turn at its clean exit. Implement runs on through review and document to
   submit-pr. On an attended run, submit-pr asks once whether to ship, unless you approved the merge ahead of
@@ -74,7 +77,7 @@ Full documentation: the [superdev wiki](https://github.com/Bomret/superdev/wiki)
 /superdev:implement    → drive the slices to merge onto the scope branch
 /superdev:review       → whole-scope review against the Definition of Done, with a fix loop
 /superdev:document     → reconcile in-repo docs + knowledge base with the code
-/superdev:submit-pr    → push the scope branch and open the PR
+/superdev:submit-pr    → push the scope branch and open the PR, or finish the draft the run opened for a named CI check
 /superdev:ship         → merge the reviewed PR and deploy per the repo's posture
 /superdev:verify-ship  → check the Definition of Done on the deployed system
 /superdev:wrap-up      → close the scope and take the run down

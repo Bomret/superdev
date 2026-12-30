@@ -15,7 +15,7 @@ const {
 } = require('./ledger.js');
 const { mainWorkTree } = require('./main-work-tree.js');
 const { appendTrace, TRACE_FILE } = require('./trace-log.js');
-const { readSide, writeSide, withRunLock, underRunLock } = require('./run-digest.js');
+const { REVIEW_LOG, readSide, writeSide, withRunLock, underRunLock } = require('./run-digest.js');
 const { checkRun } = require('./run-check.js');
 const { writeFileAtomic } = require('./atomic-write.js');
 const { checkDodWritten, checkDodSettled } = require('./dod-gate.js');
@@ -52,13 +52,13 @@ const INIT_ENTRY_STAGES = ['planned', 'implementing'];
 // rather than instructing a reader to perform it by hand. Renamed aside to `ledger-<stage>-<stamp>.md`, the
 // stamp the UTC time as `YYYY-MM-DDTHHMMSS` (`toISOString()`, colons removed) — fine enough that two same-day
 // rotations essentially never collide, and the loop below appends `-2`, `-3`, … while either the ledger
-// name or the trace name is taken, so it never overwrites one that does. Neither file is deleted, so ADR 0007's seven-day
+// name or the name of another moved file is taken, so it never overwrites one that does. No file is deleted, so ADR 0007's seven-day
 // trail and `scope-prune`'s contained-or-gone reap rule (ADR 0053) both stand unchanged. The run's
-// `trace.jsonl` moves aside first, to `trace-<stage>-<date>.jsonl` under the same name stem, so the new run's
-// trace holds only its own records. A trace that cannot be moved stops init with the ledger still in place;
-// a ledger that cannot be moved puts the moved trace back and stops init, so both files stay in place —
-// and when the trace cannot go back either, init stops naming the stranded trace's path; a run that
-// recorded no trace rotates its ledger alone. The record of pushed tips is cleared first (ADR 0354): the new run's slice
+// `trace.jsonl`, its review log `findings.json`, its `follow-ups.md`, `sweep.md`, and `doc-notes.md`, and its `reports` directory
+// move aside first, to `trace-<stage>-<stamp>.jsonl` and the like under the same name stem, so the new run holds only its own records:
+// its slices reuse the ids `reports/<id>/` is named by. A file that cannot be
+// moved puts every moved one back and stops init, so all stay in place — and when one cannot go back either, init stops
+// naming the stranded file's path; a run that lacks one of these files rotates without it. The record of pushed tips is cleared first (ADR 0354): the new run's slice
 // branches reuse the names, and a slice tip the old run pushed is none the new run may replace. Its scope and integration tips
 // stay as tips a push may replace (`carryOver`), because a host can keep the merged branch under the reused name. The record of
 // a fetch still pending goes, because the new run has nothing to fetch. A record that cannot be cleared stops init.
@@ -72,42 +72,45 @@ function rotateFinishedLedger(root, stage, log) {
   }
   const stamp = new Date().toISOString().slice(0, 19).replace(/:/g, '');
   let stem = `${stage}-${stamp}`;
-  const taken = (s) => fs.existsSync(path.join(root, `ledger-${s}.md`)) || fs.existsSync(path.join(root, `trace-${s}.jsonl`));
-  for (let n = 2; taken(stem); n++) stem = `${stage}-${stamp}-${n}`;
-  const trace = path.join(root, TRACE_FILE);
-  const traceDest = path.join(root, `trace-${stem}.jsonl`);
-  let traceMoved = false;
-  try {
-    fs.renameSync(trace, traceDest);
-    traceMoved = true;
-  } catch (e) {
-    if (e.code !== 'ENOENT') fail(`cannot move the ${stage} run's ${TRACE_FILE} aside (${e.code}) — the ledger stays in place`);
-  }
-  const dest = path.join(root, `ledger-${stem}.md`);
-  try {
-    fs.renameSync(ledgerPath(root), dest);
-  } catch (e) {
-    // The trace goes back, so a refused rotation leaves both files as they were. A trace that cannot go
-    // back is named by path, so the operator can move it back by hand.
-    if (traceMoved) {
-      try {
-        fs.renameSync(traceDest, trace);
-      } catch (back) {
-        fail(`cannot move the ${stage} run's ledger.md aside (${e.code}), and cannot move its trace back (${back.code}) — the ledger stays in place; move ${traceDest} back to ${trace} by hand`);
+  // The ledger goes last: while it stands under its name, the run is still the old one.
+  const files = [
+    [TRACE_FILE, 'trace', '.jsonl'], [REVIEW_LOG, 'findings', '.json'], ['follow-ups.md', 'follow-ups', '.md'], ['sweep.md', 'sweep', '.md'],
+    ['doc-notes.md', 'doc-notes', '.md'], ['reports', 'reports', ''], ['ledger.md', 'ledger', '.md'],
+  ];
+  const destOf = (kind, ext, s) => path.join(root, `${kind}-${s}${ext}`);
+  for (let n = 2; files.some(([, kind, ext]) => fs.existsSync(destOf(kind, ext, stem))); n++) stem = `${stage}-${stamp}-${n}`;
+  const moved = [];
+  for (const [name, kind, ext] of files) {
+    const from = path.join(root, name);
+    const to = destOf(kind, ext, stem);
+    try {
+      fs.renameSync(from, to);
+      moved.push([name, from, to]);
+    } catch (e) {
+      if (e.code === 'ENOENT' && name !== 'ledger.md') continue;
+      // A file that cannot go back is named by path, so the operator can move it back by hand.
+      for (const [movedName, home, dest] of moved.reverse()) {
+        try {
+          fs.renameSync(dest, home);
+        } catch (back) {
+          fail(`cannot move the ${stage} run's ${name} aside (${e.code}), and cannot move its ${movedName} back (${back.code}) — the ledger stays in place; move ${dest} back to ${home} by hand`);
+        }
       }
+      fail(`cannot move the ${stage} run's ${name} aside (${e.code}) — the ledger and the run's other files stay in place`);
     }
-    fail(`cannot move the ${stage} run's ledger.md aside (${e.code}) — the ledger and its trace stay in place`);
   }
-  // Both files left their names: the new run's ledger and trace start with no digest, and the writes that follow seal them.
+  // The files left their names: the new run's start with no digest, and the writes that follow seal them.
   withRunLock(root, () => {
     const side = readSide(root);
     delete side.ledger;
     delete side.journal;
     delete side.traceEdited;
+    delete side.findings;
+    delete side.findingsEdited;
     delete side.adopted;
     writeSide(root, side);
   });
-  log(`rotated ${stage} ledger to ${visible(dest)}`);
+  log(`rotated ${stage} ledger to ${visible(destOf('ledger', '.md', stem))}`);
 }
 
 function validateLabel(label) {
