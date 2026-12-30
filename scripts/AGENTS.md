@@ -34,6 +34,7 @@ a module of its own: the ledger verbs in `ledger-lifecycle.js` and `ledger-recor
 
 Each verb in this list is in the module of its own name:
 
+- `body-section`
 - `dod-line`
 - `dod-sync`
 - `dod-tags`
@@ -103,7 +104,7 @@ lazily loaded module is a getter that returns that module's own value. No module
 `suite waive <ship|review> <commit> --ending red|denied|unfinished [--failed <test-file>]...` (the operator's words on stdin),
 `base set <sha>`, `base resolve --branch <b> --base <ref>`,
 `get stage|step|branch|anchor|slices|unresolved|degraded|deferred|related|minors|denials|docs|pr|reviewed|covered|suite|failed|waived`,
-`state [--json] --root <run-root>` (every field `get` names in one read-only call, from the ledger alone: no git, no trace line, no digest seal; `--json` prints one object with list fields as arrays and `failed` as the failed test files, its `@ <sha>` staying in `get failed` and the text output; `suite-base-get.js`'s `verbState`), `adf from-md|to-md`,
+`state [--json] --root <run-root>` (every field `get` names in one read-only call, from the ledger alone: no git, no trace line, no digest seal; `--json` prints one object with list fields as arrays and `failed` as the failed test files, its `@ <sha>` staying in `get failed` and the text output; `suite-base-get.js`'s `verbState`), `adf from-md|to-md`, `body-section --heading <text> --text-file <path> --checkout <path> [--add-after <heading>] [--diff]`,
 `status` (which renders the whole `/superdev:status` report), `trace [--slice <id|scope>] [--kind <kind>[,<kind>]] [--last <n>]` (prints the run trace's records as JSON lines, filtered, read-only), `section <file>` (read-only, the heading line on stdin), `moved-rules <seed> <document> [--apply <key>…]` (read-only), `tier --root <run-root>` (read-only), `dod-open --root <run-root> [--tag docs]` (read-only), `contained <base> <branch> [--remote <remote>]` (read-only), `branch --root <run-root>`, `checkout --root <run-root>`, `lock --root <run-root>`, `denial <pass> [--unattended | --conducted] --root <run-root>`, and `route --root <run-root> …` (each read-only), `candidates --stage <stage>[,<stage>]` (read-only, no run root), `siblings` (read-only, no run root), `red-evidence --root <run-root> --branch <branch> [--ci-head <sha> --ci-file <path>]` (read-only), `publish`, `adopt`, `root <slug>`,
 `staging <scope> [--count|--line|--stamp <sha>]`, `interfaces --base <range base> --root <run-root>`, `collisions --base <ref> --branch <ref> --range-base <ref> [--also <ref> …]`, `citations --range-base <ref> --branch <ref> <id>…`, `source-set [<path>]`, `source-set --tests`, `push --root <run-root> --remote <remote> --base <base-ref>`, `handover --root <run-root> [--remote <remote>] --base <base-ref> [--final]`, `fetch-run [--first-start] --root <run-root> --remote <remote>`, `follow --root <run-root> --remote <remote> [--apply] [--session <id>] [--takeover]` (the anchor body on stdin), `slice-branches --root <run-root> [--remote <remote>] [--delete-merged]`, `wip --root <run-root>` (read-only), `wip commit --root <run-root> --tree <tree> --message-file <path>` (NUL-separated paths on stdin), `dod-merge --root <run-root>`, `dod-sync --root <run-root> [--component <name>] [--adf]`, `dod-line`, `dod-tags [--map-file <path> | --qualify <component>] [--adf]`, `dod-check [--slices-file <path> [--edges-file <path>]]`, `dod-own --component <name> --slices-file <path>`, `dod compare --root <run-root> --component <name> --slices-file <path>`, `ci --sha <sha> [--root <path>]`, `ci --sha <sha> --wait --read <script> [--timeout <s>] [--root <path>]`, `prepare <tree>`, and `test`.
 A bare `--help` or `-h` prints the usage of every verb, those this list leaves out included. After a verb, it prints that verb's entries (`helpText`, below). Both exit 0. A flag's value, or the text after `add`, `add-denial`, `reset-denials`, or `resolve`, is data and never a help request.
@@ -1097,6 +1098,27 @@ holds a checklist line, an anchor line, or a gate marker prints its cells one af
 `to-md` that is no ADF document, another subcommand, and another argument exit 1 with nothing printed on stdout. Each
 module's header states the Markdown it reads or prints. `tests/adf-from-md.test.js` and `tests/adf-to-md.test.js` hold
 their cases.
+
+`body-section --heading <text> --text-file <path> --checkout <path> [--add-after <heading>] [--diff]` reads an issue body
+on stdin and prints it with the content of one section replaced by the file's Markdown, in `plugin/lib/body-section.js`
+(ADR 0356). Input that parses as a JSON object or array is an ADF document or is refused. Any other input is Markdown.
+`<text>` is the whole heading line. A section runs to the next heading of the same or a higher level, and in an ADF
+document only a heading that is a direct child of the root counts. Everything outside the section stays: byte for byte in
+Markdown, node for node in ADF. New ADF nodes come from `adf from-md`. The new text goes through the local-path
+placeholders (INV-0276).
+
+A protected line inside the section survives: an anchor line, a `**Gate:**`, `**Gate cleared:**`, or `**Depends on:**`
+line, and a `Prototype:` line. One that stood before the section's first own text stays before the new text, and every
+other one stands after it. `--add-after` adds a missing section after the named one. `--diff` prints the lines that differ
+between the section's own text and the new text, blank lines left out, and no body. Equal texts print nothing.
+
+The verb refuses with one line and an empty stdout, exit 1:
+
+- A missing heading without `--add-after`, a present one with it, and a repeated one
+- An unterminated fence, a setext heading in the section, empty input, and structured input that is no ADF document
+- New text that is empty, or that holds a protected line, a setext heading, or a heading that ends the section.
+
+`tests/scope-body-section.test.js` holds its cases.
 
 `gate check [--blocker <key>=<component>]...` reads one slice body on stdin and decides its marked gates, in
 `plugin/lib/gate.js` (ADR 0305, INV-0222). It prints `cleared` or `open` with the kind and key per `**Gate:**` line,

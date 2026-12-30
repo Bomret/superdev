@@ -160,6 +160,12 @@ fs.mkdirSync(syncRoot);
 fs.writeFileSync(path.join(syncRoot, 'dod.md'), '- [x] a piped criterion — met: piped\n');
 cases['dod-sync'] = [[['dod-sync', '--root', syncRoot], '- [ ] a piped criterion\n', () => assert.strictEqual(pipedOut, '- [x] a piped criterion — met: piped\n', 'dod-sync rewrote the piped body')]];
 
+// body-section replaces one section of the piped body.
+const sectionText = path.join(tmp, 'section-text.md');
+fs.writeFileSync(sectionText, 'new');
+cases['body-section'] = [[['body-section', '--heading', '## A', '--text-file', sectionText, '--checkout', path.join(__dirname, '..')], '## A\nold\n',
+  () => assert.strictEqual(pipedOut, '## A\nnew\n', 'body-section rewrote the piped section')]];
+
 // adf converts the piped text in both directions.
 cases.adf = [
   [['adf', 'from-md'], 'a piped line\n', () => assert.match(pipedOut, /a piped line/, 'adf from-md read the piped Markdown')],

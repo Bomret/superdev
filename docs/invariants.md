@@ -2114,19 +2114,19 @@ Paths: plugin/skills/setup/SKILL.md
 
 Class: security
 Concepts: Run trace, Output tail, Run root, Scope anchor
-Statement: A run's trace, its reports, and its Output tails stay in the local run root. No superdev command sends one to a remote, to the slice store, or to a pull request, since they quote command output, which can hold secrets and local paths. Every ledger note and Definition-of-Done note `scope.js` writes holds a placeholder in place of the checkout's path and the home directory, because the scope anchor and the pull request copy those notes. Text an agent composes for the slice store, a pull request, or a commit message names neither path (ADR 0353).
+Statement: A run's trace, its reports, and its Output tails stay in the local run root. No superdev command sends one to a remote, to the slice store, or to a pull request, since they quote command output, which can hold secrets and local paths. Every ledger note, Definition-of-Done note, and issue-body section `scope.js` writes holds a placeholder in place of the checkout's path and the home directory, because the scope anchor and the pull request copy those notes. Text an agent composes for the slice store, a pull request, or a commit message names neither path (ADR 0353).
 Breaks: silently
 Check: the scope.js suites assert that a step end leaves no ref on the remote, and that a note written with a local path is stored with the placeholder; final-reviewer's invariant compliance judges text an agent composes
-Paths: plugin/scripts/scope.js, plugin/lib/ledger-records.js, plugin/lib/dod-line.js, plugin/lib/dod-sync.js, plugin/lib/local-paths.js, plugin/lib/suite-base-get.js, plugin/lib/run-state.js, plugin/references/run-state.md, plugin/references/neutral-text.md, plugin/references/commit-messages.md
+Paths: plugin/scripts/scope.js, plugin/lib/ledger-records.js, plugin/lib/body-section.js, plugin/lib/dod-line.js, plugin/lib/dod-sync.js, plugin/lib/local-paths.js, plugin/lib/suite-base-get.js, plugin/lib/run-state.js, plugin/references/run-state.md, plugin/references/neutral-text.md, plugin/references/commit-messages.md
 
 ### INV-0277
 
 Class: architecture
 Concepts: Slice store, Scope anchor, Definition of Done (DoD), Tick
-Statement: An edit of an existing Jira description changes only the paragraphs it targets. Every other node, a mention, a panel, or an attachment included, stays as the store returned it. No edit converts a description to Markdown and back (ADR 0355).
+Statement: An edit of an existing Jira description changes only the paragraphs, or the one section, it targets. Every other node, a mention, a panel, or an attachment included, stays as the store returned it. No edit converts a description to Markdown and back (ADR 0355).
 Breaks: silently
 Check: the suites of the ADF verbs compare every untargeted node before and after an edit
-Paths: plugin/lib/dod-line.js, plugin/lib/dod-sync.js, plugin/lib/dod-tags.js, plugin/lib/adf-paragraph.js, plugin/references/dod-ticks.md, plugin/references/plan-extend.md, plugin/scripts/scope.js, plugin/references/issue-tracker-jira.md, plugin/references/issue-tracker-jira-plan.md, plugin/references/plan-contract.md
+Paths: plugin/lib/body-section.js, plugin/lib/dod-line.js, plugin/lib/dod-sync.js, plugin/lib/dod-tags.js, plugin/lib/adf-paragraph.js, plugin/references/dod-ticks.md, plugin/references/plan-extend.md, plugin/scripts/scope.js, plugin/references/issue-tracker-jira.md, plugin/references/issue-tracker-jira-plan.md, plugin/references/plan-contract.md
 
 ### INV-0278
 

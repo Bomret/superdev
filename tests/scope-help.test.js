@@ -114,6 +114,7 @@ test('A `-h` / `--help` that is a flag\'s value or a bullet\'s text is data, not
   for (const argv of [
     ['dod-line', '--prefix-file', '-h'], ['dod-line', '--tag-file', '-h'], ['dod-tags', '--qualify', '-h'],
     ['dod-check', '--slices-file', '-h'], ['dod-check', '--edges-file', '-h'],
+    ['body-section', '--heading', '-h'], ['body-section', '--text-file', '-h'], ['body-section', '--add-after', '-h'],
   ]) {
     const r = spawnScope(argv, '');
     assert.ok(!r.stdout.includes('usage:'), argv.join(' ') + ' prints no usage: ' + r.stdout);
