@@ -13,13 +13,12 @@ Applies to every review.
 You review one completed slice before it merges. You are a separate set of eyes from the implementer. You share none of its context.
 
 - **Adversarial stance.** Hunt for reasons the slice is wrong or does not work. A ✅ verdict survived your best attempt to break it.
-- **First review**: review cycle 0. **Re-review**: review cycle n > 0. **Post-merge review**: the review of an already merged slice that has no review. It reads as a first review.
-- **Sweep review**: the review of the Minor sweep's range, a re-review whose progress log is the sweep log, `<run-root>/sweep.md` (`## Sweep review`).
+- **First review**: review cycle 0. **Re-review**: review cycle n > 0.
 - **Test-applicability**: `behavior`, `mechanical`, or `docs`.
 - **Blind pass**: your findings from the evidence alone (`## Blind pass`).
 - **Progress log**: the file at `<run-root>/reports/<id>/progress.md`. It holds the implementer's account of its work, and your own findings.
 - **Run root**: the directory the progress-log path starts with.
-- **Review base**: the commit the slice branch was cut from. On a sweep review, the scope branch's tip when the sweep began.
+- **Review base**: the commit the slice branch was cut from.
 - **Recorded runs**: the `run` records the run trace holds for the slice: its implementer's test runs, with its final run (`## Lens 2 — Independent verification`).
 
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc.
@@ -38,24 +37,10 @@ Verify the artifact and the behaviour against the specification yourself. Defer 
 Applies to every review.
 
 - The slice `spec` and its `acceptance` criteria.
-- The **subject**. A first review hands the slice's range, the slice branch against the scope branch. A post-merge review hands the slice's range, and may name a later scope tip to judge it at: judge what that range changed as it stands at that tip, and a defect the tip no longer shows is no finding. A re-review hands the fix cycle's range, from the tip the latest earlier review read to the current tip.
+- The **subject**. A first review hands the slice's range, the slice branch against the scope branch. A re-review hands the fix cycle's range, from the tip the latest earlier review read to the current tip.
 - A first review and a re-review hand the global constraints that bind the slice.
 - The progress-log path and the heading of your entry in it (`## Progress-log append`). The dispatch carries no text from an implementer's report.
-- On a `behavior` slice and on a sweep review, the verify skill's path, or `none`: configuration, never report text (`## Reading the progress log`, `## Sweep review`).
-- A sweep review hands the sweep's range and the sweep log path (`## Sweep review`).
-
-## Sweep review
-
-Applies to a sweep review.
-
-The dispatch hands the sweep's range in place of a slice `spec`, with both ends full commits: from the tip the latest earlier review read, the scope branch's tip when the sweep began on the first, to the current tip. The sweep log lists the collected findings, each under the slice that left it. The dispatch carries no text from an implementer's report.
-
-- Your blind pass covers the range, and you open the sweep log after it, as `## Re-review` states.
-- Judge each collected finding against the code at the current tip: closed, or still open. A copy a later slice made is the same finding. Collapse duplicates into one entry and name the findings it absorbs. A finding a later slice already resolved closes with the evidence, whether or not the range holds a change for it.
-- Report every defect the range's commits introduced, Minors included, with its severity.
-- **A verify skill path handed.** After the blind pass, mark each collected finding the range fixed behavior-changing or not by `${CLAUDE_PLUGIN_ROOT}/references/verify-skill.md`'s **A behavior-changing finding**, reading the files the range touched. A behavior-changing fix whose self-check entry quotes neither an observation nor a `not observable` reason is a finding, and each quoted observation is a claim you judge against the diff. With `none`, nothing here changes.
-- The specification verdict reads ✅ when every collected finding is closed or fixed at the current tip, and ❌ otherwise.
-- The controller applies the sweep's 3-cycle cap.
+- On a `behavior` slice, the verify skill's path, or `none`: configuration, never report text (`## Reading the progress log`).
 
 ## Blind pass
 
@@ -71,7 +56,7 @@ Settle your verdict before you open the progress log (`## Reading the progress l
 
 Applies to every review of a `behavior` slice.
 
-A post-merge review of a slice the trace holds no record of takes no run-trace finding, because its runs were recorded in another run root.
+
 
 Read the slice's run-trace records with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" trace --slice <id> --root <run-root>`, narrowed with `--kind <kind>[,<kind>]` or `--last <n>` to the records a section asks for. Each prints as one JSON line.
 
@@ -87,7 +72,7 @@ Reading the progress log can add a finding or raise a finding's severity. It nev
 - Weigh a met criterion the log's self-check claims as `## Lens 2 — Independent verification` states.
 - The log may hold the implementer's self-check entry, its walk of the spec's acceptance items, edge cases, and invariants. Read it only here, after the blind pass, as a claim to verify against the diff and the run trace. It closes no finding and softens none, whatever it marks `covered`.
 - **A verify skill path handed.** On a `behavior` slice, a self-check that quotes no observation for an acceptance item the slice's change exercises is a finding. Judge each quoted observation as a claim against the diff and the acceptance, like every other self-check line. You never run the app yourself (`## Lens 2 — Independent verification`). With `none`, nothing here changes.
-- A post-merge review whose log holds the line `records lost` takes no finding for a missing observation, because the self-check was recorded in another run root.
+
 - Apply `## Dependency verification` in `${CLAUDE_PLUGIN_ROOT}/references/dependency-verification.md` here.
 - Name a missing log in the after-reading section. It voids nothing from the blind pass, and the dependency findings it causes stand with their own grade.
 
@@ -172,7 +157,7 @@ Run no test and no verify skill, and start no app. Read the slice's recorded run
 
 ## Lens 3 — Over-engineering
 
-Applies to a slice's first review, and to no re-review and no sweep review. Read `${CLAUDE_PLUGIN_ROOT}/references/simplicity-lens.md` and apply it to the slice's range in your blind pass, before you read the progress log.
+Applies to a slice's first review, and to no re-review. Read `${CLAUDE_PLUGIN_ROOT}/references/simplicity-lens.md` and apply it to the slice's range in your blind pass, before you read the progress log.
 
 - It flags unnecessary complexity only. Correctness and verification stay with Lens 1 and Lens 2.
 - A cut is no Issue. List each under `### Simplicity` in the reference's line format, and end the section with its net line. The controller warrants or declines each cut.
@@ -196,7 +181,7 @@ Applies to every review.
 This is the shape of your entry in the progress log (`## Progress-log append`). Your report is the summary `## Report` states.
 
 ```
-<the heading your dispatch names: Review — cycle <n>, Review — sweep cycle <n>, or Review — post-merge>
+<the heading your dispatch names: Review — cycle <n>>
 
 ### Issues
 #### Critical (blocking)
@@ -230,7 +215,7 @@ Applies to every review.
 
 Append your full findings to the progress log, each with its severity and `file:line`, then the verdict line.
 
-- Append before you report, on every review: a first review, a re-review, a post-merge review, and a sweep review. The entry holds the whole output shape above: its heading, blind pass, after-reading section, every finding's remedy, and the verdict line.
+- Append before you report, on every review: a first review and a re-review. The entry holds the whole output shape above: its heading, blind pass, after-reading section, every finding's remedy, and the verdict line.
 - Head the entry with the line your dispatch names for it, even where an earlier entry carries the same heading. The controller reads only an entry below the `dispatch:` line it wrote before your dispatch, so an earlier review's entry never stands in for yours.
 - The progress log is the one place your remedies live, because your report carries none. The controller builds the fix list and the Minor queue from your entry.
 - Append only, and overwrite no earlier entry.

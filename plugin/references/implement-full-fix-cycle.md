@@ -3,8 +3,7 @@
 Applies to the full playbook's controller, read from `implement-full.md`'s DAG loop step 3 with that playbook in force:
 `## Fix cycles` and `## The re-review dispatch` when a slice review lists a Critical or Important finding outside the
 deferred ones, and `## Deferring a finding` before you act on a verdict with a finding that states an enhancement
-whose remedy may add a capability the slice's `spec` and the Definition of Done never named. The Minor sweep reads
-`## Deferring a finding` for its re-review too.
+whose remedy may add a capability the slice's `spec` and the Definition of Done never named.
 
 ## Fix cycles
 
@@ -13,9 +12,11 @@ ones. Dispatch **one** fresh `superdev:implementer` fix per cycle, never one per
 **complete** fix list. Re-review after each cycle with `## The re-review dispatch`, until the review lists no Critical
 or Important finding outside the deferred ones.
 
-- **The fix list** is read from the reviewer's current log entry: every finding except a deferred one,
-  the Minors included, each with its remedy. It carries every finding added or raised after reading the progress log,
-  and every earlier finding a re-review reports still open.
+- **The fix list** is read from the reviewer's current log entry: every Critical and Important finding
+  except a deferred one, each with its remedy. It carries every such finding added or raised after reading the progress
+  log, and every earlier one a re-review reports still open.
+- **A Minor stays out of it**, a warranted cut included. It is open until the slice merges, and then joins the Minor
+  queue (`implement-full.md`'s **A Minor-only verdict merges the slice into the Minor queue**).
 - **The cap, the exits, the RED test, the sibling surfaces, and the sibling check** follow `skills/implement/SKILL.md`'s
   `## Invariants (both playbooks)`. The loop asks the operator nothing, attended, unattended, or conducted.
 

@@ -57,8 +57,8 @@ const save = (root, log) => writeSealed(root, REVIEW_LOG, 'findings', JSON.strin
 
 const isOpen = (f) => f.state === 'open';
 
-// Whether the log leaves work for a later review: a blocking finding, a batch under way, or a harmless finding no batch has settled.
-const holdsOpenWork = (log) => log.batch === 'open' || log.findings.some((f) => isOpen(f) && (f.grade === 'blocking' || log.batch === null));
+// Whether the log leaves work for a later review: a blocking finding, a batch under way, or a harmless finding the run's one batch has not settled.
+const holdsOpenWork = (log) => log.batch === 'open' || log.findings.some((f) => isOpen(f) && (f.grade === 'blocking' || log.batch !== 'done'));
 
 const findingOf = (log, id, verb) => log.findings.find((f) => f.id === id) || fail(`${verb}: the review log holds no finding "${printable(id)}"`);
 

@@ -44,7 +44,6 @@ const RUN_ROOT_DOCS = [
   'references/implement-full-resume.md',
   'references/implement-full-fix-cycle.md',
   'references/implement-full-denied.md',
-  'references/implement-full-minor-sweep.md',
   'references/run-init.md',
   'references/run-handoff.md',
   'references/scope-mode.md',
@@ -54,6 +53,7 @@ const RUN_ROOT_DOCS = [
   'references/shipped-run.md',
   'references/review-scope-mode.md',
   'references/review-scope-holds.md',
+  'references/review-scope-batch.md',
   'references/review-scope-denials.md',
   'references/review-scope-base.md',
   'references/review-scope-deferrals.md',
@@ -632,7 +632,6 @@ const IMPLEMENT_NO_FULL_RUN_DOCS = [
   [path.join('references', 'implement-full-resume.md'), null],
   [path.join('references', 'implement-full-fix-cycle.md'), null],
   [path.join('references', 'implement-full-denied.md'), null],
-  [path.join('references', 'implement-full-minor-sweep.md'), null],
   [path.join('references', 'implement-lite.md'), null],
 ];
 // A `scope.js test full|whole|timing` call, the bare `test full|whole|timing` verb in a code span, a `test focused` call with no path

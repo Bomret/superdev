@@ -398,7 +398,6 @@ module.exports = ({ assert, path, fixture, found, realRoot }) => {
     'references/implement-full-resume.md',
     'references/implement-full-fix-cycle.md',
     'references/implement-full-denied.md',
-    'references/implement-full-minor-sweep.md',
     'references/implement-lite.md',
   ];
   const hits = [
@@ -491,7 +490,6 @@ module.exports = ({ assert, path, fixture, found, realRoot }) => {
         'references/implement-full-resume.md': 'x\n',
         'references/implement-full-fix-cycle.md': 'x\n',
         'references/implement-full-denied.md': 'x\n',
-        'references/implement-full-minor-sweep.md': 'x\n',
         'references/implement-lite.md': 'x\n',
       }),
     ),

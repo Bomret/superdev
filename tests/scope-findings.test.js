@@ -187,10 +187,10 @@ test('reviewed set derives open from the blocking findings, the batch, and the h
   f.ok(['findings', 'set', 'F1', 'reported']);
   assert.strictEqual(verdict(), 'open', 'an open batch alone');
   f.ok(['findings', 'set', 'F1', 'open']);
-  for (const settled of ['done', 'none']) {
-    f.ok(['findings', 'batch', settled]);
-    assert.strictEqual(verdict(), '', `a harmless finding after batch ${settled}`);
-  }
+  f.ok(['findings', 'batch', 'none']);
+  assert.strictEqual(verdict(), 'open', 'a harmless finding a later review added where no batch ran');
+  f.ok(['findings', 'batch', 'done']);
+  assert.strictEqual(verdict(), '', 'a harmless finding after the batch');
   f.add('bad');
   assert.strictEqual(verdict(), 'open', 'a blocking finding after the batch');
 });

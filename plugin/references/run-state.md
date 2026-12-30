@@ -95,7 +95,7 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
 - **`**Reviewed:** <sha> <digest> [open <log id>]`** — the **reviewed tip** (CONTEXT.md): the scope tip the last scope
   review judged, as a full commit, beside a SHA-256 digest of `dod.md`'s criterion texts and tags in file order. `open`
   stands where the review log held a blocking finding still open, a closing batch in state `open`, or a harmless finding
-  still open before the batch state read `done` or `none`, and names that log. A record without it had nothing open. Written with `reviewed
+  still open before the batch state read `done`, and names that log. A record without it had nothing open. Written with `reviewed
   set --branch <branch> [--tip <sha>]`, which records `--tip` or the branch tip, refuses a `--tip` that is no ancestor
   of the branch tip, and computes the digest itself. It refuses, writing nothing, when `dod.md` is missing, unreadable,
   or holds no criterion. A tick, an untick, a note, and the line endings leave the digest unchanged. Removed with
@@ -153,7 +153,7 @@ root, derived from the id and never written into the bullet.
 
 - `minors add <id>` writes a bullet. It refuses an id the slice table lacks, and leaves one bullet for an id added
   twice.
-- `minors clear` removes the line once the Minor sweep settles. It succeeds and changes nothing when the line is
+- `minors clear` removes the line once the scope review's closing batch settles. It succeeds and changes nothing when the line is
   absent.
 - `get minors` prints one id per line, and nothing on an empty or absent queue.
 - `status` prints the queued ids, `publish` carries the line in the snapshot, and `adopt` restores it, refusing a

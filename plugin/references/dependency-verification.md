@@ -10,9 +10,6 @@ adds the finding in its `### After reading the progress log` section, never in t
 development dependencies included. Report it as a finding when no progress-log line names that exact package
 together with a URL. A missing progress log leaves every new dependency unverified.
 
-- **A log seeded for a post-merge review** → a log holding the line `records lost` takes no finding: the slice merged
-  after a review that ran this check against the records. Name each new dependency as a "cannot verify from diff" item.
-
 - **Not new dependencies** → a lockfile-only change, a version change of a dependency already present, an addition
   outside a manifest (a CI action, a container image, a one-off runner), and a dependency the repository itself
   provides (a workspace, path, or file reference).

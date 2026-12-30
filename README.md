@@ -35,7 +35,8 @@ docs to a knowledge base. It needs no other plugin.
   or a failed CI check as a finding. It asks you first whether to set a red suite record aside. Its fix cycles run
   single test files. For a failed CI check, the fixer reads the check's own output to find the failing test. Where it
   finds none, the review asks you. A repository without a named CI check runs the full suite once in a cycle when a
-  red record names no failed test file.
+  red record names no failed test file. The cycles carry only findings that would change the merge decision. One
+  closing batch then fixes the harmless ones, and one reviewer reads it once.
 - The chain continues through docs, pull request, merge, deploy, and verification. Each chain command starts
   the next one in the same turn at its clean exit. Implement runs on through review and document to
   submit-pr. On an attended run, submit-pr asks once whether to ship, unless you approved the merge ahead of

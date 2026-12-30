@@ -57,6 +57,5 @@ compaction, or an interruption mid-loop. Reconcile state with the steps below, t
      it, and seed the log.
    - **The fix-cycle count.** The missing log counts as no cycle recorded. Each log seeded here holds the line
      `fix-cycle count lost`, which keeps the loss for the run's report (`run-handoff.md`'s **Report**).
-4. **Rebuild the runnable set** from reconciled state (`implement-full.md`'s DAG loop step 1) and continue. Where every
-   slice is `merged` and `get minors` names a slice, run or continue the sweep through `implement-full.md`'s `## After
-   the last merge`, taking its cycle count from the sweep log, before run handoff.
+4. **Rebuild the runnable set** from reconciled state (`implement-full.md`'s DAG loop step 1) and continue. Where every slice is
+   `merged`, go to run handoff.

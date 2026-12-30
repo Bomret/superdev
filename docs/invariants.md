@@ -338,7 +338,7 @@ Concepts: Unattended token, Standing answer, Unattended run, Scope anchor
 Statement: A command carrying the unattended token never asks a question and never starts an interview command. At each stop it takes the standing answer written there, or blocks the scope anchor where none is written.
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/references/scope-mode.md, plugin/skills/**, plugin/references/implement-full.md, plugin/references/implement-lite.md, plugin/references/run-init.md, plugin/references/run-handoff.md, plugin/references/implement-full-denied.md, plugin/references/implement-full-minor-sweep.md
+Paths: plugin/references/scope-mode.md, plugin/skills/**, plugin/references/implement-full.md, plugin/references/implement-lite.md, plugin/references/run-init.md, plugin/references/run-handoff.md, plugin/references/implement-full-denied.md, plugin/references/review-scope-batch.md
 
 ### INV-0039
 
@@ -788,7 +788,7 @@ Concepts: 3-strike fix loop, Stage, Harmless finding, Closing batch
 Statement: A harmless finding never holds a scope's stage, never starts a review round, and never blocks a run, a pull request, or a merge. Fix cycles carry blocking findings alone. The run fixes its harmless findings in the one closing batch after the blocking ones, and one reviewer reads that batch once. A break the batch leaves open after its third cycle is taken back. A harmless finding of the scope never becomes a triage record: what the batch leaves or a later step meets is named in the report alone (ADR 0361).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/skills/review/**, plugin/references/review-scope-*.md, plugin/references/implement-full.md, plugin/agents/final-reviewer.md, plugin/agents/slice-reviewer.md, plugin/references/implement-full-fix-cycle.md, plugin/references/implement-full-minor-sweep.md
+Paths: plugin/skills/review/**, plugin/references/review-scope-*.md, plugin/references/implement-full.md, plugin/agents/final-reviewer.md, plugin/agents/slice-reviewer.md, plugin/references/implement-full-fix-cycle.md
 
 ### INV-0095
 
@@ -1257,7 +1257,7 @@ Concepts: Minor queue, Closing batch, 3-strike fix loop
 Statement: Every harmless finding a slice review leaves is fixed in the closing batch, or named in the run's report when the batch leaves it out or takes it back. Where its text is lost, the report names its slice. Its queue entry stays in the ledger until the closing batch settles it, and a run that stops or blocks before that keeps the entry, one an earlier version queued included (ADR 0174, ADR 0361).
 Breaks: silently
 Check: tests/scope-ledger.test.js — the Minor queue verb's add, read, and clear, and a ledger with no queue section reading as an empty queue
-Paths: plugin/references/implement-full.md, plugin/references/run-handoff.md, plugin/lib/ledger-records.js, plugin/scripts/scope.js, plugin/references/implement-full-minor-sweep.md, plugin/references/implement-full-fix-cycle.md
+Paths: plugin/references/implement-full.md, plugin/references/run-handoff.md, plugin/lib/ledger-records.js, plugin/scripts/scope.js, plugin/references/review-scope-batch.md, plugin/references/implement-full-fix-cycle.md
 
 ### INV-0172
 
@@ -1937,7 +1937,7 @@ Concepts: After-step check, Invoking checkout, Scopetree, Slicetree
 Statement: Every superdev agent dispatch the main loop makes, each step agent and each implementer, is followed by the after-step check against a baseline taken before it. The check reports, as a `**Degraded:**` bullet, any change to the main checkout's HEAD or status, to its `.git/config` or `.git/hooks`, to its refs, or to its worktree list, outside every live run's own refs and worktrees. A move of the base branch counts unless it lands on this run's own merge commit or on the fetched remote base, and a tag added since the baseline, which a fetch auto-follows, counts as no change (ADR 0334). Each finding's bullet reads as observed during the dispatch, never as made by it, and names every live Claude Code session other than the main loop's own whose working directory lies in a worktree of the repository at the baseline or at the check, or that has no working directory (named as in an unknown directory), or states that no other session was live, or that the sessions could not be read and why, stating that none was live at the readable moment that named nobody. A name that holds `superdev` is recorded as `another session` (INV-0269). An unreadable session list never reads as no other session.
 Breaks: silently
 Check: tests/scope-after-step-check.test.js — a stray file, a config edit, a hook edit, a new branch and an outside worktree; another live run, this run's slicetree, a push, a fetch and its own merge; a torn-down run; a missing baseline and a git call a signal ended; an escaped newline; another live session in the main checkout and in another worktree, a session in a sibling directory sharing a name prefix left out, a session live only at the baseline or only at the check, a symlinked session path, a row without a working directory, a name holding a backtick and a trailing date, a name holding `superdev`, the main loop's own session left out in another letter case, no other session, a failing, empty, or own-session-less session list at either moment (an empty list reading as not read), a readable moment that named nobody beside an unread one, a clean check that reads no session list after the baseline's one read, a baseline record with no session read, and a missing or malformed `--session` refused. The wrapping of the step agents is judged by final-reviewer's invariant compliance
-Paths: plugin/scripts/scope.js, plugin/lib/after-step-check.js, plugin/lib/agent-sessions.js, plugin/skills/implement/SKILL.md, plugin/references/scope-findings.md, plugin/references/implement-full.md, plugin/references/implement-full-fix-cycle.md, plugin/references/implement-full-minor-sweep.md, plugin/references/review-scope-mode.md
+Paths: plugin/scripts/scope.js, plugin/lib/after-step-check.js, plugin/lib/agent-sessions.js, plugin/skills/implement/SKILL.md, plugin/references/scope-findings.md, plugin/references/implement-full.md, plugin/references/implement-full-fix-cycle.md, plugin/references/review-scope-batch.md, plugin/references/review-scope-mode.md
 
 ### INV-0257
 

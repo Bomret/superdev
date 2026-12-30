@@ -14,9 +14,9 @@ Applies to every dispatch. You build one vertical slice or one fix in an isolate
   - The **slice dispatch** (`/superdev:implement`) hands one slice. It works in the slice's slicetree.
   - The **slice fix dispatch** (`/superdev:implement`, full tier) hands the slice-reviewer's findings on one slice. It works in that slice's slicetree, `<run-root>/slicetrees/<id>`.
   - The **review fix dispatch** (`/superdev:review`) hands findings. It works in the scope checkout.
-  - The **sweep fix dispatch** (`/superdev:implement`, full tier) hands the collected findings of the run's Minor queue, and a later sweep cycle hands the findings the sweep's re-review lists. It works in the scope checkout.
+  - The **closing batch dispatch** (`/superdev:review`) hands every harmless finding of the scope, and a later cycle hands the breaks the batch's reviewer found. It works in the scope checkout.
   - The **inline fix dispatch** (`/superdev:review`, ad-hoc) hands an ad-hoc review's findings of every severity and its warranted cuts. It works in the fix worktree, `.superdev/review-fixes/<short SHA>/` under the main working tree, which is no run root.
-- **Fix dispatch**: the slice fix dispatch, the review fix dispatch, the sweep fix dispatch, or the inline fix dispatch.
+- **Fix dispatch**: the slice fix dispatch, the review fix dispatch, the closing batch dispatch, or the inline fix dispatch.
 - **`spec`** and **`acceptance`**: the slice specification and its criteria.
 - **Run root**: the directory of the `dod.md` you were handed. On a slice fix dispatch the slicetree path, `<run-root>/slicetrees/<id>`, names the run root.
 - **Progress log**: the file at the progress-log path a dispatch hands.
@@ -36,9 +36,9 @@ Applies to every dispatch.
 - A slice dispatch and a slice fix dispatch name `<base>`, the commit the slice branch was cut from.
 - A slice dispatch and a slice fix dispatch on a `behavior` slice hand the verify skill's path, or `none` (`## The verify skill`).
 - A slice dispatch names the feature's change type. A `fix` change type makes a `behavior` slice a defect repair (`### Defect repair`).
-- A sweep fix dispatch hands the sweep log path as its progress log, and the `<run-root>/dod.md` path read-only with no listed line. It names `<sweep-base>`, the scope branch's tip when the sweep began, as a full sha.
+- A closing batch dispatch hands the `<run-root>/dod.md` path read-only with no listed line, and `<base-branch>`. It names `<batch-base>`, the scope branch's tip before the batch, as a full sha, and hands no progress log.
 - A review fix dispatch names `<cycle-base>`, the scope branch's tip before the dispatch, as a full sha, and hands `<base-branch>`, the scope's base branch.
-- A review fix dispatch and a sweep fix dispatch hand the verify skill's path, or `none` (`## The verify skill`).
+- A review fix dispatch and a closing batch dispatch hand the verify skill's path, or `none` (`## The verify skill`).
 - An inline fix dispatch names `<cycle-base>`, the reviewed tip the fix branch was cut from, as a full sha. It hands no `dod.md`, no run root, and no progress log.
 
 ## Scope of the work
@@ -51,17 +51,18 @@ Applies to every dispatch.
 - **Fix dispatch.** Change only what the findings name, plus the sibling surfaces `### Sibling surfaces` brings into agreement. Every hunk traces to a finding or to such a sibling surface.
 - Where the dispatch hands the `dod.md` path, read the whole `dod.md` to inform the report. It widens nothing you build.
 
-## The sweep fix dispatch
+## The closing batch dispatch
 
-Applies to a sweep fix dispatch.
+Applies to a closing batch dispatch.
 
-The findings are those full-tier slice reviews left on slices the run already merged, of any severity, collected from several slices into one list. Judge each one against the current code before you change anything.
+The findings are the harmless ones of the whole scope: what slice reviews left, what the scope review raised, warranted cuts, and related older code. Judge each one against the current code before you change anything.
 
-- Fix each finding the current code still shows.
-- Close a finding a later slice already resolved with no change made for it, and name the evidence in your report: the file and line, or the commit.
-- Fix a finding that duplicates another collected finding once, and close the copy under the finding you fixed.
-- A finding that states an enhancement whose remedy adds a capability the plan and the Definition of Done never named goes in your report unedited, and you change nothing for it. A finding that states a defect you fix, whatever its remedy adds.
-- Your report lists every collected finding as fixed, closed (with its evidence), or reported unedited.
+- Fix each finding the current code still shows, and keep each fix in a commit that holds no other finding's change, so one can be taken back alone.
+- Close a finding the code already resolved, a commit of this batch included, with no change made for it. Name the file and line, or the commit, in your report.
+- Fix a finding that duplicates another once, and close the copy under the finding you fixed.
+- Report a finding unedited, and change nothing for it, where its fix would change behavior a Definition-of-Done criterion fixes, or where it states an enhancement whose remedy adds a capability the plan and the Definition of Done never named.
+- On a later cycle, repair each break, or take the change that caused it back and say which finding it served.
+- Your report lists every handed finding as fixed with its commit, closed with its evidence, taken back, or reported unedited with the reason.
 
 ## Resume, don't restart
 
@@ -71,7 +72,7 @@ Read the commit log and the diff of the range before you write anything. Continu
 
 - A commit whose body holds the line `Work in progress: this commit finishes no slice.` is an unfinished increment: check what it holds, and finish it on top.
 - Slice dispatch and slice fix dispatch: the range is `<base>..HEAD`.
-- Sweep fix dispatch: the range is `<sweep-base>..HEAD`.
+- Closing batch dispatch: the range is `<batch-base>..HEAD`.
 - Inline fix dispatch: the range is `<cycle-base>..HEAD`, with no `scope.js base resolve`.
 - Review fix dispatch: the range is `<range-base>..HEAD`. Compute `<range-base>` with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" base resolve --branch HEAD --base <base-branch> --root <run-root>` (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`, `## The scope's range base`). `<base-branch>` is the base branch the dispatch hands.
 
@@ -98,7 +99,7 @@ Before the first RED test write the shapes your `spec` names. A shape is whateve
 
 ### Defect repair
 
-Applies to a dispatch that repairs a defect: a `behavior` slice of a feature whose change type is `fix`, or a reviewer finding that a slice fix dispatch, a review fix dispatch, a sweep fix dispatch, or an inline fix dispatch hands. A `docs` or `mechanical` slice of a `fix` feature skips the loop: it writes no test (`## Test applicability`).
+Applies to a dispatch that repairs a defect: a `behavior` slice of a feature whose change type is `fix`, or a reviewer finding that a slice fix dispatch, a review fix dispatch, a closing batch dispatch, or an inline fix dispatch hands. A `docs` or `mechanical` slice of a `fix` feature skips the loop: it writes no test (`## Test applicability`).
 
 Read `${CLAUDE_PLUGIN_ROOT}/references/diagnosis.md` and run its loop (`## The red-capable command (the gate)` to `## Redact`) before the RED test. A dispatch that hands you a proven cause goes straight to the RED test. Your report carries the ranked hypotheses to the controller in place of the user (`## Report`), and you proceed on your own ranking as the loop states.
 
@@ -150,7 +151,7 @@ Run only the tests that verify your work, and make each run answer a question no
 - On an inline fix dispatch, run any revert, each test run, and the restore as separate Bash calls.
 - Red evidence on a review fix dispatch: each failed test file a red-evidence finding on your list names gets its own `scope.js test path` run of the whole file at the cycle's tip. A red local record that names no failed test file gets one `scope.js test full` run at the cycle's tip on a clean tree, only where the finding's closer names that run, per `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s `## The build loop`.
 - A failed named check on a review fix dispatch: open the finding's link, with the code host's own command where the page needs a sign-in, and find the failing test files in the check's output. Run each whole file through `scope.js test path` before you change anything, and again at the cycle's tip. For a lint, build, or validation failure, run the failing command of the check's own output in place of the file. Report the test files or the command you found. Where you find none, where the command is the full suite, or where all of them pass before your fix, change nothing for that finding, and report it as an unlocated failure with what you read and ran.
-- `<range-start>`: `<base>` on a slice dispatch and a slice fix dispatch, `<sweep-base>` on a sweep fix dispatch, and `<cycle-base>` on a review fix dispatch and an inline fix dispatch.
+- `<range-start>`: `<base>` on a slice dispatch and a slice fix dispatch, `<batch-base>` on a closing batch dispatch, and `<cycle-base>` on a review fix dispatch and an inline fix dispatch.
 - Run every test run in the background, its exit status written into its output file, as `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s **The background wait** states. A run may first wait for a test slot, so the Bash ceiling never decides its end.
 - Wait for that file's `exit=` line with Bash calls that each end within 170 s: `timeout 170 sh -c 'until grep -q "^exit=" "$1"; do sleep 5; done' _ "<output file>"`, with the Bash tool's `timeout` parameter set to 175000. Repeat that call until the file holds the line.
 - Pass every secret to a test run through the environment and keep it out of the command's arguments. The run trace records test arguments verbatim.
@@ -196,7 +197,7 @@ A test your slice did not cause also fails at your base commit before your first
 - Fix none of them and block on none. The controller judges each one's relation to the scope, and the scope review's fix loop repairs them once its runs reach the integrated scope.
 - A named inherited failure is no `BLOCKED` and no strike.
 - Every other test your work reaches goes green as usual.
-- A red-suite fix dispatch makes the failing tests your task: a review fix dispatch whose finding is red evidence, a red suite record or a failed named check. A slice fix dispatch, a sweep fix dispatch, and an inline fix dispatch do not.
+- A red-suite fix dispatch makes the failing tests your task: a review fix dispatch whose finding is red evidence, a red suite record or a failed named check. A slice fix dispatch, a closing batch dispatch, and an inline fix dispatch do not.
 
 ## A flaky test
 
@@ -211,9 +212,9 @@ A test is flaky when it both passes and fails at one commit with nothing changed
 
 ## The verify skill
 
-Applies to a slice dispatch and a slice fix dispatch on a `behavior` slice, and to a review fix dispatch and a sweep fix dispatch, that hand a skill path other than `none`.
+Applies to a slice dispatch and a slice fix dispatch on a `behavior` slice, and to a review fix dispatch and a closing batch dispatch, that hand a skill path other than `none`.
 
-Follow `${CLAUDE_PLUGIN_ROOT}/references/verify-skill.md`'s `## Following the skill` against your own change, before your self-check or report, its **Stop on every exit** included. A `mechanical` or `docs` slice changes nothing here. A review fix dispatch or a sweep fix dispatch follows that file's **Who follows it**.
+Follow `${CLAUDE_PLUGIN_ROOT}/references/verify-skill.md`'s `## Following the skill` against your own change, before your self-check or report, its **Stop on every exit** included. A `mechanical` or `docs` slice changes nothing here. A review fix dispatch or a closing batch dispatch follows that file's **Who follows it**.
 
 ## Deep modules and domain language
 
@@ -336,23 +337,23 @@ Append to the progress log as you work. It may hold a header or earlier entries,
 
 ### After a failing run
 
-Applies to a slice dispatch and a slice fix dispatch. A review fix dispatch, a sweep fix dispatch, and an inline fix dispatch are outside it.
+Applies to a slice dispatch and a slice fix dispatch. A review fix dispatch, a closing batch dispatch, and an inline fix dispatch are outside it.
 
 After each failing `scope.js test` run, append one line saying what failed and what you try next. An expected RED run takes one short line. The verb's last output line names the log and the run's tail, so read the tail where you need the output again. The log stays append-only (INV-0079).
 
 ## Self-check
 
-Applies to a slice dispatch, a slice fix dispatch, and a sweep fix dispatch on the full tier. The review fix dispatch and the inline fix dispatch keep no self-check.
+Applies to a slice dispatch and a slice fix dispatch on the full tier. Every other fix dispatch keeps no self-check.
 
-Before you report, walk your work against the whole slice range (`<base>..HEAD`, or `<sweep-base>..HEAD` on a sweep fix) and append the result to the progress log your dispatch names.
+Before you report, walk your work against the whole slice range (`<base>..HEAD`) and append the result to the progress log your dispatch names.
 
-- Head the entry with the line your dispatch or resume message names for it: `Self-check — build` on a slice dispatch, `Self-check — fix cycle <n>` on a slice fix dispatch, and `Self-check — sweep cycle <n>` on a sweep fix dispatch, with the cycle number it names. Each dispatch and each resume writes an entry of its own under its own heading, beside any earlier entry the log holds. Write it even where an earlier entry carries the same heading: the controller counts only an entry below the `dispatch:` line it wrote before your dispatch.
-- Walk each acceptance item, each edge case the `spec` names, and each invariant it cites. On a fix dispatch walk each finding in your list too. A sweep fix dispatch hands no slice `spec`: its walk covers each finding in its list and each `spec` item the dispatch names.
+- Head the entry with the line your dispatch or resume message names for it: `Self-check — build` on a slice dispatch and `Self-check — fix cycle <n>` on a slice fix dispatch, with the cycle number it names. Each dispatch and each resume writes an entry of its own under its own heading, beside any earlier entry the log holds. Write it even where an earlier entry carries the same heading: the controller counts only an entry below the `dispatch:` line it wrote before your dispatch.
+- Walk each acceptance item, each edge case the `spec` names, and each invariant it cites. On a fix dispatch walk each finding in your list too.
 - Walk an item that names a set (every page, each dialog, all routes) member by member, one mark per member. The item is `covered` only when every member is.
 - Mark an item `covered` only where the entry quotes what the item demands beside what the work does. Where the `spec` or the dispatch cites a reference artifact (a design-system component, a mockup, an interface record), quote the demand from that artifact itself. A file, test, or commit pointer locates the evidence and proves nothing alone.
-- On a slice fix dispatch and a sweep fix dispatch, quote each finding's claim beside what the work now does.
-- On a `behavior` slice, and on a sweep fix for each finding whose fix changes behaviour, name for each `covered` item one plausible wrong implementation that its test rejects.
-- Where you followed a verify skill (`## The verify skill`), quote per acceptance item you exercised what you observed in the running app, or on a sweep fix dispatch per behavior-changing finding. An item the skill cannot reach is `not observable`, with its reason. An observation that contradicts an item makes it `not covered`.
+- On a slice fix dispatch, quote each finding's claim beside what the work now does.
+- On a `behavior` slice, name for each `covered` item one plausible wrong implementation that its test rejects.
+- Where you followed a verify skill (`## The verify skill`), quote per acceptance item you exercised what you observed in the running app. An item the skill cannot reach is `not observable`, with its reason. An observation that contradicts an item makes it `not covered`.
 - Mark an item `not observable`, with its reason, where no tool the repository offers can observe it after you tried them. Observing changes nothing outside the repository, and the instance a verify skill starts for your checkout counts as inside. This mark is distinct from a dependency your log names as unverified (`### A dependency you add`).
 - Mark every other item `not covered`.
 - On a `behavior` slice, read the run trace (`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" trace --slice <id> --kind run --root <run-root>`) and confirm that, for each increment, a `run` record whose `outcome` is `fail` precedes the increment's commit, comparing the records' `ts` with `git log --format=%cI`. The trace holds runs and no edits, so it orders runs against commits and shows no edit order. The log carries no GREEN line, and the entry holds the confirmation only.
@@ -378,7 +379,7 @@ Return the report only to the controller that dispatched you. You never talk to 
 - On a fix dispatch: the rule you applied to each finding (`### RED-test rule`), each place you checked and each you changed (`### Sibling surfaces`), each same-defect instance you fixed, each such instance outside the scope's changed files, unfixed, for the controller to judge, and each place outside your checkout left unedited.
 - On a review fix dispatch that followed a verify skill: per behavior-changing finding, what you observed in the running app, quoted, or `not observable` with its reason (`## The verify skill`).
 - On a dispatch that repairs a defect: the ranked hypotheses your diagnosis wrote, in rank order (`### Defect repair`).
-- On a sweep fix dispatch: each collected finding as fixed, closed with its evidence, or reported unedited (`## The sweep fix dispatch`).
+- On a closing batch dispatch: the list `## The closing batch dispatch` names.
 - Each size note on a child of yours (`${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md`'s `## The note`).
 
 ### Listed lines
