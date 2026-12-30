@@ -60,15 +60,15 @@ Applies to a scope-mode `/superdev:review`. `${CLAUDE_PLUGIN_ROOT}/references/re
 - **The reviewer is missing** → revert the batch's own commits after the reviewed tip, the newest first, and set their findings `taken-back`. Read no revert.
 - Then take **The batch's end**.
 
-**A batch that was interrupted.** Applies to a log whose `batch` line reads `open`. The batch goes on in place of an entry review, whatever §4.1's **The reviewed-tip check** printed, except `whole`, which reviews the whole range first, and `criteria-changed`, whose judgment of the criteria comes first. Read the log as it stands now, take **Commits the batch did not make**, and then the first case that fits the log as you read it.
+**A batch that was interrupted.** Applies to a log whose `batch` line reads `open`. The batch goes on in place of an entry review, whatever §4.1's **The reviewed-tip check** printed, except `whole`, which reviews the whole range first, and `criteria-changed`, whose judgment of the criteria comes first. Note first whether the log records a finding of the batch's read. Then take **Commits the batch did not make**, and after it the first case that fits.
 
 - **An open break** → **A break**, with the cycles `cycles batch` leaves.
-- **Open harmless findings, and no recorded finding of the batch's read** → make the dispatch of **The batch's fix** again, and count a cycle only where `cycles batch` reads 0. The implementer closes what the commits already fixed.
+- **Open harmless findings, and no finding of the batch's read noted** → make the dispatch of **The batch's fix** again, and count a cycle only where `cycles batch` reads 0. The implementer closes what the commits already fixed.
 - **Otherwise** → **The batch's read**.
 
 **Commits the batch did not make.** Applies to an interrupted batch when a commit after the reviewed tip is none of the batch's own: a base merge, a commit the operator made, or one you cannot place. Nobody has read it. Make the entry dispatch of §4.1's **Delta review** over `<sha>..<branch>` first, a conflict-resolving merge read as its remerge-diff plus its **Reach**, with no `simplicity-reviewer`. Name the batch's own commits in it, the harmless findings they serve, and the open breaks, so its verdict also judges them as **The batch's read** does.
 
-- **Its verdict** is recorded as **The batch's read** states, the reviewed tip included. A break it finds is open from then on. That reviewer is the batch's reviewer from here.
+- **Its verdict** is recorded as **The batch's read** states, the reviewed tip included. That reviewer is the batch's reviewer from here.
 - **A denied or failed dispatch of it** is no dispatch of the batch: §2's **The warm re-review** and **A denied dispatch** state what replaces it. The batch goes on once that read is recorded.
 
 **The batch's end.** Applies once no break is open. Make these writes in this order, then go to §4.10. The batch starts no further review.
