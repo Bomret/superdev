@@ -895,3 +895,15 @@ test('A branch the remote holds under a base documented with another remote\'s p
   const r = follow(f, publish(f.b));
   assert.deepStrictEqual([r.status, r.lines[0]], [3, 'diverged shipped'], r.out + r.err);
 });
+
+test('A base documented as origin/upstream/main is the branch upstream/main of origin, which holds the work landed on it.', () => {
+  const f = fixture();
+  const sha = commit(f.scopetree, 'own.md');
+  land(f, { stage: ['merged', 'shipped'] });
+  git(['remote', 'add', 'upstream', path.join(f.copy, 'nowhere')], f.a);
+  git(['push', '-q', 'origin', `${sha}:refs/heads/upstream/main`], f.a);
+  fs.mkdirSync(path.join(f.a, 'docs', 'agents'), { recursive: true });
+  fs.writeFileSync(path.join(f.a, 'docs', 'agents', 'code-management.md'), '- **Remote:** `origin`\n- **Base branch:** `origin/upstream/main`\n');
+  const r = follow(f, publish(f.b));
+  assert.deepStrictEqual([r.status, r.lines[0]], [3, 'over shipped'], r.out + r.err);
+});
