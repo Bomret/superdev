@@ -362,8 +362,8 @@ Markdown commits after a gate that passed on the rerun need no test run at U.
 ## A fix cycle's runs
 
 **File runs only.** Applies to review's fix loop. The loop itself runs no test. The cycle's implementer runs the test
-cases that verify its fix, per `## The build loop`, and makes one full run only where a red result names no failed
-test file. The re-review reads those runs from the run trace.
+cases that verify its fix, per `## The build loop`, and makes one full run only where a red local record names no
+failed test file and the repository names no CI check. The re-review reads those runs from the run trace.
 
 ## The build loop
 
@@ -383,9 +383,13 @@ cycle. No actor in a loop runs `test focused`, `test full`, or `test whole`, and
 
 - **A finding that names failed test files** needs a passing `scope.js test path` run of each whole file at the cycle's
   tip. A final run that ran only some cases of the file does not replace it.
-- **A finding that names no failed test file** (a failed named check, or a red suite record whose `failed` field
-  prints no file) needs one `scope.js test full` run at the cycle's tip on a clean tree, the one wide run a fix
-  cycle makes. It closes the finding when it passes, per `review-scope-mode.md`'s `### 4.2 Red evidence`.
+- **A failed named check** names a link. The fixer opens it, finds the failing test files, and runs each whole file
+  with `scope.js test path`: once before the fix, to see the failure, and once at the cycle's tip. A lint, build, or
+  validation failure takes the failing command of the check's own output in place of a file run, unless that command
+  is the full suite.
+- **A red suite record whose `failed` field prints no file** needs one `scope.js test full` run at the cycle's tip on a
+  clean tree, the one wide run a fix cycle makes, and only where the repository names no CI check. Where it names one,
+  the operator names the failing test, per `review-scope-mode.md`'s **The unlocated failure**.
 
 **The documentation step.** Applies to the doc pass. It runs no test command and builds no set. `scope.js suite
 reusable` carries a green record across Markdown-only commits with no test run at the tip, from the record's own

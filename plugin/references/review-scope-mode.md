@@ -12,7 +12,7 @@ Rare branches live in files of their own, each read only when its branch fires: 
 
 ## 0. Config
 
-**The test command.** Applies to every test run of a scope review. The review starts no full-suite run (ADR 0255, INV-0193). Its fix cycles run file runs only (ADR 0313), and make one full run only where a red result names no failed test file (§4.2). The scope's full run is implement's run handoff, and its evidence reaches `/superdev:ship` as a suite record or as the named checks. Before the first reviews, see §4.2's red evidence.
+**The test command.** Applies to every test run of a scope review. The review starts no full-suite run (ADR 0255, INV-0193). Its fix cycles run file runs only (ADR 0313), and make one full run only where a red local record names no failed test file and no CI check is named (§4.2). The scope's full run is implement's run handoff, and its evidence reaches `/superdev:ship` as a suite record or as the named checks. Before the first reviews, see §4.2's red evidence.
 
 **The verify skill.** Applies to a scope review's fix loop. Read `docs/agents/verification.md`'s `## Verify skill` section once per run, per `${CLAUDE_PLUGIN_ROOT}/references/verify-skill.md`'s `## The section`, and read it again after a compaction or a resume rather than from memory. An absent section or `none` blocks nothing, `--unattended` and `--conducted` included.
 
@@ -180,29 +180,40 @@ line per bullet `scope.js get deferred` prints, an earlier invocation's included
 
 ### 4.2 Red evidence
 
-**The red evidence.** Applies once per invocation, in the scope checkout, after §4.1 and before the first reviewer dispatch. Run no test. Each red the reading finds, and no review waiver sets aside, is a blocking finding in the fix list (`${CLAUDE_PLUGIN_ROOT}/references/review-checklist.md`'s `## The effect rule`), even when `final-reviewer` returns none. §2's dispatches and the `simplicity-reviewer` dispatch go out at once after the reading, except on §4.1's **The reviewed-tip check** `unchanged` route, which dispatches none.
+**The red evidence.** Applies in the scope checkout, after §4.1 and before the first reviewer dispatch, and once more as **The second read** states. Run no test. No read waits for a check. Each red the reading finds, and no review waiver sets aside, is a blocking finding in the fix list (`${CLAUDE_PLUGIN_ROOT}/references/review-checklist.md`'s `## The effect rule`), even when `final-reviewer` returns none. §2's dispatches and the `simplicity-reviewer` dispatch go out at once after the reading, except on §4.1's **The reviewed-tip check** `unchanged` route, which dispatches none.
 
 - **The call.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" red-evidence --root <run-root> --branch <branch>` in the scope checkout. It reads the ledger's suite and failed records and the run trace, and writes nothing. Where the `## CI` section of `docs/agents/verification.md` at the tip names a check, and the `pr` field records a pull request, one still in review below `submitted` included, read that pull request per `docs/agents/code-management.md`'s `## Merge` section for its `head.sha`, and take that document's `## Check status` read for `head.sha`. Write the read script, with `<sha>` replaced by `head.sha`, to a file, and run it with `sh` into a second file. A section without a read script gives its read call, taken into that second file. Only when the read's exit status is 0, add `--ci-head <head.sha> --ci-file <second file>`.
-- **A line `red <sha> files=<files>`** → take **The review waiver** first. Without a waiver it is a red-evidence finding naming that commit and those test files. A record that names no test file leaves `files=` empty.
+- **A line `red <sha> files=<files>`** → take **The review waiver** first. Without a waiver it is a red-evidence finding naming that commit and those test files. A record that names no test file leaves `files=` empty. Where a check is named, log such a record with **The logged check**'s call, `local suite` as its check name.
 - **A line `waived <sha>`** → no finding and no question. The operator set the red record at that commit aside. Say once that the result was set aside, and that ship takes its own full-suite evidence.
 - **A line `covered <sha> by <commit>`** → no finding. A later run on a clean tree closed that red record. Say once that a later run closed it, naming that commit.
-- **A line `ci: <verdict> <sha>`** → state that verdict for that SHA, as the head's state and never as the tip's.
-- **A line `ci-failed <check> <link> <sha>`** → one red-evidence finding naming the check, its link, and that SHA. A failed check names no test file. Where a later commit's runs cover it, the verb prints `covered <sha> by <commit>` after the `ci:` line in place of the `ci-failed` lines, and that line is no finding.
+- **A line `ci: <red|unknown|green> <sha>`** → state that reading for that SHA, as the head's state and never as the tip's.
+- **A line `ci-failed <check> <link> <sha>`** → one red-evidence finding naming the check, its link, and that SHA, logged as **The logged check** states.
+- **A line `ci-covered <check> by <id> <sha>`** → no finding. The review log holds that failure at that commit as `fixed` or `accepted`. Say once which of the two it is.
+- **A line `ci-unknown <check> <state> <sha>`** → no finding. Name the check and its state once in the report. The merge step judges the check by its own rule.
 - **A line `ci-malformed`** → a configuration error that ship refuses. Print `CI section malformed: it holds both none and a check name; fix it through /superdev:setup` once and continue. It raises no finding.
 - **A line `none`** → the verb read and found no finding. It never follows a `red`, `ci-failed`, or `ci-malformed` line. **A line `nothing-to-read`** → no suite record and no CI input existed, so the review states that nothing was read.
 - **A refusal** → print its reason and continue, with the red evidence unread. An unread source is never `none`.
 - **A CI read that fails** (the pull request read, the check-status read, or a document with no `## Check status` section) → print `CI status unreadable: <reason>` once, and continue without the CI flags. It never holds the review.
+- **No pull request, or no named check** → the check status is unknown. Say so once.
 
-**The review waiver.** Applies to a `red` line of the reading, before the first reviewer dispatch of this review. Ask once, as a `step: question` line, whether to set that local suite result aside (ADR 0349, INV-0274). **`--unattended`** → ask nothing: the line is a finding.
+**The logged check.** Applies to every `ci-failed` line, before the first dispatch that carries its finding. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" findings add blocking --check <check> --sha <sha> --root <run-root>`, the finding's text with the link on stdin through a quoted heredoc. A second call for the same failure returns the finding the log already holds.
+
+- **The fixer named the failing test files** → add them with `findings set <id> open --file <path>`, one `--file` for each.
+- **The fix holds** (**A red-evidence finding**'s closer) → `findings set <id> fixed --commit <fix commit>`.
+
+**The second read.** Applies once per invocation, when no blocking finding is open and before §4.10. Make **The call** again. A failure the review has already fixed at that commit prints as `ci-covered`. A new red line opens a fix cycle where one is left, and otherwise takes the cap's exit (§4.7).
+
+**The review waiver.** Applies to a `red` line of the reading, before the first reviewer dispatch of this review. Ask once, as a `step: question` line, whether to set that local suite result aside (ADR 0349, INV-0274). **`--unattended`** → ask nothing: the line is a finding. One that names no test file, where a check is named, takes **The unlocated failure** at once.
 
 - **The question line** carries the full commit and each failed test file, or that none is known, so a fresh agent can record the answer from it alone. Example: `Set aside the red local full suite at 3f1c0a9e5b7d2468ace013579bdf02468ace1357, which failed in tests/feed.test.js?`
-- **The report above it** says that a yes raises no finding for that result and approves no merge, because ship takes its own full-suite evidence. It says that words added to the answer are published on the scope anchor, and also in the pull request's text while the stage is below `submitted`. Its option lines are a yes and a no.
+- **The report above it** says that a yes raises no finding for that result and approves no merge, because ship takes its own full-suite evidence. It says that words added to the answer are published on the scope anchor, and also in the pull request's text while the stage is below `submitted`. Its option lines are a yes and a no. For a record that names no test file, where a check is named, the no line is to name the failing test file.
 - **`--conducted`** → ask it as a relayed stop, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **The relayed stop**.
 
 **The review waiver's answer.** Applies to the operator's answer to **The review waiver**'s question, in a resumed dispatch as well.
 
 - **A yes** → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" suite waive review <commit> --ending red [--failed <test-file>]... --root <run-root>` with the commit the question named, the operator's added words on stdin as `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s **A suite waiver's bullet** states. Then make **The call** again. Every later step of this review acts on that second reading, which prints `waived` for the commit.
 - **A yes whose `suite waive` call fails** → no waiver stands. Relay the verb's line, and keep the finding.
+- **An answer that names a failing test file** → log it on the finding of that record with `findings set <id> open --file <path>`, and make **The call** again, which prints the file in `files=`.
 - **A no, or an answer you cannot read as a yes** → the `red` line is a finding.
 
 **The judgment the review keeps.** Applies to every line the verb prints. The verb reads the records and the trace, so the review keeps the grade of each finding (blocking), its place in the fix list, and the report line that ship takes the full-suite evidence again.
@@ -213,9 +224,18 @@ line per bullet `scope.js get deferred` prints, an earlier invocation's included
 - **It joins §4.6's fix list**, and its cycle counts toward the 3-cycle cap of §4.7.
 - **It names its closer.** The finding text states how the fix cycle closes it, so the implementer's list carries it:
   - **A result that names failed test files** closes by a passing `scope.js test path` run of each whole failed file at the cycle's tip.
-  - **A result that names no failed test file** (a `files=` field empty, a failed named check) closes by one passing `scope.js test full` run at the cycle's tip, the one full run a fix cycle makes.
-- **It closes on the fix cycle's own runs** at the cycle's tip, which the re-review reads in the run trace: runs after which the `red-evidence` call prints `covered` for it. A `ci-failed` finding closes the same way, because the verb applies the coverage rule of a `red` line with an empty `files=` field to it: a failed check names no test file.
+  - **A failed named check** closes the same way once the fixer has opened its link and found the failing test files, with a commit that fixes the failure. A lint, build, or validation failure closes on a pass of the failing command the check's own output shows, unless that command is the full suite, which makes it an unlocated failure.
+  - **A result that names no failed test file**, in a repository that names no check, closes by one passing `scope.js test full` run at the cycle's tip, the one full run a fix cycle makes.
+- **It closes on the fix cycle's own runs** at the cycle's tip, which the re-review reads in the run trace. A red record is closed once the `red-evidence` call prints `covered` for it. A failed check is closed once its finding reads `fixed`, and its line then prints `ci-covered`.
 - **The report says ship takes the full-suite evidence again**, from the named checks or a local run.
+
+**The unlocated failure.** Applies to a failed named check whose fixer reports that it found no failing test or command, or that the failing one passed locally before any fix, and to a red local record that names no test file where a check is named. Ask once per failure, as a `step: question` line that carries the check's name, the full commit, and the link where there is one. Start no full run for it.
+
+- **The answers** are to name the failing test file, or to set the check aside for this commit.
+- **A named test file** → log it with `findings set <id> open --file <path>`. The next fix cycle starts from that file.
+- **Set aside** → `findings set <id> accepted`. It writes no suite waiver, and the report says that the merge still needs the check green. For the red local record, take **The review waiver's answer** with a yes instead.
+- **`--unattended`** → block per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Unattended`, naming the check, the commit, and the link, after `review-scope-holds.md`'s `## The standing-defect writes`.
+- **`--conducted`** → a relayed stop, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **The relayed stop**.
 
 **Inside a fix cycle.** Applies to every fix cycle. Run no test. The re-review reads the cycle implementer's recorded runs in the run trace.
 
@@ -314,7 +334,7 @@ line per bullet `scope.js get deferred` prints, an earlier invocation's included
 - **Range-base input**: `<base>`, handed as `<base-branch>` for the implementer's `scope.js base resolve`.
 - **Commit values**: the feature's change type, the prefix of the ledger's `**Branch:**` line, and the scope anchor's store reference. Its fix commits' messages take both, per `${CLAUDE_PLUGIN_ROOT}/references/commit-messages.md`.
 - **Verify skill**: the path §0 read, or `none`, on every fresh dispatch, one in place of a resume included (`scope-findings.md`'s `## Warm cycles`). The implementer's `## The verify skill` owns when it follows it.
-- **Red-evidence findings**: a red-evidence finding that names failed test files adds a `scope.js test path` run of each whole file at the cycle's tip, beside the cycle's final run of its affected cases. A red-evidence finding that names no failed test file, a failed named check or a red record whose `failed` field prints none, adds the one full run of its closer (§4.2). Both follow the runs §4.2's `red-evidence` call reads as covering a record, and `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s `## The build loop`. Name the finding as red evidence with its closer.
+- **Red-evidence findings**: a red-evidence finding that names failed test files adds a `scope.js test path` run of each whole file at the cycle's tip, beside the cycle's final run of its affected cases. A failed named check adds its link and its SHA, and the runs of its closer once the fixer has found what fails (§4.2). A red record that names no test file adds the one full run of its closer only where no check is named. All follow `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s `## The build loop`. Name the finding as red evidence with its closer.
 - **Definition of Done**: the `<run-root>/dod.md` path plus exactly the lines this cycle unticked or found broken, a listed-lines case of `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s mapping gate.
 - **Sibling surfaces**: require the implementer to bring each sibling surface in its own checkout into agreement with the rule or behaviour its fix changes, and to report each place it checked and each it changed. It reports a place outside its checkout, the `AGENTS.md` hierarchy, and the knowledge base unedited.
 - **Same-defect instances**: require the implementer to fix every other instance of the defect a finding names within the files the scope changes, the paths changed over `<range-base>..HEAD`, and to name each in its report. It reports an instance outside those files unfixed. Such an instance meets clause 3 of `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Related defects` relation test: take that section's **The grade**, and a blocking one joins the next cycle's fix list as a related item. The re-review reads each instance the report names.

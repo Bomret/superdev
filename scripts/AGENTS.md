@@ -705,13 +705,17 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
 - **`red-evidence --root <run-root> --branch <branch> [--ci-head <sha> --ci-file <path>]`** reads what
   `references/review-scope-mode.md`'s `### 4.2 Red evidence` judges, from the ledger's suite record and the trace's run records, in
   the scope checkout (ADR 0255, INV-0191). A red record at the tip or an ancestor of it prints `red <sha> files=<failed files>`,
-  the files coming from a `Failed` record that carries the record's own full SHA. It prints `covered <sha> by <commit>` instead
+  the files coming from a `Failed` record that carries the record's own full SHA, or, where it names none, from the review log's
+  finding of the check `local suite` at that SHA. It prints `covered <sha> by <commit>` instead
   where a later commit on the tip's ancestry holds passing runs that close it (ADR 0313). No run there failed. Each failed file passed
   in a `path` run from the tree root on a clean tree, and a record with no failed file is covered by a passing full run on a clean
   tree. A pass the `test` verb reported by reuse is such a line. No run whose commit reads `unknown` failed after the pass. A red record
-  no run covers prints `waived <sha>` where the ledger's review waiver names its commit (INV-0274). The CI pair adds `ci: <verdict> <sha>`
-  through `ciJudgment` of `ci.js`. For a failed head at or behind the tip, it adds `ci-failed <check> <link> <sha>` per failed named
-  check, or `covered` where a later commit's runs close it. A head that is no ancestor of the tip says so on its `ci:` line and
+  no run covers prints `waived <sha>` where the ledger's review waiver names its commit (INV-0274). The CI pair adds `ci: <red|unknown|green> <sha>`
+  from the reports `ciJudgment` of `ci.js` returns per named check. The states `failure`, `error`, `timed_out`, and `startup_failure`
+  are red, and every other state but `success` is unknown. The verdicts of `ci.js` stay the merge step's own. For a head at or
+  behind the tip, it adds `ci-failed <check> <link> <sha>` per red check, `ci-covered <check> by <finding> <sha>` in its place where
+  the review log holds a finding of that check at that SHA as `fixed` or `accepted`, and `ci-unknown <check> <state> <sha>` per
+  unknown one. A damaged log covers nothing. A head that is no ancestor of the tip says so on its `ci:` line and
   raises nothing. A malformed `## CI` section prints `ci-malformed`. `none` prints where the verb read and found no finding. It
   never prints beside `red`, `ci-failed`, or `ci-malformed`. `nothing-to-read` prints alone where the ledger
   holds no suite record and no CI input is given. A run whose result or commit reads `unknown` covers nothing (INV-0009). It
@@ -722,7 +726,7 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   - an unreadable suite record or `--ci-file`;
   - any git read that fails, an existence check git cannot answer naming the path and the commit.
 
-  The code lives in `plugin/lib/red-evidence.js`, over the readers `suite-base-get.js` exports.
+  The code lives in `plugin/lib/red-evidence.js`, over the readers `suite-base-get.js` and `review-log.js` export.
 - **`review-files --base <range base> --branch <branch> --root <run-root>`** splits the range's changed files between a scope's
   two reviewers (ADR 0359, INV-0143): one `code<TAB><path>` or `test<TAB><path>` line per path, or `none`. The test paths the
   branch tip configures decide the kind. Rename detection is off, so a renamed file has a line for each path. It refuses a base or
