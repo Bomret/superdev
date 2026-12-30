@@ -66,7 +66,7 @@ function usage() {
     '  state [--json] --root <run-root>   prints every field `get` knows in one read-only call; --json prints one object, list fields as arrays (`failed` as the failed test files; its `@ <sha>` stays in `get failed` and the text output)',
     '  trace [--slice <id|scope>] [--kind <kind>[,<kind>]] [--last <n>] --root <run-root>',
     '                                     prints the run trace\'s records as JSON lines, oldest first, the filters combined as AND and',
-    '                                     --last keeping the last n they pass; <kind> is run, start, step, or docs-restart; a filter',
+    '                                     --last keeping the last n they pass; <kind> is run, start, step, docs-restart, or consent; a filter',
     '                                     matching nothing says so (read-only)',
     '  test full|timing                   runs the configured command, records the run the command\'s own exit status makes',
     '                                     (timing: the `## Timing command` span; it also prints `test: timing ran <ms> ms` on stderr)',
