@@ -69,3 +69,4 @@ Applies to every dispatch.
 - **Never integrate.** Run no `git push`, `merge`, `rebase`, `pull`, or `subtree push`, no `scope.js push` or `scope.js handover`, and no code-host merge.
 - **Secrets.** Check a secret's presence only. Pass it inline, and keep it out of your report.
 - **Paths.** Address every file by its absolute path under the checkout your dispatch names, because your shell directory resets on every call.
+- **Temporary files.** Keep each temporary file where no other agent writes: in a directory `mktemp -d` made for you, or in a file `mktemp` named. Delete only what you made, by its exact path.
