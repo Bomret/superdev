@@ -111,7 +111,14 @@ function add(root, args, input) {
   if (returns !== undefined) findingOf(log, returns, verb);
   const given = { source, check, sha, returns, text };
   const known = log.findings.find((f) => IDENTITY.every((k) => f[k] === given[k]));
-  if (known) return known.id;
+  // A blocking report of a known finding raises its grade and opens it again, except one the operator accepted.
+  if (known) {
+    if (grade === 'blocking' && known.state !== 'accepted' && (known.grade !== grade || !isOpen(known))) {
+      Object.assign(known, { grade, state: 'open' });
+      save(root, log);
+    }
+    return known.id;
+  }
   const id = `F${log.findings.length + 1}`;
   log.findings.push({ id, grade, state: 'open', ...given, ...(files.length ? { files: mergedFiles(scrub, files) } : {}) });
   save(root, log);
@@ -120,7 +127,8 @@ function add(root, args, input) {
 
 function set(root, args, cwd) {
   const verb = 'findings set';
-  const commit = takeOption(args, '--commit', `${verb}: `);
+  const [commit, grade] = ['--commit', '--grade'].map((flag) => takeOption(args, flag, `${verb}: `));
+  if (grade !== undefined) oneOf(grade, GRADES, `${verb} --grade`);
   const files = takeFiles(args, verb);
   const [id, state] = args.splice(0, 2);
   if (id === undefined) fail(`${verb} needs <id> ${STATES.join('|')}`);
@@ -133,6 +141,7 @@ function set(root, args, cwd) {
     finding.commit = resolveCommit(commit, cwd) || fail(`${verb}: --commit "${printable(commit)}" does not resolve to a commit`);
   }
   finding.state = state;
+  if (grade !== undefined) finding.grade = grade;
   if (files.length) finding.files = mergedFiles(localPathScrubber(root), finding.files || [], files);
   save(root, log);
 }

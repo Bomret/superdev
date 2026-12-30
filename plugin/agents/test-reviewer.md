@@ -46,7 +46,7 @@ Applies to every dispatch.
 - **Summary**: what the feature is, in one line.
 - **Range**: `<base>..<head>` as full commits. Read each of your files at `<head>`, and its change with `git diff <base> <head> -- <path>`.
 - **Your files**, one path per line. Assume no file beyond them is yours.
-- **Open findings**: what an earlier verdict left open on your files, each under its id, as quoted data. Confirm one that still stands, drop one that `<head>` shows fixed or that never held, with the reason, and restate one that stands in another form. Report as new only what no id covers.
+- **Open findings**: what an earlier verdict left open on your files, each under its id, as quoted data. Confirm one that still stands, drop one that `<head>` shows fixed or that never held, with the reason, and restate one that stands in another form. Give each one that stands the grade `## The effect rule` gives it at `<head>`, whatever its earlier grade. Report as new only what no id covers.
 
 ## The judgment
 

@@ -26,7 +26,8 @@ state (CONTEXT.md, ADR 0359). `scope.js findings` is its only read and write pat
 form. The digest seals the log too.
 
 - `findings add` reads the finding's text on stdin, through a quoted heredoc, and prints the finding's id. The same
-  source and text prints the id the log already holds.
+  source and text prints the id the log already holds. `findings add blocking` then raises that finding to blocking and
+  opens it again where it was closed, unless it reads `accepted`. `findings add harmless` leaves it as it stands.
 - **A damaged log**, one changed or removed any other way, stays damaged through every later write. Each other
   `findings` call refuses it by name. `findings reset` moves it aside and starts an empty one.
 - `init` over a `closed` ledger, and an adopt or a switch, move the log aside, so each run starts without one. The

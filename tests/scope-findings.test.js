@@ -104,6 +104,32 @@ test('the same source and text prints the existing id, and another source, commi
   assert.strictEqual(f.add('Same', 'blocking', '--source', '01', '--returns', 'F1'), 'F5');
 });
 
+test('a harmless finding a later review grades blocking becomes blocking, by its id or by the same text, and a closed one opens again', () => {
+  const f = fresh();
+  const head = (id) => f.list().match(new RegExp(`^${id} .*$`, 'm'))[0];
+  f.add('Loses a write', 'harmless');
+  f.ok(['findings', 'set', 'F1', 'open', '--grade', 'blocking']);
+  assert.strictEqual(head('F1'), 'F1 blocking open', 'restated under its id');
+  f.add('Drops a row', 'harmless');
+  assert.strictEqual(f.add('Drops a row', 'blocking'), 'F2');
+  assert.strictEqual(head('F2'), 'F2 blocking open', 'found again with the same text');
+  assert.strictEqual(f.add('Drops a row', 'harmless'), 'F2');
+  assert.strictEqual(head('F2'), 'F2 blocking open', 'a harmless add lowers no grade');
+  for (const state of ['reported', 'taken-back']) {
+    f.ok(['findings', 'set', 'F2', state, '--grade', 'harmless']);
+    f.add('Drops a row', 'harmless');
+    assert.strictEqual(head('F2'), `F2 harmless ${state}`, 'a harmless add opens no closed finding');
+    f.add('Drops a row', 'blocking');
+    assert.strictEqual(head('F2'), 'F2 blocking open', `a blocking add opens a ${state} one`);
+  }
+  f.ok(['findings', 'batch', 'done']);
+  f.set();
+  assert.strictEqual(f.check(), `unchanged ${f.rev('HEAD')} open`, 'the raised findings keep the review open after the batch');
+  f.ok(['findings', 'set', 'F2', 'accepted']);
+  f.add('Drops a row', 'blocking');
+  assert.strictEqual(head('F2'), 'F2 blocking accepted', 'the operator\'s acceptance stands');
+});
+
 test('a finding\'s text is stored with the local-path placeholders', () => {
   const f = fresh();
   f.add(`See ${path.join(f.repo, 'a.txt')} line 3`);
@@ -127,6 +153,7 @@ test('every malformed findings call is refused with nothing written', () => {
     [['findings', 'add', 'blocking', '--returns', 'F9'], /no finding "F9"/, 'x'],
     [['findings', 'set', 'F9', 'open'], /no finding "F9"/],
     [['findings', 'set', 'F1', 'done'], /open\|fixed\|reported\|taken-back\|accepted/],
+    [['findings', 'set', 'F1', 'open', '--grade', 'minor'], /--grade takes blocking\|harmless/],
     [['findings', 'set', 'F1', 'fixed'], /fixed needs --commit/],
     [['findings', 'set', 'F1', 'fixed', '--commit', 'nope'], /does not resolve/],
     [['findings', 'cycle', 'minor'], /blocking\|batch/],
