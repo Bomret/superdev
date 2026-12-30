@@ -368,7 +368,8 @@ from the run itself.
 The afk run can also find an anchor blocked before its session starts. That anchor never had a session, and its run
 may still be `planned`. The next two paragraphs apply to an anchor whose session ran.
 
-For up to an hour after a session that blocked its anchor, `/superdev:status` still shows the anchor's run as running. After that, it
+The session of a blocked anchor can leave a run lock that names no session. `/superdev:status` then still shows the
+run as running for up to an hour after the session ends. With any other lock, and after that hour, it
 lists an anchor that carries the blocked status in the blocked row. That row's act is for a human and names no
 command. Above that table, status also reports each run with the stage it reached and, where one stands, its step.
 

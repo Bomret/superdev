@@ -52,8 +52,8 @@ This outline is a living skeleton. `/superdev:document` extends it.
   - `Documentation and knowledge base`: the doc loop, the writing standard, the content-type lens, the
     inline doc pass, topic pages, and parent links.
 - **Concepts.** The terms an adopter configures or sizes: slice store, code host, documentation
-  convention, knowledge base, toolchain, verification, execution tiers, unattended runs, deploy
-  posture, seed gaps. `(aggregate)`: one `## <concept>` section per concept, contributed by the scope
+  convention, knowledge base, toolchain, verification, execution tiers, unattended runs, child
+  deadline, deploy posture, seed gaps. `(aggregate)`: one `## <concept>` section per concept, contributed by the scope
   that built it. A mechanism belongs on its topic page, not here. Parent: `Home`, section `Concepts`.
 
 **Every outline entry names a topic page** (ADR 0229, INV-0188). An entry gives one page's exact title,

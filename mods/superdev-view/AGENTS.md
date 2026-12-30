@@ -65,7 +65,8 @@ inside a line is text, not a line end. The closed scopes follow as dim rows, the
 time of the trace's last `step` record. A closed scope with no `trace.jsonl`, or none holding a `step` record, comes last. The card
 shows the five most recently closed scopes. A fold below them shows the rest on a press and folds them
 again, and its state lives in the `sections` atom like a card's. The other
-cards draw one row per item, the label on the left and its value on the right. A Brainstorm item with a
+cards draw one row per item, the label on the left and its value on the right. A Design sketches row has a label
+and no value. A Brainstorm item with a
 `**Status: …**` line draws that text on a second row. When the session checkout
 (`git rev-parse --show-toplevel`) is another tree than the main working tree, the DoD drafts and Design sketches
 cards also list that checkout's own `.superdev/dod-draft-*.md` and `.superdev/design/*.html` files. For a slug
@@ -107,7 +108,7 @@ neither.
 
 One line above the log counts the slices the ledger reads `in-progress` or `in-review`, when any exist.
 The overview row's `N running` is the same count, whatever the run lock's age. One line after the log
-names the commands still ahead, when any remain, or `closed` once the scope has closed. That ahead line
+names the commands still ahead except `verify-ship`, when any remain, or `closed` once the scope has closed. That ahead line
 is absent when the trace records no command yet, and when no command is left.
 
 The pane cuts every log line to one row. Each line is a row Box of sibling Text parts, and no Text

@@ -5,8 +5,8 @@
 Standalone deterministic code, run with `node`, alongside `plugin/hooks/`.
 The shipped CLIs live in `plugin/scripts/`: `scope.js` (the run-state CLI, ADR 0022), `kb-patch.js`
 (the knowledge-base section merge, ADR 0027), `publish-kb.js` (the backend-independent half of publishing a scope's staged
-knowledge-base pages, ADR 0069), `sketch-render.js` (the design sketch renderer, ADR 0324), and `plugin/lib/md-to-storage.js` (the markdown to Confluence `storage` conversion
-`lib/kb-apply.js` requires, ADR 0109). Every other module behind them lives in `plugin/lib/` (ADR 0151). The maintainer-only ones live here in `scripts/`: `drift-check.js`
+knowledge-base pages, ADR 0069), and `sketch-render.js` (the design sketch renderer, ADR 0324). The modules behind them live in `plugin/lib/` (ADR 0151). One of these is `md-to-storage.js` (the markdown to Confluence `storage` conversion
+`lib/kb-apply.js` requires, ADR 0109). The maintainer-only ones live here in `scripts/`: `drift-check.js`
 (the checks of mechanical facts and forbidden forms, ADR 0153), `invariant-check.js` (the invariant register validator,
 ADR 0093), and `run-tests.js` (the suite runner). This doc owns them all regardless of which dir each lives in.
 
@@ -68,7 +68,7 @@ lazily loaded module is a getter that returns that module's own value. No module
 `state [--json] --root <run-root>` (every field `get` names in one read-only call, from the ledger alone: no git, no trace line, no digest seal; `--json` prints one object with list fields as arrays and `failed` as the failed test files, its `@ <sha>` staying in `get failed` and the text output; `suite-base-get.js`'s `verbState`), `adf from-md|to-md`,
 `status` (which renders the whole `/superdev:status` report), `trace [--slice <id|scope>] [--kind <kind>[,<kind>]] [--last <n>]` (prints the run trace's records as JSON lines, filtered, read-only), `section <file>` (read-only, the heading line on stdin), `moved-rules <seed> <document> [--apply <key>…]` (read-only), `tier --root <run-root>` (read-only), `dod-open --root <run-root> [--tag docs]` (read-only), `contained <base> <branch> [--remote <remote>]` (read-only), `branch --root <run-root>`, `checkout --root <run-root>`, `lock --root <run-root>`, `denial <pass> [--unattended|--conducted] --root <run-root>`, and `route --root <run-root> …` (each read-only), `candidates --stage <stage>[,<stage>]` (read-only, no run root), `siblings` (read-only, no run root), `red-evidence --root <run-root> --branch <branch> [--ci-head <sha> --ci-file <path>]` (read-only), `publish`, `adopt`, `root <slug>`,
 `staging <scope> [--count|--line|--stamp <sha>]`, `interfaces --base <range base> --root <run-root>`, `collisions --base <ref> --branch <ref> --range-base <ref> [--also <ref> …]`, `citations --range-base <ref> --branch <ref> <id>…`, `source-set [<path>]`, `source-set --tests`, `push --root <run-root> --remote <remote> --base <base-ref>`, `handover --root <run-root> [--remote <remote>] --base <base-ref> [--final]`, `fetch-run [--first-start] --root <run-root> --remote <remote>`, `follow --root <run-root> --remote <remote> [--apply] [--session <id>] [--takeover]` (the anchor body on stdin), `slice-branches --root <run-root> [--remote <remote>] [--delete-merged]`, `wip --root <run-root>` (read-only), `wip commit --root <run-root> --tree <tree> --message-file <path>` (NUL-separated paths on stdin), `dod-merge --root <run-root>`, `dod-sync --root <run-root> [--component <name>] [--adf]`, `dod-line`, `dod-tags [--map-file <path> | --qualify <component>] [--adf]`, `dod-check [--slices-file <path> [--edges-file <path>]]`, `dod-own --component <name> --slices-file <path>`, `dod compare --root <run-root> --component <name> --slices-file <path>`, `ci --sha <sha> [--root <path>]`, `ci --sha <sha> --wait --read <script> [--timeout <s>] [--root <path>]`, `prepare <tree>`, and `test`.
-`--help` or `-h` prints the usage of every verb, those this list leaves out included, and exits 0. A flag's value, or the text after `add`, `add-denial`, `reset-denials`, or `resolve`, is data and never a help request.
+A bare `--help` or `-h` prints the usage of every verb, those this list leaves out included. After a verb, it prints that verb's entries (`helpText`, below). Both exit 0. A flag's value, or the text after `add`, `add-denial`, `reset-denials`, or `resolve`, is data and never a help request.
 The CLI checks for help before any verb reads stdin or touches a ledger.
 An unknown verb, or no verb, refuses with exit 1 and appends the full usage on stderr.
 A stdin verb such as `dod-line` therefore never waits on input for it.
@@ -313,7 +313,7 @@ path relative to the tree root. It keeps the paths the test-path rule matches th
 line, spelled as the current directory reaches it, `/`-separated. An empty set prints nothing and exits 0. It branches before
 any run-tree read, so it takes no test slot, reads no ledger, and writes no record. It refuses a missing `--since`, a missing,
 empty, or dash-led ref, a ref that resolves to no commit, any other argument, a git failure, and a listed path whose name holds a newline, with empty stdout.
-`path --listed <ref> <file>… -- <command>` runs the command as given and appends nothing. Its record names the files as given
+`path --listed <ref> <file>… -- <command>` runs the command as given and adds no file argument to it. Its record names the files as given
 and carries `since: <ref>`, so the carry reads it as naming no file. `--listed` stands first. It refuses a ref as `test files`
 does, a second `--listed`, one after a file, a `--since` beside it, and every refusal of the plain form, before any run or
 record. `--listed` is a value flag of `scope.js`, so `--listed -h` reaches the dash-led-ref refusal. A `--since` among
@@ -552,7 +552,7 @@ still tried. It writes nothing to the ledger,
 exits 0 when every line reads deleted or gone or nothing is recorded, and exits 4 when any is kept.
 `tests/scope-prototype-push.test.js` holds the cases.
 
-`open <type>/<slug> --base <base-ref> [--remote <remote>] [--lock <nonce>]` sets up or rejoins a `/superdev:plan` run
+`open <type>/<slug> --base <base-ref> [--remote <remote>] [--lock <nonce>] [--session <id>]` sets up or rejoins a `/superdev:plan` run
 (ADR 0185). `/superdev:plan` §2 calls it at the first capture that crystallises, and §6 calls it again. With no ledger, or
 a `closed` one, it cuts the branch from `<base-ref>` into `<run-root>/scopetree` by `plugin/references/scope-branch.md`'s
 `## Cutting the scope branch` and prints `cut`. Where the name exists, `judgeContainment` decides: a contained branch is
@@ -1352,7 +1352,7 @@ publishes nothing, since a local backend keeps its pages as repository files (AD
 backend with no `## Commands` section refuses and names `/superdev:setup`. A remote backend that
 carries one parses its five `### <verb>` subsections, `find`, `read`, `create`, `update`, and
 `delete`, by heading name, never by position. A fenced block inserted or removed elsewhere therefore
-never shifts which template a later verb reads. A subsection whose fence opens and never closes refuses with `unterminated fenced code block in ### <verb>`, and a tilde fence or a longer opener reads through `md-sections.js`'s fence rule like every other Markdown reader. Each template runs under `sh -c`, `sh` resolved from PATH (ADR 0150). Every value
+never shifts which template a later verb reads. A fence that opens and never closes, anywhere in the document, refuses with `docs/agents/knowledge-base.md has an unterminated fenced code block`. A tilde fence or a longer opener reads through `md-sections.js`'s fence rule like every other Markdown reader. Each template runs under `sh -c`, `sh` resolved from PATH (ADR 0150). Every value
 passes to it as one JSON file named by `$1`, never interpolated into the command string. The file holds the call's values, the
 `find` result's fields under `found`, and the `knowledge-base` section of the operator configuration under `operator`. A title carrying
 a quote, a `$`, a backtick, or a newline therefore reaches the backend unchanged and starts no shell of
@@ -1513,8 +1513,8 @@ After the gate, `kb-staleness.js`'s `checkStaleness` reads the scope's Merge sta
 remote's tracking ref, and the fetch the stop names goes to that remote. A staging directory with no stamp takes no check. Any commit
 past the stamp stops the run before any backend call with every page kept, listing up to ten commits (short sha and subject through
 `printable`) and a count of the rest. An unreadable stamp, a stamp that is no full hex sha (it reaches git as no argument), a
-stamp commit or comparison ref the checkout lacks, a refused `config` read, a failed `git rev-list`, and a git read a signal ended (named by its signal, never read as an absence) each stop the run as
-"could not check", naming the fetch (`git fetch <remote> refs/heads/<base>`) where a remote is configured. Each message names the remote as `shownRemote` prints it, and the remote and base pass through `visible`. `--allow-stale` lifts both stops.
+stamp commit or comparison ref the checkout lacks, a refused `config` read, a failed `git rev-list` or `git show`, and a git read a signal ended (named by its signal, never read as an absence) each stop the run as
+"could not check". The stops for a missing stamp commit and a missing comparison ref alone name the fetch (`git fetch <remote> refs/heads/<base>`), and only where a remote is configured. Each message names the remote as `shownRemote` prints it, and the remote and base pass through `visible`. `--allow-stale` lifts both stops.
 
 The module guards its CLI entry with `require.main === module`. It exports `resolveMainCheckout`, `classifyBackend`,
 `parseCommandsTemplates`, `parseStagedPage`, `runFind`, `addParentLink`,
@@ -1717,7 +1717,7 @@ reaches only the suites that name it, because semantic-release and Bun read it a
 `mods/superdev-view/` places itself: it adds `claude plugin test mods/superdev-view` before the tail, and runs no
 other suite unless one names it. A `--related` run with no path under `mods/superdev-view/` runs no mod suite. The
 `require` scan is a regex over relative `require` calls, wherever the call sits. It follows the edges from the
-suite file and from its pinned file, and continues through a `plugin/lib/` module or a shared setup file under
+suite file and from its pinned file, and continues through a module under `plugin/lib/` or `scripts/drift/`, or a shared setup file under
 `tests/` (a cycle ends the walk). It stops at any other file, a hook or script having a suite of its own. A `--related` run is never a full suite
 (INV-0017).
 
