@@ -13,9 +13,10 @@ bun install       # install dev deps (semantic-release toolchain); writes bun.lo
 bun run release   # cut a release (see below)
 ```
 
-The plugin's **hooks stay on `node`** (`hooks.json` invokes `node …`). `node` is guaranteed in every
-user's Claude Code environment, and Bun is not. Bun is a maintainer-only tool, and no test runs through it.
-`node scripts/run-tests.js` runs the `tests/` suites with `node`, so they match the production runtime. It then runs `invariant-check.js`
+The plugin's **hooks stay on `node`** (`hooks.json` invokes `node …`). `node` is a prerequisite on the
+user's PATH, and Bun is not. Bun is a maintainer-only tool, and no test runs through it.
+`node scripts/run-tests.js` runs the `tests/` suites with `node`, so they match the production runtime. It then runs the
+superdev-view mod's suites (`claude plugin test mods/superdev-view`), `invariant-check.js`
 against the repository's own register, the `drift-check.js` selftest, `drift-check.js` itself, and
 `claude plugin validate ./plugin` as a manifest-validation gate.
 
