@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync, execFileSync } = require('node:child_process');
 const { scopePath, writeOperatorConfig } = require('./scope-setup');
-const { copyFixture, templateOnce } = require('./fixture-git');
+const { copyFixture, templateOnce, SILENT_REMOTE } = require('./fixture-git');
 const { spawnDecided } = require('./spawn-verdict');
 const { fakeGit } = require('./fake-git');
 
@@ -227,7 +227,7 @@ for (const [away, set] of [
   ['unreachable', (f) => git(['remote', 'set-url', 'origin', 'https://user:SECRET@127.0.0.1:1/r.git'], f.repo)],
   ['timed-out', (f) => {
     writeOperatorConfig(f.repo, { 'code-host': { pushTimeoutMs: 500 } });
-    git(['config', 'remote.origin.uploadpack', 'sleep 900;'], f.repo);
+    git(['config', 'remote.origin.uploadpack', SILENT_REMOTE], f.repo);
   }],
 ]) {
   test(`#away-${away}: an ${away} remote reads unknown, names each local branch with its tip, and deletes nothing in either place.`, () => {

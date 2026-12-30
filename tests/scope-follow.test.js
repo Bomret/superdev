@@ -12,7 +12,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync, execFileSync } = require('node:child_process');
 const { scopePath, writeOperatorConfig } = require('./scope-setup');
-const { copyFixture, templateOnce } = require('./fixture-git');
+const { copyFixture, templateOnce, SILENT_REMOTE } = require('./fixture-git');
 const { spawnDecided } = require('./spawn-verdict');
 const { fakeGit } = require('./fake-git');
 const { runRecord } = require('./trace-record');
@@ -309,7 +309,7 @@ test('A remote that never answers is unknown once the configured bound ends the 
   const f = fixture();
   const body = land(f, { stage: ['merged'] });
   writeOperatorConfig(f.a, { 'code-host': { pushTimeoutMs: 500 } });
-  git(['config', 'remote.origin.uploadpack', 'sleep 900;'], f.a);
+  git(['config', 'remote.origin.uploadpack', SILENT_REMOTE], f.a);
   const before = state(f);
   const r = follow(f, body, ['--apply']);
   assert.deepStrictEqual([r.status, r.lines.length], [0, 1], r.out + r.err);

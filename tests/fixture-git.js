@@ -29,8 +29,13 @@ const path = require('node:path');
 // first call makes a new directory under the temporary directory, registers its removal for when the process exits, and
 // hands its real path to `build`, which fills it. Every call returns that real path, the `template` argument of
 // `copyFixture`.
+
+// An `uploadpack` value for a remote that never answers. It keeps git's pipe open and ends once git is gone, so a call its
+// bound ends leaves no process behind.
+const SILENT_REMOTE = 'while read -r _; do :; done;';
+
 module.exports = {
-  templateOnce(build, prefix = 'fixture-template-') {
+  SILENT_REMOTE, templateOnce(build, prefix = 'fixture-template-') {
     let template;
     return () => {
       if (!template) {
