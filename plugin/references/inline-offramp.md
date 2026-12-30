@@ -10,7 +10,7 @@
 - `<branch>`: `inline/<slug>`.
 - `<cut>`: the commit `<branch>` was cut from, `git -C <tree> rev-parse HEAD` right after the cut.
 - `<sources>`: the **Triage record**s and **Plain issue**s the work started from. They are the record the argument or a picked intent's source line names, each record of `## 2. The question`'s **A record named in passing**, and every record the operator picked to absorb before the offer.
-- `<claimed>`: each of `<sources>`, and the open **Intent record** the plan was seeded from.
+- `<claimed>`: each of `<sources>`, and each open **Intent record** the work started from. Such an intent record is one the plan was seeded from, one the whole argument names, or one **A record named in passing** adds.
 
 **The writes outside the worktree.** Applies to every section. The off-ramp writes to the slice store only the claim of `## 3. The worktree` and what `## 7. The successful exit` lists, and it writes nothing to the code host (INV-0206).
 
@@ -29,7 +29,7 @@
 
 ## 2. The question
 
-**A record named in passing.** Applies before each offer, to each store reference the command's argument holds inside longer text. A bare number there is no reference. Tell each record's kind per `scope-mode.md`'s `## What a reference names`. An open triage record or plain issue joins `<sources>`. Make each read once per run.
+**A record named in passing.** Applies before each offer, to each store reference inside a longer argument whose record the request asks to work on. A record mentioned only for comparison or context is none, and a bare number is no reference. Tell each record's kind per `scope-mode.md`'s `## What a reference names`. An open triage record or plain issue joins `<sources>`, and an open intent record joins `<claimed>`. Make each read once per run.
 
 - **An open anchor absorbs it**, read as `${CLAUDE_PLUGIN_ROOT}/skills/plan/SKILL.md` §1's **Absorbed records** reads it → ask nothing about the off-ramp, and name the anchor in one line.
 - **A read of the record or of the anchors fails** → ask nothing about the off-ramp.
@@ -50,7 +50,7 @@
 
 **Read the claim again.** Applies once the ignore check passed, right before the cut, to each of `<claimed>`. Read its assignees with another fresh read.
 
-- **Someone else, in a set the operator did not judge** → ask the question of **Read the claim** again, with the same outcomes.
+- **Someone else, in a set the operator did not judge** → ask the question of **Read the claim** again, with the same outcomes. After a yes, read every record of `<claimed>` again, until no read shows such a set.
 
 **Cut the worktree.** Applies once the claim is read again. Run `git -C <main> worktree add -b <branch> <tree> HEAD`, never `-B`.
 
@@ -118,7 +118,7 @@
 2. **`/superdev:brainstorm`'s intent file**, one this session created or a resumed draft → delete it.
 3. **`/superdev:plan`'s draft and slice draft** → delete them.
 4. **A kept design sketch** → remove its `<page>` and `<src>` (`design-sketch.md`'s `## The values`).
-5. **Each of `<sources>`** → post one comment through the store document's `## Triage record` **Comment on it** call. It says that the work was done directly on `<branch>` and is not merged yet, worded as `neutral-text.md`'s `## The rule` states. The record stays open and otherwise unchanged.
+5. **Each of `<claimed>` that item 1 did not settle** → post one comment through the store document's `## Triage record` **Comment on it** call. It says that the work was done directly on `<branch>` and is not merged yet, worded as `neutral-text.md`'s `## The rule` states. The record stays open and otherwise unchanged.
 
 - **A comment that fails, or a store document that describes no Comment on it call** → report it once and go on.
 
