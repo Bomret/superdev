@@ -13,7 +13,7 @@ const { checkDodWritten } = require('./dod-gate.js');
 const { SIDECAR, withRunLock, readSide, writeSide } = require('./run-digest.js');
 const { readRunTrace, TRACE_FILE } = require('./trace-log.js');
 const { checkPrototypeRecord } = require('./prototype-branch.js');
-const { setAside } = require('./review-log.js');
+const { moveAside, setAside } = require('./review-log.js');
 const { recordPending, clearPending } = require('./fetch-pending.js');
 const { printable } = require('./printable.js');
 
@@ -205,6 +205,7 @@ function writeAdopted(root, lines, shipped) {
   if (readSide(root).adopted !== adopted) fail(`cannot write ${SIDECAR} in ${root} — nothing is adopted`);
   // The findings on this machine belong to the run the ledger replaces (ADR 0359).
   setAside(root, 'adopted');
+  for (const file of ['follow-ups.md', 'sweep.md']) moveAside(root, file, 'adopted');
   writeLines(root, lines);
   // Nor may the fetch of an earlier switch that was cut off stop it.
   if (shipped) clearPending(root);

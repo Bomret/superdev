@@ -203,19 +203,24 @@ function list(root, args) {
   ].join('\n'));
 }
 
-// Moves the run's log, damaged or whole, aside as `findings-<why>-<stamp>.json` and drops its seal and its mark, so the run has none.
+// Moves the run root's file `file`, where it stands, aside as `<name>-<why>-<stamp><ext>`.
+function moveAside(root, file, why) {
+  if (!fs.existsSync(path.join(root, file))) return;
+  const { name, ext } = path.parse(file);
+  const stem = `${name}-${why}-${new Date().toISOString().slice(0, 19).replace(/:/g, '')}`;
+  let to = stem;
+  for (let n = 2; fs.existsSync(path.join(root, to + ext)); n++) to = `${stem}-${n}`;
+  try {
+    fs.renameSync(path.join(root, file), path.join(root, to + ext));
+  } catch (e) {
+    fail(`cannot move ${file} in ${visible(root)} aside (${e.code || e.message})`);
+  }
+}
+
+// Moves the run's log, damaged or whole, aside and drops its seal and its mark, so the run has none.
 function setAside(root, why) {
   withRunLock(root, () => {
-    if (present(root)) {
-      const stem = `findings-${why}-${new Date().toISOString().slice(0, 19).replace(/:/g, '')}`;
-      let name = stem;
-      for (let n = 2; fs.existsSync(path.join(root, `${name}.json`)); n++) name = `${stem}-${n}`;
-      try {
-        fs.renameSync(pathOf(root), path.join(root, `${name}.json`));
-      } catch (e) {
-        fail(`cannot move ${REVIEW_LOG} in ${visible(root)} aside (${e.code || e.message})`);
-      }
-    }
+    moveAside(root, REVIEW_LOG, why);
     const { findings, findingsEdited, ...side } = readSide(root);
     if (findings || findingsEdited) writeSide(root, side);
   });
@@ -247,4 +252,4 @@ const verbFindings = underRunLock((root, args, cwd, input) => {
   if (out !== undefined) console.log(out);
 });
 
-module.exports = { readLog, holdsOpenWork, setAside, verbFindings };
+module.exports = { readLog, holdsOpenWork, moveAside, setAside, verbFindings };

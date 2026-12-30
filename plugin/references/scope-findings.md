@@ -420,6 +420,7 @@ review log's batch state reads `done` or `none`. It gets no triage record, no le
 - **In the pull request** → add one line `- <the finding and where it stands>` to `<run-root>/follow-ups.md` with
   `Write` or `Edit`, worded as `neutral-text.md`'s `## The rule` states. A finding already listed gets no second line.
   `/superdev:submit-pr` copies each line. Met once the pull request reads merged, it stands in the report alone.
+- **The file belongs to one run** → `init` over a `closed` ledger, and an adopt or a switch, move it aside.
 
 ## Doc notes
 

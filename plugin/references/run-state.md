@@ -31,8 +31,8 @@ form. The digest seals the log too.
   `findings add harmless` leaves it as it stands.
 - **A damaged log**, one changed or removed any other way, stays damaged through every later write. Each other
   `findings` call refuses it by name. `findings reset` moves it aside and starts an empty one.
-- `init` over a `closed` ledger, and an adopt or a switch, move the log aside, so each run starts without one. The
-  publish carries none of it.
+- `init` over a `closed` ledger, and an adopt or a switch, move the log, `follow-ups.md`, and an earlier version's
+  `sweep.md` aside, so each run starts without them. The publish carries none of them.
 
 **An adopted run.** Applies to a run root whose ledger `adopt` or `follow --apply` wrote. The verb records that in
 `digest.json`, which no snapshot carries. `docs restart` then prints `spent` (INV-0229), and no pass the run trace recorded before the adopt

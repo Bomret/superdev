@@ -298,6 +298,9 @@ test('a new run under a reused name starts with an empty log, and the old one st
   const f = fresh();
   f.add('old');
   fs.appendFileSync(f.log, ' ');
+  const notes = { 'follow-ups.md': '- an old follow-up\n', 'sweep.md': 'an old sweep\n', 'doc-notes.md': '- an old note\n', 'reports/01/progress.md': 'Open Minors: old\n' };
+  fs.mkdirSync(path.join(f.root, 'reports', '01'), { recursive: true });
+  for (const [name, text] of Object.entries(notes)) fs.writeFileSync(path.join(f.root, name), text);
   settleDod(f.root);
   for (const s of ['shipped', 'closed']) f.ok(['stage', 'set', s]);
   const r = spawnDecided(process.execPath, [scopePath, 'init', 'feat/demo', 'implementing'], { cwd: f.repo, input: sliceJson, encoding: 'utf8' }, 'init');
@@ -305,6 +308,11 @@ test('a new run under a reused name starts with an empty log, and the old one st
   const stem = fs.readdirSync(f.root).find((e) => /^ledger-closed-/.test(e)).slice('ledger-'.length, -'.md'.length);
   assert.ok(fs.existsSync(path.join(f.root, `findings-${stem}.json`)), 'the old log moved aside');
   assert.strictEqual(f.add('new'), 'F1', 'no mark and no finding of the old run');
+  const aside = { 'follow-ups.md': `follow-ups-${stem}.md`, 'sweep.md': `sweep-${stem}.md`, 'doc-notes.md': `doc-notes-${stem}.md`, 'reports/01/progress.md': `reports-${stem}/01/progress.md` };
+  for (const [name, kept] of Object.entries(aside)) {
+    assert.ok(!fs.existsSync(path.join(f.root, name)), `the new run starts without the old run's ${name}`);
+    assert.strictEqual(fs.readFileSync(path.join(f.root, kept), 'utf8'), notes[name], `${name} stands aside`);
+  }
 });
 
 test('an adopted ledger carries the open record and starts without a log', () => {
@@ -314,7 +322,14 @@ test('an adopted ledger carries the open record and starts without a log', () =>
   const body = f.ok(['publish']);
   assert.ok(!body.includes('bad'), 'the publish carries no finding');
   fs.rmSync(path.join(f.root, 'ledger.md'));
+  const lists = ['follow-ups', 'sweep'];
+  for (const n of lists) fs.writeFileSync(path.join(f.root, `${n}.md`), `old ${n}\n`);
   f.ok(['adopt'], body);
+  for (const n of lists) {
+    const kept = fs.readdirSync(f.root).filter((e) => e.startsWith(n));
+    assert.match(kept.join(' '), new RegExp(`^${n}-adopted-\\S+\\.md$`), `${n}.md moved aside`);
+    assert.strictEqual(fs.readFileSync(path.join(f.root, kept[0]), 'utf8'), `old ${n}\n`);
+  }
   assert.strictEqual(f.check(), 'whole log-missing');
   assert.strictEqual(f.list(), 'cycles blocking 0 batch 0\nbatch absent');
   f.add('fresh start');

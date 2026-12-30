@@ -247,8 +247,9 @@ state --root <run-root>`, its `stage` and `slices` fields. A `malformed` entry n
 read: stop and report it.
 
 - **`closed`** → take **The first start**, then run `init`. It rotates the existing ledger aside to
-  `ledger-closed-<stamp>.md`, the run's `trace.jsonl` to `trace-closed-<stamp>.jsonl`, and its review log
-  `findings.json` to `findings-closed-<stamp>.json` under the same name stem, before writing the fresh one. `<stamp>` is
+  `ledger-closed-<stamp>.md` before writing the fresh one. The run's `trace.jsonl`, its review log `findings.json`,
+  `follow-ups.md`, `sweep.md`, `doc-notes.md`, and the `reports` directory go aside the same way, each as
+  `<name>-closed-<stamp>` with its extension, so the new run starts without them. `<stamp>` is
   the UTC time as `YYYY-MM-DDTHHMMSS`, `toISOString()` with its colons removed, and `-2`, `-3`, … is appended while
   one of these names is taken. A rotation never overwrites an existing file. It clears two
   records of the closed run and nothing else. `pushed-tips.json` loses its slice tips and keeps the tips of the scope and
