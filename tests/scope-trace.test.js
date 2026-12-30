@@ -101,6 +101,7 @@ test('Every writing verb the usage text lists, other than step, appends no recor
     docs: ['docs', 'set', 'inline'],
     pr: ['pr', 'set', '12'],
     reviewed: ['reviewed', 'set', '--branch', 'HEAD'],
+    findings: ['findings', 'batch', 'none'],
     covered: ['covered', 'set', '--branch', 'prototype/x'],
     deploy: ['deploy', 'set', 'prod', 'pending'],
     suite: ['suite', 'set', 'green', 'HEAD'],

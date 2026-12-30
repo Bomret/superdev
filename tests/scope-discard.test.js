@@ -31,12 +31,13 @@ const call = (argv) => {
     throw e;
   }
 };
-const RUN_FILES = ['ledger.md', 'trace.jsonl', 'trace.log', 'run.lock', 'digest.json', 'digest.lock', 'pushed-tips.json', 'fetch-pending', 'handover-skipped'];
+const RUN_FILES = ['ledger.md', 'trace.jsonl', 'findings.json', 'trace.log', 'run.lock', 'digest.json', 'digest.lock', 'pushed-tips.json', 'fetch-pending', 'handover-skipped'];
 function makeRun(scope, stage, extra) {
   const root = path.join(scopes, scope);
   fs.mkdirSync(root, { recursive: true });
   fs.writeFileSync(path.join(root, 'ledger.md'), `# Ledger — ${scope}\n\n**Stage:** ${stage}\n`);
   fs.writeFileSync(path.join(root, 'trace.jsonl'), '{"kind":"step","op":"set","name":"plan"}\n');
+  fs.writeFileSync(path.join(root, 'findings.json'), '{}\n');
   // An older release's trace beside it: discard removes it too.
   fs.writeFileSync(path.join(root, 'trace.log'), 'x\n');
   fs.writeFileSync(path.join(root, 'run.lock'), 'plan n\n');

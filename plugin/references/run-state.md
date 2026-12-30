@@ -11,7 +11,8 @@ edits or parses the file directly.
 
 - `init` creates the document.
 - `stage`, `step`, `slice`, `degraded add|add-denial|reset-denials`, `unresolved add|clear`, `deferred
-  add|resolve`, `minors add|clear`, `docs set|clear`, `pr set|clear`, `reviewed set|clear`, `deploy set`, `suite set|rerun|failed|waive`, `suite reusable` where it records a run at the tip, and
+  add|resolve`, `minors add|clear`, `docs set|clear`, `pr set|clear`, `reviewed set|clear`, `deploy set`, `suite
+  set|rerun|failed|waive`, `suite reusable` where it records a run at the tip, and
   `base set` move it.
 - `get`, `state`, `status`, `deploy get`, `reviewed check`, and `docs fresh` read it back.
 
@@ -19,6 +20,17 @@ edits or parses the file directly.
 of the run trace, `<run-root>/trace.jsonl`, and of `<run-root>/dod.md`, in `<run-root>/digest.json`. The next verb that writes to the run
 reports a change made any other way with one warning on stderr naming the file, writes no trace record for it, and
 then goes on.
+
+**The review log.** Applies to `<run-root>/findings.json`, the scope review's findings, fix cycles, and closing-batch
+state (CONTEXT.md, ADR 0359). `scope.js findings` is its only read and write path, and `findings --help` prints each
+form. The digest seals the log too.
+
+- `findings add` reads the finding's text on stdin, through a quoted heredoc, and prints the finding's id. The same
+  source and text prints the id the log already holds.
+- **A damaged log**, one changed or removed any other way, stays damaged through every later write. Each other
+  `findings` call refuses it by name. `findings reset` moves it aside and starts an empty one.
+- `init` over a `closed` ledger, and an adopt or a switch, move the log aside, so each run starts without one. The
+  publish carries none of it.
 
 **An adopted run.** Applies to a run root whose ledger `adopt` or `follow --apply` wrote. The verb records that in
 `digest.json`, which no snapshot carries. `docs restart` then prints `spent` (INV-0229), and no pass the run trace recorded before the adopt
@@ -79,15 +91,21 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
   `## Bringing the scope branch to base`), as a full commit. Written with `base set <sha>`, which refuses a sha that
   does not resolve to a commit. Read only through `base resolve` (`scope-mode.md`'s `## The scope's range base`). A
   ledger with no such line has no merged tip on record.
-- **`**Reviewed:** <sha> <digest>`** — the **reviewed tip** (CONTEXT.md): the scope tip a clean scope review judged, as
-  a full commit, beside a SHA-256 digest of `dod.md`'s criterion texts and tags in file order. Written with `reviewed
+- **`**Reviewed:** <sha> <digest> [open <log id>]`** — the **reviewed tip** (CONTEXT.md): the scope tip the last scope
+  review judged, as a full commit, beside a SHA-256 digest of `dod.md`'s criterion texts and tags in file order. `open`
+  stands where the review log held a blocking finding still open, a closing batch in state `open`, or a harmless finding
+  still open before the batch state read `done` or `none`, and names that log. A record without it had nothing open. Written with `reviewed
   set --branch <branch> [--tip <sha>]`, which records `--tip` or the branch tip, refuses a `--tip` that is no ancestor
   of the branch tip, and computes the digest itself. It refuses, writing nothing, when `dod.md` is missing, unreadable,
   or holds no criterion. A tick, an untick, a note, and the line endings leave the digest unchanged. Removed with
   `reviewed clear`, which succeeds and changes nothing when the line is absent. Read with `get reviewed`, which prints
-  `<sha> <digest>` or `absent`. `reviewed check --branch <branch> --base <base-ref>` reads it without writing and
-  prints one verdict: `delta <sha> <old range base>`, `unchanged <sha>`, or `whole <reason>`. A ledger with no such line
-  has no reviewed tip on record, and `reviewed check` reads it as `whole no-record` (ADR 0273, INV-0201).
+  the record or `absent`. `reviewed check --branch <branch> --base <base-ref>` reads it without writing and prints one
+  verdict (ADR 0273, ADR 0359, INV-0201):
+  - `delta <sha> <old range base>`: commits stand after the record.
+  - `unchanged <sha>`, or `unchanged <sha> open` for a record with `open`: the tip has not moved.
+  - Either ends in ` criteria-changed` where `dod.md`'s criteria differ from the digest.
+  - `whole <reason>`: the record cannot be continued. `no-record` names a ledger without the line, `log-missing` an
+    `open` record whose log is gone or is another one, and `log-damaged` one whose log is damaged.
 - **`**Covered:** <sha>`** — the **covered tip** (CONTEXT.md): the scope tip the chain's gates last covered, as a full
   commit. Written with `covered set --branch <branch> [--tip <sha>]`, which records `--tip` or the branch tip and
   refuses a `--tip` that is no ancestor of the branch tip, and with `covered advance --start <sha> --branch <branch>

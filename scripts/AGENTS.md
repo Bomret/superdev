@@ -58,6 +58,7 @@ lazily loaded module is a getter that returns that module's own value. No module
 `deferred add|resolve`, `related add|resolve`, `minors add <slice-id>|clear`,
 `docs set <value>|clear`, `docs fresh --branch <b> --base <ref>` (`docs-fresh.js`; read-only: no trace line, no digest seal, no run lock), `docs restart` (`docs-restart.js`; writes no ledger line, and appends the run's one `docs-restart` record to the trace, INV-0229), `pr set <n>|clear`,
 `reviewed set --branch <b> [--tip <sha>]|clear` (`reviewed-tip.js`), `reviewed check --branch <b> --base <ref>` (read-only: no trace line, no digest seal),
+`findings add|set|cycle|batch|list|reset` (`review-log.js`; `list` is read-only, and no subcommand writes a trace line),
 `covered set --branch <b> [--tip <sha>]`, `covered advance --start <sha> --branch <b> --base <ref>` (`covered-tip.js`), `covered check --branch <b>|--sha <commit> --base <ref>` (read-only: no trace line, no digest seal),
 `deploy set <target> pending|deployed|failed [--exit <n>]`, `deploy get`,
 `suite set <green|red|denied|none> <sha>`,
@@ -593,12 +594,12 @@ does not hold is marked `possible-loss` too. A run lock younger than its bound r
 
 ### Run digest (ADR 0328)
 
-`run-digest.js` keeps `<run-root>/digest.json`, the size and sha256 of `ledger.md`, `trace.jsonl`, and `dod.md` as
+`run-digest.js` keeps `<run-root>/digest.json`, the size and sha256 of `ledger.md`, `trace.jsonl`, `dod.md`, and the review log `findings.json` as
 `scope.js` last wrote them, under `digest.lock`, a lock created exclusively whose holder removes it. A waiter breaks `digest.lock` when the process its
 token names is dead. A waiter also breaks `digest.lock` when the lock is older than `LOCK_STALE_MS` (30 s), a live holder's lock included. A waiter sets no budget of its own for its wait. A process that
-holds a root's lock and takes it again runs inside its own hold. Neither the sidecar nor its lock leaves the run root. `run-check.js`'s `checkRun(root)` compares each of the three files with the digest before a verb writes to the
+holds a root's lock and takes it again runs inside its own hold. Neither the sidecar nor its lock leaves the run root. `run-check.js`'s `checkRun(root)` compares each of these files with the digest before a verb writes to the
 run. `scope.js` calls it once from `writtenRoot` for every verb that names `--root` and writes. Those verbs are `stage`,
-`step`, `slice`, `degraded`, `unresolved`, `deferred`, `related`, `minors`, `docs`, `pr`, `adopt`, `dod-merge`, `dod-line`,
+`step`, `slice`, `degraded`, `unresolved`, `deferred`, `related`, `minors`, `findings` (except `list`), `docs`, `pr`, `adopt`, `dod-merge`, `dod-line`,
 `interfaces`, `deploy set`, `base set`, and every `suite` subcommand. `init`, `open`, `test`, and `follow --apply` call it in their own verbs. A `ledger.md` or
 `dod.md` that is present but cannot be read refuses the verb before any report or digest write. A file that
 differs, or that was deleted while its digest was present, prints one stderr warning naming the file and writes no record. A `trace.jsonl` that differs also sets the sidecar's `traceEdited` flag, which `docs restart` reads as the claim spent.
@@ -607,8 +608,10 @@ Every reseal keeps it, the check lowers it where the trace is gone or holds fewe
 adopted run as the claim spent (INV-0229).
 The digest then seals what is on disk and the verb goes on. A file with no digest is sealed and reported on no stream.
 `dod-merge` and `dod-line --root` write `dod.md` and reseal it inside one hold of the lock. `writeSealed` does this, so
-their own write is never reported. No hook refuses an edit of any of the three files. The code lives in `plugin/lib/run-digest.js` and `plugin/lib/run-check.js`, and
-`tests/scope-digest.test.js` holds its cases.
+their own write is never reported. The review log is the exception to the reseal. One that differs from its seal, or stands with none, is
+reported once and sets the sidecar's `findingsEdited` flag. No verb seals that log again, and `review-log.js`'s `readLog` reads it as
+damaged until `findings reset` moves it aside. `init`'s rotation and `adopt` move the log aside too. No hook refuses an edit of any of these files. The code lives in `plugin/lib/run-digest.js` and `plugin/lib/run-check.js`, and
+`tests/scope-digest.test.js` holds its cases. `tests/scope-findings.test.js` holds those of the review log.
 
 `trace` only reads, per ADR 0328 and ADR 0261. It writes no record, no ledger change, and no digest, and runs no test (INV-0196).
 It prints every record that passes the filters given as one JSON line (`jsonLine`), in file order, and skips every line
