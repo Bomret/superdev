@@ -6,6 +6,8 @@
 side below: `/superdev:plan`'s offer to keep a criterion verifiable only on a live system out of the
 branch-verifiable set does not apply to a `Release risk:` criterion, which stays in the Definition of Done
 unticked until `/superdev:verify-ship` observes it.
+**Amended by:** [ADR 0365](0365-a-live-system-criterion-stays-in-the-definition-of-done.md), which withdraws that
+offer: every criterion verifiable only on a live system stays in the Definition of Done.
 
 **Context.** A `dod.md` criterion is prose an agent reads as an instruction. `/superdev:ship` §4 tells the
 agent to confirm every item itself and treats an earlier review as evidence rather than a substitute. That
