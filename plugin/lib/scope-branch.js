@@ -24,7 +24,7 @@ function shapeMatches(names, scope) {
 // of zero branches (INV-0194, INV-0043). Exit 0 with no output lists none. spawnSync also sets `error` on a git that started,
 // such as ENOBUFS past maxBuffer, so only ENOENT and EACCES read as git unable to start.
 function listBranches(cwd) {
-  const res = spawnSync('git', ['for-each-ref', '--format=%(refname)', 'refs/heads', 'refs/remotes'], { cwd, encoding: 'utf8' });
+  const res = spawnSync('git', ['for-each-ref', '--format=%(refname)', 'refs/heads', 'refs/remotes'], { cwd, encoding: 'utf8', windowsHide: true });
   if (res.error) {
     const how = ['ENOENT', 'EACCES'].includes(res.error.code) ? 'could not start' : 'failed';
     return { failure: `${how} (${res.error.code || res.error.message})` };
