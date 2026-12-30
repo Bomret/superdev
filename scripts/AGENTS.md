@@ -57,7 +57,7 @@ lazily loaded module is a getter that returns that module's own value. No module
 `open <type>/<slug> --base <base-ref> [--remote <remote>] [--lock <nonce>]`, `init`, `stage set`, `slice`, `degraded add|add-denial|reset-denials`, `unresolved add|clear`,
 `deferred add|resolve`, `related add|resolve`, `minors add <slice-id>|clear`,
 `docs set <value>|clear`, `docs fresh --branch <b> --base <ref>` (`docs-fresh.js`; read-only: no trace line, no digest seal, no run lock), `docs restart` (`docs-restart.js`; writes no ledger line, and appends the run's one `docs-restart` record to the trace, INV-0229), `pr set <n>|clear`,
-`reviewed set --branch <b> [--tip <sha>]|clear` (`reviewed-tip.js`), `reviewed check --branch <b> --base <ref>` (read-only: no trace line, no digest seal),
+`reviewed set --branch <b> [--tip <sha>]` (`reviewed-tip.js`), `reviewed check --branch <b> --base <ref>` (read-only: no trace line, no digest seal),
 `findings add|set|cycle|batch|list|reset` (`review-log.js`; `list` is read-only, and no subcommand writes a trace line),
 `covered set --branch <b> [--tip <sha>]`, `covered advance --start <sha> --branch <b> --base <ref>` (`covered-tip.js`), `covered check --branch <b>|--sha <commit> --base <ref>` (read-only: no trace line, no digest seal),
 `deploy set <target> pending|deployed|failed [--exit <n>]`, `deploy get`,
@@ -67,7 +67,7 @@ lazily loaded module is a getter that returns that module's own value. No module
 `base set <sha>`, `base resolve --branch <b> --base <ref>`,
 `get stage|step|branch|anchor|slices|unresolved|degraded|deferred|related|minors|denials|docs|pr|reviewed|covered|suite|failed|waived`,
 `state [--json] --root <run-root>` (every field `get` names in one read-only call, from the ledger alone: no git, no trace line, no digest seal; `--json` prints one object with list fields as arrays and `failed` as the failed test files, its `@ <sha>` staying in `get failed` and the text output; `suite-base-get.js`'s `verbState`), `adf from-md|to-md`,
-`status` (which renders the whole `/superdev:status` report), `trace [--slice <id|scope>] [--kind <kind>[,<kind>]] [--last <n>]` (prints the run trace's records as JSON lines, filtered, read-only), `section <file>` (read-only, the heading line on stdin), `moved-rules <seed> <document> [--apply <key>…]` (read-only), `tier --root <run-root>` (read-only), `dod-open --root <run-root> [--tag docs]` (read-only), `contained <base> <branch> [--remote <remote>]` (read-only), `branch --root <run-root>`, `checkout --root <run-root>`, `lock --root <run-root>`, `denial <pass> [--unattended] --root <run-root>`, and `route --root <run-root> …` (each read-only), `candidates --stage <stage>[,<stage>]` (read-only, no run root), `siblings` (read-only, no run root), `red-evidence --root <run-root> --branch <branch> [--ci-head <sha> --ci-file <path>]` (read-only), `publish`, `adopt`, `root <slug>`,
+`status` (which renders the whole `/superdev:status` report), `trace [--slice <id|scope>] [--kind <kind>[,<kind>]] [--last <n>]` (prints the run trace's records as JSON lines, filtered, read-only), `section <file>` (read-only, the heading line on stdin), `moved-rules <seed> <document> [--apply <key>…]` (read-only), `tier --root <run-root>` (read-only), `dod-open --root <run-root> [--tag docs]` (read-only), `contained <base> <branch> [--remote <remote>]` (read-only), `branch --root <run-root>`, `checkout --root <run-root>`, `lock --root <run-root>`, `denial <pass> [--unattended | --conducted] --root <run-root>`, and `route --root <run-root> …` (each read-only), `candidates --stage <stage>[,<stage>]` (read-only, no run root), `siblings` (read-only, no run root), `red-evidence --root <run-root> --branch <branch> [--ci-head <sha> --ci-file <path>]` (read-only), `publish`, `adopt`, `root <slug>`,
 `staging <scope> [--count|--line|--stamp <sha>]`, `interfaces --base <range base> --root <run-root>`, `collisions --base <ref> --branch <ref> --range-base <ref> [--also <ref> …]`, `citations --range-base <ref> --branch <ref> <id>…`, `source-set [<path>]`, `source-set --tests`, `push --root <run-root> --remote <remote> --base <base-ref>`, `handover --root <run-root> [--remote <remote>] --base <base-ref> [--final]`, `fetch-run [--first-start] --root <run-root> --remote <remote>`, `follow --root <run-root> --remote <remote> [--apply] [--session <id>] [--takeover]` (the anchor body on stdin), `slice-branches --root <run-root> [--remote <remote>] [--delete-merged]`, `wip --root <run-root>` (read-only), `wip commit --root <run-root> --tree <tree> --message-file <path>` (NUL-separated paths on stdin), `dod-merge --root <run-root>`, `dod-sync --root <run-root> [--component <name>] [--adf]`, `dod-line`, `dod-tags [--map-file <path> | --qualify <component>] [--adf]`, `dod-check [--slices-file <path> [--edges-file <path>]]`, `dod-own --component <name> --slices-file <path>`, `dod compare --root <run-root> --component <name> --slices-file <path>`, `ci --sha <sha> [--root <path>]`, `ci --sha <sha> --wait --read <script> [--timeout <s>] [--root <path>]`, `prepare <tree>`, and `test`.
 `--help` or `-h` prints help and exits 0. A flag's value, or the text after `add`, `add-denial`, `reset-denials`, or `resolve`, is data and never a help request.
 The CLI checks for help before any verb reads stdin or touches a ledger.
@@ -252,6 +252,11 @@ id the slice table lacks and leaves one bullet for an id queued twice. `clear` r
 change when it is absent. Either verb refuses an extra argument, and `adopt` refuses a `**Minors:**` bullet that
 the payload's slice table lacks. `get minors` prints the bullets. `references/review-scope-batch.md`
 reads and clears the queue.
+
+`findings` writes the run's review log, `<run-root>/findings.json` (ADR 0359, ADR 0361, INV-0201). `add blocking` on a finding
+the log already holds raises its grade and opens it again, unless it reads `accepted`. `set <id> <state>` takes an optional
+`--grade blocking|harmless`. `batch open --base <commit>` records the closing batch's base, and a second open keeps the first.
+The header of `plugin/lib/review-log.js` states the log's form, and `--help` states every argument.
 
 `root <slug>` is a verb that touches no ledger (ADR 0080). It resolves and prints a run root's
 absolute path — `<main-worktree>/.superdev/scopes/<slug>`, where `<main-worktree>` is the parent of
@@ -575,7 +580,7 @@ a second `open` reuses them. Each refusal is one `open:` line on stderr. The cod
 and `tests/scope-open.test.js` holds its cases.
 
 `discard --root <run-root>` is the one sanctioned removal of a run's ledger and run trace (ADR 0208, INV-0181). It removes
-`ledger.md`, `trace.jsonl`, `run.lock`, the digest sidecar and its lock, the records `pushed-tips.json`, `fetch-pending`, and `handover-skipped`.
+`ledger.md`, `trace.jsonl`, the review log `findings.json`, `run.lock`, the digest sidecar and its lock, the records `pushed-tips.json`, `fetch-pending`, and `handover-skipped`.
 It also removes a leftover `trace.log` or `tree-snapshots/` directory an older release wrote. It then removes the run root when that leaves it empty. It refuses, removing nothing, a
 missing `--root`, a root that does not resolve (after `..`, symlinks, and a drive path) to `<main working tree>/.superdev/scopes/<scope>`,
 and a run whose stage is later than `planned`. An absent file or an absent root exits 0. `/superdev:plan`'s label revision calls
@@ -610,7 +615,8 @@ The digest then seals what is on disk and the verb goes on. A file with no diges
 `dod-merge` and `dod-line --root` write `dod.md` and reseal it inside one hold of the lock. `writeSealed` does this, so
 their own write is never reported. The review log is the exception to the reseal. One that differs from its seal, or stands with none, is
 reported once and sets the sidecar's `findingsEdited` flag. No verb seals that log again, and `review-log.js`'s `readLog` reads it as
-damaged until `findings reset` moves it aside. `init`'s rotation and `adopt` move the log aside too. No hook refuses an edit of any of these files. The code lives in `plugin/lib/run-digest.js` and `plugin/lib/run-check.js`, and
+damaged until `findings reset` moves it aside. `init`'s rotation of a `closed` run moves the log, `follow-ups.md`, `sweep.md`, `doc-notes.md`, and the `reports/` directory
+aside too. `adopt` and `follow --apply` move the log, `follow-ups.md`, and `sweep.md` aside. No hook refuses an edit of any of these files. The code lives in `plugin/lib/run-digest.js` and `plugin/lib/run-check.js`, and
 `tests/scope-digest.test.js` holds its cases. `tests/scope-findings.test.js` holds those of the review log.
 
 `trace` only reads, per ADR 0328 and ADR 0261. It writes no record, no ledger change, and no digest, and runs no test (INV-0196).
@@ -747,7 +753,7 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   file, and writes no trace line, so it never refreshes the lock it measures (INV-0186). The code lives in `plugin/lib/run-lock.js`.
   A lock with a `session=` holder line is judged by `lib/agent-sessions.js`'s bounded `claude agents --json` read, once per verb
   call, and by its mtime where that read fails (INV-0244). Suites put a fake `claude` first on `PATH`.
-- **`denial <pass> [--unattended] --root <run-root>`** prints one verdict for a denied dispatch the caller already recorded:
+- **`denial <pass> [--unattended | --conducted] --root <run-root>`** prints one verdict for a denied dispatch the caller already recorded:
   `inline`, `dispatch-again`, or `block implementer | unknown-tier | authored | second-denial`. `<pass>` is `implementer`, `fix`,
   `final-reviewer`, `test-reviewer`, `slice-reviewer`, or `doc-reader`. `final-reviewer` and `test-reviewer` each count only the
   denials whose text opens with their name, and print `dispatch-again` on the first (ADR 0359). It refuses an unknown pass and a verification pass with no denial recorded since the last

@@ -243,7 +243,7 @@ function verbDocs(root, sub, value) {
   return true;
 }
 
-// pr set: `**PR:**` records the pull request number `/superdev:submit-pr` opened or took over, the moment it knows it
+// pr set: `**PR:**` records the pull request number `/superdev:submit-pr` opened or took over, the moment it knows
 // it, so `/superdev:ship` reads it back instead of a code-host lookup by head branch — a reused branch
 // name (scope-branch.md's `## Cutting the scope branch` treats reuse as ordinary) leaves old, merged pull
 // requests on the host under the same head, and a lookup by branch alone could adopt one of those

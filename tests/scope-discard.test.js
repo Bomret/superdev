@@ -1,7 +1,7 @@
 'use strict';
 
 // Suite for plugin/scripts/scope.js's `discard` verb (ADR 0208, INV-0181): the one sanctioned removal of a run's ledger and run trace.
-// It removes `ledger.md`, `trace.jsonl`, an older release's `trace.log`, `run.lock`, the digest sidecar `digest.json` and its lock `digest.lock`, and the records `pushed-tips.json`, `fetch-pending`, and `handover-skipped`, each fixture
+// It removes `ledger.md`, `trace.jsonl`, the review log `findings.json`, an older release's `trace.log`, `run.lock`, the digest sidecar `digest.json` and its lock `digest.lock`, and the records `pushed-tips.json`, `fetch-pending`, and `handover-skipped`, each fixture
 // writing them in their production shapes, then the run root when that leaves it empty, and refuses a root outside the main
 // working tree's `.superdev/scopes/<scope>/` and a run whose stage is later than `planned`.
 
