@@ -355,15 +355,22 @@ _Avoid: "blocked by", "dependency" (too generic, where "depends-on" is the expli
 **Final-reviewer**: the whole-scope review gate after all slices are merged. It checks the integrated diff against the global DoD. It is read-only (`Read`, `Grep`, `Bash`, and `Agent`, with no `Edit`) and runs no test, reviewing against the suite result the dispatching command hands it, so its findings drive the dispatching command's 3-strike fix loop. It never applies a fix itself. `/superdev:plan` also dispatches it in derive mode, before slicing, to write **Derived criteria** that the plan's controller compares against the drafted DoD (ADR 0158).
 _Avoid: "final review", "scope review" (the role and the agent, not just the step)_
 
-**3-strike fix loop**: the fix cycles a final review or a per-slice review drives. Each cycle dispatches one fix carrying every listed finding, Minors included, and repeats until the review lists none. A full-tier per-slice review whose remaining findings are only Minor ends the slice's loop instead: the slice merges, and its Minors go to the **Minor queue** (ADR 0174). A final review also ends the loop when a re-review leaves only Minor Prompt-concept overlap or Prompt-prose form findings and no broken criterion. A per-slice review has no such exit. ADR 0170 and ADR 0269 state the exit. A fix for a finding that names failing behaviour opens with a RED test. The cap is 3 cycles. At the cap, a remaining Critical or Important finding means a wrong cut (hidden dependency, boundary too big), not a buggy slice: move it to blocked and escalate. A remainder of only Minor findings advances instead (INV-0094).
+**3-strike fix loop**: the fix cycles a scope review or a per-slice review drives over its **Blocking findings**. Each cycle dispatches one fix carrying every blocking finding listed, and repeats until none is left. A fix for a finding that names failing behaviour opens with a RED test. The cap is 3 cycles. At the cap, a blocking finding still open means a wrong cut (hidden dependency, boundary too big), not a buggy slice: move it to blocked and escalate. A blocking finding that returns in another form after its fix stops the loop with a question about the rule behind it, and one more fix follows the answer. **Harmless findings** wait for the **Closing batch** (ADR 0358, INV-0084, INV-0094).
 _Avoid: "retry limit", "attempt count" (the 3 strikes are cycles, not attempts)_
 
-**Minor queue**: the run's record of Minor findings that full-tier slice reviews left on slices they merged, one ledger entry per slice naming the slice by id. The controller writes and clears it through `scope.js`. The **Minor sweep** settles it (ADR 0174, INV-0171).
+**Minor queue**: the run's ledger record of **Harmless findings** that wait for the **Closing batch**: one entry per slice merged with open ones, naming the slice by id. A harmless related defect goes to the **Review log** instead. The controller writes and clears it through `scope.js` (ADR 0174, ADR 0358, INV-0171).
 _Avoid: "backlog", "deferred Minors" (a deferred finding is a different thing, with a triage record)_
 
-**Minor sweep**: the one fix loop a full-tier run gives its **Minor queue**, after the last slice merges and before run handoff. One fix carries every finding collected for the queued slices, a slice review over the sweep's range judges it, and it runs under the **3-strike fix loop**'s slice rules. A Critical or Important finding left at its cap blocks the run, and an attended `/superdev:implement` run reopens it for 3 more cycles from the scope branch's tip (ADR 0174).
+**Blocking finding**: a review finding whose reviewer names a concrete case in which it loses work, merges something wrongly, breaks a Definition-of-Done criterion, stops a user in normal use, or exposes a secret or lets someone do what they may not. Red test evidence is one too. Reviewers grade it Critical or Important (ADR 0358, INV-0284).
+_Avoid: "serious finding", "must-fix" (neither names the test)_
 
-**Warm cycle**: a fix cycle whose fix list holds only Minor findings, run by continuing the loop's previous fix implementer through SendMessage instead of dispatching a fresh one. The **Minor sweep**'s re-review is always a fresh `slice-reviewer` (ADR 0174).
+**Harmless finding**: a review finding that is no **Blocking finding**. Reviewers grade it Minor. It starts no review round and becomes no **Triage record**, and the run fixes it in the **Closing batch** or names it in the report (ADR 0358, INV-0094).
+_Avoid: "nit", "nice to have"_
+
+**Closing batch**: the one fix a run makes of all its **Harmless findings**, after the blocking ones and inside the scope review. One reviewer reads it once and raises what it broke. A break is fixed or the change is taken back, in at most three cycles (ADR 0358).
+_Avoid: "Minor sweep", "cleanup pass"_
+
+**Warm cycle**: a fix cycle of the **Closing batch** after its first, run by continuing the batch's fix implementer through SendMessage instead of dispatching a fresh one (ADR 0174, ADR 0358).
 _Avoid: "resume" (a resumed run is a run kind)_
 
 **Warm re-review**: a scope review's re-review after any fix cycle, or after a conflict-resolving base merge, made by continuing the `final-reviewer` whose verdict it follows. Its subject is the cycle's range, or the merge's remerge-diff, plus its **Reach** (ADR 0273).
@@ -372,10 +379,13 @@ _Avoid: "incremental review", "partial review"_
 **Reach**: the code and prose a changed range bears on: every tracked file that names a changed file's path, a changed `## ` heading or bold concept label, or a changed exported or defined symbol, read at the enclosing concept or function. A warm re-review and a delta review read it beside their range (ADR 0273).
 _Avoid: "blast radius", "impact set"_
 
-**Reviewed tip**: the ledger's record of the scope tip a clean scope review judged, beside a digest of `dod.md`'s criterion texts and tags. It is the start of a later **Delta review** (ADR 0273, INV-0201).
+**Reviewed tip**: the ledger's record of the scope tip the last scope review judged, beside a digest of `dod.md`'s criterion texts and tags. It holds what that review left open: its findings, the fix cycles spent, and the state of the **Closing batch**. It is the start of a later **Delta review** (ADR 0273, ADR 0359, INV-0201).
 _Avoid: "last reviewed commit", "review checkpoint"_
 
-**Delta review**: a scope review that reads only what changed since the **Reviewed tip** and its **Reach**, a base merge read as its conflict resolution plus the reach of the base's own changes inside the scope's files. Every other criterion keeps its recorded verdict (ADR 0273, INV-0201).
+**Review log**: the run root's record of the scope review's findings: each finding's grade and state, the fix cycles spent, and the state of the **Closing batch**. It stays on its machine and belongs to one run (ADR 0359, INV-0201).
+_Avoid: "findings file", "review report" (the report is what the operator reads)_
+
+**Delta review**: a scope review that reads only what changed since the **Reviewed tip** and its **Reach**, a base merge read as its conflict resolution plus the reach of the base's own changes inside the scope's files. Every other criterion keeps its recorded verdict, unless the Definition of Done changed: then every criterion is judged again, opening only the code each one needs (ADR 0273, ADR 0359, INV-0201).
 _Avoid: "incremental review", "diff review"_
 
 **Covered tip**: the ledger's record of the scope tip the chain's gates last covered. It is the tip a scope review judged, a finding standing or not, or the tip a doc pass ended at after it started from a covered tip. `/superdev:ship` merges a tip only when it equals the covered tip or every first-parent commit past the record is a clean merge of base. `scope.js merge` refuses every other tip (ADR 0354). ADR 0299 and INV-0215 state the rule.
@@ -422,14 +432,12 @@ _Avoid: "audit mode" (no flag selects it; an empty scoped diff is what resolves 
 named. A finding that states a **Defect** never defers, whatever its remedy adds (ADR 0325). It starts no fix loop, holds no run stage, and is not an **Unresolved defect**. The scope review's
 fix loop, or the full tier's per-slice loop, defers it. The scope review records it under its report's
 `### Deferred to a plan` heading and hands it to `/superdev:plan`. The slice loop hands it to the controller,
-which records it as a **Triage record** and a ledger bullet without a report heading.
-It reaches several homes at once: a **Triage record** in the slice store, a `**Deferred:**` bullet in the
-run's ledger carrying that record's reference, and the pull-request body `/superdev:submit-pr` copies the
-bullet into. The triage record outlives the run root and the closed scope anchor regardless of whether
-the scope ever ships (ADR 0035, 0046, 0110). A deferred finding re-enters the fix loop only at the scope
+which records it as a ledger bullet without a report heading.
+It reaches two homes: a `**Deferred:**` bullet in the run's ledger, and the pull-request body
+`/superdev:submit-pr` copies the bullet into. It gets no **Triage record** (ADR 0035, ADR 0358). A deferred finding re-enters the fix loop only at the scope
 review, when `final-reviewer` names a **Guard-rail remedy** for it (ADR 0211), or when its bullet states a
 **Defect** (ADR 0325). Once a re-review confirms that fix, the run resolves it: the
-ledger bullet goes, the triage record closes only when its own body names this run's scope anchor and no
+ledger bullet goes, a triage record an earlier version filed closes only when its own body names this run's scope anchor and no
 open scope anchor absorbs it (on any other record, and when a read of the record or of an Absorbs line fails or
 is denied, the run comments with the fixing commit and leaves it open), and an open pull request's
 deferred section is rebuilt (ADR 0121, ADR 0145).
@@ -458,9 +466,10 @@ _Avoid: "scope growth" (it names the effect on a run, not what the finding state
 **Related defect**: a **Defect** a run meets that no slice of it covers and that the relation test ties to the
 scope: it sits in code the scope's diff changes, on a path the feature's changed code calls or is called by, is
 another instance of a defect or **Failure-mode class** the scope fixes or a criterion names in a parallel place,
-or breaks the feature's contract in a parallel implementation. A defect whose relation is unclear is one. It gets
-a **Triage record** and a `**Related:**` ledger bullet, and the scope review fixes it at Important or above; one
-still standing at the cap is an **Unresolved defect** (ADR 0325).
+or breaks the feature's contract in a parallel implementation. A defect whose relation is unclear is one. It is
+graded by its effect. A **Blocking finding** gets a **Triage record** and a `**Related:**` ledger bullet, and the scope
+review fixes it; one still standing at the cap is an **Unresolved defect**. A harmless one joins the **Closing batch**
+and gets neither (ADR 0325, ADR 0358).
 _Avoid: "in-scope bug" (the scope did not plan it), "regression" (the scope need not have caused it)_
 
 **Observation**: a real **Defect** a run meets that no slice of it covers and that the relation test finds
@@ -781,6 +790,8 @@ The subagents the controller dispatches. Each runs in isolated context and only 
 
 **Implementer**: builds **one** slice test-first (TDD), the laziest version that works. Never merges (a hook enforces it).
 _Avoid: "developer", "coder"_
+
+**Test-reviewer**: the second reviewer of a scope's first full review. It reads the changed test files beside **Final-reviewer**, which reads the code, and judges whether each test proves what its name claims. It is read-only and runs no test (ADR 0359).
 
 **Slice-reviewer**: per-slice correctness gate (full tier, `behavior` slices). It verifies against the slice's acceptance, reads the slice's recorded runs in the run trace, and reads the produced artifact, hunting uncovered input. It runs no test.
 _Avoid: "reviewer" (unqualified, so say which)_

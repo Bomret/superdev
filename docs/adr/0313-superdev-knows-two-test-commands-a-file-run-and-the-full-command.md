@@ -2,6 +2,8 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0360](0360-a-draft-pull-request-opens-before-the-review.md), under which decision 3's one full run applies only where `## CI` names no check.
+
 **Supersedes:** [ADR 0232](0232-the-loop-runs-test-files-and-the-focused-command-once.md), whose focused run once
 per work unit is withdrawn.
 

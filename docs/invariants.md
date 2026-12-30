@@ -515,7 +515,7 @@ Paths: plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md
 
 Class: process
 Concepts: Triage record, Deferred finding, Ledger
-Statement: Within one run, a finding the ledger already carries as deferred creates no second triage record and no second ledger bullet. Across runs, a finding that an open triage record plainly states gets a comment on that record and no second record; the ledger bullet carries that record's reference (ADR 0145).
+Statement: Within one run, a deferred finding gets one ledger bullet and no triage record. A bullet an earlier version wrote with a record's reference keeps it, and the run that fixes the finding settles that record (ADR 0358). Across runs, a blocking related defect or an observation that an open triage record plainly states gets a comment on that record and no second record (ADR 0145).
 Breaks: silently
 Check: none — no pin exists today
 Paths: plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/implement-full.md, plugin/references/scope-mode.md, plugin/references/scope-findings.md, plugin/references/implement-full-fix-cycle.md
@@ -704,7 +704,7 @@ Paths: plugin/agents/final-reviewer.md
 
 Class: process
 Concepts: 3-strike fix loop, Final-reviewer, Slice-reviewer
-Statement: After 3 fix cycles that each surface a new defect, the loop stops and escalates instead of trying a fourth.
+Statement: After 3 fix cycles that each surface a new defect, the loop stops and escalates instead of trying a fourth. Two exceptions hold: the single fix per finding that follows the operator's answer to the question a returned finding raised, and three new cycles when the operator starts a stopped review again (ADR 0358).
 Breaks: silently
 Check: none — the stop is unpinned
 Paths: plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/implement-full.md, plugin/references/implement-full-fix-cycle.md
@@ -784,8 +784,8 @@ Paths: plugin/references/response-shapes.md, plugin/skills/submit-pr/**, plugin/
 ### INV-0094
 
 Class: process
-Concepts: 3-strike fix loop, Stage
-Statement: A Minor finding never holds a scope's stage and never blocks a run. The scope review and the full tier's per-slice review fix every listed finding, Minors included, until the review lists none or the 3-cycle cap is reached. A full-tier slice review that leaves only Minor findings ends the slice's loop instead: the slice merges, and its Minors go to the Minor queue, which the Minor sweep fixes before run handoff (ADR 0174, INV-0171). The scope review also ends its loop when a re-review leaves only Minor Prompt-concept overlap or Prompt-prose form findings and no broken criterion. The per-slice review has no such exit (ADR 0170, ADR 0269). At the cap, a remainder of only Minor findings advances the stage, merges the slice into the Minor queue, or ends the Minor sweep, and the sweep's and the scope review's leftover Minors leave no record outside the report. A Minor finding whose remedy adds a capability the Definition of Done never named is a deferred finding, like one of any other severity (ADR 0035).
+Concepts: 3-strike fix loop, Stage, Harmless finding, Closing batch
+Statement: A harmless finding never holds a scope's stage, never starts a review round, and never blocks a run, a pull request, or a merge. Fix cycles carry blocking findings alone. The run fixes its harmless findings in the one closing batch after the blocking ones, and one reviewer reads that batch once. A break the batch leaves open after its third cycle is taken back. A harmless finding of the scope never becomes a triage record: what the batch leaves or a later step meets is named in the report alone (ADR 0358).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
 Paths: plugin/skills/review/**, plugin/references/review-scope-*.md, plugin/references/implement-full.md, plugin/agents/final-reviewer.md, plugin/agents/slice-reviewer.md, plugin/references/implement-full-fix-cycle.md, plugin/references/implement-full-minor-sweep.md
@@ -992,7 +992,7 @@ Paths: plugin/references/scope-mode.md, plugin/references/scope-branch.md, plugi
 
 Class: process
 Concepts: Deferred finding, Guard-rail remedy, Ledger
-Statement: A deferred finding leaves the ledger's `**Deferred:**` record only after a fix cycle that carried it lands a commit and a later re-review no longer lists it. It re-enters a fix loop only at the scope review, when `final-reviewer` names a guard-rail remedy for it or when its bullet states a defect (ADR 0121, ADR 0211, ADR 0325).
+Statement: A deferred finding leaves the ledger's `**Deferred:**` record only after a fix cycle or the closing batch that carried it lands a commit and a later re-review no longer lists it. It re-enters a fix loop only at the scope review, when `final-reviewer` names a guard-rail remedy for it or when its bullet states a defect (ADR 0121, ADR 0211, ADR 0325, ADR 0358).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
 Paths: plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/implement-full.md, plugin/references/scope-mode.md, plugin/references/scope-findings.md, plugin/references/implement-full-fix-cycle.md
@@ -1082,8 +1082,8 @@ Paths: plugin/skills/plan/**, plugin/references/plan-authoring.md
 ### INV-0143
 
 Class: process
-Concepts: Final-reviewer, Warm re-review, Reach, Delta review
-Statement: The scope review's `final-reviewer` reads the whole scope range on an invocation's entry dispatch, unless that invocation runs a delta review, and on a fresh dispatch after a resume that failed, was denied, or ended other than `completed`. Every fix cycle's re-review, whatever the fix list's severity mix, continues the `final-reviewer` whose verdict it fixes and reads the cycle's range plus its reach; a conflict-resolving base merge's re-review reads that merge's remerge-diff plus its reach the same way, or the whole scope range on a git older than 2.36. Each such re-review re-judges every Definition-of-Done criterion its subject or reach touches, and every other criterion keeps its recorded verdict (ADR 0273).
+Concepts: Final-reviewer, Test-reviewer, Warm re-review, Reach, Delta review
+Statement: A scope is read whole once, by the first full review: `final-reviewer` reads the changed code files, `test-reviewer` the changed test files, and together they cover every changed file. Every later review and re-review reads the commits after the last judged tip plus their reach, a conflict-resolving base merge as its remerge-diff, and a fresh reviewer in place of a failed or denied one gets that same subject. Each one judges every Definition-of-Done criterion its subject or reach touches again, and every criterion when the criteria changed. The whole range is read again only on a verdict INV-0201 names (ADR 0273, ADR 0359).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it; the subject a dispatch hands is prose the controller follows
 Paths: plugin/agents/final-reviewer.md, plugin/skills/review/**, plugin/references/review-scope-*.md, plugin/references/scope-mode.md, plugin/references/scope-findings.md
@@ -1110,7 +1110,7 @@ Paths: mods/superdev-view/hooks/**
 
 Class: process
 Concepts: Triage record, Deferred finding, Observation
-Statement: Every finding or observation a trigger meets reaches a triage record, as a new record or as a comment on an open record that plainly states the same defect. An uncertain match, a comment that fails or is denied, and a store document that defines no comment call create a new record. The one exception is a store document that defines no triage record (ADR 0145).
+Statement: Every observation and every blocking related defect a trigger meets reaches a triage record, as a new record or as a comment on an open record that plainly states the same defect. An uncertain match, a comment that fails or is denied, and a store document that defines no comment call create a new record. The one exception is a store document that defines no triage record (ADR 0145). A harmless finding of the scope and a deferred finding get none (ADR 0358).
 Breaks: silently
 Check: none — whether two findings state the same defect is a judgment no test can check; a reviewer of a change to a triage-record writer applies it.
 Paths: plugin/references/store-records.md, plugin/references/scope-mode.md, plugin/references/scope-findings.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/implement-full.md, plugin/skills/plan/SKILL.md, plugin/references/implement-full-fix-cycle.md
@@ -1253,8 +1253,8 @@ Paths: plugin/lib/kb-apply.js, plugin/lib/kb-parent-link.js, plugin/skills/publi
 ### INV-0171
 
 Class: process
-Concepts: Minor queue, Minor sweep, 3-strike fix loop
-Statement: Every Minor finding a full-tier slice review leaves is fixed and reviewed inside the run, named in the run's report when it remains at the Minor sweep's cap, or deferred like any finding whose remedy adds a capability the Definition of Done never named. A slice merged with only Minor findings keeps its Minor queue entry, naming the slice by id, in the ledger until the Minor sweep settles it, and a run that stops or blocks before the sweep settles keeps the entry (ADR 0174, ADR 0098).
+Concepts: Minor queue, Closing batch, 3-strike fix loop
+Statement: Every harmless finding a slice review leaves is fixed in the closing batch, or named in the run's report when the batch leaves it out or takes it back. Where its text is lost, the report names its slice. Its queue entry stays in the ledger until the closing batch settles it, and a run that stops or blocks before that keeps the entry, one an earlier version queued included (ADR 0174, ADR 0358).
 Breaks: silently
 Check: tests/scope-ledger.test.js — the Minor queue verb's add, read, and clear, and a ledger with no queue section reading as an empty queue
 Paths: plugin/references/implement-full.md, plugin/references/run-handoff.md, plugin/lib/ledger-records.js, plugin/scripts/scope.js, plugin/references/implement-full-minor-sweep.md, plugin/references/implement-full-fix-cycle.md
@@ -1407,7 +1407,7 @@ Paths: plugin/skills/**, plugin/references/**, plugin/agents/**, plugin/lib/ci.j
 
 Class: process
 Concepts: Suite record, File run
-Statement: `/superdev:review` starts no full-suite run on its own, in scope mode or ad hoc, in every repository: its fix loop runs file runs, except one `scope.js test full` at a fix cycle's tip where the cycle closes a red full-suite result that names no failed test file, and the scope's full-suite evidence is the run handoff's record or the named CI checks, taken at `/superdev:ship`. An ad-hoc review runs the full command only where the operator asks for it, and never under `--chained`. `/superdev:submit-pr` runs no full-suite run before it opens the pull request (ADR 0255, ADR 0313).
+Statement: `/superdev:review` starts no full-suite run on its own, in scope mode or ad hoc, in every repository: its fix loop runs file runs, except one `scope.js test full` at a fix cycle's tip where `## CI` names no check and the cycle closes a red full-suite result that names no failed test file, and the scope's full-suite evidence is the run handoff's record or the named CI checks, taken at `/superdev:ship`. An ad-hoc review runs the full command only where the operator asks for it, and never under `--chained`. `/superdev:submit-pr` runs no full-suite run before it opens the pull request (ADR 0255, ADR 0313, ADR 0360).
 Breaks: silently
 Check: scripts/drift-check.js `scope-review-no-full-run` — the review prose instructs no full run outside the ad-hoc operator-asked clause; final-reviewer's invariant compliance judges the review and submit-pr prose
 Paths: plugin/skills/review/**, plugin/references/review-scope-*.md, plugin/agents/final-reviewer.md, plugin/skills/submit-pr/**, plugin/agents/submit-pr-step.md
@@ -1472,9 +1472,9 @@ Paths: plugin/hooks/scope-prune.js, plugin/lib/containment.js
 
 Class: safety
 Concepts: Reviewed tip, Delta review, Ledger
-Statement: A scope review records a reviewed tip only on a clean exit that leaves no finding standing except deferred ones, the stage line written or left alone, and an exit that makes the standing-defect writes clears it. A later invocation runs a delta review only when the recorded tip is an ancestor of the scope branch tip, the digest of `dod.md`'s criterion texts and tags equals the recorded one, and git can show a merge's remerge-diff; no record, a tip that is no ancestor, a changed digest, an unreadable record, or an older git reads the whole range (ADR 0273).
+Statement: A scope review records a reviewed tip at every tip it judged, a finding open or not, together with the open findings, the fix cycles spent, and the state of the closing batch. No exit clears the record while the scope branch still holds the tip. A later review reads the whole range only when there is no record, the record is unreadable, its open findings are missing or altered, the recorded tip is no first-parent ancestor of the scope branch tip, or git cannot show what changed. A changed Definition of Done leads to a delta review that judges every criterion again (ADR 0273, ADR 0359).
 Breaks: silently
-Check: the suite of `scope.js reviewed` — each whole-range fallback, the delta and unchanged cases, a digest unmoved by ticks and notes, and a ledger without the header
+Check: the suite of `scope.js reviewed` — each whole-range fallback, the delta and unchanged cases, a record with findings open, a changed criterion, a digest unmoved by ticks and notes, and a ledger without the header
 Paths: plugin/scripts/scope.js, plugin/lib/reviewed-tip.js, plugin/lib/ledger.js, plugin/references/review-scope-*.md
 
 ### INV-0202
@@ -1716,7 +1716,7 @@ Paths: plugin/lib/config.js, plugin/skills/ship/SKILL.md, plugin/references/depl
 
 Class: process
 Concepts: Unattended run, Chain start, Afk run
-Statement: When a doc pass at stage `reviewed`, `documented`, or `submitted` lands a commit that breaks a Definition-of-Done line a scope review had met, or records a related defect, `/superdev:document` starts `/superdev:review` on the scope itself, passing `--unattended` or `--conducted` through, at most once per run; both triggers share that one restart (ADR 0325). The claim of that one restart is recorded before the start, and a run trace that is missing, unreadable, or edited outside `scope.js` reads as the restart spent, and an edit stays recorded in the run's digest sidecar until the trace moves aside. A run whose ledger an adopt wrote reads as spent, also once its trace holds records, and the sidecar records the adopt until the trace moves aside (ADR 0353). A later doc pass in that run that breaks a met line again starts no review, and neither does an untick at an earlier stage: attended it prints `/superdev:review`, under `--unattended` it blocks the scope anchor naming the broken line, and under `--conducted` it makes a relayed stop. Every live-run document exit under `--unattended` before `shipped` that starts no successor blocks the scope anchor with a comment naming the stop and its reason, so no unattended doc pass ends its session with the anchor open and unblocked; an exit at `shipped` or `closed` leaves the anchor as it is.
+Statement: When a doc pass at stage `reviewed`, `documented`, or `submitted` lands a commit that breaks a Definition-of-Done line a scope review had met, or records a blocking related defect, `/superdev:document` starts `/superdev:review` on the scope itself, passing `--unattended` or `--conducted` through, at most once per run; both triggers share that one restart (ADR 0325). The claim of that one restart is recorded before the start, and a run trace that is missing, unreadable, or edited outside `scope.js` reads as the restart spent, and an edit stays recorded in the run's digest sidecar until the trace moves aside. A run whose ledger an adopt wrote reads as spent, also once its trace holds records, and the sidecar records the adopt until the trace moves aside (ADR 0353). A later doc pass in that run that breaks a met line again starts no review, and neither does an untick at an earlier stage: attended it prints `/superdev:review`, under `--unattended` it blocks the scope anchor naming the broken line, and under `--conducted` it makes a relayed stop. Every live-run document exit under `--unattended` before `shipped` that starts no successor blocks the scope anchor with a comment naming the stop and its reason, so no unattended doc pass ends its session with the anchor open and unblocked; an exit at `shipped` or `closed` leaves the anchor as it is.
 Breaks: silently
 Check: tests/scope-docs-restart.test.js — `docs restart` prints `started` once per run and `spent` after, on an untrusted trace, and after another writing verb or test run resealed an edited trace, and on an adopted run; final-reviewer's invariant compliance judges document's exits
 Paths: plugin/lib/docs-restart.js, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/references/response-shapes.md
@@ -1871,7 +1871,7 @@ Paths: plugin/scripts/sketch-render.js, plugin/references/design-sketch.md
 
 Class: process
 Concepts: Related defect, Triage record, Ledger, Unresolved defect
-Statement: A related defect a run meets leaves the chain only fixed, or as an Unresolved defect after the scope review's fix-loop cap, never as a triage record alone. Its `**Related:**` ledger bullet stands until a re-review confirms the fix or the cap moves it to `**Unresolved:**`. A standing `**Related:**` bullet holds every pre-merge stage write from `reviewed` on, and refuses `/superdev:submit-pr` and `/superdev:ship`'s merge, naming `/superdev:review`. On the fix list it is Important or above, never Minor (ADR 0325).
+Statement: A related defect is graded by its effect. A harmless one joins the closing batch or the report, with no record and no bullet. A blocking one leaves the chain only fixed, or as an Unresolved defect after the scope review's fix-loop cap, never as a triage record alone. Its `**Related:**` ledger bullet stands until a re-review confirms the fix or the cap moves it to `**Unresolved:**`. A standing `**Related:**` bullet holds every pre-merge stage write from `reviewed` on, and refuses `/superdev:submit-pr`'s submission and `/superdev:ship`'s merge, naming `/superdev:review`. A bullet an earlier version wrote is graded when the scope review starts (ADR 0325, ADR 0358).
 Breaks: silently
 Check: tests/scope-related.test.js — `related add` and `related resolve` write and remove the bullet, `get related` and `state` print it; final-reviewer's invariant compliance judges the capture, the fix list, and the gates
 Paths: plugin/references/scope-findings.md, plugin/references/review-scope-*.md, plugin/references/implement-*.md, plugin/skills/implement/SKILL.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/skills/submit-pr/SKILL.md, plugin/skills/ship/SKILL.md, plugin/skills/plan/SKILL.md, plugin/agents/final-reviewer.md, plugin/lib/ledger-records.js, plugin/lib/ledger-lifecycle.js, plugin/agents/submit-pr-step.md, plugin/agents/ship-step.md
@@ -2132,7 +2132,25 @@ Paths: plugin/skills/**, plugin/references/**, plugin/agents/**
 
 Class: safety
 Concepts: Dispatch sizing, Reviewed tip
-Statement: No dispatch of `final-reviewer` passes a model or an effort below that agent's default. Its clean verdict is recorded as the reviewed tip, so a defect a weakened review misses is not read again (ADR 0357, ADR 0273).
+Statement: No dispatch of `final-reviewer` or `test-reviewer` passes a model or an effort below that agent's default. Their verdict is recorded as the reviewed tip, so a defect a weakened review misses is not read again (ADR 0357, ADR 0273, ADR 0359).
 Breaks: silently
 Check: none — the dispatcher picks the size at runtime; final-reviewer's invariant compliance judges the prose that states the floor
 Paths: plugin/skills/**, plugin/references/**, plugin/agents/**
+
+### INV-0284
+
+Class: process
+Concepts: Blocking finding, Harmless finding, Final-reviewer, Test-reviewer, Slice-reviewer
+Statement: One rule grades every review finding, stated once and cited by every reviewer. A finding blocks only when the reviewer names a concrete case in which it loses work, merges something wrongly, breaks a Definition-of-Done criterion, stops a user in normal use, or exposes a secret or lets someone do what they may not. Red test evidence the operator did not set aside blocks too. Every other finding is harmless, a related defect in older code included (ADR 0358).
+Breaks: silently
+Check: none — whether a finding has such an effect is a judgment no test can check; final-reviewer's invariant compliance judges the prose that states the rule
+Paths: plugin/agents/**, plugin/references/review-checklist.md, plugin/references/scope-findings.md, plugin/skills/review/SKILL.md
+
+### INV-0285
+
+Class: safety
+Concepts: Code host, Stage, Named check
+Statement: A run has at most one open pull request. Where the repository names a CI check, the submit-pr step opens it as a draft before the scope review, and takes that same pull request over at submission. An open pull request below stage `submitted` permits no merge and ends no step early, and a run without one still goes through review (ADR 0360).
+Breaks: silently
+Check: none — final-reviewer's invariant compliance judges the open and the takeover; the merge verb's stage refusal is pinned by its own suite
+Paths: plugin/agents/submit-pr-step.md, plugin/agents/ship-step.md, plugin/references/run-handoff.md, plugin/references/review-scope-*.md, plugin/lib/merge.js
