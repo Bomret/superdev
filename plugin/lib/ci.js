@@ -214,11 +214,11 @@ function reportsOf(input) {
 
 // The judgment of the check-status `input` lines (`name<TAB>state[<TAB>link]`) for commit `sha` in `repo`, against the named
 // checks of that commit's `## CI` section: `{ kind, at, reason, standing, malformed }`, `kind` one of the **CI verdict**s, `at` the
-// resolved commit (`sha` as given where it resolves to none), `standing` the named checks that are not green, and `malformed`
-// true where the section holds both `none` and a name. Under `every` no section is read: each distinct check name the
+// resolved commit (`sha` as given where it resolves to none), `standing` the named checks that are not green, `checks` every
+// judged check with its reports as `{ name, reports }`, and `malformed` true where the section holds both `none` and a name. Under `every` no section is read: each distinct check name the
 // input reports is judged, in the order it first appears, so none is missing, and an input with no such line is green.
 function ciJudgment(repo, sha, input, every) {
-  const verdict = (kind, at, reason, malformed) => ({ kind, at, reason, standing: [], malformed: Boolean(malformed) });
+  const verdict = (kind, at, reason, malformed) => ({ kind, at, reason, standing: [], checks: [], malformed: Boolean(malformed) });
   const commit = resolveCommit(sha, repo);
   if (!commit) return verdict('cannot-judge', sha, `(${visible(sha)} resolves to no commit)`);
   const reported = reportsOf(input);
@@ -242,7 +242,7 @@ function ciJudgment(repo, sha, input, every) {
   const name = standing.some((s) => s.kind === 'failed') ? 'failed' : standing.length ? 'not-green' : 'green';
   // No `name<TAB>state` line at all is a read that delivered nothing: named as such, not green against named checks and
   // green under `every`, which then has no check to judge.
-  return { ...verdict(name, commit, reported.length ? '' : '(no check report read)'), standing };
+  return { ...verdict(name, commit, reported.length ? '' : '(no check report read)'), standing, checks: names.map((n) => ({ name: n, reports: byName.get(n) })) };
 }
 
 module.exports = { verbCi, verbCiWait, ciJudgment };

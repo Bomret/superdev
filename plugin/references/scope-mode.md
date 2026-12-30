@@ -15,7 +15,7 @@ names the file that holds the sections it maps. Read a mapped section from the f
   `## Pushing the scope branch`, `## The handover`, `## Unfinished work at a stop`, `## Merged slices the branch lacks`, and `## Bringing the scope branch to base`.
 - **`run-state.md`** — `## The ledger`, `## Following a run another machine moved on`, and `## Publishing run state`.
 - **`scope-findings.md`** — `## Degraded passes`, `## Unresolved defects`, `## Deferred findings`,
-  `## Warm cycles`, and `## Observations`.
+  `## Warm cycles`, `## A returned finding`, and `## Observations`.
 - **`shipped-run.md`** — `## Reading the posture at the merge commit`, `## Routing a shipped run`,
   `## Adopting a shipped original`, and `## Staged pages at close`.
 
@@ -431,7 +431,7 @@ with the operator's stop reason, which the conductor's `scope.js conduct steer �
 The stop denies every call of a step agent and of every worker beneath it at once, and lets the main loop's Bash calls
 pass whatever their text. Close the step as a relayed stop closes it, in its steps 1 and 2, and print
 `conducted: stopped` as the session's last line. Write no blocked status and no store comment (INV-0223). A review's
-`scope.js reviewed clear` runs before its `step block`. Tick no criterion and record no review from the partial report
+reviewed tip and review log stay as they stand (INV-0201). Tick no criterion and record no review from the partial report
 of a subagent the stop denied. Run no `wip commit`, `push`, `handover`, `abandon`, `discard`, or `publish`: the stop closes
 the step and does nothing else. Print the line `scope-branch.md`'s **No handover** states above the last line. No
 process signal, stdin write, or cross-session message carries a stop (INV-0239): the hook's denials are all of it. The anchor's `## Run state` stays as it was until the resumed session's exit publishes.

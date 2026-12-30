@@ -327,8 +327,6 @@ test('the covered tip and the reviewed tip leave each other alone', () => {
   const covered = ledgerText(f).match(/^\*\*Covered:\*\* .*$/m)[0];
   assert.strictEqual(f.sc(['reviewed', 'set', '--branch', 'feat/demo', '--root', f.root]).status, 0, 'reviewed set again');
   assert.strictEqual(ledgerText(f).match(/^\*\*Covered:\*\* .*$/m)[0], covered, 'reviewed set leaves the covered record');
-  assert.strictEqual(f.sc(['reviewed', 'clear', '--root', f.root]).status, 0, 'reviewed clear');
-  assert.strictEqual(ledgerText(f).match(/^\*\*Covered:\*\* .*$/m)[0], covered, 'reviewed clear leaves the covered record');
 });
 
 test('adopt of a snapshot carrying a covered tip leaves the ledger with none', () => {

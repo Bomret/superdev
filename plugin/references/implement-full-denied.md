@@ -1,7 +1,7 @@
 # Full tier: a denied dispatch
 
 Applies to the full playbook's controller, with `implement-full.md` still in force, when the permission classifier
-denies one of its dispatches: an implementer, a slice-reviewer, or a fix, in a slice's loop or in the Minor sweep.
+denies one of its dispatches: an implementer, a slice-reviewer, or a fix, in a slice's loop.
 
 ## A denied dispatch
 
@@ -17,14 +17,11 @@ run, for the verdict.
 - `relay` → a relayed stop, per `scope-mode.md`'s `## Conducted`.
 - `inline` → build the work yourself by the `agents/implementer.md` sections `implement-full.md`'s **A tiny slice is
   yours** names, with `### RED-test rule` and `### Sibling surfaces` for a fix. `### The loop` applies to a `behavior`
-  slice and to a fix whose finding names failing behavior. On a `behavior` slice build or slice fix, or a sweep fix, with a
-  skill path, follow `agents/implementer.md`'s `## The verify skill` as the implementer would, before the self-check,
-  the sweep's self-check on a sweep fix.
+  slice and to a fix whose finding names failing behavior. On a `behavior` slice build or slice fix with a
+  skill path, follow `agents/implementer.md`'s `## The verify skill` as the implementer would, before the self-check.
   - **A slice build or a slice fix** → build it in its slicetree, cut and prepared per `implement-full.md`'s `## Branch
     model` **A slicetree per slice**. Append the `## Self-check` entry under the heading the dispatch would have named
     (`Self-check — build`, or `Self-check — fix cycle <n>`). Then continue the loop at DAG loop step 3.
-  - **A sweep fix** → build it in the scopetree, with `## The sweep fix dispatch` too. Then continue the sweep at
-    `implement-full-minor-sweep.md`'s step 2, **The sweep's self-check**.
 
 **A denied `slice-reviewer`.** Applies to this tier's one verification dispatch. Write it with `scope.js degraded
 add-denial -`, the classifier's refusal piped through a quoted heredoc, then ask `scope.js denial slice-reviewer`, with

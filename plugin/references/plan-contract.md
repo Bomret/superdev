@@ -135,7 +135,7 @@ never from its box. The stage gate does not hold on it.
 **The warrant gates.** Applies to every slice by its `test-applicability` value.
 
 - `behavior` — the implementer does full TDD, and **slice-reviewer runs**: correctness, independent verification, and
-  on its first review the over-engineering lens, whose warranted cuts join that review's fix list.
+  on its first review the over-engineering lens, whose warranted cuts join that review's findings as Minors.
 - `mechanical` — pure move, rename, or format: no new test, and **the per-slice review is skipped**. The runs already
   in the loop and the scope's full-suite evidence `/superdev:ship` takes are the net, and the scope review
   catches correctness.

@@ -18,7 +18,7 @@ function treeHash(tree) {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'superdev-tree-hash-'));
     const env = { ...process.env, GIT_INDEX_FILE: path.join(dir, 'index') };
     const run = (args, runEnv, input) => {
-      const r = spawnSync('git', ['--no-optional-locks', ...args], { cwd: tree, env: runEnv, encoding: 'utf8', input, timeout: GIT_BOUND_MS, killSignal: 'SIGKILL', stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'ignore'] });
+      const r = spawnSync('git', ['--no-optional-locks', ...args], { cwd: tree, env: runEnv, encoding: 'utf8', input, timeout: GIT_BOUND_MS, killSignal: 'SIGKILL', stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'ignore'], windowsHide: true });
       return r.error || r.signal || r.status !== 0 ? null : r.stdout;
     };
     const git = (args, input) => run(args, env, input);

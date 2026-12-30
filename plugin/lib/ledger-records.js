@@ -79,11 +79,12 @@ function insertBullet(lines, name, text) {
 const DENIAL_PREFIX = 'denied: ';
 const RESET_PREFIX = 'denials reset: ';
 
-// The denied verification dispatches recorded since the last `degraded reset-denials` marker (ADR 0044); reads the ledger only.
-function denialCount(root) {
+// The denied verification dispatches recorded since the last `degraded reset-denials` marker (ADR 0044); reads the ledger only. With
+// `pass`, only those whose text opens with that pass's name.
+function denialCount(root, pass = '') {
   const bullets = readBullets(readLines(root), 'Degraded');
   const lastReset = bullets.map((b) => b.startsWith(RESET_PREFIX)).lastIndexOf(true);
-  return bullets.slice(lastReset + 1).filter((b) => b.startsWith(DENIAL_PREFIX)).length;
+  return bullets.slice(lastReset + 1).filter((b) => b.startsWith(DENIAL_PREFIX + pass)).length;
 }
 
 function verbDegraded(root, sub, text) {
@@ -191,7 +192,7 @@ function verbRelated(root, sub, text) {
 // `**Minors:**` is the Minor queue (ADR 0174, INV-0171): one bullet per full-tier slice that merged with open Minor
 // findings, naming the slice by id alone. The slice's progress log is derived from the id (`reports/<id>/progress.md`),
 // so no path is written. `add` refuses an id the slice table lacks and leaves one bullet for an id queued twice;
-// `clear` removes the line once the Minor sweep settles, and succeeds with no change when it is absent. Returns
+// `clear` removes the line once the scope review's closing batch settles, and succeeds with no change when it is absent. Returns
 // whether the ledger changed.
 function verbMinors(root, sub, id, argc) {
   if (sub === 'clear' && argc > 1) fail('minors clear takes no argument');
@@ -242,7 +243,7 @@ function verbDocs(root, sub, value) {
   return true;
 }
 
-// pr set: `**PR:**` records the pull request number `/superdev:submit-pr` opened, the moment it opens
+// pr set: `**PR:**` records the pull request number `/superdev:submit-pr` opened or took over, the moment it knows
 // it, so `/superdev:ship` reads it back instead of a code-host lookup by head branch — a reused branch
 // name (scope-branch.md's `## Cutting the scope branch` treats reuse as ordinary) leaves old, merged pull
 // requests on the host under the same head, and a lookup by branch alone could adopt one of those

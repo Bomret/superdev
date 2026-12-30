@@ -2,6 +2,8 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0360](0360-a-draft-pull-request-opens-before-the-review.md), under which decision 3's one full run applies only where `## CI` names no check.
+
 **Amended by:** [ADR 0358](0358-a-build-loop-runs-single-cases.md), whose build loop runs single cases, and whose carry
 of a test-file delta needs a `--listed` run.
 

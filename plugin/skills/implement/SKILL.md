@@ -38,28 +38,29 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 
 **Who dispatches.** Applies to every run. `full` dispatches `superdev:implementer` and `superdev:slice-reviewer` with per-slice specifics, never the whole plan. A `full` run's **tiny slice**, a `docs` slice or a `mechanical` slice whose `spec` names a single file, gets no dispatch: you build it yourself in its slicetree, and its merge, ledger, and trace steps stay the same (`implement-full.md`'s DAG loop step 2). `lite` dispatches none, and you carry the TDD discipline yourself.
 
-**The size of a dispatch.** Applies before every `superdev:implementer` and `superdev:slice-reviewer` dispatch of a `full` run: a first one, a re-dispatch, a fix, a re-review, and the Minor sweep's. Read `${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md` before the first, and again after a compaction or a resume, and size the dispatch by it.
+**The size of a dispatch.** Applies before every `superdev:implementer` and `superdev:slice-reviewer` dispatch of a `full` run: a first one, a re-dispatch, a fix, and a re-review. Read `${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md` before the first, and again after a compaction or a resume, and size the dispatch by it.
 
 **The `dispatch:` line.** Applies before each dispatch. Mark the log with a `dispatch:` line. Only an entry below the last such line is current (`${CLAUDE_PLUGIN_ROOT}/references/implement-full.md`'s `## Progress log (per slice)`).
 
 **A slice-reviewer's entry.** Applies to every `superdev:slice-reviewer` report. It appends its full findings, with their remedies, to the log its dispatch names, under the heading the dispatch names, and returns a summary (`${CLAUDE_PLUGIN_ROOT}/agents/slice-reviewer.md`'s `## Report`). Read its current entry for any step that needs more than the summary. A missing current entry goes back to that same reviewer through SendMessage first.
 
-**An implementer's entry.** Applies to a `superdev:implementer` that builds a slice, fixes a slice, or fixes a Minor sweep. Before it reports, it appends a self-check entry to its log, headed with its dispatch kind and cycle, marking an item `covered` only where the entry quotes what the item demands beside what the work does and naming each `not observable` item in its concerns, and returns its required report (`${CLAUDE_PLUGIN_ROOT}/agents/implementer.md`'s `## Self-check` and `## Report`). A report whose log holds no current entry under the dispatch's heading goes back to it before the review, and no slice-review dispatch carries the entry.
+**An implementer's entry.** Applies to a `superdev:implementer` that builds a slice or fixes a slice. Before it reports, it appends a self-check entry to its log, headed with its dispatch kind and cycle, marking an item `covered` only where the entry quotes what the item demands beside what the work does and naming each `not observable` item in its concerns, and returns its required report (`${CLAUDE_PLUGIN_ROOT}/agents/implementer.md`'s `## Self-check` and `## Report`). A report whose log holds no current entry under the dispatch's heading goes back to it before the review, and no slice-review dispatch carries the entry.
 
 **Narration.** Applies between dispatches. Tell the operator which slice moved and what comes next, with the size notes of the dispatch that returned.
 
 ## Invariants (both playbooks)
 
-**The fix loop's cap.** Applies to every slice's fix loop. Run at most 3 cycles, each counting whichever findings drove it, and never a fourth. After 3 cycles with a Critical or Important finding left that no exit below lets through, move the slice → `blocked` and escalate (re-slice, or hand to the human).
+**The fix loop's cap.** Applies to every slice's fix loop. Run at most 3 cycles, each counting whichever findings drove it, and never a fourth. The one fix after an answered question on a returned finding is no cycle. After 3 cycles with a Critical or Important finding left that no exit below lets through, move the slice → `blocked` and escalate (re-slice, or hand to the human).
 
 **Exits from the loop.** Applies to every review verdict in the loop, attended and unattended. A finding the loop leaves outside its fix list is a follow-up.
 
 - **Clean** → the loop ends.
-- **`full`, only Minor findings left, warranted cuts included** → the loop ends at once. The slice merges and its Minors join the Minor queue, which one sweep fixes before run handoff. `lite` runs no queue.
+- **A returned finding** → the question of `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## A returned finding`, whose one fix follows the answer outside the three cycles (INV-0084).
+- **`full`, only Minor findings left, warranted cuts included** → the loop ends at once. The slice merges and its Minors join the Minor queue, which the scope review's closing batch fixes. `lite` runs no queue.
 
 **The RED test.** Applies to every fix. A fix for a finding that names failing behaviour opens with a RED test reproducing it. A fix for a finding that names none (style, naming, doc polish) takes no RED test, and the re-review verifies it by reading. The implementer's report names the rule it applied to each finding.
 
-**Sibling surfaces.** Applies to every fix dispatch. Tell the implementer to search its own checkout for every other place that states the rule or behaviour the fix changes, bring each into agreement, and report each place it checked and each it changed. A place outside its checkout, the `AGENTS.md` hierarchy, and the knowledge base are reported unedited. Tell it also to fix every other instance of the defect a finding names within the files the scope changes (a slice fix: the slice's `<base>..HEAD`; a sweep fix: the scope's `<range-base>..HEAD`), to name each in its report, and to report an instance outside those files to you, unfixed. You judge its relation per **A defect no slice covers**. The re-review reads each named instance.
+**Sibling surfaces.** Applies to every fix dispatch. Tell the implementer to search its own checkout for every other place that states the rule or behaviour the fix changes, bring each into agreement, and report each place it checked and each it changed. A place outside its checkout, the `AGENTS.md` hierarchy, and the knowledge base are reported unedited. Tell it also to fix every other instance of the defect a finding names within the files the scope changes (the slice's `<base>..HEAD`), to name each in its report, and to report an instance outside those files to you, unfixed. You judge its relation per **A defect no slice covers**. The re-review reads each named instance.
 
 **The sibling check.** Applies to every fix report, before the next step.
 
@@ -70,7 +71,7 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 
 **A place for the doc pass.** Applies to a stale place in the `AGENTS.md` hierarchy or the knowledge base. `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Doc notes` states which places become a doc note, and how you write one.
 
-**A defect no slice covers.** Applies to a defect a dispatched agent's report surfaces, or one you meet, that no slice of this scope covers: an instance outside the scope's files and an inherited failure included. Apply `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Related defects` relation test. A related or unclear one takes that section's capture, its triage record and its `**Related:**` bullet for the scope review. An unrelated one is an observation: follow that file's `## Observations` section. File the record yourself, at once.
+**A defect no slice covers.** Applies to a defect a dispatched agent's report surfaces, or one you meet, that no slice of this scope covers: an instance outside the scope's files and an inherited failure included. Apply `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Related defects` relation test. A related or unclear one takes that section's **The grade**, which captures a blocking one for the scope review and logs a harmless one. An unrelated one is an observation: follow that file's `## Observations` section. File the record yourself, at once.
 
 **Recovery.** Applies after compaction. Trust the ledger and `git log` over memory. Re-dispatch no slice marked `merged`.
 
@@ -97,7 +98,7 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 **The config.** Applies to every start. Read `docs/agents/issue-tracker.md` (slice store), `docs/agents/code-management.md` (code host), `docs/agents/documentation.md` (documentation convention), `docs/agents/knowledge-base.md` (optional KB), and `docs/agents/verification.md` (test command).
 
 - **Slice store or code host missing** → call the Skill tool with `superdev:setup` (no argument: the full setup), then continue. Under `--unattended`, block.
-- **The verify skill** → read `docs/agents/verification.md`'s `## Verify skill` section once per run, per `${CLAUDE_PLUGIN_ROOT}/references/verify-skill.md`'s `## The section`, and read it again after a compaction or a resume rather than from memory. The playbook hands its path, or `none`, wherever it builds or fixes a `behavior` slice, and to the Minor sweep's fix and re-review. An absent section or `none` calls no setup and blocks nothing, `--unattended` included.
+- **The verify skill** → read `docs/agents/verification.md`'s `## Verify skill` section once per run, per `${CLAUDE_PLUGIN_ROOT}/references/verify-skill.md`'s `## The section`, and read it again after a compaction or a resume rather than from memory. The playbook hands its path, or `none`, wherever it builds or fixes a `behavior` slice. An absent section or `none` calls no setup and blocks nothing, `--unattended` included.
 - **`docs/agents/toolchain.md` absent while the repo has build manifests** (`package.json`, `*.csproj`/`*.sln`, `pom.xml`/`build.gradle*`, `pyproject.toml`, `Cargo.toml`, `go.mod`, …) → suggest **`/superdev:setup`** and continue.
 
 **The anchor reference.** Applies to a given argument. It names the feature by its scope anchor's store reference, resolved to the feature's **Scope name** per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an anchor reference`, whose refusal here names `/superdev:implement <anchor reference>`. Hand `scope.js` the Scope name unchanged.
@@ -164,7 +165,7 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 
 ## A mechanical finding
 
-**A mechanical finding.** Applies to every dispatcher weighing a fix list's findings when it sizes that dispatch (`${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md`), and to every reader of `${CLAUDE_PLUGIN_ROOT}/references/verify-skill.md`'s **A behavior-changing finding**: the fixer, the scope review's observation check, and the sweep re-review. A mechanical finding's fix changes no stated rule or behavior (a rename, a rewrap, a typo).
+**A mechanical finding.** Applies to every dispatcher weighing a fix list's findings when it sizes that dispatch (`${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md`), and to every reader of `${CLAUDE_PLUGIN_ROOT}/references/verify-skill.md`'s **A behavior-changing finding**: the fixer and the scope review's observation check. A mechanical finding's fix changes no stated rule or behavior (a rename, a rewrap, a typo).
 
 ## Red flags
 

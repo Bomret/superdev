@@ -8,13 +8,13 @@ subagents, and integrate serially; honor the controller's **Invariants** and **I
 - **Your own scopetree edits.** You implement no slice in the scopetree. Your commits there are the base step's
   renumber and citation commits (`## Bring in the base`), merge-conflict resolutions (DAG loop step 4), and a moved
   design doc from `run-init.md`'s **Move dirty design docs**.
-- **The end.** Once every slice is `merged`, settle the Minor queue (`## After the last merge`), then read
+- **The end.** Once every slice is `merged`, read
   `${CLAUDE_PLUGIN_ROOT}/references/run-handoff.md` as your last step.
 
 **The rare branches.** Applies to the branches that live in their own reference. Read each only when it fires, at the
 step that names it: a resumed run (`implement-full-resume.md`), a slice review with a Critical or Important finding or
-a finding to defer (`implement-full-fix-cycle.md`), a denied dispatch (`implement-full-denied.md`), a conflicted merge
-(`merge-conflicts.md`), and a non-empty Minor queue (`implement-full-minor-sweep.md`).
+a finding to defer (`implement-full-fix-cycle.md`), a denied dispatch (`implement-full-denied.md`), and a conflicted
+merge (`merge-conflicts.md`).
 
 ## Branch model
 
@@ -74,16 +74,16 @@ oldest-first, git-ignored record of how the slice unfolded, and you own it.
   slice.
 - **Pass its path** to every agent you dispatch for the slice, implementer, fix implementers, and reviewers, and tell
   each to append to it as it works. Tell each implementer, build and fix dispatches alike, to append one line after
-  each failing `scope.js test` run, what failed and what it tries next (an expected RED run, one short line). The sweep fix dispatch is outside this.
+  each failing `scope.js test` run, what failed and what it tries next (an expected RED run, one short line).
 - **After each agent returns**, append a one-line outcome yourself: agent, status, commit range or finding count.
 
 **Mark each dispatch.** Applies before each `implementer` or `slice-reviewer` dispatch, and before each resume message
 that continues one. Append the line `dispatch: <agent>` to the log, and name in the dispatch the heading of the agent's
 entry. A send-back to the same agent writes no marker.
 
-- An implementer's heading: `Self-check — build`, `Self-check — fix cycle <n>`, or `Self-check — sweep cycle <n>`.
-- A `slice-reviewer`'s heading: `Review — cycle <n>` (`<n>` the review cycle, 0 on a first review), `Review — sweep
-  cycle <n>`, or `Review — post-merge`.
+- An implementer's heading: `Self-check — build`, `Self-check — fix cycle <n>`, or `Self-check — fix after answer <n>`.
+- A `slice-reviewer`'s heading: `Review — cycle <n>` (`<n>` the review cycle, 0 on a first review), or `Review — after
+  answer <n>`.
 
 **The current entry.** Applies to every read of an agent's entry. An entry is the current one only where its heading
 stands below the log's last `dispatch:` line. An entry above it under the same heading, from a resumed slicetree, a
@@ -135,7 +135,7 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    - on a `behavior` slice, the verify skill's path, or `none` (`verify-skill.md`'s `## The section`). Every route
      that dispatches or resumes the implementer on that slice hands the same value: this dispatch, a re-dispatch after
      NEEDS_CONTEXT or BLOCKED, a slice fix dispatch, and a SendMessage resume. A `mechanical` or `docs` slice and a tiny
-     slice hand none. The sweep fix dispatch hands the path or `none` too (`implement-full-minor-sweep.md`'s step 1).
+     slice hand none.
 
    Wrap the dispatch in the after-step pair, `scope-findings.md`'s `## The after-step check`, with the id `<slice id>-build`.
 
@@ -171,7 +171,7 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
 3. **Per slice, when the implementer returns.**
 
    **The handover at a return.** Applies to every return of a `superdev:implementer`, whatever its status: a build, a
-   re-dispatch, a slice fix, and a sweep fix. Make a plain handover per `scope-branch.md`'s `## The handover` once the
+   re-dispatch, and a slice fix. Make a plain handover per `scope-branch.md`'s `## The handover` once the
    after-step check has run.
 
    **The status.** Applies to every implementer report.
@@ -184,8 +184,8 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
 
    **Defects no slice covers.** Applies to a defect the implementer reports, or one you meet in its report, that no
    slice of this scope covers: an instance outside the scope's files and an inherited failure included. Apply
-   `scope-findings.md`'s `## Related defects` relation test, and capture it now: a related or unclear one per that
-   section, with its `**Related:**` bullet, an unrelated one per `## Observations`.
+   `scope-findings.md`'s `## Related defects` relation test and act now: a related or unclear one per that
+   section's **The grade**, an unrelated one per `## Observations`.
 
    **A report whose log holds no self-check entry goes back.** Applies before the slice review of a slice's build,
    and before the re-review of a slice fix. Read the slice's progress log for the current entry under the heading this
@@ -235,7 +235,7 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    slice's report with the rule it would break. Each warranted cut joins the review's findings as a Minor.
    - A re-review gets no over-engineering pass.
    - No implementer runs on a slice after its last review. Every change to it, a cut included, lands in a fix cycle a
-     re-review reads, the slice's own or a Minor sweep cycle on the scope branch (`implement-full-minor-sweep.md`). A
+     re-review reads, or in the scope review's closing batch. A
      merge-conflict fix keeps its handling in step 4.
 
    **A Minor-only verdict merges the slice into the Minor queue.** Applies to a review, first or re-review, whose
@@ -300,16 +300,13 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
 
 ## After the last merge
 
-**Settle the Minor queue.** Applies once every slice is `merged`, before run handoff. Read the queue with `node
-"${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" get minors --root <run-root>`.
-
-- **Empty** → dispatch nothing, and go to run handoff.
-- **Non-empty** → read `${CLAUDE_PLUGIN_ROOT}/references/implement-full-minor-sweep.md` and run its `## Minor sweep`,
-  or continue it per its `## A resumed sweep`, before run handoff.
+**The Minor queue stays.** Applies once every slice is `merged`. A queued slice's findings wait for the scope review's
+closing batch (`review-scope-batch.md`), at which the review clears the queue. Dispatch nothing for them here, and go to
+run handoff.
 
 ## Leave the run standing
 
 **What stays.** Applies at the end of the playbook. A stray `<run-root>/slicetrees/*`, a leftover `slice/<scope>/*`
 branch, the run root, the scopetree, and `<run-root>/run.lock` stay for `/superdev:wrap-up`. The scopetree keeps
-`<branch>` checked out for `/superdev:review` and `/superdev:document`. Settle the Minor queue, then read
+`<branch>` checked out for `/superdev:review` and `/superdev:document`. Read
 `${CLAUDE_PLUGIN_ROOT}/references/run-handoff.md` next, without cleaning up.

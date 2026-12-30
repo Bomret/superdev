@@ -1,8 +1,8 @@
 'use strict';
 
 // Suite for plugin/scripts/scope.js's `discard` verb (ADR 0208, INV-0181): the one sanctioned removal of a run's ledger and run trace.
-// It removes `ledger.md`, `trace.jsonl`, an older release's `trace.log`, `run.lock`, the digest sidecar `digest.json` and its lock `digest.lock`, and the records `pushed-tips.json`, `fetch-pending`, and `handover-skipped`, each fixture
-// writing them in their production shapes, then the run root when that leaves it empty, and refuses a root outside the main
+// It removes `ledger.md`, `trace.jsonl`, the review log `findings.json`, an older release's `trace.log`, `run.lock`, the digest sidecar `digest.json` and its lock `digest.lock`, and the records `pushed-tips.json`, `fetch-pending`, and `handover-skipped`, each fixture
+// writing them in their production shapes. It removes the run root when that leaves it empty. It refuses a root outside the main
 // working tree's `.superdev/scopes/<scope>/` and a run whose stage is later than `planned`.
 
 const { test, after } = require('node:test');
@@ -31,12 +31,13 @@ const call = (argv) => {
     throw e;
   }
 };
-const RUN_FILES = ['ledger.md', 'trace.jsonl', 'trace.log', 'run.lock', 'digest.json', 'digest.lock', 'pushed-tips.json', 'fetch-pending', 'handover-skipped'];
+const RUN_FILES = ['ledger.md', 'trace.jsonl', 'findings.json', 'trace.log', 'run.lock', 'digest.json', 'digest.lock', 'pushed-tips.json', 'fetch-pending', 'handover-skipped'];
 function makeRun(scope, stage, extra) {
   const root = path.join(scopes, scope);
   fs.mkdirSync(root, { recursive: true });
   fs.writeFileSync(path.join(root, 'ledger.md'), `# Ledger — ${scope}\n\n**Stage:** ${stage}\n`);
   fs.writeFileSync(path.join(root, 'trace.jsonl'), '{"kind":"step","op":"set","name":"plan"}\n');
+  fs.writeFileSync(path.join(root, 'findings.json'), '{}\n');
   // An older release's trace beside it: discard removes it too.
   fs.writeFileSync(path.join(root, 'trace.log'), 'x\n');
   fs.writeFileSync(path.join(root, 'run.lock'), 'plan n\n');

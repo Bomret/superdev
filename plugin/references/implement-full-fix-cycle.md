@@ -3,8 +3,7 @@
 Applies to the full playbook's controller, read from `implement-full.md`'s DAG loop step 3 with that playbook in force:
 `## Fix cycles` and `## The re-review dispatch` when a slice review lists a Critical or Important finding outside the
 deferred ones, and `## Deferring a finding` before you act on a verdict with a finding that states an enhancement
-whose remedy may add a capability the slice's `spec` and the Definition of Done never named. The Minor sweep reads
-`## Deferring a finding` for its re-review too.
+whose remedy may add a capability the slice's `spec` and the Definition of Done never named.
 
 ## Fix cycles
 
@@ -13,11 +12,14 @@ ones. Dispatch **one** fresh `superdev:implementer` fix per cycle, never one per
 **complete** fix list. Re-review after each cycle with `## The re-review dispatch`, until the review lists no Critical
 or Important finding outside the deferred ones.
 
-- **The fix list** is read from the reviewer's current log entry: every finding except a deferred one,
-  the Minors included, each with its remedy. It carries every finding added or raised after reading the progress log,
-  and every earlier finding a re-review reports still open.
+- **The fix list** is read from the reviewer's current log entry: every Critical and Important finding
+  except a deferred one, each with its remedy. It carries every such finding added or raised after reading the progress
+  log, and every earlier one a re-review reports still open.
+- **A Minor stays out of it**, a warranted cut included. It is open until the slice merges, and then joins the Minor
+  queue (`implement-full.md`'s **A Minor-only verdict merges the slice into the Minor queue**).
 - **The cap, the exits, the RED test, the sibling surfaces, and the sibling check** follow `skills/implement/SKILL.md`'s
-  `## Invariants (both playbooks)`. The loop asks the operator nothing, attended, unattended, or conducted.
+  `## Invariants (both playbooks)`. The question of **A returned finding** is the one question the loop
+  asks the operator.
 
 **The fix dispatch.** Applies to every slice fix dispatch. Wrap it in the after-step pair, `scope-findings.md`'s `## The after-step check`, with the id `<slice id>-fix-<n>`. Hand it only these values:
 
@@ -35,6 +37,17 @@ Tell it to fix every finding on the list and to work its sibling surfaces, which
 `### Sibling surfaces`, `### Running tests`, `### A dependency you add`, `### Edit tools`, `## A failing
 test your slice did not cause`, `## Documentation`, `## Self-check`, and `## Report`.
 
+**A returned finding.** Applies to a re-review that names a finding as returned. Take `scope-findings.md`'s
+`## A returned finding` before the next cycle, and at the cap before its exit. The slice's progress log keeps this loop's
+own count, apart from the scope review's:
+
+- Append `returned: <finding> — earlier fixes <full commits>` before you ask, and `answered: <the operator's pick>` once
+  the answer is in, so a resumed run acts on it.
+- Make the one fix it allows with **The fix dispatch**, for this finding alone, with the id `<slice id>-fix-answer-<n>`,
+  the heading `Self-check — fix after answer <n>`, and the re-review heading `Review — after answer <n>`. Name the
+  chosen way as its remedy and the record to change. It counts as no cycle.
+- A chain whose log already holds an `answered:` line takes **At the cap**, whatever the cycle count.
+
 **At the cap.** Applies once the third cycle's re-review returns. Act as `skills/implement/SKILL.md`'s `## Invariants (both playbooks)`
 **Exits from the loop** state.
 
@@ -43,8 +56,7 @@ test your slice did not cause`, `## Documentation`, `## Self-check`, and `## Rep
 
 **A defect no slice covers.** Applies to a defect a fix report surfaces that no slice of this scope covers. Apply
 `scope-findings.md`'s `## Related defects` relation test to it. It never joins this slice's fix list: capture it per
-`implement-full.md`'s DAG loop step 3 **Defects no slice covers**, a related one with its `**Related:**` bullet for the
-scope review, an unrelated one as an observation.
+`implement-full.md`'s DAG loop step 3 **Defects no slice covers**.
 
 ## The re-review dispatch
 
@@ -62,7 +74,7 @@ progress log` own how the reviewer judges the range and the earlier findings, an
 
 **The deferral rules.** Applies to a finding whose remedy may add a capability the slice's `spec` and the Definition of
 Done never named. `scope-findings.md`'s `## Deferred findings` owns what defers, what never defers, the duplicate read,
-the triage record, the bullet, and re-entry at the scope review. Follow it, and add the slice loop's two rules below.
+the bullet, and re-entry at the scope review. Follow it, and add the slice loop's two rules below.
 
 - **A finding that states a defect** → it never defers, whatever its remedy adds: it stays on the fix list (INV-0250).
 - **A finding that states an enhancement** → it defers.
@@ -73,4 +85,4 @@ backstop for a finding the reviewer words differently.
 
 **A deferred-only verdict counts as clean.** Applies to every slice verdict. A deferred finding joins neither the fix
 list nor the Minor queue, and counts nowhere toward the cap's Critical or Important remainder. A Minor that states an
-enhancement whose remedy adds such a capability is a deferred finding with its triage record, never a queued Minor.
+enhancement whose remedy adds such a capability is a deferred finding, never a queued Minor.

@@ -4,7 +4,8 @@
 
 **The gate.** Applies to a review in a repository whose glossary (`CONTEXT.md`) defines **Prompt concept**. A
 repository whose glossary has no such entry gets no finding from this section, and its reviewers leave this file
-unread. `review-checklist.md`'s `## Binding rules` bind every lens of this section.
+unread. `review-checklist.md`'s `## Binding rules` and `## The effect rule` bind every lens
+of this section.
 
 **The subject.** Applies to a review subject, a change or standing code, that includes a governed body or a reference
 section a governed body directs its reader to read. A governed body is an agent body, or a file the glossary's
@@ -36,10 +37,10 @@ read. Judge each pair by **The test**.
 - A pointer that names a prompt concept or a reference section and adds no instruction of its own. A pointer that also
   restates its target's instruction is a restatement, and the test applies to the restated part.
 - A statement an invariant register entry requires in that governed body.
-- A pair that is no overlap can still differ, and **Grades** judges it.
+- A pair that is no overlap can still differ, and **Overlap or conflict** judges it.
 
-**Grades.** Applies to every pair that overlaps or differs. A same-instruction pair is **Minor**. A pair that
-instructs differently for one situation is **Important**, the glossary's No conflict invariant, unless one of the two
+**Overlap or conflict.** Applies to every pair that overlaps or differs. A same-instruction pair is an **overlap**. A
+pair that instructs differently for one situation is a **conflict**, the glossary's No conflict invariant, unless one of the two
 sentences names the rule it departs from: "instead of", "except", or a pointer to that concept.
 
 - A narrower condition alone states no precedence.
@@ -50,11 +51,11 @@ is no finding.
 
 | Pair | Verdict |
 |---|---|
-| "Applies to every dispatch. You report to the controller." beside "On every dispatch, report to the controller." | Minor: same condition, same instruction |
+| "Applies to every dispatch. You report to the controller." beside "On every dispatch, report to the controller." | overlap: same condition, same instruction |
 | "Name the specific smell." beside "For a security finding, also name the vulnerability class." | no finding: the second adds a condition and an effect |
 | "Apply `## Binding rules` in `review-checklist.md` to every finding." beside that section | no finding: a pointer that adds no instruction |
-| "Run the suite once." beside "On a docs slice, run no suite." | Important: neither sentence names the rule it departs from |
-| A listed skill's dispatch sentence "Run the suite once." beside the agent body's "Run the suite once." | Minor: the controller relays the sentence, so it forms a pair with the body it reaches |
-| A listed reference's dispatch sentence "Run the suite once." beside "Run the suite once." in a reference section the agent body directs its reader to read | Minor: the relayed sentence forms a pair with that section too |
+| "Run the suite once." beside "On a docs slice, run no suite." | conflict: neither sentence names the rule it departs from |
+| A listed skill's dispatch sentence "Run the suite once." beside the agent body's "Run the suite once." | overlap: the controller relays the sentence, so it forms a pair with the body it reaches |
+| A listed reference's dispatch sentence "Run the suite once." beside "Run the suite once." in a reference section the agent body directs its reader to read | overlap: the relayed sentence forms a pair with that section too |
 | A listed skill's "Dispatch the reviewer after the merge." beside the agent body's "Review the merge." | no finding: the first tells the controller when to dispatch and forms no pair |
-| A change that edits only a reference section, whose sentence repeats a sentence of the agent body that directs its reader to it | Minor: the section forms the pair, although no body is in the diff |
+| A change that edits only a reference section, whose sentence repeats a sentence of the agent body that directs its reader to it | overlap: the section forms the pair, although no body is in the diff |

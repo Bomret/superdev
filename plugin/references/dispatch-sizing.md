@@ -13,8 +13,8 @@ over, higher or lower than the agent's default, a model costlier than your own i
 - Choose each value on its own. One you leave out takes the default in the agent's frontmatter.
 - A default of `model: inherit` reads as your own model.
 - `effort` takes a level. `inherit` is not a level.
-- A model or an effort the operator names for a dispatch is the value it runs at. A `final-reviewer` dispatch keeps
-  **The floor**.
+- A model or an effort the operator names for a dispatch is the value it runs at. A `final-reviewer` or
+  `test-reviewer` dispatch keeps **The floor**.
 
 **What to weigh.** Applies when you choose the size. Weigh the work itself:
 
@@ -24,7 +24,7 @@ over, higher or lower than the agent's default, a model costlier than your own i
 - how many files and rules the work spans;
 - an earlier attempt at the same work that failed or came back blocked.
 
-**The floor.** Applies to every dispatch of `final-reviewer`, in every mode, derive mode and a child of its own type
+**The floor.** Applies to every dispatch of `final-reviewer` and of `test-reviewer`, in every mode, derive mode and a child of its own type
 included. Pass `opus` or a stronger model, or none, and `medium` or a higher effort, or none (INV-0283). `sonnet` and
 `haiku` are below the floor, and a higher effort never makes up for a weaker model. Every other agent may run below its
 default.

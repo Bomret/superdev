@@ -4,14 +4,11 @@
 
 **Its reader.** Applies to `slice-reviewer` alone. It judges this section's entry against a slice's progress log, and
 adds the finding in its `### After reading the progress log` section, never in the blind pass.
-`review-checklist.md`'s `## Binding rules` bind every lens of this section.
+`review-checklist.md`'s `## Binding rules` and `## The effect rule` bind every lens of this section.
 
 **Unverified dependency.** Applies to a new dependency: a direct dependency the diff declares in a package manifest,
-development dependencies included. Report it as a Critical finding when no progress-log line names that exact package
-together with a URL. A missing progress log makes every new dependency Critical.
-
-- **A log seeded for a post-merge review** → a log holding the line `records lost` takes no finding: the slice merged
-  after a review that ran this check against the records. Name each new dependency as a "cannot verify from diff" item.
+development dependencies included. Report it as a finding when no progress-log line names that exact package
+together with a URL. A missing progress log leaves every new dependency unverified.
 
 - **Not new dependencies** → a lockfile-only change, a version change of a dependency already present, an addition
   outside a manifest (a CI action, a container image, a one-off runner), and a dependency the repository itself
