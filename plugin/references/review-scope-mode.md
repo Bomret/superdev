@@ -357,8 +357,15 @@ line per bullet `scope.js get deferred` prints, an earlier invocation's included
 - The loop ends when no blocking finding is open outside the deferred ones, or when the **3-strike cap** is reached. Only the cap ends it while a related item stands (§4.6).
 - **A harmless finding a re-review raises** joins the closing batch and starts no cycle.
 - The cap is **3 cycles in total, every cycle counting**, whichever findings drove it. §4.1's **The moved base** states what its merge counts.
+- **A returned finding** (`${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## A returned finding`) → log it with `findings add blocking --returns <earlier id>`, and take **The returned finding** before any other cycle or the cap.
 - **At the cap, a finding in the fix list still stands** → take `review-scope-holds.md`'s `## At the cap`.
 - **A clean verdict**, one that leaves no blocking finding open, ends the loop, attended, unattended, or conducted. **The closing batch** follows, then §4.10.
+
+**The returned finding.** Applies to a finding logged with `--returns`. Ask `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s **The question**, as a `step: question` line that names the finding's id, with the rest in the report above it. `scope.js findings list --root <run-root>` gives a fresh agent the finding, its `returns` line, and the commit of each earlier fix.
+
+- **A way that changes the rule** → `scope.js findings cycle blocking --after-answer <id> --root <run-root>` counts the fix. Make **The fix dispatch** for this finding alone, with the chosen way as its remedy and the record to change named, then **The report check** and the re-review.
+- **The criterion accepted as unmet** → §4.6's **Accepted** writes, then `findings set <id> accepted`.
+- **The verb refuses the count** → the chain had its fix. Take `review-scope-holds.md`'s `## At the cap`. A finding still open after the fix takes it too.
 
 **The closing batch.** Applies once no blocking finding is open, on every route to §4.10, a clean first verdict and §4.1's `unchanged` route included. Take `${CLAUDE_PLUGIN_ROOT}/references/review-scope-batch.md`'s `## The closing batch`. It fixes the harmless findings of the review log in one dispatch, one reviewer reads it once, and nothing in it holds the stage or blocks the run (INV-0094).
 

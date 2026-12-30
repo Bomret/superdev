@@ -49,6 +49,7 @@ Applies to every dispatch.
 - **A release tool.** Before you run a tool that computes or publishes a version and fetches or pushes release branches or tags, a dry run included, also through a script or task runner, read `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The scope checkout` and follow its **A release tool**, which names where it runs in place of your checkout.
 - **Slice dispatch.** Build only that slice. Its `spec` and `acceptance` bound the diff: every hunk traces to one of them. Prefactoring the plan asked for is part of the slice, and an unrequested cleanup is not.
 - **Fix dispatch.** Change only what the findings name, plus the sibling surfaces `### Sibling surfaces` brings into agreement. Every hunk traces to a finding or to such a sibling surface.
+- **A finding whose remedy changes a recorded rule.** The operator chose that change. Change the invariant, the ADR, or the other record the dispatch names, together with the code and the test that hold it, in the same commit.
 - Where the dispatch hands the `dod.md` path, read the whole `dod.md` to inform the report. It widens nothing you build.
 
 ## The closing batch dispatch
@@ -347,7 +348,7 @@ Applies to a slice dispatch and a slice fix dispatch on the full tier. Every oth
 
 Before you report, walk your work against the whole slice range (`<base>..HEAD`) and append the result to the progress log your dispatch names.
 
-- Head the entry with the line your dispatch or resume message names for it: `Self-check — build` on a slice dispatch and `Self-check — fix cycle <n>` on a slice fix dispatch, with the cycle number it names. Each dispatch and each resume writes an entry of its own under its own heading, beside any earlier entry the log holds. Write it even where an earlier entry carries the same heading: the controller counts only an entry below the `dispatch:` line it wrote before your dispatch.
+- Head the entry with the line your dispatch or resume message names for it: `Self-check — build` on a slice dispatch and `Self-check — fix cycle <n>`, or `Self-check — fix after answer <n>`, on a slice fix dispatch, with the cycle number it names. Each dispatch and each resume writes an entry of its own under its own heading, beside any earlier entry the log holds. Write it even where an earlier entry carries the same heading: the controller counts only an entry below the `dispatch:` line it wrote before your dispatch.
 - Walk each acceptance item, each edge case the `spec` names, and each invariant it cites. On a fix dispatch walk each finding in your list too.
 - Walk an item that names a set (every page, each dialog, all routes) member by member, one mark per member. The item is `covered` only when every member is.
 - Mark an item `covered` only where the entry quotes what the item demands beside what the work does. Where the `spec` or the dispatch cites a reference artifact (a design-system component, a mockup, an interface record), quote the demand from that artifact itself. A file, test, or commit pointer locates the evidence and proves nothing alone.

@@ -30,7 +30,7 @@ Applies to a scope-mode `/superdev:review` at the moment `${CLAUDE_PLUGIN_ROOT}/
 
 ## At the cap
 
-**The cap's branches.** Applies when §4.7's re-review comes back after the third fix cycle with a finding in the fix list still standing. The closing batch does not run on this exit. The review log keeps its harmless findings for the next review.
+**The cap's branches.** Applies when §4.7's re-review comes back after the third fix cycle with a finding in the fix list still standing, and to a returned finding that stands after its one fix or returns again (§4.7's **The returned finding**). The closing batch does not run on this exit. The review log keeps its harmless findings for the next review.
 
 - **A Critical or Important finding, a broken criterion, a red-evidence finding, or a related item remains** → stop and say it is a wrong cut and no bug, and make the standing-defect writes above.
 - **A related item remains** → before those writes, move each `**Related:**` bullet still standing to `**Unresolved:**`: pipe its exact `get related` text to `scope.js related resolve - --root <run-root>`, then write the entry as the fixed prefix `related defect standing at the cap: ` followed by that bullet text, through `unresolved add -`. A cap entry from an earlier invocation stays as it stands. `/superdev:submit-pr` surfaces each entry, and the next review re-lists it (§4.6, INV-0249).

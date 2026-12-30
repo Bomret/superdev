@@ -83,6 +83,7 @@ Applies to a re-review.
 Your blind pass covers the fix cycle's range. The earlier findings live in the progress log. Read them there after the blind pass and judge each one.
 
 - Close a finding only from the diff and the recorded runs, except an **Unverified dependency** finding. Report it still open otherwise.
+- Name a blocking finding as `returned` where it breaks the same recorded rule, or the same contract at the same place, as a finding an earlier cycle fixed. Name that earlier finding beside it, its fixing commit, and the rule. An earlier finding its cycle did not fix is `still open` and never `returned`.
 - An **Unverified dependency** finding closes by `## Dependency verification`.
 - Report a defect you find outside the range, where the fix or an earlier finding led you.
 - A fix cycle's range that holds no change leaves you judging the earlier findings alone.
@@ -181,7 +182,7 @@ Applies to every review.
 This is the shape of your entry in the progress log (`## Progress-log append`). Your report is the summary `## Report` states.
 
 ```
-<the heading your dispatch names: Review — cycle <n>>
+<the heading your dispatch names: Review — cycle <n>, or Review — after answer <n>>
 
 ### Issues
 #### Critical (blocking)

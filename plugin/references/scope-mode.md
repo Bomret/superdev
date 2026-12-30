@@ -15,7 +15,7 @@ names the file that holds the sections it maps. Read a mapped section from the f
   `## Pushing the scope branch`, `## The handover`, `## Unfinished work at a stop`, `## Merged slices the branch lacks`, and `## Bringing the scope branch to base`.
 - **`run-state.md`** — `## The ledger`, `## Following a run another machine moved on`, and `## Publishing run state`.
 - **`scope-findings.md`** — `## Degraded passes`, `## Unresolved defects`, `## Deferred findings`,
-  `## Warm cycles`, and `## Observations`.
+  `## Warm cycles`, `## A returned finding`, and `## Observations`.
 - **`shipped-run.md`** — `## Reading the posture at the merge commit`, `## Routing a shipped run`,
   `## Adopting a shipped original`, and `## Staged pages at close`.
 

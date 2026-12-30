@@ -50,11 +50,12 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 
 ## Invariants (both playbooks)
 
-**The fix loop's cap.** Applies to every slice's fix loop. Run at most 3 cycles, each counting whichever findings drove it, and never a fourth. After 3 cycles with a Critical or Important finding left that no exit below lets through, move the slice → `blocked` and escalate (re-slice, or hand to the human).
+**The fix loop's cap.** Applies to every slice's fix loop. Run at most 3 cycles, each counting whichever findings drove it, and never a fourth. The one fix after an answered question on a returned finding is no cycle. After 3 cycles with a Critical or Important finding left that no exit below lets through, move the slice → `blocked` and escalate (re-slice, or hand to the human).
 
 **Exits from the loop.** Applies to every review verdict in the loop, attended and unattended. A finding the loop leaves outside its fix list is a follow-up.
 
 - **Clean** → the loop ends.
+- **A returned finding** → the question of `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## A returned finding`, whose one fix follows the answer outside the three cycles (INV-0084).
 - **`full`, only Minor findings left, warranted cuts included** → the loop ends at once. The slice merges and its Minors join the Minor queue, which the scope review's closing batch fixes. `lite` runs no queue.
 
 **The RED test.** Applies to every fix. A fix for a finding that names failing behaviour opens with a RED test reproducing it. A fix for a finding that names none (style, naming, doc polish) takes no RED test, and the re-review verifies it by reading. The implementer's report names the rule it applied to each finding.

@@ -232,6 +232,36 @@ message. It carries each of these, the fix duties, the test-run bound, and the r
 list. `review-scope-mode.md`'s §2 **The warm re-review** owns how the cycle's re-review continues the `final-reviewer`
 whose verdict the cycle fixes, its subject, and its fresh whole-range fallback.
 
+## A returned finding
+
+**What returns.** Applies to every re-review of a slice's fix loop and of the scope review's fix cycles. A **returned
+finding** is a blocking finding that breaks the same recorded rule, or the same contract at the same place, as one an
+earlier cycle fixed. The reviewer names that earlier finding. A finding its cycle did not fix is still open and has not
+returned, and a break of the closing batch follows the batch's own rules.
+
+**The question.** Applies to the first return of a chain, a finding and its earlier forms, in place of the next cycle
+and after the third one too. Stop the cycles and ask the operator. The message holds what a fresh agent needs to act on
+the answer alone:
+
+- the finding, with its `file:line` and its concrete case;
+- each earlier fix, with what it changed and its full commit;
+- the recorded rule behind it: the invariant, the ADR, or the criterion, quoted, or that no record states one;
+- two ways to change that rule, the recommended one first, each with what the code then does. Where the rule is a
+  criterion, one of the two accepts that criterion as unmet, with the operator's reason.
+
+- **`--unattended`** → block per `scope-mode.md`'s `## Unattended`, the comment holding the same facts.
+- **`--conducted`** → a relayed stop per `scope-mode.md`'s `## Conducted`, the report above the marker holding them.
+
+**The answer.** Applies to the operator's pick, or a third way in their own words.
+
+- **A way that changes the rule** → one more fix, for this finding alone. It changes the recorded rule together with the
+  code, and a re-review reads it. It spends none of the loop's three cycles, so the other open findings and the cycles
+  left stay as they are.
+- **The criterion accepted as unmet** → write the `accepted:` note, as `dod-ticks.md`'s `## The note rule` states, and
+  run no fix. The finding is settled.
+- **The finding still open after that fix, or a second return of its chain** → the loop's exit at the cap. Each chain has
+  one question and one such fix.
+
 ## Related defects
 
 **The relation test.** Applies to every real defect a run meets that no slice of it covers, whoever meets it: an

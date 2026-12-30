@@ -36,6 +36,17 @@ Tell it to fix every finding on the list and to work its sibling surfaces, which
 `### Sibling surfaces`, `### Running tests`, `### A dependency you add`, `### Edit tools`, `## A failing
 test your slice did not cause`, `## Documentation`, `## Self-check`, and `## Report`.
 
+**A returned finding.** Applies to a re-review that names a finding as returned. Take `scope-findings.md`'s
+`## A returned finding` before the next cycle, and at the cap before its exit. The slice's progress log keeps this loop's
+own count, apart from the scope review's:
+
+- Append `returned: <finding> — earlier fixes <full commits>` before you ask, and `answered: <the operator's pick>` once
+  the answer is in, so a resumed run acts on it.
+- Make the one fix it allows with **The fix dispatch**, for this finding alone, with the id `<slice id>-fix-answer-<n>`,
+  the heading `Self-check — fix after answer <n>`, and the re-review heading `Review — after answer <n>`. Name the
+  chosen way as its remedy and the record to change. It counts as no cycle.
+- A chain whose log already holds an `answered:` line takes **At the cap**, whatever the cycle count.
+
 **At the cap.** Applies once the third cycle's re-review returns. Act as `skills/implement/SKILL.md`'s `## Invariants (both playbooks)`
 **Exits from the loop** state.
 

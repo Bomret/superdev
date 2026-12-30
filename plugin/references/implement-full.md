@@ -81,8 +81,9 @@ oldest-first, git-ignored record of how the slice unfolded, and you own it.
 that continues one. Append the line `dispatch: <agent>` to the log, and name in the dispatch the heading of the agent's
 entry. A send-back to the same agent writes no marker.
 
-- An implementer's heading: `Self-check — build` or `Self-check — fix cycle <n>`.
-- A `slice-reviewer`'s heading: `Review — cycle <n>` (`<n>` the review cycle, 0 on a first review).
+- An implementer's heading: `Self-check — build`, `Self-check — fix cycle <n>`, or `Self-check — fix after answer <n>`.
+- A `slice-reviewer`'s heading: `Review — cycle <n>` (`<n>` the review cycle, 0 on a first review), or `Review — after
+  answer <n>`.
 
 **The current entry.** Applies to every read of an agent's entry. An entry is the current one only where its heading
 stands below the log's last `dispatch:` line. An entry above it under the same heading, from a resumed slicetree, a
