@@ -20,16 +20,19 @@ is never a stage value and never a failure of the code. Two shapes occur:
 
 **The verdict.** Applies to a denied dispatch on a live scope run, after the denial is recorded. Run `node
 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" denial <pass> [--unattended | --conducted] --root <run-root>`, with `<pass>` one of
-`implementer`, `fix`, `final-reviewer`, `slice-reviewer`, or `doc-reader`, `--unattended` on an unattended run, and
+`implementer`, `fix`, `final-reviewer`, `test-reviewer`, `slice-reviewer`, or `doc-reader`, `--unattended` on an unattended run, and
 `--conducted` on a conducted run. It prints one verdict line:
 
-- `inline` → do the pass inline, say so in the report, and continue. An attended run gets `inline` for every denial,
-  with no cap.
+- `dispatch-again` → dispatch a fresh agent of the same kind once, at every tier. The first denial of `final-reviewer`
+  and the first of `test-reviewer` since the last reset print it, each counted alone.
+- `inline` → do the pass inline, say so in the report, and continue. An attended run gets `inline` for every other
+  denial, with no cap.
 - `block implementer` → an unattended denied authoring dispatch blocks.
 - `block unknown-tier`, `block authored`, `block second-denial` → an unattended denied verification dispatch blocks, per
   `scope-mode.md`'s `## Unattended`: the tier is unknown (INV-0056), the controller authored what the pass verifies (a
   lite run, or a full run with a `docs` or `mechanical` row; never a `slice-reviewer`, which verifies a slice a
-  dispatched implementer built), or the run's second denial since the last reset arrived.
+  dispatched implementer built), or the run's second denial since the last reset arrived, which for
+  `final-reviewer` and `test-reviewer` is the second of that kind.
 - `relay` → a conducted run prints it wherever an unattended run prints a `block …` verdict, and the reader makes a
   relayed stop, per `scope-mode.md`'s `## Conducted`.
 - A refusal → the pass name is outside the known set, or no denial of a verification pass is recorded since the last
@@ -45,8 +48,8 @@ unattended alike. A denied authoring dispatch (`doc-writer`) follows its skill's
 
 **Recording a denial.** Applies to a denied verification dispatch on a live run. Pipe the bullet through a quoted
 heredoc (`<<'SUPERDEV_TEXT_EOF'`) to `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" degraded add-denial - --root
-<run-root>`, which prefixes it `denied: `, before asking for the verdict. The bullet quotes the classifier's refusal
-text beside the name of the pass, newlines flattened to spaces, cut at about 200 characters with an ellipsis, worded
+<run-root>`, which prefixes it `denied: `, before asking for the verdict. The bullet opens with the name of the
+pass, `scope.js denial` counting by it for `final-reviewer` and `test-reviewer`, and quotes the classifier's refusal text after it, newlines flattened to spaces, cut at about 200 characters with an ellipsis, worded
 as `neutral-text.md`'s `## The rule` states.
 
 - `add-denial` refuses a newline.
@@ -69,7 +72,7 @@ already on the line is recorded once:
 ```markdown
 **Stage:** reviewed
 **Degraded:**
-- denied: whole-scope review ran inline — final-reviewer dispatch denied by the permission classifier, "this delegation would let the agent review its own changes without user oversight" (2026-08-02)
+- denied: final-reviewer dispatch denied by the permission classifier, whole-scope review ran inline — "this delegation would let the agent review its own changes without user oversight" (2026-08-02)
 ```
 
 - A run with nothing to report carries no such line.

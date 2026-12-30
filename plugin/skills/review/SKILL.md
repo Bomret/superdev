@@ -136,7 +136,7 @@ Review a change end to end. §1 decides the mode before any dispatch.
 
 ## 2. Review (parallel, read-only)
 
-**The dispatch.** Applies to every review. Dispatch both reviewers in parallel. Scale the dispatch by the skip rules below.
+**The dispatch.** Applies to every review. Dispatch both reviewers in parallel. Scale the dispatch by the skip rules below. A scope's first full review adds `superdev:test-reviewer`, per `${CLAUDE_PLUGIN_ROOT}/references/review-scope-mode.md`'s **The first full review**.
 
 **The size of a dispatch.** Applies before every reviewer and implementer dispatch of an ad-hoc review, the inline fix's and its fresh re-reviewer included. Read `${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md` once per run, and again after a compaction or a resume, and size the dispatch by it.
 
@@ -172,7 +172,7 @@ Review a change end to end. §1 decides the mode before any dispatch.
 - **Nothing plausible to cut** (a diff that changes only human-facing docs, such as a README, an ADR, or a glossary, or a diff already lean) → skip `simplicity-reviewer`.
 - **`final-reviewer`** is never skipped.
 
-**The reviewers' integration limit.** Applies to both reviewer dispatches. Ask neither reviewer to integrate: the base branch changes only through `scope.js merge` (ADR 0334), and each command below is the controller's.
+**The reviewers' integration limit.** Applies to every reviewer dispatch. Ask no reviewer to integrate: the base branch changes only through `scope.js merge` (ADR 0334), and each command below is the controller's.
 
 - `git merge`, `git push`, `git rebase`, `git pull`, or `git subtree push`;
 - `scope.js push` or `scope.js handover`;
@@ -183,15 +183,15 @@ Review a change end to end. §1 decides the mode before any dispatch.
 **A denied `final-reviewer` dispatch.** Applies when the permission classifier denies the dispatch. The denial is a degraded pass. Follow `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Degraded passes` section.
 
 - **An ad-hoc run** → attended, unattended, or conducted, review inline yourself and say so in §3's report. An ad-hoc run has no run root, records no denial, and asks no verdict.
-- **A live scope run** → take the writes of `${CLAUDE_PLUGIN_ROOT}/references/review-scope-denials.md`'s `## A denied final-reviewer dispatch`, then ask `scope.js denial final-reviewer [--unattended | --conducted] --root <run-root>` for the verdict, passing `--unattended` on an unattended run and `--conducted` on a conducted run: `inline` → review inline yourself and say so in §3's report, a `block …` verdict blocks, and `relay` makes a relayed stop.
+- **A live scope run** → take the writes of `${CLAUDE_PLUGIN_ROOT}/references/review-scope-denials.md`'s `## A denied final-reviewer or test-reviewer dispatch`, then ask `scope.js denial final-reviewer [--unattended | --conducted] --root <run-root>` for the verdict, passing `--unattended` on an unattended run and `--conducted` on a conducted run: `dispatch-again` → dispatch a fresh one, `inline` → review inline yourself and say so in §3's report, a `block …` verdict blocks, and `relay` makes a relayed stop.
 
 ## 3. Report
 
-**The consolidated report.** Applies to every review. Consolidate both verdicts into **one** report. Never relay them side by side.
+**The consolidated report.** Applies to every review. Consolidate every reviewer's verdict into **one** report. Never relay them side by side.
 
 ```
 ### Strengths
-[merged from both reviewers, deduped]
+[merged from the reviewers, deduped]
 
 ### Issues
 #### Critical (blocking)
@@ -216,7 +216,7 @@ Unread: [none | <path>, … | not reported | not run — <reason>]
 
 **The Unread line.** Applies to §3's consolidated report, ad-hoc, `--chained`, and scope mode alike. The inline fix's report relays no Unread line (`review-inline-fix.md`). End it with one merged `Unread:` line (`CONTEXT.md` → **Unread line**), whatever the finding list holds.
 
-- **The merge.** The line names `final-reviewer`'s unread paths, then the paths you left unread yourself: the untracked files a `--chained` run keeps outside its range. It reads `none` only when both parts are empty.
+- **The merge.** The line names the unread paths of `final-reviewer`, and of `test-reviewer` where one ran, then the paths you left unread yourself: the untracked files a `--chained` run keeps outside its range. It reads `none` only when every part is empty.
 - **An inline review** after a denied dispatch states its own line over the subject's changed files, the same way.
 - **A reviewer report with no `Unread:` line** → `Unread: not reported`, never `none`.
 - **A route that dispatches no `final-reviewer`** → `Unread: not run — <reason>`.

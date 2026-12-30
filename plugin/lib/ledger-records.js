@@ -79,11 +79,12 @@ function insertBullet(lines, name, text) {
 const DENIAL_PREFIX = 'denied: ';
 const RESET_PREFIX = 'denials reset: ';
 
-// The denied verification dispatches recorded since the last `degraded reset-denials` marker (ADR 0044); reads the ledger only.
-function denialCount(root) {
+// The denied verification dispatches recorded since the last `degraded reset-denials` marker (ADR 0044); reads the ledger only. With
+// `pass`, only those whose text opens with that pass's name.
+function denialCount(root, pass = '') {
   const bullets = readBullets(readLines(root), 'Degraded');
   const lastReset = bullets.map((b) => b.startsWith(RESET_PREFIX)).lastIndexOf(true);
-  return bullets.slice(lastReset + 1).filter((b) => b.startsWith(DENIAL_PREFIX)).length;
+  return bullets.slice(lastReset + 1).filter((b) => b.startsWith(DENIAL_PREFIX + pass)).length;
 }
 
 function verbDegraded(root, sub, text) {

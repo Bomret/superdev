@@ -550,7 +550,7 @@ module.exports = ({ assert, path, fixture, found, realRoot }) => {
   const reviewSkill = path.join('skills', 'review', 'SKILL.md');
   const finalReviewer = path.join('agents', 'final-reviewer.md');
   const fullRun = (files) =>
-    scanScopeReviewNoFullRun(fixture({ 'skills/review/SKILL.md': 'x\n', 'agents/final-reviewer.md': 'x\n', ...files }));
+    scanScopeReviewNoFullRun(fixture({ 'skills/review/SKILL.md': 'x\n', 'agents/final-reviewer.md': 'x\n', 'agents/test-reviewer.md': 'x\n', ...files }));
   for (const [text, label] of [
     ['Then run `node scope.js test full` in the scope checkout.\n', 'scope.js test full'],
     ['Record it, then run `test whole`.\n', 'test whole'],
@@ -596,7 +596,10 @@ module.exports = ({ assert, path, fixture, found, realRoot }) => {
   );
   assert.deepEqual(
     scanScopeReviewNoFullRun(fixture({ 'skills/review/SKILL.md': 'x\n' })),
-    [{ source: finalReviewer, missing: true }],
+    [
+      { source: finalReviewer, missing: true },
+      { source: path.join('agents', 'test-reviewer.md'), missing: true },
+    ],
     'scope-review-no-full-run: a missing document is a missing-document gap',
   );
 

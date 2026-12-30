@@ -17,7 +17,7 @@ const { drivePath } = require('./drive-path.js');
 
 // The agent names superdev ships, in every prefix spelling Claude Code may report, and the step agents among them.
 const STEP_NAMES = 'review-step|document-step|submit-pr-step|ship-step|verify-ship-step|wrap-up-step';
-const AGENT_RE = new RegExp(`^(superdev[:_-])?(implementer|slice-reviewer|simplicity-reviewer|final-reviewer|doc-writer|doc-reader|test-auditor|test-gap-auditor|slice-readiness-reviewer|intent-challenger|${STEP_NAMES})$`);
+const AGENT_RE = new RegExp(`^(superdev[:_-])?(implementer|slice-reviewer|simplicity-reviewer|final-reviewer|test-reviewer|doc-writer|doc-reader|test-auditor|test-gap-auditor|slice-readiness-reviewer|intent-challenger|${STEP_NAMES})$`);
 const STEP_RE = new RegExp(`^(${STEP_NAMES})$`);
 const HINT_RE = /^(\d+) (\d{4}-\d{2}-\d{2}T\S+Z) hint (\S+) ("(?:[^"\\]|\\.)*")$/;
 

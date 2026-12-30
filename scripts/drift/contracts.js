@@ -445,15 +445,21 @@ const SOURCE_SECTION_CONTRACTS = [
 
 // Each reader handed a set of variable size ends every report with its `Unread:` line (CONTEXT.md → **Unread
 // line**), and the surface that dispatched it relays the line. A row needs the line in line form, a line that
-// opens with `Unread:` and its `none` form, so prose that only mentions the line meets none. final-reviewer's
-// line sits in its fenced output template, so its row carries `{ fenced: true }`; the other three state it as a
-// format line outside any fence.
+// opens with `Unread:` and its `none` form, so prose that only mentions the line meets none. The lines of
+// final-reviewer and test-reviewer sit in a fenced output template, so their rows carry `{ fenced: true }`; the others state it as
+// a format line outside any fence.
 const UNREAD_LINE_FORM = /^`?Unread:\s*\[?none\b/m;
 const UNREAD_LINE_CONTRACTS = [
   [
     path.join('agents', 'final-reviewer.md'),
     UNREAD_LINE_FORM,
     'end its output template with the `Unread:` line, which `/superdev:review` relays and `/superdev:sweep` reconciles',
+    { fenced: true },
+  ],
+  [
+    path.join('agents', 'test-reviewer.md'),
+    UNREAD_LINE_FORM,
+    'end its output template with the `Unread:` line, which `/superdev:review` reads to dispatch the files left',
     { fenced: true },
   ],
   [
@@ -660,7 +666,7 @@ const IMPLEMENT_NO_FULL_RUN_ADMITTED = path.join('references', 'run-handoff.md')
 // ADR 0255, INV-0193, ADR 0313: review prose instructs no full or whole-repo run, by IMPLEMENT_NO_FULL_RUN_PATTERNS, outside the fix
 // cycle's closer for a red result that names no failed test file, and outside the ad-hoc clause in which the operator asks
 // for the full suite. Each is the list item its marker opens; the closer lives in the one document that owns the fix cycle's runs.
-const SCOPE_REVIEW_NO_FULL_RUN_DOCS = [path.join('skills', 'review', 'SKILL.md'), path.join('agents', 'final-reviewer.md')];
+const SCOPE_REVIEW_NO_FULL_RUN_DOCS = [path.join('skills', 'review', 'SKILL.md'), path.join('agents', 'final-reviewer.md'), path.join('agents', 'test-reviewer.md')];
 const SCOPE_REVIEW_OPERATOR_ASKED = /^\s*- \*\*The operator asks for the full suite\*\*/;
 const SCOPE_REVIEW_NO_FILE_CLOSER = /^\s*- \*\*A result that names no failed test file\*\*/;
 const SCOPE_REVIEW_NO_FILE_CLOSER_DOC = path.join('references', 'review-scope-mode.md');
