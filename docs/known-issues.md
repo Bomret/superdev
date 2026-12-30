@@ -59,8 +59,8 @@ Auto mode's classifier reads the main session's own tool calls, not only a subag
 operator typed the command. The denial returns as a tool result, and its text invites the model to reach
 the same goal through another tool, such as the host's API in place of `gh`. `/superdev:ship` merges
 nothing further on a denial, tries no other route, runs `step block`, publishes the run-state snapshot,
-and names the denial and the mitigation (`plugin/skills/ship/SKILL.md`, section 4, the merge). Ship
-refuses `--unattended`, so the denial always reaches an operator. The mitigation is the operator's: an
+and names the denial and the mitigation (`plugin/agents/ship-step.md`, section 4, the merge). An
+`/superdev:afk` run ships with `--unattended`, and there the denial blocks the scope anchor. The mitigation is the operator's: an
 allow rule for the merge command in the permission settings, or running ship in a mode that prompts for
 it. Plugin hooks and skills cannot change the classifier's verdict.
 
@@ -251,8 +251,9 @@ differs:
 
 - A PreToolUse hook that fails without a decision refuses a call from code. Exit 126, exit 127, an exit
   above 128, and a timeout each refuse it. Exit 1, the exit of an uncaught Node exception, lets the call
-  run with a non-blocking error, as it does outside Code Mode. superdev's hooks run under `node` from PATH.
-  Where `node` is missing, every Bash, Edit, Write, NotebookEdit, and Agent call from code is refused.
+  run with a non-blocking error, as it does outside Code Mode. superdev's one PreToolUse hook
+  runs `node` from PATH only where `SUPERDEV_STEER_FILE` is set, which is a conducted session. Where `node` is
+  missing there, every call from code is refused.
 
 **Mitigation:** none shipped. Node on PATH is a stated prerequisite (root `AGENTS.md` → Stack), and a
 refusal fails closed.

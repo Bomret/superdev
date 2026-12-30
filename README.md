@@ -33,7 +33,7 @@ docs to a knowledge base. It needs no other plugin.
   merges.
 - `/superdev:review` reviews the whole scope against the Definition of Done. It starts from a red suite record
   or a failed CI check as a finding. It asks you first whether to set a red suite record aside. Its fix cycles run
-  single test files. A cycle runs the full suite once only when a red result names no failed test file.
+  the test cases a fix affects. A cycle runs the full suite once only when a red result names no failed test file.
 - The chain continues through docs, pull request, merge, deploy, and verification. Each chain command starts
   the next one in the same turn at its clean exit. Implement runs on through review and document to
   submit-pr. On an attended run, submit-pr asks once whether to ship, unless you approved the merge ahead of
@@ -368,7 +368,7 @@ from the run itself.
 The afk run can also find an anchor blocked before its session starts. That anchor never had a session, and its run
 may still be `planned`. The next two paragraphs apply to an anchor whose session ran.
 
-For up to an hour after the session ends, `/superdev:status` still shows the anchor's run as running. After that, it
+For up to an hour after a session that blocked its anchor, `/superdev:status` still shows the anchor's run as running. After that, it
 lists an anchor that carries the blocked status in the blocked row. That row's act is for a human and names no
 command. Above that table, status also reports each run with the stage it reached and, where one stands, its step.
 

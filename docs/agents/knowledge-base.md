@@ -83,7 +83,8 @@ by that section's heading. Every other page is staged whole (ADR 0027).
 
 ## Staging
 
-This is a **remote** backend, so nothing but `/superdev:publish-kb` calls it (ADR 0023).
+This is a **remote** backend, so only `/superdev:publish-kb` writes to it (ADR 0023). The doc pass reads
+its live pages.
 The doc pass writes each page as a **staged page**: `/superdev:document` runs it, and on the `lite` tier
 `/superdev:implement` runs it inline first. Each page is staged under `.superdev/kb-pending/<scope>/`. That directory lives in the main working tree, and `scope.js staging <scope>` resolves it (ADR 0119). Each
 carries YAML frontmatter with the page `title` and an `action` of `upsert`, `patch`, or `delete`, and the
