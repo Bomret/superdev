@@ -190,7 +190,8 @@ function verbAdopt(root, body, shipped) {
 }
 
 // Writes the adopted ledger `lines`, for a caller that holds the run's lock. The ledger comes last, so none stands without the
-// two records that qualify it, and a refusal leaves the run as it was.
+// two records that qualify it. A refusal leaves the ledger and the review log as they were: the log moves aside after the two
+// lists, which a refused move can leave aside.
 function writeAdopted(root, lines, shipped) {
   let adopted;
   try {
@@ -204,8 +205,8 @@ function writeAdopted(root, lines, shipped) {
   writeSide(root, { ...readSide(root), adopted });
   if (readSide(root).adopted !== adopted) fail(`cannot write ${SIDECAR} in ${root} — nothing is adopted`);
   // The findings on this machine belong to the run the ledger replaces (ADR 0359).
-  setAside(root, 'adopted');
   for (const file of ['follow-ups.md', 'sweep.md']) moveAside(root, file, 'adopted');
+  setAside(root, 'adopted');
   writeLines(root, lines);
   // Nor may the fetch of an earlier switch that was cut off stop it.
   if (shipped) clearPending(root);
