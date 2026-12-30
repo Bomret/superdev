@@ -46,8 +46,8 @@ check it). **Offer at most two options.**
 - **A fact that could not have been checked before the question** still reopens an answer: name the fact when it
   does.
 
-**A required question.** Applies to a question a skill requires by name: a release, new, extend, or repair, the
-feature to extend, the deploy target, where a found defect goes, a brainstorm draft choice, a setup choice,
+**A required question.** Applies to a question a skill requires by name: a release, new, extend, revise, or repair, the
+feature to extend or revise, the deploy target, where a found defect goes, a brainstorm draft choice, a setup choice,
 a ship question (submit-pr's, or a review, document, or ship step's). It keeps its fixed option set, outside the two-option cap, and is asked every time.
 
 - **An option in that set that can name no saving** → states why, and stays.

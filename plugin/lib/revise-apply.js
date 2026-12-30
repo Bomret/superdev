@@ -111,6 +111,7 @@ function judgeSlices(cwd, root, lines, envelope, refuse) {
   const refs = (list) => new Map(list.flatMap(([id, issue]) => [[id, id], [issue, id]]));
   return {
     table, reworked, revised, added,
+    lone: old.size === 1 ? [...old.keys()][0] : null,
     droppedRefs: refs(dropped.map((id) => [id, old.get(id).issue])),
     openRefs: refs(table.filter((s) => s.status !== 'merged' && states.get(s.id) !== 'merged').map((s) => [s.id, s.issue])),
   };
@@ -129,7 +130,7 @@ function criteriaOf(lines, source) {
 
 // The new `dod.md`: the file's criteria, order, and tags. An unchanged criterion, paired by its exact text, whitespace aside, keeps the
 // verdict and note of `local`, else the file's own. A reopened one has neither. `local` null, a planned run without the file, writes none.
-function judgeDod(local, file, reopened, { droppedRefs, openRefs }, refuse) {
+function judgeDod(local, file, reopened, { droppedRefs, openRefs, lone }, refuse) {
   const lines = splitLines(file);
   const criteria = criteriaOf(lines, 'the --dod-file');
   if (!criteria.length) refuse('the --dod-file holds no criterion');
@@ -157,7 +158,8 @@ function judgeDod(local, file, reopened, { droppedRefs, openRefs }, refuse) {
       continue;
     }
     if (!own) refuse(`the criterion "${shown(c.criterion)}" is new and "reopened" lacks it`);
-    const owner = c.owners.find((o) => !own.owners.includes(o) && openRefs.has(o));
+    // An untagged criterion of a run with one slice belongs to that slice.
+    const owner = c.owners.find((o) => !own.owners.includes(o) && openRefs.has(o) && (own.owners.length || openRefs.get(o) !== lone));
     if ((own.note || c.note) && owner) refuse(`the criterion "${shown(c.criterion)}" has the new owner ${visible(owner)}, which is not merged, and "reopened" lacks it`);
     const judged = own.note ? own : c;
     lines[c.i] = judged.note ? renderJudgedLine(c.prefix, c.criterion.trimEnd(), c.tag, judged.verdict, judged.note) : blank;

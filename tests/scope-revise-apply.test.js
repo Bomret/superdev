@@ -322,3 +322,13 @@ test('The revision count and the revised line are published and adopted, and a d
   assert.strictEqual(adopt(body.replace('**Revisions:** 1', '**Revisions:** many'))[1].ok, false);
   assert.strictEqual(adopt(body.replace('**Revised:** 02', '**Revised:** ../x'))[1].ok, false);
 });
+
+test('A lone slice that gains an epic keeps the verdicts of its untagged criteria, and a criterion a new slice shares opens again.', () => {
+  const f = run('planned', [slice('01')], '- [x] First — met: seen\n- [ ] Second — not met: half\n');
+  begin(f);
+  const envelope = { anchor: '#20 — Alpha', slices: [slice('01'), slice('02')], reopened: ['New'] };
+  refused(f, /Second.*#12/, envelope, '- [ ] First — #11\n- [ ] Second — #11, #12\n- [ ] New — #12\n');
+  apply(f, envelope, '- [ ] First — #11\n- [ ] Second — #11\n- [ ] New — #12\n');
+  assert.strictEqual(dodOf(f), '- [x] First — #11 — met: seen\n- [ ] Second — #11 — not met: half\n- [ ] New — #12\n');
+  assert.match(get(f, 'anchor'), /^#20/);
+});

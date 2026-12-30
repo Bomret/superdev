@@ -1158,7 +1158,7 @@ Concepts: Derived criteria, Definition of Done (DoD), Intent
 Statement: `/superdev:plan`'s derive dispatch carries no line of the plan's Definition of Done, by path or by text, and `final-reviewer` in derive mode reads no Definition of Done by any route, on every plan kind (ADR 0158).
 Breaks: silently
 Check: scripts/drift-check.js `derive-no-dod` — plan's derive dispatch bullet hands no Definition of Done, and final-reviewer's derive mode reads none
-Paths: plugin/skills/plan/SKILL.md, plugin/agents/final-reviewer.md
+Paths: plugin/skills/plan/SKILL.md, plugin/references/plan-revise.md, plugin/agents/final-reviewer.md
 
 ### INV-0159
 
@@ -1898,10 +1898,10 @@ Paths: plugin/references/issue-tracker-*.md, plugin/references/plan-contract.md,
 
 Class: architecture
 Concepts: Target architecture, Structural line
-Statement: Only a new plan writes a repository's first target architecture. An append and a repair never ask the bootstrap question and never write a first target, so a running scope keeps the target it was planned against (ADR 0331).
+Statement: Only a new plan writes a repository's first target architecture. An append, a plan revision, and a repair never ask the bootstrap question and never write a first target, so a running scope keeps the target it was planned against (ADR 0331).
 Breaks: silently
 Check: none — plan is prose an agent follows at runtime; final-reviewer's invariant compliance judges it
-Paths: plugin/skills/plan/**, plugin/references/plan-extend.md, plugin/references/plan-repair.md
+Paths: plugin/skills/plan/**, plugin/references/plan-extend.md, plugin/references/plan-revise.md, plugin/references/plan-repair.md
 
 ### INV-0253
 
@@ -2153,7 +2153,7 @@ Concepts: Plan revision, Slice, Ledger
 Statement: A plan revision never edits, drops, or closes a merged slice's record, and never drops a slice that has started. Every slice row that stays keeps its commit range, and every merged row keeps its status (ADR 0356).
 Breaks: silently
 Check: tests/scope-revise-apply.test.js — each refusal, each sign of a start, and the rows a revision keeps; final-reviewer's invariant compliance judges the store writes
-Paths: plugin/skills/plan/**, plugin/references/plan-authoring.md, plugin/lib/ledger-lifecycle.js, plugin/lib/revise-apply.js, plugin/lib/slice-start.js
+Paths: plugin/skills/plan/**, plugin/references/plan-authoring.md, plugin/references/plan-revise.md, plugin/lib/ledger-lifecycle.js, plugin/lib/revise-apply.js, plugin/lib/slice-start.js
 
 ### INV-0281
 
@@ -2162,7 +2162,7 @@ Concepts: Plan revision, Quoted consent, Recorded consent
 Statement: No merge consent given before a plan revision opens the merge after it (ADR 0356).
 Breaks: silently
 Check: tests/scope-revise.test.js — a begin ends a typed, a quoted, a waiting, and an earlier afk consent, and none counts after the revision; tests/scope-follow.test.js — a machine that follows a revision ends its own
-Paths: plugin/skills/plan/**, plugin/lib/consent*.js, plugin/lib/revision.js, plugin/lib/afk-record.js, plugin/lib/follow.js, plugin/lib/ledger-lifecycle.js
+Paths: plugin/skills/plan/**, plugin/references/plan-revise.md, plugin/lib/consent*.js, plugin/lib/revision.js, plugin/lib/afk-record.js, plugin/lib/follow.js, plugin/lib/ledger-lifecycle.js
 
 ### INV-0282
 
