@@ -70,7 +70,7 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 
 **A place for the doc pass.** Applies to a stale place in the `AGENTS.md` hierarchy or the knowledge base. `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Doc notes` states which places become a doc note, and how you write one.
 
-**A defect no slice covers.** Applies to a defect a dispatched agent's report surfaces, or one you meet, that no slice of this scope covers: an instance outside the scope's files and an inherited failure included. Apply `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Related defects` relation test. A related or unclear one takes that section's capture, its triage record and its `**Related:**` bullet for the scope review. An unrelated one is an observation: follow that file's `## Observations` section. File the record yourself, at once.
+**A defect no slice covers.** Applies to a defect a dispatched agent's report surfaces, or one you meet, that no slice of this scope covers: an instance outside the scope's files and an inherited failure included. Apply `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Related defects` relation test. A related or unclear one takes that section's **The grade**, which captures a blocking one for the scope review and logs a harmless one. An unrelated one is an observation: follow that file's `## Observations` section. File the record yourself, at once.
 
 **Recovery.** Applies after compaction. Trust the ledger and `git log` over memory. Re-dispatch no slice marked `merged`.
 

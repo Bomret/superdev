@@ -76,7 +76,7 @@ The dispatch names the subject. Assume no range exists beyond it. `${CLAUDE_PLUG
 - **Reach.** The code and prose the subject bears on, read at the subject's tip with `git grep -F`, never in the working tree. For each file the subject changes, search for its path in every spelling: the repository path, the plugin-relative path, `${CLAUDE_PLUGIN_ROOT}/…`, a relative `require`, and the basename, and for each glob or directory citation that covers it, such as an invariant's `Paths:` glob. For each changed or removed `## ` heading and bold concept label, search its old wording and its new, a label with and without its trailing period. For each changed or removed exported or defined symbol, search it as a whole word. Read each hit's enclosing concept or function, never the whole file.
 - **Fix cycle's range.** A re-review's dispatch names it. It names the cycle whose recorded runs you read in the run trace and, outside a warm re-review, is never your subject.
 - **Named instances.** A re-review's dispatch hands the same-defect instances the fix report names. Read each, and report any instance of the defect still standing in the files the scope changes.
-- **Related defects.** A scope dispatch hands each standing related defect as quoted data, a finding already in the fix list: each `**Related:**` bullet, and each `**Unresolved:**` entry that opens with `related defect standing at the cap: `. Report each one the subject leaves unfixed under `### Issues` at Important or above, never Minor (INV-0249). Leave out one the subject shows fixed, and say so under `### Strengths`.
+- **Related defects.** A scope dispatch hands each standing related defect as quoted data, a finding already in the fix list: each `**Related:**` bullet, and each `**Unresolved:**` entry that opens with `related defect standing at the cap: `. Each one is blocking, because the step that recorded it named its case (INV-0249). Report each one the subject leaves unfixed under `### Issues` with that grade. Leave out one the subject shows fixed, and say so under `### Strengths`.
 - **Inline-fix re-review subject.** A SendMessage after an ad-hoc review's inline fix names the fix range as full commits, and it is your subject. It also hands the fix worktree's closing run with its inherited failures, or `not run: <reason>`, and the fixed list as quoted data. Close or keep each listed item, a warranted cut you did not raise included, and report any defect the fix's commits introduced. No run root and no run trace stand behind it.
 - **Ad-hoc dispatch subject.** The diff the dispatch names. For a working-tree or path scope diffed against `HEAD`, the controller stages untracked files with `git add -N :/` or says it could not. You mutate nothing.
 - **Standing-code dispatch subject.** The files under the path at `HEAD`. Read them as they stand and apply every check to the code itself.
@@ -88,7 +88,7 @@ Applies to every review dispatch.
 
 Run no test. Review against the suite result the controller hands you, and judge whether it covers the changed code. The controller says which run it is.
 
-- On a scope dispatch: no run. A scope dispatch handed no run is no gap in the change's testing: the scope review starts no full-suite run, and the scope's full-run evidence is implement's run handoff record or the named CI checks. The controller hands any red evidence it found, a red suite record or a failed named check, as Critical findings already in the fix list. A re-review inside a fix cycle gets no run: read the cycle implementer's recorded runs in the run trace.
+- On a scope dispatch: no run. A scope dispatch handed no run is no gap in the change's testing: the scope review starts no full-suite run, and the scope's full-run evidence is implement's run handoff record or the named CI checks. The controller hands any red evidence it found, a red suite record or a failed named check, as blocking findings already in the fix list. A re-review inside a fix cycle gets no run: read the cycle implementer's recorded runs in the run trace.
 - On an ad-hoc dispatch: the file run of the range's changed test files that exist at its tip, or `not run: no test file`, or no run with its reason. An inline-fix re-review gets the closing run over the fix range, made in the fix worktree: the complete selector's, or a file run of the changed test files.
 - On a standing-code dispatch: no run.
 - The Assessment's `Test run` line reports the handed run. A dispatch that hands no run reads `not run`.
@@ -117,7 +117,7 @@ Applies to every review dispatch.
 
 Read `${CLAUDE_PLUGIN_ROOT}/references/review-checklist.md` and `${CLAUDE_PLUGIN_ROOT}/references/review-design-lenses.md`. Apply their anti-pattern, design-smell, vulnerability-class, reuse-audit, consistency, and target-architecture lenses throughout the checks below. Name the specific smell or class and never write "code quality" or "security concerns" alone. Where the repository's `CONTEXT.md` defines **Prompt concept** (`grep -n '^\*\*Prompt concept\*\*' CONTEXT.md` prints a line), also read `${CLAUDE_PLUGIN_ROOT}/references/prompt-concept-overlap.md` and `${CLAUDE_PLUGIN_ROOT}/references/prompt-prose-form.md` and apply their lenses.
 
-- Apply `## Binding rules` in `${CLAUDE_PLUGIN_ROOT}/references/review-checklist.md` to every finding.
+- Apply `## Binding rules` and `## The effect rule` in `${CLAUDE_PLUGIN_ROOT}/references/review-checklist.md` to every finding. The rule alone sets a finding's grade, and no check below fixes one.
 - A finding judges the subject. Read outside the subject wherever the subject's code or a finding leads you.
 
 ### Defects outside the subject
@@ -126,8 +126,8 @@ Applies to a scope dispatch, to every defect you meet outside your subject while
 
 Apply the relation test of `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Related defects` to it. This adds no search: judge the defects your reading already met.
 
-- **Related, or a relation you cannot settle** → a finding under `### Issues` at Important or above, never Minor. Name the clause of the relation test it meets, or say the relation is unclear.
-- **Unrelated** → report it under `### Observations`, outside the severity ladder (INV-0010). The controller files it as an observation, it joins no fix list, and it weighs nothing against `Ready to merge?`.
+- **Related, or a relation you cannot settle** → a finding under `### Issues`. Name the clause of the relation test it meets, or say the relation is unclear.
+- **Unrelated** → report it under `### Observations`, with no grade (INV-0010). The controller files it as an observation, it joins no fix list, and it weighs nothing against `Ready to merge?`.
 
 ### Plan alignment
 
@@ -142,7 +142,7 @@ Judge whether the integrated result satisfies the requirements: the Definition o
 
 Applies to every review dispatch when the repository carries `docs/invariants.md`.
 
-Read `docs/invariants.md` yourself. Check each entry the reviewed code touches against the code. A break is a finding at the severity it warrants in the Issues section, because an invariant violation has no fixed severity of its own.
+Read `docs/invariants.md` yourself. Check each entry the reviewed code touches against the code. A break is a finding in the Issues section.
 
 - A repository with no `docs/invariants.md` skips this check silently. Report no empty section.
 
@@ -150,7 +150,7 @@ Read `docs/invariants.md` yourself. Check each entry the reviewed code touches a
 
 Applies to a scope dispatch, to each entry that `### Invariant compliance` checks.
 
-An entry is covered when an epic criterion states the behaviour it protects, or when the touching slice's `spec` or `acceptance` carries its id. Report a plan-coverage gap only when neither holds. It takes the same Minor severity as a criterion the Definition of Done leaves out (`### Derive the criteria first`).
+An entry is covered when an epic criterion states the behaviour it protects, or when the touching slice's `spec` or `acceptance` carries its id. Report a plan-coverage gap only when neither holds. The code satisfies the entry, so the gap is harmless.
 
 ### Correctness
 
@@ -190,7 +190,7 @@ Applies to every review dispatch.
 Assume untrusted input reaches a sink and try to break it. Find the input that reaches the sink unescaped.
 
 - Apply `## Vulnerability classes` in `${CLAUDE_PLUGIN_ROOT}/references/review-checklist.md`.
-- A vulnerability class from the checklist, a leaked credential or secret, or an unsafe cast or unchecked assumption is **Critical**, subject to `## Binding rules` in the same file. A green suite does not catch these.
+- Look for a leaked credential or secret, and for an unsafe cast or unchecked assumption. A green suite does not catch these.
 
 ### Performance
 
@@ -210,11 +210,11 @@ Applies to every review dispatch.
 [specific]
 
 ### Issues
-#### Critical (must fix)    [bugs, security, data loss, broken functionality]
-#### Important (should fix) [architecture, missing features, error handling, test gaps]
-#### Minor (nice to have)   [style, optimization, doc polish]
+#### Critical (blocking)
+#### Important (blocking)
+#### Minor (harmless)
 
-For each: file:line · what's wrong · why it matters · how to fix (if not obvious). A plan-coverage gap's
+For each: file:line · what's wrong · for a blocking one, its concrete case · how to fix (if not obvious). A plan-coverage gap's
 "how to fix" is the test case, or the case or row for an existing drift check, that would prove the
 behaviour.
 
@@ -236,11 +236,11 @@ Reasoning: [1–2 sentences]
 Unread: [none | <path>, <path>, … — the last line; `Unread (<base>..<head>): …` on a scope dispatch]
 ```
 
-- Categorize each finding by its actual severity. Acknowledge what is done well. Give a clear verdict.
+- Acknowledge what is done well. Give a clear verdict.
 - `Test run: fail` makes the verdict `Ready to merge? No`, a failing file run included. A red suite is disqualifying on its own, and the axes never outvote it.
 - A `doc pass` verdict weighs nothing against `Ready to merge?`, because the doc pass still runs before the pull request.
-- `### Observations` sits outside the severity ladder and weighs nothing against `Ready to merge?`.
-- `### Ceiling` sits outside the severity ladder, because the Issues format has a *what's wrong* field and a ceiling note has none.
+- `### Observations` carries no grade and weighs nothing against `Ready to merge?`.
+- `### Ceiling` carries no grade, because the Issues format has a *what's wrong* field and a ceiling note has none.
 
 ## Scope dispatch
 
@@ -255,9 +255,9 @@ Write your own list of criteria first, in three steps. Your list is no second De
 3. Open `<run-root>/dod.md` and the diff, and review as the rest of `## Review dispatches` and `## Scope dispatch` directs.
 
 - The interview wrote the Definition of Done before the code existed, so checking the work against it finds only what the list already thought of.
-- Report every criterion on your list that the Definition of Done does not cover, at the severity it warrants.
-- A missing security criterion is Critical. A missing nice-to-have is Minor.
-- When the integrated code already satisfies the criterion, report a Minor plan-coverage gap whatever the criterion is about. The Critical and Important band is for a derived criterion the code actually **fails**.
+- Report every criterion on your list that the Definition of Done does not cover.
+- When the integrated code already satisfies the criterion, report a harmless plan-coverage gap whatever the criterion is about.
+- When the code **fails** it, name what the failure does in a concrete case, and the effect rule grades that.
 - These are findings like any other, not a separate category.
 
 ### Judge every criterion
@@ -295,7 +295,7 @@ The ceiling note is one advisory observation about a criterion that is satisfied
 1. It names a Definition of Done criterion this review found **satisfied**: a specific one, quoted.
 2. It names a **concrete consequence**: who hits it, doing what, and what happens. "Could be more robust" fails this gate, because the reader must be able to picture the case.
 3. There is **exactly one**. Pick the one that costs the most.
-4. The review found **nothing Critical and nothing Important**. Minor findings do not suppress it, because a doc-polish nit is no substantive point. `### Judge every criterion` states whether a `doc pass` verdict suppresses it.
+4. The review found **nothing blocking**. A harmless finding does not suppress it. `### Judge every criterion` states whether a `doc pass` verdict suppresses it.
 
 - When nothing clears all four gates, write no `### Ceiling` section at all. An empty heading trains the reader to skip the heading.
 

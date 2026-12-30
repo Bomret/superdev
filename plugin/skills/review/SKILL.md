@@ -194,10 +194,10 @@ Review a change end to end. §1 decides the mode before any dispatch.
 [merged from both reviewers, deduped]
 
 ### Issues
-#### Critical (must fix)
-#### Important (should fix)
-#### Minor (nice to have)
-file:line · what's wrong · why it matters · how to fix (if not obvious)
+#### Critical (blocking)
+#### Important (blocking)
+#### Minor (harmless)
+file:line · what's wrong · for a blocking one, its concrete case · how to fix (if not obvious)
 
 ### Over-engineering cuts
 [simplicity-reviewer's findings, if dispatched, each marked warranted or declined — a declined cut with the rule it would break; omit this section if it wasn't]
@@ -211,6 +211,8 @@ Reasoning: [1–2 sentences]
 [each size note of `dispatch-sizing.md`'s `## The note`, one per line; omit when there is none]
 Unread: [none | <path>, … | not reported | not run — <reason>]
 ```
+
+**The grades.** Applies to every finding of the report, a review you make inline included. `${CLAUDE_PLUGIN_ROOT}/references/review-checklist.md`'s `## The effect rule` alone grades it (INV-0284). Relay a reviewer's grade as it gave it.
 
 **The Unread line.** Applies to §3's consolidated report, ad-hoc, `--chained`, and scope mode alike. The inline fix's report relays no Unread line (`review-inline-fix.md`). End it with one merged `Unread:` line (`CONTEXT.md` → **Unread line**), whatever the finding list holds.
 

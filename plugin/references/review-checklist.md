@@ -17,6 +17,30 @@ Concrete lenses a reviewer applies on top of its own judgment: named smells and 
   own class of issue. Report none of that class.
 - **A smell is a judgment call.** Label every smell as one ("possible feature envy"), never as a hard violation.
 
+## The effect rule
+
+**The effect rule.** Applies to every finding of a slice review, a scope review, and an ad-hoc review, whichever lens
+raised it, and to every related defect a run meets (`scope-findings.md`'s `## Related defects`). A finding is
+**blocking** when you name a concrete case in which it has one of these effects (ADR 0361, INV-0284):
+
+- it loses work;
+- it merges something wrongly;
+- it breaks a criterion: a line of the Definition of Done, or of the acceptance text the review was handed;
+- it stops a user in normal use;
+- it exposes a secret, or lets someone do what they may not.
+
+Every other finding is **harmless**. A lens names what to look for, and this rule alone grades what it finds.
+
+- **The names.** **Critical** is a blocking finding that loses work or exposes a secret. **Important** is every other
+  blocking finding. **Minor** is a harmless one.
+- **The case.** A blocking finding states its case: who does what, and what happens then. A finding whose case you
+  cannot name is Minor.
+- **A review handed no Definition of Done and no acceptance text** → the other effects grade its findings.
+- **A criterion the reviewer derived itself**, which the Definition of Done lacks → it breaks no criterion here, and the
+  other effects grade it.
+- **Red test evidence** → a red test result or a failed named check blocks as it stands, as Important, unless the
+  operator's recorded waiver covers it.
+
 ## Anti-patterns
 
 **The anti-patterns.** Applies to every review that cites this section. Flag each smell the change shows, named as
@@ -88,7 +112,7 @@ listed.
 ## Vulnerability classes
 
 **The vulnerability classes.** Applies to every review that cites this section. Flag each class the change shows,
-named as listed. The citing agent body states its severity.
+named as listed. `## The effect rule` grades it.
 
 - **SQL injection** — unparameterized/string-concatenated query built from external input.
 - **XSS (cross-site scripting)** — external input rendered without output encoding/escaping.

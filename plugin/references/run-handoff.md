@@ -27,9 +27,8 @@ the operator sets it aside there. A failing test a slice did not cause, named in
 your own loop, goes to that fix loop too.
 
 **Defects no slice covers.** Applies to a defect an implementer's report surfaces, or one you meet, that no slice of
-this scope covers. Apply `scope-findings.md`'s `## Related defects` relation test, and capture it now: a related or
-unclear one per that section, with its `**Related:**` bullet for the scope review, an unrelated one per `##
-Observations`.
+this scope covers. Apply `scope-findings.md`'s `## Related defects` relation test and act now: a related or
+unclear one per that section's **The grade**, an unrelated one per `## Observations`.
 
 **The handoff pass.** Applies to `<run-root>/dod.md`, inline, at both tiers, with no dispatch and no wait on a suite
 record. Judge the lines below against the integrated scope branch, one at a time, by `dod-ticks.md`'s note rule and its

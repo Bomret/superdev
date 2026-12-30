@@ -184,8 +184,8 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
 
    **Defects no slice covers.** Applies to a defect the implementer reports, or one you meet in its report, that no
    slice of this scope covers: an instance outside the scope's files and an inherited failure included. Apply
-   `scope-findings.md`'s `## Related defects` relation test, and capture it now: a related or unclear one per that
-   section, with its `**Related:**` bullet, an unrelated one per `## Observations`.
+   `scope-findings.md`'s `## Related defects` relation test and act now: a related or unclear one per that
+   section's **The grade**, an unrelated one per `## Observations`.
 
    **A report whose log holds no self-check entry goes back.** Applies before the slice review of a slice's build,
    and before the re-review of a slice fix. Read the slice's progress log for the current entry under the heading this

@@ -6,7 +6,7 @@
 repository whose glossary has no such entry gets no finding from this section, and its reviewers leave this file
 unread. The repository's `## Writing standard` value plays no part in this gate.
 
-- `review-checklist.md`'s `## Binding rules` bind every lens of this section.
+- `review-checklist.md`'s `## Binding rules` and `## The effect rule` bind every lens of this section.
 
 **The subject.** Applies to a review subject, a change or standing code. The subject is the one
 `prompt-concept-overlap.md`'s `## Prompt-concept overlap` names. Read the governed set from the glossary's **Prompt
@@ -43,15 +43,15 @@ glossary-drift finding (`review-design-lenses.md`'s `## Consistency`) once, as t
 
 - An `AGENTS.md` file stays under the writing standard alone, and this lens judges none of its lines.
 
-**The finding.** Applies to every finding of this lens. Grade it **Minor**. Label it **Prompt-prose form**, and cite
+**The finding.** Applies to every finding of this lens. Label it **Prompt-prose form**, and cite
 the line's `file:line` and the controlled-prose heading or the per-language answer it breaks.
 
 - **A line whose broken section you cannot name** → no finding.
 
 | Line | Verdict |
 |---|---|
-| "Utilize the ledger." added to a governed body | Minor: `## Words`, the shorter and more common word |
-| "The ledger is read by the controller." added to a reference section a governed body directs its reader to | Minor: `## Verbs`, the active voice |
+| "Utilize the ledger." added to a governed body | finding: `## Words`, the shorter and more common word |
+| "The ledger is read by the controller." added to a reference section a governed body directs its reader to | finding: `## Verbs`, the active voice |
 | A semicolon inside an inline code span | no finding: `## Scope` exempts code spans |
 | "Applies to every dispatch." as a concept's condition head | no finding: the Prompt concept convention requires the head |
 | An instruction sentence of 30 words | no finding: the word limits are exempt |

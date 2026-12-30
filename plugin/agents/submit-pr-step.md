@@ -136,6 +136,7 @@ Applies to every dispatch past §1. Find the scope checkout.
 | `## Degraded passes` | every bullet of the `degraded` field, one per line (`${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Degraded passes`) |
 | `## Unresolved defects` | every bullet of the `unresolved` field, one per line (`scope-findings.md`'s `## Unresolved defects`) |
 | `## Deferred to a plan` | every bullet of the `deferred` field, one per line (`scope-findings.md`'s `## Deferred findings`) |
+| `## Follow-ups` | every line of `<run-root>/follow-ups.md`, where that file exists (`scope-findings.md`'s `## Follow-ups`) |
 | `## Post-merge checklist` | every `dod.md` line carrying `— ceiling: <partial evidence>`, as a checkbox; the note format is `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s note rule |
 
 **The wording.** Applies to the title and every section of the body. Word the text you compose as `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s `## The rule` states. Copy each ledger bullet and each `dod.md` line as recorded.

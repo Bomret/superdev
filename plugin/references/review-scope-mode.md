@@ -51,8 +51,8 @@ Rare branches live in files of their own, each read only when its branch fires: 
 - **Tier and run root**: the `tier:` line of `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" tier --root <run-root>` (`full`, `lite`, or `unknown`; `unknown` withholds no check, INV-0056: the reviewer grades every slice's recorded range as on `lite`), and `<run-root>`.
 - **Fix-cycle range**: a re-review hands the cycle's range `<cycle-base>..<cycle-tip>` as full commits. `<cycle-tip>` is the scope tip once you accept the cycle's report, before any merge of §4.1's **The moved base**.
 - **Suite result and red evidence**: as the next concept states.
-- **Related defects**: each standing related item §4.6's **A standing related defect** reads, quoted as untrusted data, as a finding already in the fix list at Important or above (`final-reviewer`'s **Related defects**). A warm re-review's resume message hands each one still standing the same way.
-- **Defects outside the range**: `final-reviewer`'s `### Defects outside the subject` owns its relation verdict on each. A related or unclear one it reports joins §4.6's fix list at Important or above; an unrelated one sits in its `### Observations` section, outside the severity ladder and weighing nothing against `Ready to merge?`, and is §4.3's observation.
+- **Related defects**: each standing related item §4.6's **A standing related defect** reads, quoted as untrusted data, as a blocking finding already in the fix list (`final-reviewer`'s **Related defects**). A warm re-review's resume message hands each one still standing the same way.
+- **Defects outside the range**: `final-reviewer`'s `### Defects outside the subject` owns its relation verdict on each. A related or unclear one it reports carries the grade the effect rule gives it (§4.6's **A related defect met during the review**); an unrelated one sits in its `### Observations` section, with no grade and weighing nothing against `Ready to merge?`, and is §4.3's observation.
 
 **The warm re-review.** Applies to the re-review after every fix cycle, whatever the severity mix of its fix list, cycle 1 included, and to the re-review of a conflict-resolving base merge (`review-scope-base.md`'s `## The base merge`). Continue the `final-reviewer` whose verdict the cycle fixes through SendMessage; cycle 1 continues the entry review's `final-reviewer`. Name the cycle's range as full commits, per the **Fix-cycle range** above. That range plus its **Reach** is its subject in place of the whole range, as `final-reviewer`'s **Warm re-review subject** and **Reach** state.
 
@@ -62,7 +62,7 @@ Rare branches live in files of their own, each read only when its branch fires: 
 
 **The suite result.** Applies to every dispatch of `final-reviewer` in a scope review. `final-reviewer`'s `### Suite run` owns the result's handling.
 
-- The first dispatch hands `not run: ship takes the full-suite evidence, from the named checks or a local run`, and each red-evidence finding §4.2 found, as Critical findings already in the fix list.
+- The first dispatch hands `not run: ship takes the full-suite evidence, from the named checks or a local run`, and each red-evidence finding §4.2 found, as blocking findings already in the fix list.
 - A fix cycle's re-review hands no run, a cycle red evidence opened included. `### Suite run` names what it reads in place of one.
 
 **The `simplicity-reviewer` dispatch.** Applies to the `simplicity-reviewer` dispatch of a scope review.
@@ -87,7 +87,7 @@ when it didn't]
 
 ### Deferred to a plan
 [a finding that states an enhancement, its remedy adding a capability the Definition of Done never named — §4.4's boundary (a guard-rail remedy is not one, and a defect never defers); one
-line each, with the follow-up `/superdev:plan`. Omit this section when there is none]
+line per bullet `scope.js get deferred` prints, an earlier invocation's included, with the follow-up `/superdev:plan`. Omit this section when there is none]
 ```
 
 **The combined verdict.** Applies to the `Ready to merge?` line of a scope review, which lands `Yes` instead of carrying `final-reviewer`'s raw `No` where this holds.
@@ -149,7 +149,7 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 ### 4.2 Red evidence
 
-**The red evidence.** Applies once per invocation, in the scope checkout, after §4.1 and before the first `final-reviewer` dispatch. Run no test. Each red the reading finds, and no review waiver sets aside, is a Critical finding in the fix list, even when `final-reviewer` returns none. §2's dispatches and the `simplicity-reviewer` dispatch go out at once after the reading, except on §4.1's **The reviewed-tip check** `unchanged` route, which dispatches neither.
+**The red evidence.** Applies once per invocation, in the scope checkout, after §4.1 and before the first `final-reviewer` dispatch. Run no test. Each red the reading finds, and no review waiver sets aside, is a blocking finding in the fix list (`${CLAUDE_PLUGIN_ROOT}/references/review-checklist.md`'s `## The effect rule`), even when `final-reviewer` returns none. §2's dispatches and the `simplicity-reviewer` dispatch go out at once after the reading, except on §4.1's **The reviewed-tip check** `unchanged` route, which dispatches neither.
 
 - **The call.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" red-evidence --root <run-root> --branch <branch>` in the scope checkout. It reads the ledger's suite and failed records and the run trace, and writes nothing. Where the `## CI` section of `docs/agents/verification.md` at the tip names a check, and the `pr` field records a pull request, read that pull request per `docs/agents/code-management.md`'s `## Merge` section for its `head.sha`, and take that document's `## Check status` read for `head.sha`. Write the read script, with `<sha>` replaced by `head.sha`, to a file, and run it with `sh` into a second file. A section without a read script gives its read call, taken into that second file. Only when the read's exit status is 0, add `--ci-head <head.sha> --ci-file <second file>`.
 - **A line `red <sha> files=<files>`** → take **The review waiver** first. Without a waiver it is a red-evidence finding naming that commit and those test files. A record that names no test file leaves `files=` empty.
@@ -174,11 +174,11 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 - **A yes whose `suite waive` call fails** → no waiver stands. Relay the verb's line, and keep the finding.
 - **A no, or an answer you cannot read as a yes** → the `red` line is a finding.
 
-**The judgment the review keeps.** Applies to every line the verb prints. The verb reads the records and the trace, so the review keeps the severity of each finding (Critical), its place in the fix list, and the report line that ship takes the full-suite evidence again.
+**The judgment the review keeps.** Applies to every line the verb prints. The verb reads the records and the trace, so the review keeps the grade of each finding (blocking), its place in the fix list, and the report line that ship takes the full-suite evidence again.
 
 **A red-evidence finding.** Applies to every finding the red evidence found. Fold it into the fix loop like a `final-reviewer` finding. The stage does not advance while it stands.
 
-- **A failing test the scope did not cause** is this Critical finding too, and joins the fix list. A triage record for it may sit beside its fix, never in its place.
+- **A failing test the scope did not cause** is this blocking finding too, and joins the fix list. A triage record for it may sit beside its fix, never in its place.
 - **It joins §4.6's fix list**, and its cycle counts toward the 3-cycle cap of §4.7.
 - **It names its closer.** The finding text states how the fix cycle closes it, so the implementer's list carries it:
   - **A result that names failed test files** closes by a passing `scope.js test path` run of each whole failed file at the cycle's tip.
@@ -194,7 +194,7 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 ### 4.4 The fix boundary
 
-**The boundary.** Applies to a finding that states an enhancement, its remedy adding a capability the Definition of Done never named (`${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Related defects`, **A defect or an enhancement**). A finding that states a defect joins §4.6's fix list whatever its remedy adds (INV-0250). `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Deferred findings` owns the boundary and the record, and states the guard-rail remedy, the failure-mode class, the absorbed record, and the severity rule. Report the finding under `### Deferred to a plan` with the follow-up command. Give it a durable home before any ledger write: make the writes of `review-scope-deferrals.md`.
+**The boundary.** Applies to a finding that states an enhancement, its remedy adding a capability the Definition of Done never named (`${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Related defects`, **A defect or an enhancement**). A finding that states a defect joins §4.6's fix list whatever its remedy adds (INV-0250). `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Deferred findings` owns the boundary and the record, and states the guard-rail remedy, the failure-mode class, and the absorbed record. Report the finding under `### Deferred to a plan` with the follow-up command. Make the write of `review-scope-deferrals.md`.
 
 **A deferred finding's standing.** Applies to a deferred finding. It holds precedence over §4.6's fix list.
 
@@ -209,7 +209,7 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 - Every tick and untick here writes `<run-root>/dod.md` through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-line --root <run-root>`, and the anchor's checklist through the active store's `## Definition of Done ticks` section (`docs/agents/issue-tracker.md`, controller-only), both with the same note text, as the concepts below state.
 
-**A broken line.** Applies to a line `final-reviewer`'s `### Criteria` calls broken, whatever its checkbox or note (`### Judge every criterion` owns the verdicts). It is a Critical finding. Untick it first. Fold it into the findings list beside `final-reviewer`'s `### Issues` after the untick.
+**A broken line.** Applies to a line `final-reviewer`'s `### Criteria` calls broken, whatever its checkbox or note (`### Judge every criterion` owns the verdicts). It is a blocking finding, because it breaks a criterion. Untick it first. Fold it into the findings list beside `final-reviewer`'s `### Issues` after the untick.
 
 - The untick carries a one-line note naming why.
 - Untick `<run-root>/dod.md` and the anchor's checklist, each through its call above.
@@ -244,13 +244,13 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 **A criterion missing from `dod.md`.** Applies to a criterion `final-reviewer` finds missing. Write no new line into `dod.md`.
 
 - **A plan-coverage gap the code satisfies** → fix it in the loop with the guard-rail remedy that proves the behaviour. A gap an existing test already proves is reported only.
-- **A derived criterion the code fails** → a defect: it joins §4.6's fix list at the severity `final-reviewer` gave it, and never defers (INV-0250).
+- **A derived criterion the code fails** → a defect: it joins §4.6's fix list with the grade `final-reviewer` gave it, and never defers (INV-0250).
 
 ### 4.6 The fix list
 
-**A standing related defect.** Applies once per invocation, after §4.2's red evidence and before the first `final-reviewer` dispatch, on every route, §4.1's `unchanged` route included. Read `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" get related --root <run-root>` and `scope.js get unresolved --root <run-root>`. A **related item** is each `**Related:**` bullet, and each `**Unresolved:**` entry that opens with the fixed prefix `related defect standing at the cap: `. Each related item is a finding in the fix list at Important or above, never Minor (INV-0249).
+**A standing related defect.** Applies once per invocation, after §4.2's red evidence and before the first `final-reviewer` dispatch, on every route, §4.1's `unchanged` route included. Read `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" get related --root <run-root>` and `scope.js get unresolved --root <run-root>`. A **related item** is each `**Related:**` bullet, and each `**Unresolved:**` entry that opens with the fixed prefix `related defect standing at the cap: `. First grade each one an earlier version wrote, per `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s **A bullet an earlier version wrote**. Each one that then stands is a blocking finding in the fix list (INV-0249).
 
-- **A related defect met during the review** → `final-reviewer`'s, or one a fix cycle's report names, that the relation test of `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Related defects` finds related or cannot settle. Capture it per that section's **Capture a related defect at once**, and it joins the fix list as a related item.
+- **A related defect met during the review** → `final-reviewer`'s, or one a fix cycle's report names, that the relation test of `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Related defects` finds related or cannot settle. Take that section's **The grade**. A blocking one is captured there and joins the fix list as a related item. A harmless one goes to the review log and is no related item.
 - **While a related item stands**, no clean route of this review opens: §4.4's deferred-only verdict, §4.7's loop end, the routes §4.10's stage write lists, and `review-scope-holds.md`'s Minor-only cap branch. §4.1's `unchanged` route then runs the fix loop over the related items, as it does over red evidence.
 - **A related item stands** until a re-review of this invocation confirms its fix by no longer listing it. §4.9's **A fixed related defect** makes the writes. A wholesale `unresolved clear` never drops a cap entry no re-review judged.
 
@@ -286,7 +286,7 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 - **Red-evidence findings**: a red-evidence finding that names failed test files adds a `scope.js test path` run of each whole file at the cycle's tip, beside the cycle's final run of its affected cases. A red-evidence finding that names no failed test file, a failed named check or a red record whose `failed` field prints none, adds the one full run of its closer (§4.2). Both follow the runs §4.2's `red-evidence` call reads as covering a record, and `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s `## The build loop`. Name the finding as red evidence with its closer.
 - **Definition of Done**: the `<run-root>/dod.md` path plus exactly the lines this cycle unticked or found broken, a listed-lines case of `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s mapping gate.
 - **Sibling surfaces**: require the implementer to bring each sibling surface in its own checkout into agreement with the rule or behaviour its fix changes, and to report each place it checked and each it changed. It reports a place outside its checkout, the `AGENTS.md` hierarchy, and the knowledge base unedited.
-- **Same-defect instances**: require the implementer to fix every other instance of the defect a finding names within the files the scope changes, the paths changed over `<range-base>..HEAD`, and to name each in its report. It reports an instance outside those files unfixed. Such an instance meets clause 3 of `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Related defects` relation test: capture it with `related add` per that section's **Capture a related defect at once**, and it joins the next cycle's fix list as a related item. The re-review reads each instance the report names.
+- **Same-defect instances**: require the implementer to fix every other instance of the defect a finding names within the files the scope changes, the paths changed over `<range-base>..HEAD`, and to name each in its report. It reports an instance outside those files unfixed. Such an instance meets clause 3 of `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Related defects` relation test: take that section's **The grade**, and a blocking one joins the next cycle's fix list as a related item. The re-review reads each instance the report names.
 
 **A warm cycle.** Applies to a cycle whose list holds only Minor findings, warranted cuts included. Continue its implementer per `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Warm cycles`, which owns when a resume gives way to a fresh dispatch, the wait, and what each resume message carries. Every cycle's re-review, a warm cycle's included, is §2's **The warm re-review**.
 
@@ -324,9 +324,9 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 - A listed line the report calls not met or ceiling stays unticked, with that reason or partial evidence as the note.
 - Every other `dod.md` line keeps whatever state and note it already carried.
 
-**A fixed related defect.** Applies to each related item a fix cycle's report names fixed and the re-review no longer lists, attended, unattended, or conducted alike. Make these writes in order.
+**A fixed related defect.** Applies to each related item a fix cycle's report names fixed and the re-review no longer lists, and to each review-log finding that reads `fixed` and whose text names a triage record, attended, unattended, or conducted alike. Make these writes in order.
 
-1. **Remove the item.** A `**Related:**` bullet → pipe the exact text `get related` printed, through a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`), to `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" related resolve - --root <run-root>`. A cap entry → the confirmed fix settles it, and the stage write's `unresolved clear` removes it on the clean route.
+1. **Remove the item.** A `**Related:**` bullet → pipe the exact text `get related` printed, through a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`), to `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" related resolve - --root <run-root>`. A cap entry → the confirmed fix settles it, and the stage write's `unresolved clear` removes it on the clean route. A review-log finding → it already reads `fixed`.
 2. **Close its triage record**, when the item names one, whatever the record's provenance, through `docs/agents/issue-tracker.md`'s `## Triage record` **Close it** call, with a comment naming the fixing commit and the scope branch. Read each open anchor's Absorbs line first, through the store document's `## Scope anchor` **List the candidates** and **Read an anchor's Absorbs line** calls.
    - An open anchor's Absorbs line names the record → post the same comment through the `## Triage record` **Comment on it** call and leave the record open.
    - A failed or denied read → post the comment and leave the record open, reported once per run (INV-0151).

@@ -111,8 +111,8 @@ repairs it.
 **A flaky test.** Applies to a test that both passes and fails at one commit with nothing changed, seen within the slice's own runs. Follow `agents/implementer.md`'s `## A flaky test`, with the slice base as `<range-start>`. Capture a flaky test the slice did not touch yourself (**Defects no slice covers** below).
 
 **Defects no slice covers.** Applies to a defect you meet that no slice of this scope covers. Apply
-`scope-findings.md`'s `## Related defects` relation test, and capture it now: a related or unclear one per that
-section, with its `**Related:**` bullet for the scope review, an unrelated one per `## Observations`.
+`scope-findings.md`'s `## Related defects` relation test and act now: a related or unclear one per that
+section's **The grade**, an unrelated one per `## Observations`.
 
 **Escalation.** Applies to a slice you cannot get green after reasonable effort, and to a slice the target would force into a contradiction. It is a **wrong cut**: move the slice
 → `blocked` and escalate, re-slice or hand to the human, per the Invariants' fix-loop cap. **`--unattended` → block**,

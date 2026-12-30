@@ -43,8 +43,7 @@ test your slice did not cause`, `## Documentation`, `## Self-check`, and `## Rep
 
 **A defect no slice covers.** Applies to a defect a fix report surfaces that no slice of this scope covers. Apply
 `scope-findings.md`'s `## Related defects` relation test to it. It never joins this slice's fix list: capture it per
-`implement-full.md`'s DAG loop step 3 **Defects no slice covers**, a related one with its `**Related:**` bullet for the
-scope review, an unrelated one as an observation.
+`implement-full.md`'s DAG loop step 3 **Defects no slice covers**.
 
 ## The re-review dispatch
 
@@ -62,7 +61,7 @@ progress log` own how the reviewer judges the range and the earlier findings, an
 
 **The deferral rules.** Applies to a finding whose remedy may add a capability the slice's `spec` and the Definition of
 Done never named. `scope-findings.md`'s `## Deferred findings` owns what defers, what never defers, the duplicate read,
-the triage record, the bullet, and re-entry at the scope review. Follow it, and add the slice loop's two rules below.
+the bullet, and re-entry at the scope review. Follow it, and add the slice loop's two rules below.
 
 - **A finding that states a defect** → it never defers, whatever its remedy adds: it stays on the fix list (INV-0250).
 - **A finding that states an enhancement** → it defers.
@@ -73,4 +72,4 @@ backstop for a finding the reviewer words differently.
 
 **A deferred-only verdict counts as clean.** Applies to every slice verdict. A deferred finding joins neither the fix
 list nor the Minor queue, and counts nowhere toward the cap's Critical or Important remainder. A Minor that states an
-enhancement whose remedy adds such a capability is a deferred finding with its triage record, never a queued Minor.
+enhancement whose remedy adds such a capability is a deferred finding, never a queued Minor.

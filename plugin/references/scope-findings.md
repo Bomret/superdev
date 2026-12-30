@@ -123,10 +123,12 @@ Clearing is wholesale, never per bullet. On a ledger with no such line it succee
 finding that states an enhancement (`## Related defects`'s **A defect or an enhancement**) whose remedy adds a
 capability the Definition of Done never named is a **deferred finding** (INV-0250).
 
-- It holds no stage and starts no fix loop.
+- It holds no stage, starts no fix loop, and gets no triage record (ADR 0361). Its bullet carries it into the pull
+  request and the run's report.
 - A verdict whose only remaining findings are deferred counts as clean.
 
-**What never defers.** Applies to the same findings. These stay in the fix loop:
+**What never defers.** Applies to the same findings. `review-checklist.md`'s `## The effect rule` grades each of these,
+and none defers:
 
 - a finding that states a defect, whatever its remedy adds: a new scanner, check family, hook, or script verb
   included, and a criterion `final-reviewer` derives from the intent that the code fails;
@@ -138,27 +140,17 @@ capability the Definition of Done never named is a **deferred finding** (INV-025
 **Deferring a finding.** Applies to every finding that defers. Run these steps in order.
 
 1. **Skip a duplicate.** Read `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" get deferred --root <run-root>` and skip a
-   finding the line already carries.
-2. **Match an open record.** List the open triage records and follow `store-records.md`'s `## Triage record`
-   read-before-write rule. A matching record stands in for a new one. A store document that defines no triage record
-   skips this read, and one that defines no listing or comment call falls back as that rule states.
-3. **Create the triage record** otherwise, per the active `docs/agents/issue-tracker.md`'s `## Triage record` section.
-   The write is best-effort: a failure is reported once per run, and the bullet is still written. On a shared anchor
-   (`plan-contract.md` → *A shared anchor*), a finding whose fix belongs in a sibling repository gets its record under
-   that sibling's Repository component, the component its slices on the anchor carry (the store document's **List an
-   anchor's slices in every repository**), passed to the create in place of the configured one. That repository's
-   status and plan then offer it. When the run cannot tell which sibling the fix belongs in, ask the operator, per `question-form.md`.
-   **`--unattended` and `--conducted`** → keep the record under this repository's own component, and name the finding
-   and the open question in the run's report (INV-0038).
-4. **Write the bullet.** Pipe it through a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`) to `node
+   finding the line already carries, in this invocation's words or an earlier one's.
+2. **Write the bullet.** Pipe it through a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`) to `node
    "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" deferred add - --root <run-root>`, which creates the `**Deferred:**` line in
-   `<run-root>/ledger.md` or appends to it. The bullet names the finding, why no criterion covers it, the triage
-   record's reference, and the date, worded as `neutral-text.md`'s `## The rule` states:
+   `<run-root>/ledger.md` or appends to it. The bullet names the finding, why no criterion covers it, and the date,
+   worded as `neutral-text.md`'s `## The rule` states. On a shared anchor (`plan-contract.md` → *A shared anchor*) it
+   also names the sibling repository its fix belongs in, where you can tell which:
 
 ```markdown
 **Stage:** reviewed
 **Deferred:**
-- carry a deferred finding into the pull-request body — no DoD criterion covers durability — triage record #421 (2026-08-23)
+- carry a deferred finding into the pull-request body — no DoD criterion covers durability (2026-08-23)
 ```
 
 **The bullet's life.** Applies to every `**Deferred:**` bullet. A run with nothing deferred carries no such line, and
@@ -174,7 +166,7 @@ longer lists the finding, resolve it in this order:
    (`<<'SUPERDEV_TEXT_EOF'`), to `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" deferred resolve - --root <run-root>`.
    It removes every identical bullet, and the line once none remains. Text that matches no bullet is refused, and the
    ledger stays unchanged.
-2. **Close its triage record**, when the bullet names one, through the active `docs/agents/issue-tracker.md`'s `##
+2. **Settle its triage record**, when the bullet names one. An earlier version filed it. Close it through the active `docs/agents/issue-tracker.md`'s `##
    Triage record` **Close it** call, with a comment naming the fixing commit and the scope branch.
    - Close it only when the record's own body names this run's scope anchor in its provenance and no open scope anchor
      absorbs it; a comment never counts. Read the record, and each open anchor's Absorbs line through the store
@@ -182,7 +174,7 @@ longer lists the finding, resolve it in this order:
    - On any other record, and whenever one of those reads fails or is denied, post the same comment through **Comment
      on it** and leave the record open, reporting a failed read once per run.
    - A store document with no `## Triage record` **Comment on it** call leaves the record open, reported once per run.
-   - A bullet whose reference reads `no triage record — …` closes nothing.
+   - A bullet that names no record closes nothing.
 3. **Rebuild the open pull request's deferred section**, when `scope.js get pr` names a pull request, through
    `docs/agents/code-management.md`'s `## Edit the pull request body` section. With bullets left, write the `##
    Deferred to a plan` heading and every bullet `get deferred` still prints, one `- ` line each, to `<section-file>`;
@@ -264,6 +256,12 @@ intent, or the feature's contract already states: a wrong result, a crash, a bro
 **enhancement** is a capability no stated rule demands. A finding you cannot place counts as a defect. Only an
 enhancement defers (`## Deferred findings`, INV-0250).
 
+**The grade.** Applies to every related defect, the moment you meet it, attended, unattended, or conducted alike. Grade
+it by `review-checklist.md`'s `## The effect rule` (INV-0249).
+
+- **Blocking** → **Capture a blocking related defect at once**.
+- **Harmless** → **A harmless related defect**.
+
 **Text the doc pass weighs.** Applies to what a doc pass meets under `doc-pass.md`'s **Descriptive text only** (ADR
 0347).
 
@@ -272,15 +270,15 @@ enhancement defers (`## Deferred findings`, INV-0250).
   defect.
 - **A comment that is right where the code is wrong** → a code defect, weighed by the relation test as any other.
 
-**Capture a related defect at once.** Applies to every related defect, attended, unattended, or conducted alike. Do
-both steps the moment you meet it, never at a handoff.
+**Capture a blocking related defect at once.** Applies to every blocking related defect, attended, unattended, or
+conducted alike. Do both steps the moment you meet it, never at a handoff.
 
 1. **The triage record.** Write it as `## Observations` states for an observation: read before you write, match an
    older record that plainly states the same defect, and treat every failed or denied store call as best-effort. Its
    create body names it a related defect the run fixes (`store-records.md`'s `## Triage record`).
 2. **The ledger bullet.** Pipe one line through a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`) to `node
-   "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" related add - --root <run-root>`. It names the defect, the clause of the
-   relation test it meets, where it stands, the record's reference, and the date, worded as `neutral-text.md`'s
+   "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" related add - --root <run-root>`. It names the defect, its concrete case, the clause
+   of the relation test it meets, where it stands, the record's reference, and the date, worded as `neutral-text.md`'s
    `## The rule` states. Write the bullet whatever step 1
    gave:
    - a created record → its reference;
@@ -291,18 +289,39 @@ both steps the moment you meet it, never at a handoff.
 ```markdown
 **Stage:** merged
 **Related:**
-- the Forgejo seed's second listing stops at a short page as the first did — clause 3 — triage record #884 (2026-12-10)
+- the Forgejo seed's second listing stops at a short page as the first did, so a plan loses its later slices — clause 3 — triage record #884 (2026-12-10)
 ```
 
-**What the bullet does.** Applies to every `**Related:**` bullet. The scope review fixes it at Important or above, and
+**What the bullet does.** Applies to every `**Related:**` bullet. The scope review fixes it as a blocking finding, and
 resolves it once a re-review confirms the fix (`review-scope-mode.md`). While one stands, `scope.js stage set` holds
 `reviewed`, `documented-unreviewed`, `documented`, and `submitted`, and `/superdev:submit-pr` and `/superdev:ship`
 refuse, each naming `/superdev:review` (INV-0249). A related defect is never closed out by its triage record alone.
 
-**A related defect in a sibling repository.** Applies on a shared anchor (`plan-contract.md` → *A shared anchor*) to a
-related defect whose fix belongs in a sibling repository.
+**A harmless related defect.** Applies to every related defect the effect rule grades harmless. It gets no triage record
+and no `**Related:**` bullet, holds no stage, and restarts no review (ADR 0361). Read the `batch` line of `node
+"${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" findings list --root <run-root>`.
 
-- **The record** → write it under that sibling's Repository component, as `## Deferred findings` step 3 states.
+- **`batch absent` or `batch open`** → log it: pipe one line that names the defect and where it stands through a quoted
+  heredoc (`<<'SUPERDEV_TEXT_EOF'`) to `scope.js findings add harmless --root <run-root>`, with `--source <slice id>`
+  where a slice met it.
+- **`batch done` or `batch none`** → log nothing. Name it as a follow-up (`## Follow-ups`).
+
+**A bullet an earlier version wrote.** Applies at review entry to each `**Related:**` bullet, and each `**Unresolved:**`
+entry that opens with `related defect standing at the cap: `, that states no concrete case. Grade it.
+
+- **Blocking** → it stands as it is.
+- **Harmless** → take **A harmless related defect** with the entry's text, its record's reference included. Then remove
+  a bullet with `scope.js related resolve`. An `**Unresolved:**` entry leaves with the stage write's `unresolved clear`.
+- **The harmless one's triage record** → `review-scope-mode.md`'s **A fixed related defect** closes it once the finding
+  reads `fixed`. It stays open otherwise.
+
+**A related defect in a sibling repository.** Applies on a shared anchor (`plan-contract.md` → *A shared anchor*) to a
+blocking related defect whose fix belongs in a sibling repository. A harmless one goes to a live sibling run's review
+log through `findings add harmless --root <sibling's run-root>`, and is a follow-up here (`## Follow-ups`) without one.
+
+- **The record** → write it under that sibling's Repository component, the component its slices on the anchor carry (the
+  store document's **List an anchor's slices in every repository**), passed to the create in place of the configured
+  one. That repository's status and plan then offer it.
 - **A live sibling run** → `related add` against the sibling's run root, so that run's review fixes it. A sibling run is
   live when `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" siblings` prints a checkout path for that component, `scope.js
   root <scope>` run in that checkout names the sibling's `<run-root>`, and `scope.js get stage --root <run-root>` reads
@@ -326,7 +345,7 @@ it" against the plan, and the relation test against the plan and the diff, both 
 dispatched agent reports what it met, and the controller decides.
 
 - The controller's own observations are in scope too, from the merges it runs and the reports it reads.
-- A failing test in red evidence the scope review reads is that review's Critical finding and joins its fix list, even
+- A failing test in red evidence the scope review reads is that review's blocking finding and joins its fix list, even
   when the scope did not cause it. A red suite record the operator set aside with a review **Suite waiver** (CONTEXT.md)
   raises no finding. Neither is an observation.
 
@@ -334,7 +353,7 @@ dispatched agent reports what it met, and the controller decides.
 to this scope, whose fix goes **later** (`skills/plan/SKILL.md` §1). The same coverage test holds, and every capture
 rule of this section applies. The record carries the provenance that exists at that moment.
 
-**The triage record is the only artifact.** Applies to every observation. Write no ledger line and no pull-request
+**The triage record is the only artifact.** Applies to every observation, harmless or not. Write no ledger line and no pull-request
 body text for it. The record carries the finding, the conditions, the date, the scope branch, and
 the anchor reference, worded as `neutral-text.md`'s `## The rule` states.
 
@@ -363,6 +382,16 @@ case where an observation is reported and dropped rather than recorded.
 - A create that fails or is denied is reported once, and the run continues.
 - A `## Triage record` section that defines no **List the records** call or no **Comment on it** call falls back as `store-records.md`'s
   `## Triage record` states.
+
+## Follow-ups
+
+**What a follow-up is.** Applies to a harmless finding of the scope that the run met too late to fix: one met once the
+review log's batch state reads `done` or `none`. It gets no triage record, no ledger bullet, and no log entry.
+
+- **In the report** → the step that met it names it once.
+- **In the pull request** → add one line `- <the finding and where it stands>` to `<run-root>/follow-ups.md` with
+  `Write` or `Edit`, worded as `neutral-text.md`'s `## The rule` states. A finding already listed gets no second line.
+  `/superdev:submit-pr` copies each line. Met once the pull request reads merged, it stands in the report alone.
 
 ## Doc notes
 

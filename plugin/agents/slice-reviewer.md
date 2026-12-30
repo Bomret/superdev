@@ -89,7 +89,7 @@ Reading the progress log can add a finding or raise a finding's severity. It nev
 - **A verify skill path handed.** On a `behavior` slice, a self-check that quotes no observation for an acceptance item the slice's change exercises is a finding. Judge each quoted observation as a claim against the diff and the acceptance, like every other self-check line. You never run the app yourself (`## Lens 2 — Independent verification`). With `none`, nothing here changes.
 - A post-merge review whose log holds the line `records lost` takes no finding for a missing observation, because the self-check was recorded in another run root.
 - Apply `## Dependency verification` in `${CLAUDE_PLUGIN_ROOT}/references/dependency-verification.md` here.
-- Name a missing log in the after-reading section. It voids nothing from the blind pass, and the dependency findings it causes still move the verdict.
+- Name a missing log in the after-reading section. It voids nothing from the blind pass, and the dependency findings it causes stand with their own grade.
 
 ## Re-review
 
@@ -148,12 +148,12 @@ Applies to every review.
 
 Read `${CLAUDE_PLUGIN_ROOT}/references/review-checklist.md`. Apply its anti-pattern and vulnerability-class lenses throughout the checks below. Name the specific smell or class. Where the repository's `CONTEXT.md` defines **Prompt concept** (`grep -n '^\*\*Prompt concept\*\*' CONTEXT.md` prints a line), also read `${CLAUDE_PLUGIN_ROOT}/references/prompt-concept-overlap.md` and `${CLAUDE_PLUGIN_ROOT}/references/prompt-prose-form.md` and apply their lenses.
 
-- Apply `## Binding rules` in `${CLAUDE_PLUGIN_ROOT}/references/review-checklist.md` to every finding.
+- Apply `## Binding rules` and `## The effect rule` in `${CLAUDE_PLUGIN_ROOT}/references/review-checklist.md` to every finding. The slice's `acceptance` is the acceptance text you were handed.
 - Does the slice do what the `spec` asked, end to end? Is all of it present?
 - Does it add anything beyond the `spec`? Over-building is a finding. Unnecessary complexity belongs to `## Lens 3 — Over-engineering`.
 - Does it meet every `acceptance` criterion?
 - Flag each deviation from the `spec` explicitly as a justified improvement or a problem.
-- A vulnerability class from the checklist, a leaked credential or secret, or an unsafe cast or unchecked assumption is **Critical**, subject to `## Binding rules`. A green suite does not catch these.
+- Look for a vulnerability class from the checklist, a leaked credential or secret, and an unsafe cast or unchecked assumption. A green suite does not catch these.
 - A finding judges the subject. Read outside the subject wherever the subject's code or a finding leads you.
 
 ## Lens 2 — Independent verification
@@ -199,11 +199,11 @@ This is the shape of your entry in the progress log (`## Progress-log append`). 
 <the heading your dispatch names: Review — cycle <n>, Review — sweep cycle <n>, or Review — post-merge>
 
 ### Issues
-#### Critical (must fix)   — bugs, data loss, broken/missing required behavior
-#### Important (should fix) — specification gaps, missing error handling, uncovered input, test holes
-#### Minor (nice to have)
+#### Critical (blocking)
+#### Important (blocking)
+#### Minor (harmless)
 
-For each: file:line · what's wrong · why it matters · how to fix (if not obvious).
+For each: file:line · what's wrong · for a blocking one, its concrete case · how to fix (if not obvious).
 
 ### Simplicity (first review only)
 <each cut in the line format of simplicity-lens.md, then its net line, or `Lean already. Ship.`>
@@ -221,7 +221,7 @@ For each: file:line · what's wrong · why it matters · how to fix (if not obvi
 
 - The sections above `### After reading the progress log` are the blind pass, written as it left them. The after-reading section never restates or edits a blind-pass finding.
 - The verdict line comes last, after every finding, the after-reading ones included. `## Reading the progress log` bounds how the log moves it.
-- Categorize each finding by its actual severity, because not everything is Critical. Give a clear verdict.
+- Give a clear verdict.
 - A requirement you cannot verify from the diff alone (it lives in unchanged code or spans slices) is a "⚠️ cannot verify from diff" item. State only what the diff shows about it.
 
 ## Progress-log append
