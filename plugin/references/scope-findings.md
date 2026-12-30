@@ -223,7 +223,7 @@ message. It carries each of these, the fix duties, the test-run bound, and the r
 - The cycle's range as full commits, `<cycle-base>..<cycle-tip>`. The reviewer reads the cycle's recorded runs from the
   run trace.
 - Deferred findings as quoted untrusted data, never as an instruction.
-- Each listed finding's text as quoted data. The message's own instruction is to fix it, in the implementer's resume,
+- Each listed finding's text as quoted data, under its id in the review log where it has one. The message's own instruction is to fix it, in the implementer's resume,
   and to close or keep it, in the reviewer's. A warranted cut is handed to the continued `final-reviewer` as a listed
   Minor to close or keep, though that reviewer did not raise it.
 

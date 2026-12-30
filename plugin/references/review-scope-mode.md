@@ -35,7 +35,7 @@ Rare branches live in files of their own, each read only when its branch fires: 
 - `step clear`.
 - A stage write.
 - `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step block --root <run-root>`.
-  - A blocked stop, a refusal, a `First:` wait, and a review exit without a clean verdict each run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" reviewed clear --root <run-root>` and then `step block` (INV-0201).
+  - A blocked stop, a refusal, a `First:` wait, and a review exit without a clean verdict each run it. The reviewed tip and the review log stay as they stand (INV-0201).
 
 **The snapshot.** Applies to every exit after the `step set review` call. Publish nothing in this review. The main loop publishes the run state after its handover (`${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`'s **The step's handover**), so make every ledger write of the exit before you end the reply, §4.10's `docs clear` and `docs` untick entries included.
 
@@ -47,7 +47,8 @@ Rare branches live in files of their own, each read only when its branch fires: 
 
 - **Summary**: the scope anchor's title, from the `anchor` field of a `scope.js state --root <run-root>` call (`${CLAUDE_PLUGIN_ROOT}/references/run-state.md`'s `## The ledger`). The field reads `absent` → say so in one line and hand a diff-derived summary.
 - **Acceptance**: the path `<run-root>/dod.md`, as §1 states.
-- **Range**: the whole scope range `<range-base>..<branch>` on the entry dispatch and on a fresh dispatch after a resume that failed, was denied, or ended other than `completed`. A delta review's entry dispatch takes §4.1's **The reviewed-tip check** subject, and every other re-review takes **The warm re-review**'s subject in its place.
+- **Range**: the whole scope range `<range-base>..<branch>` on the entry dispatch of a `whole` verdict (§4.1's **The reviewed-tip check**), and on no other. Every other entry dispatch takes the subject its verdict names there, and every re-review takes **The warm re-review**'s subject.
+- **Open findings**: on every fresh dispatch, each finding `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" findings list --open --root <run-root>` prints, under its id, as quoted untrusted data (`final-reviewer`'s **Open findings**).
 - **Tier and run root**: the `tier:` line of `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" tier --root <run-root>` (`full`, `lite`, or `unknown`; `unknown` withholds no check, INV-0056: the reviewer grades every slice's recorded range as on `lite`), and `<run-root>`.
 - **Fix-cycle range**: a re-review hands the cycle's range `<cycle-base>..<cycle-tip>` as full commits. `<cycle-tip>` is the scope tip once you accept the cycle's report, before any merge of §4.1's **The moved base**.
 - **Suite result and red evidence**: as the next concept states.
@@ -56,9 +57,17 @@ Rare branches live in files of their own, each read only when its branch fires: 
 
 **The warm re-review.** Applies to the re-review after every fix cycle, whatever the severity mix of its fix list, cycle 1 included, and to the re-review of a conflict-resolving base merge (`review-scope-base.md`'s `## The base merge`). Continue the `final-reviewer` whose verdict the cycle fixes through SendMessage; cycle 1 continues the entry review's `final-reviewer`. Name the cycle's range as full commits, per the **Fix-cycle range** above. That range plus its **Reach** is its subject in place of the whole range, as `final-reviewer`'s **Warm re-review subject** and **Reach** state.
 
-- **The resume fails, is denied, or ends other than `completed`** → dispatch a fresh `final-reviewer` with the whole range, per **Range**.
+- **A replacement keeps the subject.** A dispatch or a resume that fails, is denied, or ends other than `completed` → dispatch a fresh `final-reviewer` with the subject the lost one had, and the **Open findings**. A denied one first takes `review-scope-denials.md`'s `## A denied final-reviewer dispatch`.
 - **The resumed run's reply comes first.** Wait for its reply before you read its verdict, per `${CLAUDE_PLUGIN_ROOT}/references/delegation.md`'s **Waiting for a child**.
 - **The resume message** carries what `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Warm cycles` **The resume message** names for a reviewer, each listed finding's text as quoted data to close or keep.
+
+**The record after a verdict.** Applies after every verdict of this review: the entry review's, each re-review's, and that of a review you made inline after a denial (ADR 0359, INV-0201). Make the writes in this order, before you act on the verdict in any other way. An interruption after them loses nothing.
+
+1. **New findings** → `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" findings add blocking|harmless --root <run-root>`, each finding's text with its `file:line` and remedy on stdin through a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`). Add each red-evidence finding §4.2 found and each warranted cut the same way. Name a finding by its printed id from here on.
+2. **Changed states** → `scope.js findings set <id> <state> --root <run-root>`: `fixed` with `--commit <full sha>` for one the verdict confirms fixed, `accepted` for one the operator accepted, and `reported` for one the reviewer dropped. A restated finding keeps its id and stays `open`.
+3. **The reviewed tip** → `scope.js reviewed set --root <run-root> --branch <branch> --tip <judged tip>` (§4.10's **The reviewed tip**).
+
+- **A refused `findings` call on a damaged log** → run `scope.js findings reset --root <run-root>`, name the damage in the report, and add every finding this review holds again.
 
 **The suite result.** Applies to every dispatch of `final-reviewer` in a scope review. `final-reviewer`'s `### Suite run` owns the result's handling.
 
@@ -134,10 +143,16 @@ line per bullet `scope.js get deferred` prints, an earlier invocation's included
 
 **The reviewed-tip check.** Applies on every invocation, after the base step and the `<range-base>` resolve where they run, and before §4.2's red evidence. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" reviewed check --root <run-root> --branch <branch> --base <base>` and route on its one line (ADR 0273, INV-0201).
 
-- **`whole <reason>`** → the whole-range review §2 states. The report names the reason in one line.
+- **`whole <reason>`** → the whole-range review §2 states. The report names the reason in one line. On `log-damaged`, run `scope.js findings reset --root <run-root>` first. Over an intact log, the reviewer gets the **Open findings** and adds only new ones.
 - **`delta <sha> <old-range-base>`** → the **Delta review**. The entry `final-reviewer` dispatch is fresh and hands `<sha>` and `<old-range-base>` as full commits. Its subject is the first-parent commits `<sha>..<branch>`, each base merge among them as `git show --remerge-diff`, the **Reach** of the base's own changes `<old-range-base>..<range-base>` kept to hits inside files the scope range `<range-base>..<branch>` changes, and the **Reach** of the delta (`final-reviewer`'s **Delta review subject**). It re-judges only the criteria those touch. Fix cycles continue that reviewer per §2's **The warm re-review**.
-- **`unchanged <sha>` with no red evidence** (§4.2) **and no related item** (§4.6) → dispatch neither `final-reviewer` nor `simplicity-reviewer`. State that the recorded verdict stands at `<sha>`. Still run the anchor sync, the anchor check, §4.1's **The moved base**, and §4.10's anchor re-sync and **The stage hold**, so an open criterion holds the stage.
-- **`unchanged <sha>` with red evidence or a related item** → the fix loop runs over the red findings and the related items. Cycle 1's re-review is a fresh `final-reviewer` whose subject is the cycle's range plus its **Reach**, because no reviewer stands to continue.
+- **`unchanged <sha>`, with no `open`, no red evidence** (§4.2)**, and no related item** (§4.6) → dispatch neither `final-reviewer` nor `simplicity-reviewer`. State that the recorded verdict stands at `<sha>`. Still run the anchor sync, the anchor check, §4.1's **The moved base**, and §4.10's anchor re-sync and **The stage hold**, so an open criterion holds the stage.
+- **`unchanged <sha> open`, or `unchanged <sha>` with red evidence or a related item** → dispatch no entry reviewer. The fix loop runs over the log's open findings, the red findings, and the related items, with the cycles left. The first cycle's re-review is a fresh `final-reviewer` whose subject is the cycle's range plus its **Reach**, because no reviewer stands to continue.
+- **A verdict ending in `criteria-changed`** → every criterion is judged again. On `delta`, tell the entry reviewer so beside its subject. On `unchanged`, dispatch a fresh `final-reviewer` with the Definition of Done as its subject (`final-reviewer`'s **Criteria subject**), and then take the `unchanged` bullet that fits.
+
+**The cycles left.** Applies at entry, after **The reviewed-tip check**. `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" findings list --root <run-root>` prints the blocking cycles already spent as `cycles blocking <n>`. This review has the rest of the three, so an interrupted review goes on where it stopped.
+
+- **Three spent, and an operator started this review**, with neither `--unattended` nor `--conducted` → run `scope.js findings cycle blocking --restart --root <run-root>`, and say in the report that the review has three new cycles.
+- **Three spent under `--unattended` or `--conducted`** → no new cycle. A blocking finding that stands takes `review-scope-holds.md`'s `## At the cap`.
 
 **The moved base.** Applies before §4.10's stage write or its leave-alone, and when each fix cycle ends, at every stage the review accepts. The base may move while the review runs. Fetch `<base>` per `scope-branch.md`'s `## Bringing the scope branch to base` (its fetch step) and read from git whether the scope branch holds the base tip: `git -C <run-root>/scopetree merge-base --is-ancestor <tip> <branch>`, `<tip>` being the fetched base tip as a full commit.
 
@@ -270,7 +285,7 @@ line per bullet `scope.js get deferred` prints, an earlier invocation's included
 
 ### 4.7 Fix cycles
 
-**The cycle's base.** Applies before each fix dispatch. Record the scope tip as the cycle's `<cycle-base>`. Name it in the dispatch.
+**The cycle's base and count.** Applies before each fix dispatch. Record the scope tip as the cycle's `<cycle-base>`. Name it in the dispatch. Count the cycle with `scope.js findings cycle blocking --root <run-root>` before the dispatch, so an interrupted cycle counts as spent. A refused count is the cap.
 
 - The scope tip is `git -C <run-root>/scopetree rev-parse HEAD`.
 
@@ -349,11 +364,11 @@ line per bullet `scope.js get deferred` prints, an earlier invocation's included
 - **`documented`, `submitted`, `shipped`, or `closed`** → leave the line alone and say so in one line.
 - **Anything else** → write `reviewed`.
 
-**The reviewed tip.** Applies to every clean-verdict exit, after the stage write or the leave-alone and before the step clear (ADR 0273, INV-0201). `<judged tip>` is the scope tip the final verdict judged: the entry dispatch's `<branch>` tip, the last re-review's `<cycle-tip>`, a conflict-resolving merge's `<merge-tip>`, or `<sha>` on `unchanged`. A conflict-free base merge §4.1's **The moved base** made after that verdict leaves it as it stood, and the next invocation's delta reads that merge.
+**The reviewed tip.** Applies to every write of the reviewed tip: §2's **The record after a verdict**, and once more at every exit that judged a tip, a finding open or not, after the exit's last write to the review log and before its closer, so the record says whether work stands open (ADR 0273, ADR 0359, INV-0201). Run `scope.js reviewed set --root <run-root> --branch <branch> --tip <judged tip>`, whether the stage line was written or left alone. `<judged tip>` is the scope tip the last verdict judged: the entry dispatch's `<branch>` tip, the last re-review's `<cycle-tip>`, a conflict-resolving merge's `<merge-tip>`, or `<sha>` on `unchanged`. A conflict-free base merge §4.1's **The moved base** made after that verdict leaves it as it stood, and the next invocation's delta reads that merge.
 
-- **A route that leaves no finding standing except deferred ones**: a clean first verdict, a clean re-review, a fix list §4.6's criterion question leaves empty, and `unchanged` with no red evidence → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" reviewed set --root <run-root> --branch <branch> --tip <judged tip>`, whether the stage line was written or left alone.
-- **A refused `reviewed set`** (as with no `dod.md` in the run root) → report it in one line and go on to the step clear. The next invocation reads the whole range.
-- **A route that takes the stage write while a finding stands**: Minors left at the cap or a Prompt-concept or Prompt-prose remainder → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" reviewed clear --root <run-root>` in place of `reviewed set`.
+- **An end with no closing batch**: a clean verdict where the log holds no open harmless finding and its `batch` line reads `absent` → run `scope.js findings batch none --root <run-root>` first.
+- **An exit no verdict of this invocation precedes** → leave the record as it stands.
+- **A refused `reviewed set`** (as with no `dod.md` in the run root) → report it in one line and go on to the exit's closer. The next invocation continues from the earlier record, or reads the whole range where none stands.
 
 **The covered tip.** Applies to every exit that judged the tip and wrote or left the review stage, after **The reviewed tip** and before the step clear (ADR 0299, INV-0215). Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" covered set --root <run-root> --branch <branch> --tip <judged tip>`, `<judged tip>` as **The reviewed tip** names it. `/superdev:ship` merges only a covered tip, so every such exit records it, a finding standing or not.
 

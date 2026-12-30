@@ -103,7 +103,7 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 
 **A stop.** Applies to a `--conducted` run, at every return of a step agent. A stop is in force when the agent returns `step: stopped`, when the steering file `$SUPERDEV_STEER_FILE` holds a line ending ` stop` (read it with a Bash call, which a stop lets pass), or when the main loop's own `Agent` or `SendMessage` call is denied with the operator's stop reason. A stop denies every call of the step agent and its workers, so the agent closes nothing and its return carries no marker or a `step: stopped` over an unclosed step.
 
-- The main loop closes the step as `scope-mode.md`'s `## Conducted` **A stop** states, `scope.js reviewed clear` before `scope.js step block` where the step is a review, and prints `conducted: stopped` as the session's last line.
+- The main loop closes the step as `scope-mode.md`'s `## Conducted` **A stop** states, and prints `conducted: stopped` as the session's last line.
 - It acts on no other marker of that return and dispatches nothing further.
 - A stop outranks **A failed return**, so a stopped session never prints `conducted: question`.
 

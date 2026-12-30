@@ -101,7 +101,7 @@ function aims(target, caller) {
 }
 
 const SUBAGENT_STOP = 'superdev: the operator stopped this conducted run. Stop and return at once: make no further tool call, and report where the work stands. (steer)';
-const CONTROLLER_STOP = 'superdev: the operator stopped this conducted run. Close the current step as a relayed stop closes it (no blocked status, no store comment, no criterion ticked, no review recorded from a denied subagent\'s partial report): run `scope.js reviewed clear` before `scope.js step block`, then end with the last line `conducted: stopped`. Your Bash calls pass; your Agent, SendMessage, Edit, Write, and NotebookEdit calls are denied. (steer)';
+const CONTROLLER_STOP = 'superdev: the operator stopped this conducted run. Close the current step as a relayed stop closes it (no blocked status, no store comment, no criterion ticked, no review recorded from a denied subagent\'s partial report): leave the reviewed tip and the review log as they stand, run `scope.js step block`, then end with the last line `conducted: stopped`. Your Bash calls pass; your Agent, SendMessage, Edit, Write, and NotebookEdit calls are denied. (steer)';
 const CONTROLLER_DENIED = new Set(['Agent', 'SendMessage', 'Edit', 'Write', 'NotebookEdit']);
 
 // The reason to deny one PreToolUse call while a stop entry is in force, or null. A stop wins over a pending hint: no hint is claimed.
