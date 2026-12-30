@@ -177,7 +177,7 @@ function writtenRoot(verb, args) {
     || ((verb === 'deploy' || verb === 'base') && rest[0] === 'set')
     || (verb === 'consent' && ['pending', 'quote', 'withdraw'].includes(rest[0]))
     || (verb === 'check' && rest[0] === 'after')
-    || (verb === 'reviewed' && (rest[0] === 'set' || rest[0] === 'clear'))
+    || (verb === 'reviewed' && rest[0] === 'set')
     || (verb === 'findings' && rest[0] !== 'list')
     || (verb === 'covered' && (rest[0] === 'set' || rest[0] === 'advance'))
     || verb === 'suite'
@@ -308,12 +308,7 @@ function run(argv, cwd, stdinJson) {
     case 'reviewed': {
       const root = takeRoot(args);
       const sub = args[0];
-      if (sub === 'clear') {
-        if (args.length > 1) fail(`reviewed clear: unrecognized argument "${args[1]}"`);
-        libReviewedTip().verbReviewedClear(root);
-        break;
-      }
-      if (sub !== 'set' && sub !== 'check') fail(`unknown reviewed subcommand "${sub}" — use set|clear|check`);
+      if (sub !== 'set' && sub !== 'check') fail(`unknown reviewed subcommand "${sub}" — use set|check`);
       const take = (flag) => libOptions().takeOption(args, flag);
       const branch = take('--branch');
       // Reads the ledger, dod.md, and git and writes nothing: no digest seal (INV-0201).
@@ -402,12 +397,7 @@ function run(argv, cwd, stdinJson) {
       }
       if (args[0] === 'waive') {
         const ending = libOptions().takeOption(args, '--ending');
-        const failed = [];
-        for (let i = args.indexOf('--failed'); i >= 0; i = args.indexOf('--failed')) {
-          const [, file] = args.splice(i, 2);
-          if (!file || file.startsWith('--')) fail('suite waive: --failed needs a value');
-          failed.push(file);
-        }
+        const failed = libOptions().takeOptions(args, '--failed', 'suite waive: ');
         if (args.length > 3) fail(`suite waive: unrecognized argument "${args[3]}"`);
         libSuiteBaseGet().verbSuiteWaive(root, cwd, args[1], args[2], { ending, failed, words: stdinJson });
         break;

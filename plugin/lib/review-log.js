@@ -6,7 +6,7 @@
 // The log is one JSON object: `id` names this log, so the ledger's record of a tip with findings open names the log that holds them;
 // `findings` lists `{ id, grade, state, text }` with `source`, `check` and `sha`, `files`, `returns`, and `commit` where given; `cycles`
 // counts the started cycles per kind; `answered` lists the first finding of each chain that had its cycle after an answer; `batch` is the
-// batch state, null before one. The run's digest seals it under `findings`. A log that differs from its seal, or that the sidecar marks
+// batch state, null before one, and `batchBase` the scope tip right before the batch's first commit. The run's digest seals it under `findings`. A log that differs from its seal, or that the sidecar marks
 // as edited (`run-check.js`), is damaged: every verb but `reset` refuses it, and no write seals it again.
 
 const crypto = require('crypto');
@@ -17,7 +17,7 @@ const { REVIEW_LOG, readBytes, stateOf, sameState, readSide, writeSide, withRunL
 const { checkSliceId, readLines } = require('./ledger.js');
 const { localPathScrubber } = require('./local-paths.js');
 const { resolveCommit } = require('./git-spawn.js');
-const { takeOption, takeSwitch } = require('./options.js');
+const { takeOption, takeOptions, takeSwitch } = require('./options.js');
 const { printable, printableLines, visible } = require('./printable.js');
 
 const GRADES = ['blocking', 'harmless'];
@@ -69,17 +69,6 @@ function chainStart(log, f) {
   return at.id;
 }
 
-// The values of every `--file` in `args`, each taken out of it.
-function takeFiles(args, verb) {
-  const files = [];
-  for (let i = args.indexOf('--file'); i >= 0; i = args.indexOf('--file')) {
-    const [, file] = args.splice(i, 2);
-    if (!file || file.startsWith('--')) fail(`${verb}: --file needs a value`);
-    files.push(file);
-  }
-  return files;
-}
-
 function noMore(args, verb) {
   if (args.length) fail(`${verb}: unrecognized argument "${printable(args[0])}"`);
 }
@@ -98,7 +87,7 @@ function add(root, args, input) {
   const verb = 'findings add';
   const take = (flag) => takeOption(args, flag, `${verb}: `);
   const [source, check, sha, returns] = ['--source', '--check', '--sha', '--returns'].map(take);
-  const files = takeFiles(args, verb);
+  const files = takeOptions(args, '--file', `${verb}: `);
   const grade = args.shift();
   oneOf(grade, GRADES, verb);
   noMore(args, verb);
@@ -130,7 +119,7 @@ function set(root, args, cwd) {
   const verb = 'findings set';
   const [commit, grade] = ['--commit', '--grade'].map((flag) => takeOption(args, flag, `${verb}: `));
   if (grade !== undefined) oneOf(grade, GRADES, `${verb} --grade`);
-  const files = takeFiles(args, verb);
+  const files = takeOptions(args, '--file', `${verb}: `);
   const [id, state] = args.splice(0, 2);
   if (id === undefined) fail(`${verb} needs <id> ${STATES.join('|')}`);
   oneOf(state, STATES, verb);
@@ -171,12 +160,18 @@ function cycle(root, args) {
   return log.cycles[kind];
 }
 
-function batch(root, args) {
+// Sets the batch's state. The first `open` records the batch's base, and a later one, after an interruption, keeps it.
+function batch(root, args, cwd) {
   const verb = 'findings batch';
+  const base = takeOption(args, '--base', `${verb}: `);
   const state = args.shift();
   oneOf(state, BATCH, verb);
   noMore(args, verb);
+  if (state !== 'open' && base !== undefined) fail(`${verb}: --base is an option only of findings batch open`);
+  if (state === 'open' && base === undefined) fail(`${verb}: open needs --base <commit>`);
+  const commit = state === 'open' && (resolveCommit(base, cwd) || fail(`${verb}: --base "${printable(base)}" does not resolve to a commit`));
   const log = openLog(root, verb);
+  if (commit && !log.batchBase) log.batchBase = commit;
   log.batch = state;
   save(root, log);
 }
@@ -200,6 +195,7 @@ function list(root, args) {
     ...log.findings.filter((f) => !openOnly || isOpen(f)).flatMap(describe),
     `cycles blocking ${log.cycles.blocking} batch ${log.cycles.batch}${answered}`,
     `batch ${log.batch || 'absent'}`,
+    ...(log.batch === 'open' ? [`  base: ${log.batchBase}`] : []),
   ].join('\n'));
 }
 
@@ -240,7 +236,7 @@ const verbFindings = underRunLock((root, args, cwd, input) => {
     add: () => add(root, args, input),
     set: () => set(root, args, cwd),
     cycle: () => cycle(root, args),
-    batch: () => batch(root, args),
+    batch: () => batch(root, args, cwd),
     list: () => list(root, args),
     reset: () => reset(root, args),
   };

@@ -80,7 +80,7 @@ Rare branches live in files of their own, each read only when its branch fires: 
 
 1. **New findings** → `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" findings add blocking|harmless --root <run-root>`, each finding's text with its `file:line` and remedy on stdin through a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`). Add each red-evidence finding §4.2 found and each warranted cut the same way. Name a finding by its printed id from here on.
 2. **Changed states** → `scope.js findings set <id> <state> --root <run-root>`: `fixed` with `--commit <full sha>` for one the verdict confirms fixed, `accepted` for one the operator accepted, and `reported` for one the reviewer dropped. A finding the reviewer confirms or restates keeps its id and takes the reviewer's current grade: `findings set <id> open --grade blocking|harmless`. A closed one the reviewer reports again as blocking is opened again the same way, unless it is a returned finding (§4.7) or reads `accepted`.
-3. **The reviewed tip** → `scope.js reviewed set --root <run-root> --branch <branch> --tip <judged tip>` (§4.10's **The reviewed tip**). While the closing batch is open, this write waits for its end (`review-scope-batch.md`'s **The batch's base**).
+3. **The reviewed tip** → `scope.js reviewed set --root <run-root> --branch <branch> --tip <judged tip>` (§4.10's **The reviewed tip**). Each read of the closing batch makes it too, so the commits after the record are the ones nobody has read.
 
 - **A refused `findings` call on a damaged log** → run `scope.js findings reset --root <run-root>`, name the damage in the report, and add every finding this review holds again.
 
@@ -367,7 +367,7 @@ line per bullet `scope.js get deferred` prints, an earlier invocation's included
 - **The criterion accepted as unmet** → §4.6's **Accepted** writes, then `findings set <id> accepted`.
 - **The verb refuses the count** → the chain had its fix. Take `review-scope-holds.md`'s `## At the cap`. A finding still open after the fix takes it too.
 
-**The closing batch.** Applies once no blocking finding is open, on every route to §4.10, a clean first verdict and §4.1's `unchanged` route included. Take `${CLAUDE_PLUGIN_ROOT}/references/review-scope-batch.md`'s `## The closing batch`. It fixes the harmless findings of the review log in one dispatch, one reviewer reads it once, and nothing in it holds the stage or blocks the run (INV-0094).
+**The closing batch.** Applies once no blocking finding is open, on every route to §4.10, a clean first verdict and §4.1's `unchanged` route included. Take `${CLAUDE_PLUGIN_ROOT}/references/review-scope-batch.md`'s `## The closing batch`.
 
 ### 4.8 Degraded fix dispatch and advisory notes
 

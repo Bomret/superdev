@@ -1,14 +1,14 @@
 'use strict';
 
 // reviewed-tip.js: the reviewed-tip record (ADR 0273, ADR 0359, INV-0201): the ledger's `**Reviewed:** <sha> <digest> [open <log id>]`
-// header that `reviewed set` writes and `reviewed clear` removes, the digest of `dod.md`'s criterion texts and tags it carries,
+// header that `reviewed set` writes, the digest of `dod.md`'s criterion texts and tags it carries,
 // and `reviewed check`, the read-only verdict a scope review takes from the record.
 
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { fail, readPresent } = require('./refusal.js');
-const { underRunLock, withRunLock } = require('./run-digest.js');
+const { withRunLock } = require('./run-digest.js');
 const { readLines, writeLines, headerRe, insertHeader, getHeader } = require('./ledger.js');
 const { gitSpawn, resolveCommit } = require('./git-spawn.js');
 const { GIT_BOUND_MS } = require('./run-tree.js');
@@ -164,14 +164,4 @@ function verbReviewedSet(cwd, root, branch, tip) {
   });
 }
 
-// `reviewed clear`: removes the header. True when the ledger changed; no header is no error and changes nothing.
-function verbReviewedClear(root) {
-  const lines = readLines(root);
-  const at = lines.findIndex((l) => headerRe('Reviewed').test(l));
-  if (at < 0) return false;
-  lines.splice(at, 1);
-  writeLines(root, lines);
-  return true;
-}
-
-module.exports = { verbReviewedSet, verbReviewedClear: underRunLock(verbReviewedClear), verbReviewedCheck };
+module.exports = { verbReviewedSet, verbReviewedCheck };

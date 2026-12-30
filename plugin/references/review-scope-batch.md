@@ -24,9 +24,11 @@ Applies to a scope-mode `/superdev:review`. `${CLAUDE_PLUGIN_ROOT}/references/re
 - **The line reads `open`** → **A batch that was interrupted**.
 - **Otherwise** → **The batch's fix**.
 
-**The batch's base.** Applies while the batch is open. It is the reviewed tip (`scope.js get reviewed`), which §2's **The record after a verdict** wrote for the verdict before the batch. That record's third write waits for **The batch's end**, so the base stands through an interruption.
+**The batch's base.** Applies while the batch is open. It is the scope tip right before the batch's first commit. `scope.js findings batch open --base <full sha> --root <run-root>` records it at the first call and keeps it at a later one. `findings list` prints it as the `base:` line under `batch open`, in a later session as well.
 
-**The batch's fix.** Applies to a batch that starts, and to an interrupted one whose fix is unfinished. Run `scope.js findings batch open --root <run-root>`, then `findings cycle batch`, which counts this fix as the batch's first cycle. Dispatch **one** `superdev:implementer` with every open harmless finding of the log, warranted cuts included, each quoted under its id with its remedy. It is the closing batch dispatch of the implementer's own contract, sized and wrapped as §4.7's **The fix dispatch** states, with the id `batch-<n>`.
+**The batch's own commits.** Applies to every step below that undoes or judges the batch's work. They are the commits after the batch's base that the batch's implementer or your take-back made. Read them from this session's reports, and after an interruption from each commit's change held against the log's findings. A base merge is none of them, and neither is a commit you cannot place.
+
+**The batch's fix.** Applies to a batch that starts, and to an interrupted one whose fix is unfinished. Run `findings batch open` with the scope tip as `--base`, then `findings cycle batch`, which counts this fix as the batch's first cycle. Dispatch **one** `superdev:implementer` with every open harmless finding of the log, warranted cuts included, each quoted under its id with its remedy. It is the closing batch dispatch of the implementer's own contract, sized and wrapped as §4.7's **The fix dispatch** states, with the id `batch-<n>`.
 
 - **Its values**: the scope checkout; the batch's base as a full commit; the `<run-root>/dod.md` path with no listed line; `<base>` as `<base-branch>`; §4.7's commit values; and the verify skill's path, or `none`.
 - **Tell it** to change no behavior a criterion fixes and to report such a finding unedited, and to work its sibling surfaces and same-defect instances as §4.7 states.
@@ -34,14 +36,14 @@ Applies to a scope-mode `/superdev:review`. `${CLAUDE_PLUGIN_ROOT}/references/re
 - **A finding it reports unedited** → set it `reported`, and name it in the report with the reason.
 - **A finding it closed with evidence** → set it `fixed` with the commit the evidence names.
 
-**The batch's read.** Applies once the fix is in. Dispatch one fresh `superdev:final-reviewer` whose subject is the batch's commits, from the batch's base to the tip, both as full commits (`final-reviewer`'s **Batch subject**). It is the batch's only read of its whole range. Record its verdict in the log:
+**The batch's read.** Applies once the fix is in. Dispatch one fresh `superdev:final-reviewer` whose subject is the commits after the reviewed tip (`scope.js get reviewed`), each named as a full commit: the batch's own, read as their own diffs, and a base merge, read as its remerge-diff (`final-reviewer`'s **Batch subject**). Hand it the batch's harmless findings. It is the batch's only read of its whole work. Where no commit stands after the reviewed tip, dispatch none. Record its verdict in the log, and then the reviewed tip, as §2's **The record after a verdict** states:
 
 - **A finding the batch fixed** → `findings set <id> fixed --commit <full sha>`.
 - **A break**, a defect the batch's own change caused → `findings add blocking --source batch`. Take **A break**.
 - **A blocking defect the batch did not cause** → `findings add blocking`. Take **Another blocking defect** once the batch has ended.
 - **A harmless remark** → `findings add harmless`, then `findings set <id> reported`. Name it once in the report. It starts no fix.
 
-**A break.** Applies while a finding with `source: batch` is open. Run at most two more cycles, each counted by `findings cycle batch` before its dispatch. Continue the batch's implementer (`${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Warm cycles`) with the open breaks: it fixes each one, or takes the change back. Then continue the batch's reviewer with the cycle's range as its subject, for that spot alone.
+**A break.** Applies while a finding with `source: batch` is open. Run at most two more cycles, each counted by `findings cycle batch` before its dispatch. Continue the batch's implementer (`${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Warm cycles`) with the open breaks: it fixes each one, or takes the change back. Then continue the batch's reviewer with the batch's own commits after the reviewed tip as its subject, for that spot alone, and record the reviewed tip after its verdict. A reviewer that cannot be continued, as in a later session, is replaced by a fresh one with the same subject and the open breaks.
 
 - **A change taken back** → set the break and the harmless finding behind the change `taken-back`, and name the harmless one in the report.
 - **A break still open once `cycles batch` reads 3** → **The take-back**.
@@ -49,27 +51,31 @@ Applies to a scope-mode `/superdev:review`. `${CLAUDE_PLUGIN_ROOT}/references/re
 **The take-back.** Applies to each break left after the third cycle's read, or whose repair cannot run. Make it yourself with git, in the scope checkout.
 
 1. Revert the change that caused the break: `git revert --no-edit <commit>` where a commit holds nothing else, and otherwise the change alone, as a commit of its own. Run the affected cases once, per `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s `## The build loop`. Then continue the batch's reviewer once more, for that spot alone.
-2. A break that read still finds → take every file it names, with the test files the batch changed for them, back to the batch's base: `git checkout <batch base> -- <file>...`, and `git rm` for one the batch added. Commit. No further read follows.
+2. A break that read still finds → undo the batch's own work in every file it names, with the test files the batch changed for them. For each of the batch's own commits that changed one of these files, the newest first and a revert included, run `git diff --binary <commit> <commit>^ -- <file>... | git apply --3way`. Every change another commit made there stays, a base merge's included: settle a conflict in its favor. Commit. No further read follows.
 3. Set each break and each harmless finding whose change is gone `taken-back`, and name the harmless ones in the report.
 
 **A dispatch that fails.** Applies to a denied or failed implementer or reviewer of the batch, attended, `--unattended`, and `--conducted` alike. Dispatch it once more, fresh, with the same values. A second failure ends the batch and blocks nothing. A denial also writes the `**Degraded:**` entry of `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Degraded passes`, and asks for no verdict.
 
 - **The implementer is missing** → keep what the reviewer has read. Commits of the batch no reader has judged go to **The batch's read**. An open break goes to **The take-back**.
-- **The reviewer is missing** → revert the batch's commits nobody read, the newest first, and set their findings `taken-back`. Read no revert.
-- Then set each harmless finding still open `reported`, name it in the report, and take **The batch's end**.
+- **The reviewer is missing** → revert the batch's own commits after the reviewed tip, the newest first, and set their findings `taken-back`. Read no revert.
+- Then take **The batch's end**.
 
-**A batch that was interrupted.** Applies to a log whose `batch` line reads `open`. The batch goes on in place of an entry review, whatever §4.1's **The reviewed-tip check** printed, except `whole`, which reviews the whole range first, and `criteria-changed`, whose judgment of the criteria comes first. Read the commits since the batch's base, and take the first case that fits.
+**A batch that was interrupted.** Applies to a log whose `batch` line reads `open`. The batch goes on in place of an entry review, whatever §4.1's **The reviewed-tip check** printed, except `whole`, which reviews the whole range first, and `criteria-changed`, whose judgment of the criteria comes first. Read the log as it stands now, take **Commits the batch did not make**, and then the first case that fits the log as you read it.
 
 - **An open break** → **A break**, with the cycles `cycles batch` leaves.
 - **Open harmless findings, and no recorded finding of the batch's read** → make the dispatch of **The batch's fix** again, and count a cycle only where `cycles batch` reads 0. The implementer closes what the commits already fixed.
 - **Otherwise** → **The batch's read**.
 
-**The batch's end.** Applies once no break is open. Make these writes in this order, then go to §4.10.
+**Commits the batch did not make.** Applies to an interrupted batch when a commit after the reviewed tip is none of the batch's own: a base merge, a commit the operator made, or one you cannot place. Nobody has read it. Make the entry dispatch of §4.1's **Delta review** over `<sha>..<branch>` first, a conflict-resolving merge read as its remerge-diff plus its **Reach**, with no `simplicity-reviewer`. Name the batch's own commits in it, the harmless findings they serve, and the open breaks, so its verdict also judges them as **The batch's read** does.
 
-1. `scope.js findings batch done --root <run-root>`.
-2. `scope.js minors clear --root <run-root>`.
-3. §4.10's **The reviewed tip** and **The covered tip**, with the last commit of the batch as `<judged tip>`, a revert included.
+- **Its verdict** is recorded as **The batch's read** states, the reviewed tip included. A break it finds is open from then on. That reviewer is the batch's reviewer from here.
+- **A denied or failed dispatch of it** is no dispatch of the batch: §2's **The warm re-review** and **A denied dispatch** state what replaces it. The batch goes on once that read is recorded.
+
+**The batch's end.** Applies once no break is open. Make these writes in this order, then go to §4.10. The batch starts no further review.
+
+1. `findings set <id> reported` for each harmless finding still open, named in the report.
+2. `scope.js findings batch done --root <run-root>`.
+3. `scope.js minors clear --root <run-root>`.
+4. §4.10's **The reviewed tip** and **The covered tip**, with the last commit of the batch as `<judged tip>`, a revert included.
 
 **Another blocking defect.** Applies to a blocking defect the batch did not cause. It takes a blocking cycle of §4.7 where `cycles blocking` leaves one, whose re-review continues the batch's reviewer, and otherwise `review-scope-holds.md`'s `## At the cap`. A harmless finding met there is `reported`.
-
-**After the documentation step.** Applies to a batch that landed commits. §4.10 reads them as a fix cycle's commits: the doc-pass record is cleared and each met `docs` line is unticked, which leads to one documentation pass. The batch starts no further review.

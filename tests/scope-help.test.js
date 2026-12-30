@@ -63,7 +63,7 @@ test('`<verb> [<sub>] --help` prints the header and a cut of the usage: the verb
     let out = help(['reviewed', '--help']);
     assert.ok(out.startsWith('usage: node scope.js'), 'reviewed --help prints the header first: ' + out);
     assert.match(out, /^ {2}--help, -h +after <verb> \[<sub>\], that verb's or subcommand's entries; alone, every entry; reads no stdin$/m, 'reviewed --help prints the --help line');
-    assert.deepStrictEqual(entries(out).map((l) => l.split(/\s+/).slice(0, 2).join(' ')), ['reviewed set', 'reviewed clear', 'reviewed check'], 'reviewed --help prints the three reviewed entries alone: ' + out);
+    assert.deepStrictEqual(entries(out).map((l) => l.split(/\s+/).slice(0, 2).join(' ')), ['reviewed set', 'reviewed check'], 'reviewed --help prints the two reviewed entries alone: ' + out);
 
     // A subcommand narrows to the entries whose syntax head names it, continuation lines included.
     const heads = (argv) => entries(help(argv)).map((l) => l.split(/ {2,}/)[0]);

@@ -139,6 +139,21 @@ test('a harmless finding a later review grades blocking becomes blocking, by its
   assert.strictEqual(head('F2'), 'F2 blocking accepted', 'the operator\'s acceptance stands');
 });
 
+test('the closing batch keeps the base it was first opened with, through later commits and a second open', () => {
+  const f = fresh();
+  const base = f.rev('HEAD');
+  f.refused(['findings', 'batch', 'open'], /open needs --base <commit>/);
+  f.refused(['findings', 'batch', 'open', '--base', 'nope'], /does not resolve/);
+  f.refused(['findings', 'batch', 'done', '--base', base], /only of findings batch open/);
+  f.ok(['findings', 'batch', 'open', '--base', 'HEAD']);
+  assert.ok(f.list().endsWith(`batch open\n  base: ${base}`), f.list());
+  f.commit('4');
+  f.ok(['findings', 'batch', 'open', '--base', 'HEAD']);
+  assert.ok(f.list().endsWith(`batch open\n  base: ${base}`), 'opened again after an interruption: ' + f.list());
+  f.ok(['findings', 'batch', 'done']);
+  assert.match(f.list(), /^batch done$/m);
+});
+
 test('a finding\'s text is stored with the local-path placeholders', () => {
   const f = fresh();
   f.add(`See ${path.join(f.repo, 'a.txt')} line 3`);
@@ -219,7 +234,7 @@ test('reviewed set derives open from the blocking findings, the batch, and the h
   assert.strictEqual(verdict(), '', 'no log');
   f.add('small', 'harmless');
   assert.strictEqual(verdict(), 'open', 'a harmless finding before the batch');
-  f.ok(['findings', 'batch', 'open']);
+  f.ok(['findings', 'batch', 'open', '--base', 'HEAD']);
   f.ok(['findings', 'set', 'F1', 'reported']);
   assert.strictEqual(verdict(), 'open', 'an open batch alone');
   f.ok(['findings', 'set', 'F1', 'open']);

@@ -11,7 +11,7 @@ edits or parses the file directly.
 
 - `init` creates the document.
 - `stage`, `step`, `slice`, `degraded add|add-denial|reset-denials`, `unresolved add|clear`, `deferred
-  add|resolve`, `minors add|clear`, `docs set|clear`, `pr set|clear`, `reviewed set|clear`, `deploy set`, `suite
+  add|resolve`, `minors add|clear`, `docs set|clear`, `pr set|clear`, `reviewed set`, `deploy set`, `suite
   set|rerun|failed|waive`, `suite reusable` where it records a run at the tip, and
   `base set` move it.
 - `get`, `state`, `status`, `deploy get`, `reviewed check`, and `docs fresh` read it back.
@@ -100,8 +100,7 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
   still open before the batch state read `done`, and names that log. A record without it had nothing open. Written with `reviewed
   set --branch <branch> [--tip <sha>]`, which records `--tip` or the branch tip, refuses a `--tip` that is no ancestor
   of the branch tip, and computes the digest itself. It refuses, writing nothing, when `dod.md` is missing, unreadable,
-  or holds no criterion. A tick, an untick, a note, and the line endings leave the digest unchanged. Removed with
-  `reviewed clear`, which succeeds and changes nothing when the line is absent. Read with `get reviewed`, which prints
+  or holds no criterion. A tick, an untick, a note, and the line endings leave the digest unchanged. Read with `get reviewed`, which prints
   the record or `absent`. `reviewed check --branch <branch> --base <base-ref>` reads it without writing and prints one
   verdict (ADR 0273, ADR 0359, INV-0201):
   - `delta <sha> <old range base>`: commits stand after the record.
@@ -271,7 +270,7 @@ block**, per `scope-mode.md`'s `## Unattended`, without **Blocking** step 4. **`
 **A command publishes once, at its end.** Applies to every command that made one of these ledger writes: `init`'s
 first write of `**Stage:**`, `stage set`, `degraded add`, `degraded add-denial`, `degraded reset-denials`,
 `unresolved add`, `unresolved clear`, `deferred add`, `deferred resolve`, `related add`, `related resolve`, `minors add`, `minors clear`, `docs set`,
-`docs clear`, `pr set`, `pr clear`, `reviewed set`, `reviewed clear`, `suite set`, `suite waive`, every `suite reusable` that exits 0, `deploy set`, and every `prototype push` that records a branch. It publishes the snapshot once, as the last act of
+`docs clear`, `pr set`, `pr clear`, `reviewed set`, `suite set`, `suite waive`, every `suite reusable` that exits 0, `deploy set`, and every `prototype push` that records a branch. It publishes the snapshot once, as the last act of
 the exit that ends it: after the exit's closer (`## The ledger`'s **The step closer**) and after any ledger write the
 exit makes past that closer. A write site records its write and goes on, and the one publish carries every write the
 command made.
