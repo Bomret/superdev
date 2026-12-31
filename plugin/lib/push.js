@@ -205,4 +205,4 @@ function lastLine(result, remote) {
   return lines[lines.length - 1].replace(URL_RE, shownRemote(remote));
 }
 
-module.exports = { verbPush, judgeReplace, refusalLines, commitLines, RESOLVE, parseArgs, gitCall, lastLine, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, UNREACHABLE_RE, leaseRejected, remoteRejection, statusLine, remoteDeclined, gitOwnText };
+module.exports = { verbPush, judgeReplace, refusalLines, commitLines, RESOLVE, parseArgs, gitCall, lastLine, shellWord, boundEnded, CREDENTIAL_RE, UNREACHABLE_RE, leaseRejected, remoteRejection, statusLine, remoteDeclined };

@@ -19,12 +19,12 @@
 
 const fs = require('fs');
 const path = require('path');
-const { answered, boundedNetwork, readRemoteTip, configuredRemotes, branchName, sameBranch } = require('./remote-ref.js');
+const { answered, gitOwnText, pushTimeoutMs, boundedNetwork, readRemoteTip, configuredRemotes, branchName, sameBranch } = require('./remote-ref.js');
 const { drivePath } = require('./drive-path.js');
 const { resolveRemote, shownRemote } = require('./remote.js');
 const { fail } = require('./refusal.js');
 const { checkSliceId, readLines, getHeader, tableRowIndexes, splitRow } = require('./ledger.js');
-const { judgeReplace, refusalLines, commitLines, RESOLVE, parseArgs, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, UNREACHABLE_RE, leaseRejected, remoteRejection, statusLine, gitOwnText } = require('./push.js');
+const { judgeReplace, refusalLines, commitLines, RESOLVE, parseArgs, shellWord, boundEnded, CREDENTIAL_RE, UNREACHABLE_RE, leaseRejected, remoteRejection, statusLine } = require('./push.js');
 const { visible } = require('./printable.js');
 const { knownTips, expectedTip, recordTips, stillAt, recordConfirmed, recordScopePush, recordDeleted } = require('./push-record.js');
 const { mergedSlices, sliceMerged, listRemoteSlices, slicesListed } = require('./slice-merge.js');
