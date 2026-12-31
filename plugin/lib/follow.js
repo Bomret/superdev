@@ -16,14 +16,15 @@
 // else would end.
 //
 // The count of finished plan revisions decides before the stage (ADR 0356): the side with the higher `**Revisions:**` count is
-// the later one, and at equal counts the side with a standing `**Revision:**` line. A run this machine revised is `diverged` once
-// the older plan was submitted or shipped elsewhere.
+// the later one, and at equal counts the side with a standing `**Revision:**` line. A local line with no record in `revision.json`
+// came from the anchor, so a published state at the same count without it is the later one: the revision was aborted. A run this
+// machine revised is `diverged` once the older plan was submitted or shipped elsewhere.
 //
 // `--apply` acts on `behind` and on `over shipped` and prints `followed <stage>` with the path the old ledger is kept at. It
 // prints `held` and changes nothing while another live session holds the run lock. It takes each criterion's verdict from the anchor
-// and leaves the criteria of `dod.md` as the caller brought them (`references/run-state.md`'s **The switch**). The adopted ledger is written after the kept
-// copy, the consent withdrawal, and the verdicts, and before any branch moves: a call cut off before that write leaves the old
-// run, and one cut off after it leaves branches the remote is ahead of, which the next call reads as `behind`.
+// and leaves the criteria of `dod.md` as the caller brought them (`references/run-state.md`'s **The switch**). The adopted ledger
+// is written after the kept copy, the consent withdrawal, and the verdicts, and before any branch moves: a call cut off before
+// that write leaves the old run, and one cut off after it leaves branches the remote is ahead of, which the next call reads as `behind`.
 
 const fs = require('fs');
 const path = require('path');
@@ -47,6 +48,7 @@ const { clearPending, isPending } = require('./fetch-pending.js');
 const { localSlices } = require('./slice-branches.js');
 const { knownTips, confirmedTips } = require('./push-record.js');
 const { hasRunState, readPublished, writeAdopted } = require('./run-state.js');
+const { readRecord } = require('./revision.js');
 const { readLock, lockJudge } = require('./run-lock.js');
 const { checkRun } = require('./run-check.js');
 const { withRunLock, writeSealed } = require('./run-digest.js');
@@ -154,7 +156,11 @@ function compare(cwd, root, remote, ledger, published) {
   const heldHere = (name) => heldBy(cwd, tips.get(name), judged.has(name) ? [judged.get(name)] : [...judged.values()]);
   const news = wanted.filter((name) => !ownTip(name) && !heldHere(name));
   const stage = getHeader(ledger, 'Stage');
-  const revised = Math.sign(revisionRank(published.lines) - revisionRank(ledger));
+  // A line this machine only followed, with no record of its own, ended in an abort once the published state lacks it.
+  const standing = getHeader(ledger, 'Revision');
+  const aborted = standing !== null && getHeader(published.lines, 'Revision') === null
+    && revisionsOf(ledger) === revisionsOf(published.lines) && readRecord(root, standing) === null;
+  const revised = aborted ? 1 : Math.sign(revisionRank(published.lines) - revisionRank(ledger));
   const later = revised > 0 || (revised === 0 && stage !== published.stage && stageMoveAllowed(stage, published.stage));
   const overtaken = revised < 0 && ['submitted', 'shipped'].includes(published.stage);
   if (!later && !overtaken && !news.length) return { word: 'current', details: [] };
@@ -184,6 +190,7 @@ function compare(cwd, root, remote, ledger, published) {
     ...(stage === published.stage ? [] : [`stage ${stage} here, ${published.stage} published`]),
     ...(revisionsOf(ledger) === revisionsOf(published.lines) ? [] : [`revisions ${revisionsOf(ledger)} here, ${revisionsOf(published.lines)} published`]),
     ...(revised > 0 && getHeader(published.lines, 'Revision') !== null ? ['a plan revision was begun elsewhere'] : []),
+    ...(aborted ? ['the plan revision was aborted elsewhere'] : []),
     ...work,
     ...news.map((name) => `remote ${name} ${tips.get(name)}`),
   ];

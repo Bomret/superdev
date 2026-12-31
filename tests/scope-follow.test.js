@@ -964,6 +964,25 @@ test('A revision begun elsewhere is behind, and following it holds this machine\
   assert.notStrictEqual(cli(f.a, ['step', 'set', 'review', '--root', f.root]).status, 0);
 });
 
+test('A published abort ends the revision on the machine that began it and on one that followed it, and not on one that took it over.', () => {
+  const step = (repo) => cli(repo, ['step', 'set', 'review', '--root', rootOf(repo)]).status;
+  const anchorOf = (f) => ['follow', '--root', rootOf(f.b), '--remote', 'origin'];
+  for (const takenOver of [false, true]) {
+    const f = fixture();
+    reviseOn(f.b, { finish: false });
+    assert.match(follow(f, publish(f.b), ['--apply']).out, /^followed implementing$/m);
+    if (takenOver) run(f.a, ['revise', 'plan'], { input: JSON.stringify({ envelope: {}, dod: 'x', writes: [{ item: 'edit 02' }] }) });
+    run(f.b, ['revise', 'abort']);
+    const body = publish(f.b);
+    assert.strictEqual(ok(f.b, anchorOf(f), { input: body }), 'current\n');
+    assert.strictEqual(step(f.b), 0, 'the machine that aborted goes on');
+    const r = follow(f, body, ['--apply']);
+    if (takenOver) assert.deepStrictEqual(r.lines, ['current'], 'the plan stored here stands');
+    else assert.match(r.out, /^followed implementing$/m);
+    assert.strictEqual(step(f.a) === 0, !takenOver);
+  }
+});
+
 test('A base documented as origin/upstream/main is the branch upstream/main of origin, which holds the work landed on it.', () => {
   const f = fixture();
   const sha = commit(f.scopetree, 'own.md');

@@ -87,8 +87,8 @@ to the store before it.
    removed criterion, and each removed one's non-goal line. Name each `accepted` verdict and each verdict the operator
    observed that ends. Show every difference from item 3, each changed title, type, and dependency as old and new, and the
    tier line where `revise check` printed one.
-5. **Ask once** whether to write this. An unambiguous yes goes to item 6. A change → back to item 1. A no → `revise abort`,
-   and `scope.js step clear` where entry check 4 opened the run. Say that the plan stands as it was, that the merge consents `revise begin` ended stay ended, and end on
+5. **Ask once** whether to write this. An unambiguous yes goes to item 6. A change → back to item 1. A no → **An abort**
+   below. Say that the plan stands as it was, that the merge consents `revise begin` ended stay ended, and end on
    `/superdev:implement <anchor reference>`.
 6. **Store the plan.** Pipe `{"envelope", "dod", "writes"}` to `revise plan`, before the first store write. `dod` is the
    anchor's whole new Definition of Done, the lines of every repository included. `writes` lists
@@ -96,6 +96,15 @@ to the store before it.
    05`, `edge 05 02`, `section 03 ## Acceptance`, or `drop 04`. Each carries what the write needs: its target's reference, its new text, and,
    for a change, the text the operator saw as the old one. Then publish the run state (`run-state.md`'s `## Publishing run
    state`), so another machine reads the revision as begun.
+
+**An abort.** Applies to a no at item 5 and to an operator who ends the revision at a second start. Run `revise abort`. It
+refuses once a store write has started, and the stored plan then stays the one to finish. After an abort, take these two in
+this order.
+
+- **The step** → `scope.js step clear` where entry check 4 opened the run.
+- **The publish** → where a plan was stored, publish the run state (`run-state.md`'s `## Publishing run state`). Until that
+  publish the anchor shows the revision as begun, and the next step of the run follows it and stops. A failed publish → say
+  so, and that `/superdev:plan <anchor reference>` with **Revise** then finishes that revision.
 
 **The run's own criteria.** Applies to the `--dod-file` of `revise check` and of `revise apply`, where
 `docs/agents/issue-tracker.md` configures a Repository component. `dod.md` holds this repository's criteria alone, so the
@@ -198,7 +207,8 @@ Applies to `resumed <started at>` from `revise begin`.
 
 **A changed mind.** Applies to an operator who wants another plan than the stored one. Interview over the difference, take
 `## 3. The breakdown` again, and store the new plan. It keeps every item whose write has started, and what such a write put
-into the store is changed by a new item. `revise abort` refuses once a write has started.
+into the store is changed by a new item. An operator who wants no revision any more takes `## 3. The breakdown`'s **An
+abort**.
 
 ## 6. The end
 

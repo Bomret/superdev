@@ -54,7 +54,8 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
   <value>`. `scope-mode.md`'s `## The stage never moves backwards` owns the value set, which `scope.js` enforces in
   code.
 - **`**Revision:** <started at>`** — a plan revision that has begun and is not finished (ADR 0356). `revise begin` writes it,
-  and `revise apply` and `revise abort` remove it. Read with `get revision`. `scope-mode.md`'s `## The stage never moves
+  and `revise apply` and `revise abort` remove it. A line this machine took from the anchor ends through `follow`, once the
+  anchor shows the revision finished or aborted. Read with `get revision`. `scope-mode.md`'s `## The stage never moves
   backwards` states what it holds back.
 - **`**Revisions:** <n>`** — how many plan revisions the run has finished. `revise apply` raises it, and `follow` compares it
   before the stage. Read with `get revisions`.
@@ -281,7 +282,7 @@ block**, per `scope-mode.md`'s `## Unattended`, without **Blocking** step 4. **`
 **A command publishes once, at its end.** Applies to every command that made one of these ledger writes: `init`'s
 first write of `**Stage:**`, `stage set`, `degraded add`, `degraded add-denial`, `degraded reset-denials`,
 `unresolved add`, `unresolved clear`, `deferred add`, `deferred resolve`, `related add`, `related resolve`, `minors add`, `minors clear`, `docs set`,
-`docs clear`, `pr set`, `pr clear`, `reviewed set`, `suite set`, `suite waive`, every `suite reusable` that exits 0, `deploy set`, `revise begin`, `revise apply`, and every `prototype push` that records a branch. It publishes the snapshot once, as the last act of
+`docs clear`, `pr set`, `pr clear`, `reviewed set`, `suite set`, `suite waive`, every `suite reusable` that exits 0, `deploy set`, `revise begin`, `revise apply`, `revise abort`, and every `prototype push` that records a branch. It publishes the snapshot once, as the last act of
 the exit that ends it: after the exit's closer (`## The ledger`'s **The step closer**) and after any ledger write the
 exit makes past that closer. A write site records its write and goes on, and the one publish carries every write the
 command made.
@@ -289,8 +290,9 @@ command made.
 - An exit a command reaches with no closer after such a write publishes at that exit.
 - Implement also publishes right after its entry writes `**Stage:** implementing`.
 - Plan publishes at its **The last act**, after `step clear`, only when its `prototype push` recorded a branch. A plan
-  revision publishes twice, where `plan-revise.md` names it: before its first store write and after `revise apply`. A
-  revision that ends before its first store write publishes nothing.
+  revision publishes where `plan-revise.md` names it: once its plan is stored, before its first store write, and after the
+  `revise apply` or `revise abort` that ends it. A revision that ends before its plan is stored publishes nothing, because the
+  anchor never showed it as begun.
 - The main loop publishes for a review step and a document step, per `step-dispatch.md`'s **The step's handover**.
 - Any other command that made none of these writes publishes nothing.
 - Each command names where its publish runs.

@@ -7,7 +7,8 @@
 // `{ started, elsewhere?, plan, states }`: `started` the value of that line, `elsewhere` true where the revision began on another
 // machine, `plan` the approved plan or null, and `states` each write's `{ state, ref? }` by its item, an absent one being open.
 // `begin` writes the record and the published run state carries the line alone, so a line with no record of its start came
-// from another machine or lost its record, and what it wrote to the store is unknown.
+// from another machine or lost its record, and what it wrote to the store is unknown. `follow` reads the record too, to end a line
+// another machine aborted.
 
 const fs = require('fs');
 const path = require('path');
@@ -217,4 +218,4 @@ function verbRevise(cwd, root, args, stdin) {
   return sub === 'writes' ? writes(root) : abort(root);
 }
 
-module.exports = { verbRevise, clearLocal };
+module.exports = { verbRevise, clearLocal, readRecord };
