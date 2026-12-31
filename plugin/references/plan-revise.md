@@ -24,7 +24,9 @@ the store, and names its remedy.
 
 1. **The anchor.** Resolve it as `plan-extend.md`'s **Load first** does, and load its slices through **List feature
    slices** and its Definition of Done. An anchor at the store's done status, or one the read fails on → stop. The remedy is
-   a new feature that waits on this one (`plan-authoring.md`'s **A shipped or closed feature takes no append**).
+   a new feature that waits on this one (`plan-authoring.md`'s **A shipped or closed feature takes no append**). A lone
+   slice and an open anchor with the same Scope line, whose `## Run state` names that slice, are one feature: a revision broke
+   off between the epic and its parent link. Take the lone slice as the anchor.
 2. **The published state.** Read the `**Stage:**` line of the anchor's `## Run state` section as `plan-extend.md`'s
    **Refuse on any signal** reads it, also where no run root exists here. `submitted`, `shipped`, or `closed` → stop, with
    the same remedy.
@@ -66,7 +68,9 @@ evidence showed, and what the plan says instead. Show the operator each slice wi
 took it over, or its record is lost, so what it wrote is unknown. Say so. Read every child of the anchor, open and closed, and compare them with the
 run's slice table: name each child the table lacks, each slice whose title, type, or dependencies differ, and each one
 closed as abandoned. Interview again from the store as it stands. An unlisted child joins the plan as an added slice that
-has its issue already, or is dropped, as the operator decides.
+has its issue already, or is dropped, as the operator decides. Where the ledger names the lone slice as the anchor, look for
+an epic the revision created already: the slice's parent, or another open anchor with the same Scope line. One found is the
+envelope's `anchor`, and the plan creates no other.
 
 ## 3. The breakdown
 
@@ -76,10 +80,9 @@ to the store before it.
 1. **The envelope.** Build `{"anchor", "slices", "edited", "dropped", "reopened"}`, `slices` the whole table as `init`
    takes it, every merged and unchanged slice included. An added slice's `issue` reads `new`. `reopened` holds the text of
    each criterion that is new, reworded, or handed to a slice that is not merged. Where this machine took the revision
-   over (`## 2. The interview`'s **No local record**), a later start included, it also holds each criterion that stands open
-   on the anchor, carries a note in `<run-root>/dod.md`, and belongs to a slice that is not merged. The revision may have
-   opened that criterion before the takeover, so the note here can be older than the revision. `revise check` and `revise
-   apply` refuse an envelope that lacks one and name it.
+   over (`## 2. The interview`'s **No local record**), a later start included, it also holds each criterion that an earlier
+   plan of this revision opened again and that stands open on the anchor. The run's history names those, so a verdict on any
+   other criterion stays. `revise check` and `revise apply` refuse an envelope that lacks one and name it.
 2. **The checks.** Write the anchor's whole new Definition of Done to a `mktemp` file, tags as the anchor holds them and an
    added slice by its `id`. Run `revise check --dod-file <file>` with the envelope on stdin, the file as **The run's own
    criteria** below states. Then run §6's **The anchor check** over the drafted anchor body, and on a shared anchor §6's **A
@@ -133,9 +136,12 @@ calls.
 
 **The publish before the writes.** Applies to every start, before its first store write, also where earlier writes have
 landed. No store write starts until the anchor shows this revision as its newest one, so every other machine stops on it.
-Where `<run-root>/revision.json` holds `"published": true`, that is done: go on.
+Where `<run-root>/revision.json` holds `"published": true`, that is done: go on. A stored plan that opens other criteria
+again than the one before it, and a takeover, take that mark away.
 
-1. **Publish** the run state, per `run-state.md`'s `## Publishing run state`.
+1. **Publish** the run state, per `run-state.md`'s `## Publishing run state`. Where the lone slice of a single-slice feature
+   is the ledger's anchor and its epic exists already, publish onto the epic first and onto the lone slice second. Item 2 then
+   reads the lone slice. A failed publish onto either is item 3.
 2. **Read it back.** Read the anchor's body with the store's own `## Run state` read call, decoded straight to a `mktemp`
    file, and run `revise published < <file>`. Exit 0 lets the writes start. `revise writing` refuses before it.
 3. **A failed or refused step** → make no store write. Say that the revision is unfinished and why its publish did not land,
@@ -143,9 +149,11 @@ Where `<run-root>/revision.json` holds `"published": true`, that is done: go on.
    newer plan (`run-state.md`'s **A publish over a newer plan**), say that another machine has begun or taken over a revision,
    and that the next start follows it first.
 
-**The writes in their order.** Applies once the publish has landed.
+**The writes in their order.** Applies once the publish has landed. `revise writing` refuses a write while an earlier one of
+the plan has not landed.
 
-1. **The epic**, on a single-slice feature that gains a slice: **A single-slice feature** below.
+1. **The epic**, on a single-slice feature that gains a slice: **A single-slice feature** below, its writes in the order
+   stated there.
 2. **New slices**, after the cap check of `## Creating issues`. Each is created complete: its body in the form of
    `plan-contract.md`'s `### The slice body`, its labels, its assignee, and its parent.
 3. **Edges**, the added ones and the removed ones, but no edge a dropped slice has.
@@ -185,18 +193,30 @@ then no step of the run starts.
    ledger row reads `todo` to the store's `todo` status. A failed status write is reported once.
 2. **The capture commit** below.
 3. **The handover**, plain, per `scope-branch.md`'s `## The handover`.
-4. **The publish**, per `run-state.md`'s `## Publishing run state`.
+4. **The publish**, per `run-state.md`'s `## Publishing run state`. Where this revision created the epic, publish onto the
+   former lone slice first, whose section then names the epic as the anchor, and onto the epic second. Later publishes go to
+   the epic alone. A failed one onto the lone slice is reported once: a machine that reads it stops on the revision there,
+   and `/superdev:plan <epic reference>` with **Revise** brings that machine to the epic.
 
 **A single-slice feature.** Applies to a feature whose anchor is its lone slice.
 
 - **It gains a slice** → its epic is created first, as `plan-authoring.md`'s **Extending a single-slice feature creates the
   epic first** states, each step a write of its own. The envelope's `anchor` is the epic, and the lone slice's criteria
-  carry its reference as their tag, so each keeps its verdict. The `## Run state` section leaves the lone slice's body in the
-  edit that takes its anchor lines, and the publish writes it on the epic. A lone slice the ledger reads as `merged` is then
-  closed through **Close an issue**, because it is no anchor any more.
+  carry its reference as their tag, so each keeps its verdict. Take the steps as **The epic's writes** below orders them.
 - **It gains none, and it is not merged** → no epic. Its criteria go into its own `## Acceptance` and each exclusion into its
   own `## What to build`.
 - **It gains none, and it is merged** → refuse at the breakdown. Only a new slice can change it.
+
+**The epic's writes.** Applies to a single-slice feature that gains a slice. Both records show the revision from the moment
+the epic exists, so a machine that reads either one stops.
+
+1. **The epic.** Pipe its drafted body through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" publish --root <run-root>`,
+   and create it with the output as its body. Read the body back to a `mktemp` file, and run `revise published < <file>`. Only an
+   exit 0 lets `revise wrote '<item>' --ref <reference>` follow. On a snapshot-less store create it from the drafted body.
+2. **The parent link** of the lone slice, on a store that links one.
+3. **The anchor lines and labels** leave the lone slice. Its `## Run state` section stays there, and every publish of this
+   revision goes onto both records.
+4. **The close**, for a lone slice the ledger reads as `merged`, through **Close an issue**, because it is no anchor any more.
 
 **The capture commit.** Applies to the captures the interview settled. Write each into the scopetree. Commit those files alone, by name:
 `git -C <run-root>/scopetree add -- <file>…`, then `git -C <run-root>/scopetree commit -F <message file> -- <file>…`, the message as §6's
@@ -215,7 +235,10 @@ Applies to `resumed <started at>` from `revise begin`.
   interview` on.
 - **A plan stored** → it is the plan the operator approved. Show it with `revise writes`, and say that the open writes
   follow. Ask nothing that approval settled. Take the envelope, the texts, and the writes from `<run-root>/revision.json`.
-  Take `## 4. The writes`' **The publish before the writes** before the first of them.
+  First run `revise check` with that envelope, each created reference filled in, and the stored `dod` as its file (**The
+  run's own criteria**), because the run can have moved on since the
+  approval, such as a slice the plan drops that started elsewhere. A refusal → name it, and take **A changed mind**. Then
+  take `## 4. The writes`' **The publish before the writes** before the first of them.
 
 **The remaining writes.** Applies once that publish has landed, to each line `revise writes` prints, in its order.
 
@@ -225,7 +248,8 @@ Applies to `resumed <started at>` from `revise begin`.
   - **A create** → list the anchor's children, open and closed, that the ledger does not hold and no `landed` write names, and match
     the title exactly. One match is the issue: `revise wrote` it with its reference, once its parent, labels, and body are
     as planned. Several → ask the operator which one it is. None → create it.
-  - **The epic of a single-slice feature** → look for it among the open anchors, by its Scope line and its title, the same way.
+  - **The epic of a single-slice feature** → look for it among the open anchors, by its Scope line and its title, the same
+    way. Publish the run state onto the one found, and confirm it as **The epic's writes** item 1 states before `revise wrote`.
   - **Any other write** → the record holds the new value: `revise wrote` it. It holds the old one: make the write. It holds
     neither: **Each write** item 1.
 

@@ -232,7 +232,7 @@ authoritative. An anchor line **pairs** with a `dod.md` line by criterion text a
 - **Differing tags.** With no Repository component, a text that exactly one line on each side carries pairs also where
   the tags differ.
 - **A new owner.** `dod-merge` makes no such pair where the anchor's tag names a slice the `dod.md` tag does not name,
-  unless the run's ledger reads that slice `merged`. The anchor's line then stands as the anchor holds it, because the
+  unless the run's ledger, or the run state in the body `--anchor-body` names, reads that slice `merged`. The anchor's line then stands as the anchor holds it, because the
   verdict in `dod.md` was given under another owner (INV-0004). A slice id and the store reference of its ledger row name
   one slice, so a tag rewritten into store notation still pairs. An id no row resolves ends no pair.
 - **Several candidates** → the lines are ambiguous, and none of them pairs.

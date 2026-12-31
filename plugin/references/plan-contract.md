@@ -586,6 +586,8 @@ source of truth, and the snapshot is a mirror, never a second authority.
 - **Best-effort** → a failed publish is reported once, and the run continues. `run-state.md`'s **Best-effort** states the one
   exception, a plan revision.
 - A resumed run on a clean checkout reconciles against the snapshot.
+- **A former lone slice** → a slice a plan revision put under a new epic keeps the section that revision left there. It is no
+  snapshot any more: its `**Anchor:**` line names the epic, which carries the snapshot.
 
 **The backend mechanism.** Applies to every store. The active `docs/agents/issue-tracker.md`'s own `## Run state`
 section owns where the section lives, the call that writes it, and the call that reads it back. It resolves the anchor
