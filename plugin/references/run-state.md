@@ -285,7 +285,13 @@ before the switch count for nothing after it.
 that fits:
 
 - **Each machine revised the plan** → two plan revisions stand against each other, and this machine's one has written to the
-  store.
+  store. To keep the published one, the operator takes these steps, and this machine changes nothing itself:
+  1. List this machine's store writes with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" revise writes --root <run-root>`,
+     and set each `started` or `landed` one back in the store. A refusal there means that this revision has finished: compare
+     the issues with the published `## Run state` section instead.
+  2. Settle the `local` work, because the adopt takes the remote's branches.
+  3. Rename `ledger.md`, `dod.md`, and a `revision.json` in the run root, each to a new name beside it. The next start then
+     finds no run here and adopts the published one (`run-init.md`'s **The adopt**).
 - **This machine's plan revision wrote nothing to the store and stays unfinished** → it is no reason for the stop. Once the
   operator has settled the `local` work, the next start takes the remote's news, and `/superdev:plan <anchor reference>` with
   **Revise** finishes the revision. `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" revise abort --root <run-root>` ends it
