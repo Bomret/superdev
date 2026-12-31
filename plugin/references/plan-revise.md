@@ -58,10 +58,16 @@ the store, and names its remedy.
    stop, naming the read. With no remote configured, skip this check. A draft ends nothing. Where `scope.js get revision`
    prints a time, that revision is unfinished and blocks every step of the run, so the remedy is this in place of check 1's:
    - **An open one that is no draft** → the operator turns it back into a draft, then starts again.
-   - **A merged one, and no store write has started** (`revise writes` prints `open` alone, or refuses because no plan is
-     stored) → **An abort** below, then the remedy of check 1.
-   - **A merged one, and a store write has started** → no verb ends the revision. Print `revise writes`. Say that the operator
-     settles those records by hand and that this run stays unfinished, then name the remedy of check 1.
+   - **A merged one, and this machine holds no record of the revision** (`revise writes` refuses and says so) → the machine that
+     holds the record settles it: name `/superdev:plan <anchor reference>` with **Revise** there. Where that machine or its
+     record is lost, **The settlement by hand** below.
+   - **A merged one, and the revision replaced a lost one** (`<run-root>/revision.json` holds `"elsewhere": true`), or a store
+     write has started → **The settlement by hand**.
+   - **Any other merged one** → no store write has started: `revise writes` prints `open` alone, or refuses because no plan is
+     stored. Take **An abort** below, then the remedy of check 1.
+   - **The settlement by hand** → no verb ends the revision. Print `revise writes` where it prints a list, and say where a lost
+     machine's writes are unknown. The operator compares the anchor's children with the run's slice table and settles the
+     records by hand. Say that this run stays unfinished, then name the remedy of check 1.
 6. **This session's workers.** An agent this session dispatched on the run that has not returned, or a background command
    of the run still going → stop, naming it. The remedy is to let it return, or to stop it.
 7. **Begin.** `revise begin --session ${CLAUDE_SESSION_ID}`.
