@@ -465,7 +465,7 @@ function run(argv, cwd, stdinJson) {
       break;
     case 'publish': {
       const root = takeRoot(args);
-      libRunState().verbPublish(root);
+      libRunState().verbPublish(root, stdinJson);
       break;
     }
     case 'adopt': {
@@ -787,7 +787,7 @@ const isConductStdinInvocation = (argv) => {
 };
 
 // The verbs `run()` hands the whole stdin text to; `main()` reads stdin for these alone, plus a bullet verb given `-`, `findings add`, `suite waive`, and `revise plan`, `revise check`, and `revise apply`.
-const STDIN_VERBS = ['init', 'adopt', 'follow', 'dod-line', 'dod-tags', 'dod-check', 'dod-own', 'dod', 'dod-merge', 'ci', 'section', 'route', 'dod-sync', 'body-section', 'adf'];
+const STDIN_VERBS = ['init', 'publish', 'adopt', 'follow', 'dod-line', 'dod-tags', 'dod-check', 'dod-own', 'dod', 'dod-merge', 'ci', 'section', 'route', 'dod-sync', 'body-section', 'adf'];
 
 function main() {
   const argv = process.argv.slice(2);

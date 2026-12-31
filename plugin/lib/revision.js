@@ -42,6 +42,11 @@ function readRecord(root, lines) {
   }
   return record && record.id === lastId(lines) ? record : null;
 }
+// Whether a revision stands in `lines` whose record is this machine's own and shows no store write.
+function wroteNothing(root, lines) {
+  const record = getHeader(lines, 'Revision') === null ? null : readRecord(root, lines);
+  return record !== null && !Object.keys(record.states).length;
+}
 const writeRecord = (root, record) => writeFileAtomic(path.join(root, RECORD), JSON.stringify(record, null, 2) + '\n');
 
 // The ledger's lines while a revision stands, or a refusal.
@@ -222,4 +227,4 @@ function verbRevise(cwd, root, args, stdin) {
   return sub === 'writes' ? writes(root) : abort(root);
 }
 
-module.exports = { verbRevise, clearLocal };
+module.exports = { verbRevise, clearLocal, wroteNothing };

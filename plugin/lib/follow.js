@@ -17,8 +17,9 @@
 //
 // The history of plan revisions decides before the stage (ADR 0356, `revision-history.js`): the side whose history goes on from the
 // other's is the later one. A published state that lacks a revision this machine holds is therefore the older one, and a revision
-// ends here only where the published history shows its end. Two machines that each revised the plan are `diverged`, and so is a
-// run this machine revised once the older plan was submitted or shipped elsewhere.
+// ends here only where the published history shows its end. Two machines that each revised the plan are `diverged`, unless this
+// one's revision wrote nothing to the store, which then gives way. A run this machine revised is `diverged` once the older plan was
+// submitted or shipped elsewhere.
 //
 // `--apply` acts on `behind` and on `over shipped` and prints `followed <stage>` with the path the old ledger is kept at. It
 // prints `held` and changes nothing while another live session holds the run lock. It takes each criterion's verdict from the anchor
@@ -49,6 +50,7 @@ const { localSlices } = require('./slice-branches.js');
 const { knownTips, confirmedTips } = require('./push-record.js');
 const { hasRunState, readPublished, writeAdopted } = require('./run-state.js');
 const { historyOf, compareHistories, finishedCount } = require('./revision-history.js');
+const { wroteNothing } = require('./revision.js');
 const { readLock, lockJudge } = require('./run-lock.js');
 const { checkRun } = require('./run-check.js');
 const { withRunLock, writeSealed } = require('./run-digest.js');
@@ -153,7 +155,9 @@ function compare(cwd, root, remote, ledger, published) {
   const news = wanted.filter((name) => !ownTip(name) && !heldHere(name));
   const stage = getHeader(ledger, 'Stage');
   const [mine, theirs] = [ledger, published.lines].map(historyOf);
-  const revised = compareHistories(mine, theirs);
+  const relation = compareHistories(mine, theirs);
+  // A revision, or a takeover of one, that wrote nothing to the store gives way to the one another machine published first.
+  const revised = relation === 'apart' && wroteNothing(root, ledger) ? compareHistories(mine.slice(0, -1), theirs) : relation;
   const later = ['later', 'aborted'].includes(revised) || (revised === 'same' && stage !== published.stage && stageMoveAllowed(stage, published.stage));
   const overtaken = revised === 'earlier' && ['submitted', 'shipped'].includes(published.stage);
   if (!later && !overtaken && revised !== 'apart' && !news.length) return { word: 'current', details: [] };
@@ -262,7 +266,7 @@ function adoptPublished(root, judged, { stage, lines }, body) {
     if (!appendTrace(root, { kind: 'consent', op: 'withdraw' })) fail('follow: the run trace cannot be written, so an earlier merge consent would stand; the run stays as it was');
     // Nor may an unattended batch's consent, where the other machine revised the plan (INV-0281).
     const [mine, theirs] = [judged, lines].map(historyOf);
-    if (compareHistories(mine, theirs) === 'later' && !appendTrace(root, { kind: 'revision', op: 'begin' })) fail('follow: the run trace cannot be written; the run stays as it was');
+    if (!['same', 'aborted'].includes(compareHistories(mine, theirs)) && !appendTrace(root, { kind: 'revision', op: 'begin' })) fail('follow: the run trace cannot be written; the run stays as it was');
     // The documentation pass lists the documents it judged current here, for the state before the switch.
     fs.rmSync(path.join(root, 'docs-current'), { force: true });
     const dod = readPresent(path.join(root, 'dod.md'), 'utf8');

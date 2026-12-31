@@ -35,10 +35,13 @@ const lastId = (lines) => idOf(historyOf(lines).at(-1));
 function addEntry(lines, kind) {
   const entries = historyOf(lines);
   const id = isStanding(`${kind} `) ? crypto.randomBytes(4).toString('hex') : idOf(entries.at(-1));
-  const value = [...entries, `${kind} ${id}`].join(', ');
-  if (entries.length) setHeader(lines, 'Revisions', value);
-  else insertHeader(lines, 'Revisions', value);
+  writeHistory(lines, [...entries, `${kind} ${id}`]);
   return id;
+}
+
+function writeHistory(lines, entries) {
+  if (getHeader(lines, 'Revisions') === null) insertHeader(lines, 'Revisions', entries.join(', '));
+  else setHeader(lines, 'Revisions', entries.join(', '));
 }
 
 // The ids of the revisions that ended with nothing changed, as either history shows. A revision another machine took over goes on
@@ -63,6 +66,16 @@ function compareHistories(mine, theirs) {
   return isStanding(theirs.at(-1)) && aborted.has(idOf(theirs.at(-1))) ? 'earlier' : 'same';
 }
 
+// Puts the aborted revisions that `theirs` shows and the ledger `lines` lack into the history of `lines`. A machine that never saw such
+// a revision publishes over the mark of its end, and a machine that followed it still needs that mark.
+function carryAborted(lines, theirs) {
+  const mine = historyOf(lines);
+  const aborted = abortedIds(mine, theirs);
+  const lacking = theirs.filter((e) => aborted.has(idOf(e)) && !mine.some((m) => idOf(m) === idOf(e)));
+  if (lacking.length) writeHistory(lines, [...lacking, ...mine]);
+  return lines;
+}
+
 const finishedCount = (entries) => entries.filter((e) => e.startsWith('finished ')).length;
 
-module.exports = { historyOf, lastId, addEntry, compareHistories, finishedCount };
+module.exports = { historyOf, lastId, addEntry, compareHistories, carryAborted, finishedCount };

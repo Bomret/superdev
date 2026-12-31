@@ -6,8 +6,8 @@ const fs = require('fs');
 const path = require('path');
 const { fail } = require('./refusal.js');
 const { checkSliceId, SLICE_STATUSES, STAGES, APPENDED_HEADERS, headerRe, ledgerPath, readLines, splitLines, writeLines, getHeader, readBullets, tableRowIndexes, splitRow } = require('./ledger.js');
-const { historyOf } = require('./revision-history.js');
-const { maskFencedLines } = require('./md-sections.js');
+const { historyOf, compareHistories, carryAborted } = require('./revision-history.js');
+const { maskFencedLines, merge } = require('./md-sections.js');
 const { validateLabel, STEPS } = require('./ledger-lifecycle.js');
 const { checkDocsValue, checkPrValue, checkDeployValue } = require('./ledger-records.js');
 const { checkDodWritten } = require('./dod-gate.js');
@@ -19,8 +19,8 @@ const { recordPending, clearPending } = require('./fetch-pending.js');
 const { printable } = require('./printable.js');
 
 // scope.js performs no store I/O here — slice-store I/O stays in-agent (ADR 0022). `publish`
-// renders the ledger as a single `## Run state` section; `adopt` reverses that, reconstructing a
-// ledger from a whole anchor body. The ledger stays the single source of truth; the snapshot is a
+// renders the ledger as a single `## Run state` section of the anchor body it is given; `adopt` reverses that,
+// reconstructing a ledger from a whole anchor body. The ledger stays the single source of truth; the snapshot is a
 // mirror.
 //
 // The payload's boundary is marked, never inferred. Bounding it by heading structure — reading the
@@ -39,14 +39,35 @@ const RUN_STATE_CLOSE = '<!-- /scope-run-state -->';
 // The ledger rendered as a `## Run state` section: its `# Ledger — <slug>` title line dropped,
 // every other byte — including the blank line that followed the title and the trailing blank line
 // writeLines leaves — wrapped unchanged between the two markers. Pure: its text feeds
-// adoptLines below with no filesystem or process I/O in between.
-function publishText(root) {
-  const lines = readLines(root);
+// adoptLines below with no filesystem or process I/O in between. `published` is the history of plan revisions the anchor shows,
+// whose aborted revisions the text keeps (`carryAborted`).
+function publishText(root, published = []) {
+  const lines = carryAborted(readLines(root), published);
   return ['## Run state', RUN_STATE_OPEN, ...lines.slice(1), RUN_STATE_CLOSE].join('\n');
 }
 
-function verbPublish(root) {
-  console.log(publishText(root));
+// The history of plan revisions the anchor `body` shows for the run on `branch`. It is empty where the body holds no state of that
+// run, a closed run's, or one that no adopt and no follow can read, so a publish puts a damaged section right.
+function publishedHistory(body, branch) {
+  try {
+    const payload = extractRunState(body);
+    return getHeader(payload, 'Stage') === 'closed' || getHeader(payload, 'Branch') !== branch ? [] : historyOf(payload);
+  } catch (e) {
+    if (!e.isRefusal) throw e;
+    return [];
+  }
+}
+
+// Prints the anchor `body` with this run's state as its `## Run state` section, the producer of the store's edit. It refuses where
+// the body shows a plan revision, or an event of one, that this ledger lacks: this state is then the older one, and putting it over
+// the newer would end the revision for every machine that reads the anchor (ADR 0356).
+function verbPublish(root, body) {
+  const lines = readLines(root);
+  const published = publishedHistory(body, getHeader(lines, 'Branch'));
+  if (!['same', 'earlier'].includes(compareHistories(historyOf(lines), published))) {
+    fail('publish: the anchor shows a plan revision, or a step of one, that this run does not hold; nothing is published, and the next start of a step follows the anchor');
+  }
+  process.stdout.write(merge(body, publishText(root, published)));
 }
 
 // The payload between the two markers, out of a whole anchor body. Only the markers bound it —

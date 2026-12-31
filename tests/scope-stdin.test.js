@@ -81,6 +81,7 @@ const cases = {
     [['related', 'add', '-', '--root', root], 'piped related text\n', () => assert.match(ledger(), /- piped related text/)],
     [['related', 'resolve', '-', '--root', root], dated('piped related text') + '\n', () => assert.doesNotMatch(ledger(), /piped related text/)],
   ],
+  publish: [[['publish', '--root', root], 'A piped anchor.\n\n## Run state\n\nold\n', () => assert.match(pipedOut, /^A piped anchor\.\n\n## Run state\n<!-- scope-run-state -->\n(?![^]*old)/, 'publish replaced the section of the piped body')]],
   adopt: [], // filled below from publish's own output
   'dod-merge': [[['dod-merge', '--root', root], '- [ ] a piped criterion\n', () => assert.match(fs.readFileSync(path.join(root, 'dod.md'), 'utf8'), /a piped criterion/)]],
   'dod-line': [],
@@ -179,7 +180,7 @@ cases.conduct = [[['conduct', 'classify', '--exit', '0'], conducted, () => asser
 // revise plan stores the piped plan in the record of the revision that stands.
 const reviseRoot = path.join(tmp, 'revise-root');
 fs.mkdirSync(reviseRoot);
-fs.writeFileSync(path.join(reviseRoot, 'ledger.md'), '# Ledger\n\n**Stage:** implementing\n**Revision:** 2026-01-01T00:00:00.000Z\n');
+fs.writeFileSync(path.join(reviseRoot, 'ledger.md'), '# Ledger\n\n**Stage:** implementing\n**Revision:** 2026-01-01T00:00:00.000Z\n**Revisions:** begun 0a1b2c3d\n');
 cases.revise = [[['revise', 'plan', '--root', reviseRoot], JSON.stringify({ envelope: {}, dod: '- [ ] x', writes: [{ item: 'a piped item' }] }),
   () => assert.match(cli(['revise', 'writes', '--root', reviseRoot]).stdout, /^open\ta piped item\t-$/m, 'revise plan stored the piped plan')]];
 
@@ -233,7 +234,7 @@ test('Every stdin verb, run through the CLI with piped input, reads it: init fir
   const order = ['init', ...stdinVerbs.filter((v) => v !== 'init' && v !== 'adopt'), 'adopt'];
   for (const verb of order) {
     if (verb === 'adopt') {
-      const published = cli(['publish', '--root', root]);
+      const published = cli(['publish', '--root', root], '');
       assert.strictEqual(published.status, 0, 'publish: ' + published.stderr);
       const adoptRoot = path.join(tmp, 'elsewhere', 'demo');
       writeDod(adoptRoot);

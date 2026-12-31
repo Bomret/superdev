@@ -1,7 +1,7 @@
 'use strict';
 
 // Suite for plugin/scripts/scope.js's `publish` and `adopt` verbs: the anchor's published run-state snapshot
-// (ADR 0042), its markers, the refusals, and the real fold through kb-patch.js. The shared directory, `call`,
+// (ADR 0042), its markers, the refusals, and the real fold into an anchor body. The shared directory, `call`,
 // and the init payload come from tests/scope-setup.js.
 
 const { test } = require('node:test');
@@ -409,45 +409,33 @@ test('An unterminated fence in the body refuses outright, the same posture kb-pa
   assert.ok(!fs.existsSync(path.join(unterminatedFenceRoot, 'ledger.md')), 'adopt writes nothing on that refusal');
 });
 
-// Production never does that: run-state.md's `## Publishing run state` mechanism hands both the fetched anchor body
-// and publish's stdout to kb-patch.js's merge, and adopts *its* stdout. "Hand-built fixtures are exactly what let
-// both the truncation and the false-refusal through the last two review cycles" (above) stopped one step short of
-// exercising that fold — this closes it, running kb-patch.js as a real subprocess rather than importing its merge().
-let foldRoot, kbPatchPath, foldDir;
 // Every fixture above builds its anchor body by hand, splicing scope.js's own publish output straight into a string.
-test('the real fold: publish → kb-patch.js <anchor-body> <publish-output> → adopt', () => {
-  assert.ok(call(['init', 'feat/kb-patch-fold', 'planned'], sliceJson).ok);
-  foldRoot = path.join(tmp, '.superdev', 'scopes', 'kb-patch-fold');
-  kbPatchPath = path.join(path.dirname(scopePath), 'kb-patch.js');
-  foldDir = path.join(tmp, 'kb-patch-fold-fixtures');
-  fs.mkdirSync(foldDir, { recursive: true });
+// Production never does that: run-state.md's `## Publishing run state` mechanism pipes the fetched anchor body to `publish`
+// and adopts what it prints, so the cases below do too.
+let foldRoot;
+const publishInto = (body) => execFileSync(process.execPath, [scopePath, 'publish', '--root', foldRoot], { encoding: 'utf8', input: body });
+test('the real fold: publish into an anchor body → adopt', () => {
+  assert.ok(call(['init', 'feat/publish-fold', 'planned'], sliceJson).ok);
+  foldRoot = path.join(tmp, '.superdev', 'scopes', 'publish-fold');
 });
 
-let noSectionFile, publish1File, merged1;
+let merged1;
 test('Append: a fresh anchor body carrying no `## Run state` section yet.', () => {
-  noSectionFile = path.join(foldDir, 'anchor-1.md');
-  fs.writeFileSync(noSectionFile, '# Add a widget\n\nSome description.\n\n## Non-goals\n\n- Not covering X\n', 'utf8');
-  publish1File = path.join(foldDir, 'publish-1.md');
-  fs.writeFileSync(publish1File, execFileSync(process.execPath, [scopePath, 'publish', '--root', foldRoot], { encoding: 'utf8' }), 'utf8');
-  merged1 = execFileSync(process.execPath, [kbPatchPath, noSectionFile, publish1File], { encoding: 'utf8' });
+  merged1 = publishInto('# Add a widget\n\nSome description.\n\n## Non-goals\n\n- Not covering X\n');
   assert.ok(merged1.includes('## Run state'), 'the fold appends the Run state section to a body carrying none');
   assert.ok(merged1.startsWith('# Add a widget'), 'the section ahead of it survives untouched');
   assert.ok(merged1.includes('## Non-goals'), 'the section after it survives untouched');
 });
 
-let merged1File, publish2File, merged2, stripRunState;
+let merged2, stripRunState;
 test('Replace: a further ledger write, then a second publish folded into the body the first fold just produced — the shape a later command\'s publish under run-state.md\'s `## Publishing run state` takes.', () => {
   assert.ok(call(['degraded', 'add', 'a denied pass', '--root', foldRoot]).ok);
-  merged1File = path.join(foldDir, 'anchor-2.md');
-  fs.writeFileSync(merged1File, merged1, 'utf8');
-  publish2File = path.join(foldDir, 'publish-2.md');
-  fs.writeFileSync(publish2File, execFileSync(process.execPath, [scopePath, 'publish', '--root', foldRoot], { encoding: 'utf8' }), 'utf8');
-  merged2 = execFileSync(process.execPath, [kbPatchPath, merged1File, publish2File], { encoding: 'utf8' });
+  merged2 = publishInto(merged1);
   assert.strictEqual((merged2.match(/^## Run state$/gm) || []).length, 1, 'the second fold replaces the section rather than appending a second one');
   assert.ok(merged2.includes('a denied pass'), 'the replaced section carries the later write');
   assert.ok(merged2.startsWith('# Add a widget'), 'the surrounding body still survives the replace');
   // Splice the `## Run state` section (through the next heading of level 1 or 2, or EOF) out of
-  // each body, kb-patch.js's own section-boundary rule, and compare what's left byte-for-byte —
+  // each body, the section merge's own boundary rule, and compare what's left byte-for-byte —
   // the DoD's "every byte outside the section identical" criterion, not just a prefix check.
   stripRunState = (text) => {
     const lines = text.split('\n');
@@ -470,15 +458,15 @@ test('Replace: a further ledger write, then a second publish folded into the bod
   );
 });
 
-test('Round trip: adopting the kb-patch.js-folded body reproduces the ledger byte-for-byte.', () => {
+test('Round trip: adopting the published body reproduces the ledger byte-for-byte.', () => {
   const foldedOriginal = fs.readFileSync(path.join(foldRoot, 'ledger.md'), 'utf8');
-  const foldAdoptRoot = path.join(tmp, 'adopted-elsewhere', 'kb-patch-fold');
+  const foldAdoptRoot = path.join(tmp, 'adopted-elsewhere', 'publish-fold');
   writeDod(foldAdoptRoot);
   run(['adopt', '--root', foldAdoptRoot], tmp, merged2);
   assert.strictEqual(
     fs.readFileSync(path.join(foldAdoptRoot, 'ledger.md'), 'utf8'),
     foldedOriginal,
-    'adopting the kb-patch.js-folded body reproduces the ledger byte-for-byte'
+    'adopting the published body reproduces the ledger byte-for-byte'
   );
 });
 
@@ -486,7 +474,7 @@ for (const name of ['run-state', 'dod-line']) {
   test(`Pin: the modules holding scope.js's fence-aware readers (the run-state adopt and the dod-line edit) share kb-patch.js's fence-masking rule, which lives in lib/md-sections.js, via \`require\` rather than growing a private copy that could silently diverge (ADR 0022's second-reader lesson). (${name})`, () => {
     const src = fs.readFileSync(path.join(path.dirname(scopePath), '..', 'lib', `${name}.js`), 'utf8');
     assert.ok(
-      /const\s*\{\s*maskFencedLines\s*\}\s*=\s*require\(['"]\.\/md-sections\.js['"]\)/.test(src),
+      /const\s*\{[^}]*\bmaskFencedLines\b[^}]*\}\s*=\s*require\(['"]\.\/md-sections\.js['"]\)/.test(src),
       `${name}.js requires maskFencedLines from md-sections.js`
     );
     assert.strictEqual(

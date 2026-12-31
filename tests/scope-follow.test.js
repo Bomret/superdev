@@ -1022,6 +1022,79 @@ test('A revision another machine took over is ended or finished by no record of 
   assert.match(revise(f.a, ['writes']).stdout, /^landed\tcreate 03\t-$/m);
 });
 
+// The anchor body after the machine `repo` publishes into `body`, or null where the publish is refused.
+function publishInto(repo, body) {
+  const r = cli(repo, ['publish', '--root', rootOf(repo)], { input: body });
+  if (r.status === 0) return r.stdout;
+  assert.strictEqual(r.stdout, '', 'a refused publish hands the chain no body');
+  assert.match(r.stderr, /plan revision/);
+  return null;
+}
+
+test('A step that ends on another machine publishes nothing over a revision it does not know, and that machine stops at its next start.', () => {
+  const f = fixture();
+  const after = '\n## Notes\n\nkept\n';
+  let body = publish(f.b) + after;
+  reviseOn(f.b, { finish: false });
+  body = publishInto(f.b, body);
+  assert.match(body, /\*\*Revision:\*\*/, 'the machine that revises publishes');
+  assert.ok(body.startsWith('The feature.\n') && body.endsWith(after), body);
+  run(f.a, ['stage', 'set', 'merged']);
+  assert.strictEqual(publishInto(f.a, body), null, 'over a standing revision');
+  assert.match(followOn(f.a, body), /^followed implementing$/m);
+  assert.ok(held(f.a));
+  // The takeover publishes, and the machine that began the revision then does not.
+  run(f.a, ['revise', 'plan'], { input: PLAN });
+  body = publishInto(f.a, body);
+  assert.match(body, /, taken [0-9a-f]{8}$/m);
+  assert.strictEqual(publishInto(f.b, body), null, 'over a takeover');
+  run(f.b, ['revise', 'abort']);
+  assert.strictEqual(publishInto(f.b, body), null, 'an abort over a takeover');
+});
+
+test('A step that ends on another machine publishes nothing over a finished revision, and publishes over another run\'s state.', () => {
+  const f = fixture();
+  reviseOn(f.b);
+  const body = publish(f.b);
+  assert.strictEqual(publishInto(f.a, body), null);
+  for (const other of [body.replace('**Stage:** implementing', '**Stage:** closed'), body.replaceAll(BRANCH, 'feat/other'), body.replace('<!-- /scope-run-state -->\n', '')]) {
+    assert.doesNotMatch(publishInto(f.a, other), /finished/);
+  }
+});
+
+test('A publish of a machine that never saw a revision keeps the mark of its abort for the machine that followed it.', () => {
+  const f = fixture();
+  reviseOn(f.b, { finish: false });
+  assert.match(followOn(f.a, publish(f.b)), /^followed implementing$/m);
+  const c = path.join(f.copy, 'c');
+  git(['clone', '-q', f.origin, c], f.copy);
+  identify(c);
+  fs.mkdirSync(rootOf(c), { recursive: true });
+  fs.writeFileSync(path.join(rootOf(c), 'dod.md'), DOD());
+  run(f.b, ['revise', 'abort']);
+  const aborted = publish(f.b);
+  run(c, ['adopt'], { input: aborted.replace(/\*\*Revisions:.*\n/, '') });
+  assert.match(followOn(f.a, publishInto(c, aborted)), /^followed implementing$/m);
+  assert.ok(!held(f.a));
+});
+
+test('Of two revisions begun or taken over at once, the one published first stands, and the other machine follows it unless it wrote to the store.', () => {
+  const f = fixture();
+  for (const repo of [f.a, f.b]) reviseOn(repo, { finish: false });
+  let body = publish(f.b);
+  assert.strictEqual(publishInto(f.a, body), null);
+  assert.match(followOn(f.a, body), /^followed implementing$/m);
+  for (const repo of [f.a, f.b]) {
+    fs.rmSync(path.join(rootOf(repo), 'revision.json'), { force: true });
+    run(repo, ['revise', 'plan'], { input: PLAN });
+  }
+  body = publish(f.b);
+  run(f.a, ['revise', 'writing', 'create 03']);
+  assert.match(followOn(f.a, body), /^diverged implementing\n {2}this machine and another one each revised the plan$/m);
+  run(f.b, ['revise', 'writing', 'create 03']);
+  assert.match(followOn(f.b, publish(f.a)), /^diverged implementing$/m);
+});
+
 test('A base documented as origin/upstream/main is the branch upstream/main of origin, which holds the work landed on it.', () => {
   const f = fixture();
   const sha = commit(f.scopetree, 'own.md');
