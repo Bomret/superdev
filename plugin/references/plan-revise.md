@@ -198,8 +198,10 @@ other criteria again than the one before it. On a snapshot-less store the mark s
 
 1. **Follow once more**, where this start held the interview, because another machine can have moved the run on during it.
    Take `run-state.md`'s **The check**. `current`, or no output → item 2. `behind` → its **The switch**, then `revise check`
-   with the stored envelope and `dod`, as `## 5. A second start` states. A refusal there → **A changed mind**. A switch that
-   left no `**Revision:**` line ended the revision: end as entry check 4 states for one that has ended. Any other outcome, `unknown` and a failed anchor read included → item 4.
+   with the stored envelope and `dod`, as `## 5. A second start` states. A refusal because this machine holds no record of the
+   revision → item 4: another machine's revision came first and stands here since the switch. Any other refusal → **A changed
+   mind**. A switch that left no `**Revision:**` line ended the revision: end as entry check 4 states for one that has ended.
+   Any other outcome of the check, `unknown` and a failed anchor read included → item 4.
 2. **Publish** the run state, per `run-state.md`'s `## Publishing run state`. Where the lone slice of a single-slice feature
    is the ledger's anchor and its epic exists already, publish onto the epic first and onto the lone slice second. Item 3 then
    reads the lone slice. A failed publish onto either is item 4.
@@ -207,7 +209,7 @@ other criteria again than the one before it. On a snapshot-less store the mark s
    file, and run `revise published < <file>`. Exit 0 lets the writes start. `revise writing` refuses before it.
 4. **A failed or refused step** → make no store write. Say that the revision is unfinished and why its publish did not land,
    and end on `/superdev:plan <anchor reference>` with **Revise**, as **A failed write** does. Where `publish` refused over a
-   newer plan (`run-state.md`'s **A publish over a newer plan**), say that another machine has begun or replaced a revision,
+   newer plan (`run-state.md`'s **A publish over a newer plan**), or item 1 found another machine's revision, say that another machine has begun or replaced a revision,
    and that the next start follows it first.
 
 **The writes in their order.** Applies once the publish has landed. `revise writing` refuses a write while an earlier one of
