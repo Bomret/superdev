@@ -8,9 +8,9 @@ The **logical schema** every superdev slice carries, and the generic contracts e
 
 **A store document's own statement.** Applies to every rule this file states that a store document states too. The
 store document's statement overrides this file's for that store, so a document written before this file stated the
-rule keeps working unchanged. The override never reaches a rule an invariant states, one this file marks with its
-`INV-` number: that rule holds whatever a store document says (INV-0263). A store seed states its backend's calls, fields, and quirks, and
-leaves the rest to this file (INV-0261).
+rule keeps working unchanged. The override never reaches a rule marked `(binding)`: that rule holds
+whatever a store document says. A store seed states its backend's calls, fields, and quirks, and leaves the rest to
+this file.
 
 ## Cited store rules
 
@@ -241,7 +241,7 @@ land on the same record.
   lines reads the first.
 - `/superdev:plan` records one when its interview named a prerequisite feature. `/superdev:status` groups an anchor
   whose dependency is unsatisfied as `waiting`, and one whose value is not a blocker as `blocked`.
-- **A native outside blocker on the anchor** is a separate wait beside the line (*Outside blocker* below, ADR 0330).
+- **A native outside blocker on the anchor** is a separate wait beside the line (*Outside blocker* below).
   The line's value guard and **Not a blocker** rule judge the line alone, never a native blocker. The anchor waits
   while either the line or any native outside blocker on it is unsatisfied, and an issue both name is reported once.
   A slice of the feature named as its anchor's native blocker is no outside blocker: it is discarded and reported,
@@ -259,9 +259,9 @@ land on the same record.
 
 **Outside blocker.** Applies to a native blocker relation on a slice that names an issue outside the feature: no slice
 beneath the feature's anchor, and on a shared anchor no sibling slice (*A shared anchor* below). It holds that slice
-until it is satisfied, and it is never discarded for being outside the feature (ADR 0330).
+until it is satisfied, and it is never discarded for being outside the feature.
 
-- **Identified by repository and number** (INV-0242). A store keys each blocker it reads by its repository and number,
+- **Identified by repository and number** (binding). A store keys each blocker it reads by its repository and number,
   or by a key that already names its project, so an issue of another repository that shares a slice's number is an
   outside blocker, never that slice. Never match a blocker by its bare number.
 - **Kept, never discarded.** A store keeps each outside blocker with its repository and number, and the reference it
@@ -345,7 +345,7 @@ cannot be read is named by its reference alone.
 
 **The repair label.** Applies to a repair's anchor. The fixed label `repair` sits on it beside the Repairs line, written
 by the same plan call. Nothing deletes it, so a closed repair stays listable by that label alone, whatever grouping its
-store keeps for an open feature (ADR 0321, ADR 0332).
+store keeps for an open feature.
 
 - **The write's read-back** → the plan reads the anchor's labels back, and one that lacks `repair` is reported,
   because the store document's **List the repair anchors** finds a closed repair by that label alone.
@@ -438,7 +438,7 @@ outside the Definition-of-Done checklist.
 ### A shared anchor
 
 **A shared anchor.** Applies to a scope anchor holding slices of more than one repository, each slice under its own
-repository's Repository component (ADR 0285). Only a repository with a Repository component sees one: its store
+repository's Repository component. Only a repository with a Repository component sees one: its store
 document's `## Scope anchor` section lists the anchor's slices in every repository and tells a shared anchor.
 
 - **Ownership by tag.** A line tagged with slices belongs to the repository whose slices it names. A `scope` or `docs`
@@ -447,14 +447,14 @@ document's `## Scope anchor` section lists the anchor's slices in every reposito
   several repositories, whatever its tag, ask the **split test**: can each repository's run verify its part from its
   own checkout, with no other repository's work present?
   - **Yes**, such as "the suites of all four repositories are green" → write one line per repository the criterion
-    applies to, worded about that repository alone and owned by it (ADR 0344). A repository it does not apply to gets
+    applies to, worded about that repository alone and owned by it. A repository it does not apply to gets
     no line. A repository with no slice on the anchor gets no line either. A sibling repository gets its line only
     while every slice it holds on the anchor reads `todo` through the store document's **Read a slice**, because a run
     started later reads the anchor again. A slice this plan drafts counts as on the anchor and as `todo`.
     `/superdev:plan` names every repository it applies to that gets no line to the operator as uncovered.
   - **No** → the criterion belongs to its **integrating repository**, the one whose tagged slice waits, over its own
     repository's blockers and gates, on the criterion's slices in every other repository: it stays whole and carries
-    only that repository's slices (ADR 0311). `scope.js dod-check --slices-file` names that repository at plan time for
+    only that repository's slices. `scope.js dod-check --slices-file` names that repository at plan time for
     a line tagged with slices of several repositories.
   - **Both kinds in one criterion** → split it into its joint line and its per-repository lines.
   - **A split criterion citing `(triage <reference>)`** → keep the citation on exactly one of its lines, the whole
@@ -462,13 +462,13 @@ document's `## Scope anchor` section lists the anchor's slices in every reposito
 - **The route.** For every anchor's next command, shared or not: slices under two or more components route to `/superdev:conduct <anchor reference>`. Slices of exactly one other
   repository route to `/superdev:implement <anchor reference>`, run in that repository's checkout. An anchor whose slices sit
   under this repository's component alone keeps its own route. This component count decides routing only: **Tell a
-  shared anchor** keeps deciding ownership for implement, status's `waiting` rows, gates, and wrap-up (ADR 0310).
+  shared anchor** keeps deciding ownership for implement, status's `waiting` rows, gates, and wrap-up.
 - **The anchor closes last.** `/superdev:wrap-up` closes its own repository's slices, and closes the anchor once every
   slice in every repository is closed and every line on the anchor is settled.
 - **A sibling blocker.** A slice may wait on a slice of another repository under the same anchor. It starts only once
   that slice is closed, and a slice closed as abandoned never satisfies it. A blocker that is neither one of the
   feature's own slices nor a sibling slice is an **Outside blocker** (above).
-- **A gate.** `/superdev:plan` may mark a sibling blocker as a **gate** (ADR 0305) with one line per gate in the gated
+- **A gate.** `/superdev:plan` may mark a sibling blocker as a **gate** with one line per gate in the gated
   slice's body, beside its `spec`: `**Gate:** base <producer slice key>` or `**Gate:** release <producer slice key>
   <target>`, the target naming one deploy target of the producer's `docs/agents/deployment.md` that declares a
   `Version` command. The producer is a blocker in another repository, never one of the gated slice's own. The
@@ -525,7 +525,7 @@ naming it.
 
 **List the slices beneath it.** Applies to a store with a native parent link. The slices are the store's **List
 feature slices** listing: on a multi-slice feature the anchor's children, closed ones included, and on a single-slice
-feature none, the anchor being its own slice. Dependency relations never decide which issues are slices (INV-0027).
+feature none, the anchor being its own slice. Dependency relations never decide which issues are slices (binding).
 
 ### An anchor that is itself a slice
 
@@ -540,7 +540,7 @@ never does.
 
 **Recognise a legacy anchor.** Applies to a store with a native parent link. An open issue with no parent that carries
 a `<type>/<slug>` label, its first segment a change type and its slug passing `scope-mode.md`'s charset, and that
-carries no type label, is a feature planned under the per-feature label such a store no longer writes (ADR 0332). It
+carries no type label, is a feature planned under the per-feature label such a store no longer writes. It
 is no candidate, and a consumer reports it as legacy, naming its reference and that label.
 
 ### An orphaned slice
@@ -628,7 +628,7 @@ and no matching line prints nothing and exits 1, so the edit stops.
 
 - **A body that is a structured document** (**Structured bodies**) → the producer is
   `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-line --adf --checkout <checkout> --match-file <path> --verdict met|not-met|ceiling|accepted --note-file <path>`
-  (INV-0277). It runs once on the whole document with `<checkout>` set to the path of this repository's checkout. It
+  (binding). It runs once on the whole document with `<checkout>` set to the path of this repository's checkout. It
   also replaces a store document's edit of one paragraph.
 - **A shared anchor** → add `--tag-file <path> --component <component>` (`dod-ticks.md`'s **A shared anchor**).
 - **A refusal that names a plan revision** → `dod-ticks.md`'s **An older plan**.
@@ -652,7 +652,7 @@ rewrites each tag into the store's own notation, in the **same parallel patch st
 
 **The anchor reference.** Applies to every feature. A feature's identity is its scope anchor's store reference, in the
 store's own notation (`#12`, `PROJ-12`). Every chain command takes it as its argument, and a finished feature is named
-by it as an open one is (ADR 0332). A skill resolves it to the Scope name through the store document's **Read an
+by it as an open one is. A skill resolves it to the Scope name through the store document's **Read an
 anchor's scope name**, then hands `scope.js` the Scope name.
 
 **The Scope name.** Applies to every feature. The **Scope name** is `<type>/<slug>`: the feature's **change type** and
@@ -661,7 +661,7 @@ lists and owns.
 
 - `/superdev:plan` picks it once, before its first store write: a bug fix is `fix`, a documentation pass `docs`, and
   only new behaviour `feat`.
-- It names the scope branch verbatim, and the run root is keyed on its slug (INV-0043). The ledger's `**Branch:**`
+- It names the scope branch verbatim, and the run root is keyed on its slug (binding). The ledger's `**Branch:**`
   line and the conduct and afk records keep it.
 - The store holds it on the anchor's **Scope line** (`## Scope anchor`), and on a store with its own grouping label in
   that label (`## Feature label`).
@@ -671,7 +671,7 @@ lists and owns.
 **Type label**, `<type-prefix><type>`, naming its change type. The store document states the prefix, which
 `/superdev:setup` records. One type label exists per change type: it is created once and never deleted. No
 wrap-up, abandon, or close strips it from its issue, and append mode's promotion of a single slice to an epic moves it
-from the former lone slice to the new epic (INV-0253). It marks its anchor as planned work, so a listing tells a feature from an
+from the former lone slice to the new epic (binding). It marks its anchor as planned work, so a listing tells a feature from an
 untriaged issue without reading a body. Slices carry none: a slice's `test-applicability` label already marks it as
 planned work, and its parent names its feature.
 
@@ -680,12 +680,12 @@ planned work, and its parent names its feature.
 **A store's own grouping label.** Applies to a store with no native parent link, Forgejo among them. Such a store may
 group a feature's issues under a per-feature **feature label** carrying the Scope name. Only that store document
 defines it: its notation, its create, its listing, and its delete. No skill, agent, or other shared reference names it
-as a feature's identity or argument, and the store document maps the anchor reference to it (INV-0041).
+as a feature's identity or argument, and the store document maps the anchor reference to it (binding).
 
-- **Its lifetime.** It lives while its feature has open work (ADR 0321). The store document's **Delete a feature
+- **Its lifetime.** It lives while its feature has open work. The store document's **Delete a feature
   label** removes it once every issue under it is closed, and `/superdev:wrap-up` and `/superdev:abandon` run that call
   only where the store document defines it.
-- A store with a native parent link carries no feature label: it lists a feature's slices by parent (ADR 0332).
+- A store with a native parent link carries no feature label: it lists a feature's slices by parent.
 
 ## Issue-backend mapping (general)
 
@@ -731,7 +731,7 @@ without the body, a failed producer, an empty result, or a failed payload build 
 body stays as it was. Every body edit goes through this rule, and a producer's output is never spliced into the edit
 inline. No store call, a body edit or any other, writes a file into the repository's working tree: its temporary files
 lie outside every checkout and are removed when the call ends, a failure included. That holds whatever a store document
-says (INV-0279).
+says (binding).
 
 ### The body-edit read-back
 
@@ -741,13 +741,13 @@ says (INV-0279).
 edit landed when the stored body carries the change the producer made, the change the calling step names, never by
 comparing bytes with the file the chain sent. A body that lacks the change is reported naming the issue, and the
 caller's own failure rule then applies. The read-back runs after the edit and never stands in for the read before it
-(INV-0115).
+(binding).
 
 ### Closing an issue
 
 **Close an issue.** Applies to a slice at its merge, and to a scope anchor and an absorbed plain issue at wrap-up. Strip its
 status markers, then close it. Read it first, remove each status label or ready marker it carries, and, when it removed one or more, read it back:
-it carries no status marker and keeps every other label the first read showed, the type label included (INV-0253). An
+it carries no status marker and keeps every other label the first read showed, the type label included (binding). An
 issue carrying no status marker closes with nothing removed and nothing reported. A first read that fails, a removal
 that fails, or a read-back that still shows a status marker or lacks another label, is reported once, naming the
 issue, and the issue still closes. A close that itself fails stays a failed store call for its caller. A bare close
@@ -775,19 +775,19 @@ slice issue's own `acceptance` as its global Definition of Done.
 **Structured bodies.** Applies to a slice store whose bodies and comments are structured documents, to every body and
 comment a command creates or reads. A structured document is a JSON document tree, such as Jira's Atlassian Document
 Format (ADF). The store document states the calls, and this rule holds whatever it says of the text they carry
-(INV-0278).
+(binding).
 
 - **A create or a comment** → write the text as Markdown into a file and send what
   `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adf from-md` prints for it on stdin as the call's structured body
-  (INV-0278). Each checklist line and each anchor line stands on a line of its own, as this file writes it. A refusal
+  (binding). Each checklist line and each anchor line stands on a line of its own, as this file writes it. A refusal
   sends nothing.
 - **A read whose text a command uses** → pipe the body, or each comment's body by itself, to
-  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adf to-md` and use what it prints (INV-0278). That covers a Definition
+  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adf to-md` and use what it prints (binding). That covers a Definition
   of Done, a slice's specification and its gates, a triage or intent record, and comments.
 - **An anchor line** (`### Writing anchor lines`) → read it by the store document's own rule, which reads the
   structured document. A slice's `**Gate:**` and `**Gate cleared:**` lines are no anchor lines: **Read a slice's
   gates** reads them from what `adf to-md` prints.
-- **An edit of an existing body** → works on the structured document and converts nothing (INV-0277).
+- **An edit of an existing body** → works on the structured document and converts nothing (binding).
 
 ## Plan writes
 
@@ -836,10 +836,10 @@ criterion's tag in this file's own notation (a slice `id`, `scope`, or `docs`) w
 controller then rewrites each slice-id tag into the store reference (`### Criterion tags`), in the same parallel step
 as the dependency writes, each rewrite a body edit through **Edit an issue's body** whose producer is
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-tags --map-file <path>`, the map file holding one `<id> <reference>`
-pair per slice (INV-0182).
+pair per slice (binding).
 
 - **A body that is a structured document** → the producer is
-  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-tags --adf --map-file <path>` (INV-0277). It runs once on the whole
+  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-tags --adf --map-file <path>` (binding). It runs once on the whole
   document. It also replaces a store document's rewrite of one paragraph at a time.
 - **The controller** types no store tag itself.
 - **The gate** → `dod-tags` refuses, printing nothing, on any unjudged line whose tag `dod-line` cannot read or whose
@@ -856,7 +856,7 @@ advisory: `/implement` never reads them, and a single-slice feature's lone issue
 ### The dependency write
 
 **The dependency write is not best-effort.** Applies to every `depends-on` edge a plan writes. `/implement` reads
-blockers from the store's native relation and cannot detect a lost edge (INV-0028). Read each edge back where the
+blockers from the store's native relation and cannot detect a lost edge (binding). Read each edge back where the
 store's call answers no status that proves it.
 
 - **A failed edge** → name every failed edge as a slice-id pair, and end `/plan` reporting failure.
@@ -866,7 +866,7 @@ store's call answers no status that proves it.
 
 **The parent link is not best-effort.** Applies to every slice a plan links under its epic, on a store that groups
 slices by a parent relation. The anchor rule reads the parent relation, so a slice left without a parent reads as a
-second root (INV-0028). Read the parent back after the link call, whatever that call returned, and let the read-back
+second root (binding). Read the parent back after the link call, whatever that call returned, and let the read-back
 alone decide.
 
 - **A read-back naming the epic** → a linked slice.

@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0367](0367-shipped-prose-cites-no-document-an-install-lacks.md), which extends the rule to
+the glossary and holds it with a drift check.
+
 **Amends:** [ADR 0235](0235-shipped-prose-loads-only-what-its-reader-applies.md).
 
 ## Context

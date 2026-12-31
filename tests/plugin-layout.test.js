@@ -543,6 +543,13 @@ test('Each place a run weighs a gated slice names the plan contract for the gate
   ]) assert.ok(block(rel, lead).includes(read), `${rel} ${lead}`);
 });
 
+test('Each file that holds store-generic rules limits a store document\'s override by the `(binding)` mark, in the same words (INV-0263).', () => {
+  const [first, ...rest] = ['plan-contract.md', 'plan-authoring.md', 'store-records.md', 'assignee.md']
+    .map((f) => block(`references/${f}`, '**A store document\'s own statement.**'));
+  assert.ok(first.includes('The override never reaches a rule marked `(binding)`'), first);
+  for (const statement of rest) assert.equal(statement, first);
+});
+
 test('Every command that reads store rules resolves a cited rule through the contract, and no listed lacking-document phrasing stands on a claimed name or on a cited reference section that holds one (ADR 0348, INV-0262).', () => {
   const names = ['assignee.md', 'plan-authoring.md', 'plan-contract.md']
     .flatMap((f) => [...shipped(`references/${f}`).matchAll(/^\*\*Moved rule name:\*\* (.+)$/gm)].map((m) => m[1]));

@@ -12,7 +12,7 @@ Applies to every start. You send a scope's **staged pages**, the knowledge-base 
 
 - **The script**: `node "${CLAUDE_PLUGIN_ROOT}/scripts/publish-kb.js"`.
 - **A human stop**: one of the refusals in §2, the only ones you answer by asking the operator.
-- **A staleness stop**: the script's refusal because the base moved past the scope's **Merge stamp**, or because it could not compare the stamp with the base (ADR 0302).
+- **A staleness stop**: the script's refusal because the base moved past the scope's **Merge stamp**, or because it could not compare the stamp with the base. The **Merge stamp** is a file beside the scope's staged pages. It records the commit the scope's merge landed as on the base.
 - **`parent-section`**: an ATX heading of the parent, a line opened by `#`; a setext heading is not read.
 - **`sub_url`**: an optional key a `find` template may emit (the backend command contract).
 - **The local operator configuration**: `.superdev/info.json` in the main working tree. A `knowledge-base.` key stands under its `knowledge-base` section. Name the file when you relay a reason that names this configuration, a refusal's or a staged page's.

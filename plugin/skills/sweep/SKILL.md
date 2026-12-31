@@ -8,10 +8,10 @@ argument-hint: "[path]"
 
 ## Role and terms
 
-Applies to every start. You chain four read-only surfaces into one **sweep** (CONTEXT.md) of a whole tree, and turn what they find into one plan-ready intent. You report findings and apply none of them.
+Applies to every start. You chain four read-only surfaces into one **sweep** of a whole tree, and turn what they find into one plan-ready intent. You report findings and apply none of them.
 
 - **The swept path**: `$ARGUMENTS` read as a path, or `.`, the whole repository, when it is absent.
-- **A leg**: one of the four surfaces §2 invokes. Each runs in the **chained posture** (CONTEXT.md): it returns its findings and writes nothing.
+- **A leg**: one of the four surfaces §2 invokes. Each runs in the **chained posture**: it returns its findings and writes nothing.
 - **A fact**: a finding checkable against the repository with no room for disagreement. §3 lists which findings are facts.
 - **A judgment**: a call about what is worth acting on. §3 lists which findings are judgments.
 - **The intent file**: `.superdev/brainstorm/sweep-<date>-<swept-slug>.md`. `<swept-slug>` is the path argument with each `/` turned into `-`, or `all` when the swept path is `.`.
@@ -90,7 +90,7 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 
 - **Its set.** Code: the diff it reviewed on a non-clean path, otherwise the swept path at `HEAD`. Docs: its fixed doc tree. Tests: the narrowed test set and the source set its gap batches come from. Config: its fixed set. Say where a leg's set differs from the swept path.
 - **Forecast.** What §1's size caution named for that leg, or `nothing forecast`.
-- **Reported unread.** The leg's returned `Unread:` line (`CONTEXT.md` → **Unread line**): `none`, the paths, or `not run — <reason>`. A leg whose return carries no such line reads `not reported`, never `none`. A degraded leg reads `degraded`, followed by the `Unread:` line its inline fallback returned where it returned one, and the config leg reads `exempt`.
+- **Reported unread.** The leg's returned `Unread:` line: `none`, the paths it left unread, or `not run — <reason>`. A leg whose return carries no such line reads `not reported`, never `none`. A degraded leg reads `degraded`, followed by the `Unread:` line its inline fallback returned where it returned one, and the config leg reads `exempt`.
 - **Both directions.** Applies to a leg whose line reads `none` or names paths. Name the paths it reported unread that its forecast missed, and the forecast subtrees it did read.
 - **No evidence of what was read.** Applies to a leg whose line reads `not reported`, `not run`, or `degraded` with no fallback line. Both comparison columns read `unknown`, and no forecast subtree is named as read. A degraded leg whose inline fallback returned its own `Unread:` line is compared by that line, as **Both directions** states.
 - **A narrowing pointer.** Group the unread paths by their nearest directory where loose files went unread. For each group, name a narrower `/superdev:sweep <path>` where that re-run narrows the leg that left it unread: the code leg and the tests leg. For the docs leg, whose set no path narrows, say that no narrower re-run exists.

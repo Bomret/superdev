@@ -76,7 +76,7 @@ progress log` own how the reviewer judges the range and the earlier findings, an
 Done never named. `scope-findings.md`'s `## Deferred findings` owns what defers, what never defers, the duplicate read,
 the bullet, and re-entry at the scope review. Follow it, and add the slice loop's two rules below.
 
-- **A finding that states a defect** → it never defers, whatever its remedy adds: it stays on the fix list (INV-0250).
+- **A finding that states a defect** → it never defers, whatever its remedy adds: it stays on the fix list.
 - **A finding that states an enhancement** → it defers.
 
 **The reviewer gets the deferred list.** Applies to every slice re-review dispatch. Hand it the findings `get deferred`

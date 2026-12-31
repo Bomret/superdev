@@ -1,6 +1,6 @@
 # Merge approval
 
-Applies to the main loop of an attended live run, from `/superdev:implement` on. It states how the main loop reads an operator's message as an approval to merge or as a withdrawal, and which `scope.js` verb it runs then. The verbs write and end **Quoted consent** (CONTEXT.md, ADR 0345, INV-0271).
+Applies to the main loop of an attended live run, from `/superdev:implement` on. It states how the main loop reads an operator's message as an approval to merge or as a withdrawal, and which `scope.js` verb it runs then. The verbs write and end **Quoted consent**, the merge consent an operator gives in their own words at any point of the run.
 
 ## The values
 
@@ -68,7 +68,7 @@ A message that a compaction removed from the conversation cannot be copied, so i
 
 ## An answer to a waiver question
 
-**The waiver's answer.** Applies to the operator's answer to a **Suite waiver** (CONTEXT.md) question, the ship step's or the scope review's. Words that decide the waiver are neither an approval nor a withdrawal, so run no verb of this file for them, and send the answer to the step agent through `step-dispatch.md`'s **The relay**. Words that go past the question and end the merge approval itself are a withdrawal as well, and `## A withdrawal` applies to them first.
+**The waiver's answer.** Applies to the operator's answer to a **Suite waiver** (`run-state.md`'s **The waiver line**) question, the ship step's or the scope review's. Words that decide the waiver are neither an approval nor a withdrawal, so run no verb of this file for them, and send the answer to the step agent through `step-dispatch.md`'s **The relay**. Words that go past the question and end the merge approval itself are a withdrawal as well, and `## A withdrawal` applies to them first.
 
 | Answer | What it is |
 |---|---|

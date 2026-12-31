@@ -14,7 +14,7 @@ runner's own filter (a test name, a `-t`/`-k`/`--grep` pattern, a `file:line`) w
 - **The final run:** the **affected cases** pass at the work's tip. One run over them, after the last commit, as the
   last check (`## The build loop`). Work that affects no case makes none.
 - **A gate's run:** the integrated scope passes where no record or carry already shows it, and the scope is no
-  **Markdown-only scope** (CONTEXT.md).
+  Markdown-only scope (**A Markdown-only scope** below).
 
 **A run that answers nothing.** Applies to every other run. Make none of these: a rerun of a passing run at the same
 commit on a clean tree, a run after a change to Markdown or prose alone, and a wider run where a narrower one answers
@@ -43,7 +43,7 @@ suite, an affected form included. A repository with no suite carries no such fil
 command as given from the current directory against the files it names. The command filters to those files by the
 runner's own means, and the verb appends nothing to it.
 
-**A case run.** Applies to every file run that needs only some cases of its files (ADR 0358). `<command>` picks those
+**A case run.** Applies to every file run that needs only some cases of its files. `<command>` picks those
 cases by the runner's own filter, such as `node --test-name-pattern="<pattern>" <file>`, `pytest <file> -k <expr>`, or
 `dotnet test --filter <expr>`.
 
@@ -54,8 +54,8 @@ cases by the runner's own filter, such as `node --test-name-pattern="<pattern>" 
 - **It backs no whole file.** Give it no `--listed` mark. The carry ladder reads a `--listed` run alone as proof that a
   test file passed.
 
-**A run over the changed test files.** Applies to every run of the whole test files changed since a ref `<ref>` (ADR
-0335). Take these steps in order, from the one directory the run uses.
+**A run over the changed test files.** Applies to every run of the whole test files changed since a ref `<ref>`.
+Take these steps in order, from the one directory the run uses.
 
 1. **List.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test files --since <ref>` in the foreground. It prints
    each changed test-path file that exists, one per line, relative to the current directory, and takes no test slot.
@@ -64,7 +64,7 @@ cases by the runner's own filter, such as `node --test-name-pattern="<pattern>" 
 3. **An empty list.** Empty stdout runs no test. Report it as the calling site reports no changed test file.
 4. **Run.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test path --listed <ref> <file>... -- <command>` from the
    same directory, in the background (**The background wait**). Type each listed file as its own quoted argument,
-   literally, with no command substitution (ADR 0259). `<command>` filters to exactly those files by the runner's own
+   literally, with no command substitution. `<command>` filters to exactly those files by the runner's own
    means, and runs every case in them. The `--listed` mark records the run as naming no file for the carry ladder, so a
    helper on the list never counts as a file a file run named.
 
@@ -89,12 +89,12 @@ call, in the main session and in a dispatched subagent alike. Run it in the back
 the working tree, with its exit status appended: `<run> > "<output file>" 2>&1; echo "exit=$?" >> "<output file>"`. Wait
 with Bash calls that each end within 170 s:
 `timeout 170 sh -c 'until grep -q "^exit=" "$1"; do sleep 5; done' _ "<output file>"`. Set the Bash tool's own `timeout`
-parameter to 175000 on each wait call. Repeat the call until the file holds the `exit=` line. Then read the file
-(ADR 0264, ADR 0291).
+parameter to 175000 on each wait call. Repeat the call until the file holds the `exit=` line. Then read the file.
 
-- **A run may first wait for a test slot.** The `test` and `prepare` verbs each hold one of the
-  repository's **Test slots** (CONTEXT.md) while their command runs, and wait while none is free. A waiter prints one
-  stderr line naming the run that holds the slot and its record.
+- **A run may first wait for a test slot.** A **Test slot** is one place in the pool of concurrent test runs that
+  a repository's main checkout and all its worktrees share. The `test` and `prepare` verbs each hold one while their
+  command runs, and wait while none is free. A waiter prints one stderr line naming the run that holds the slot and its
+  record.
 - **The Bash ceiling never ends a run.** The ceiling is 600000 ms unless `BASH_MAX_TIMEOUT_MS` raises it, and a run
   that waits for a slot, or one whose run and preparation outlast it, would end at it in the foreground. Claude
   Code also moves a subagent's foreground Bash call to the background after about 180 s, whatever its `timeout`, and
@@ -125,7 +125,7 @@ that fails, is ended by a signal, cannot start, or changes a tracked file exits 
 ## CI
 
 **The section.** Applies to an optional `## CI` section of `docs/agents/verification.md`. It lists the **Named
-check**s (`CONTEXT.md`) that together run the full suite on every pull request, or reads `none` (ADR 0255).
+check**s, the code host's checks that together run the full suite on every pull request, or reads `none`.
 `/superdev:setup` writes it, and `scope.js ci` reads it at a commit through git, never from a working tree.
 
 - **Names.** Each name sits in a backtick span, one list item each. Every backtick span outside a fenced block other
@@ -137,9 +137,10 @@ check**s (`CONTEXT.md`) that together run the full suite on every pull request, 
 **What it decides.** Applies to every reader of the section.
 
 - **Absent, `none`, or holding no name** → no named checks: `/superdev:ship` runs the full command locally on the head
-  it merges, unless standing evidence covers that head or the scope is a **Markdown-only scope** (CONTEXT.md).
+  it merges, unless standing evidence covers that head or the scope is a Markdown-only scope (**A
+  Markdown-only scope** below).
 - **Names present** → no full run happens locally during a scope, and `/superdev:ship` merges only when every named
-  check reads green on the exact head it merges, running no local suite (INV-0191). A check not named counts for
+  check reads green on the exact head it merges, running no local suite. A check not named counts for
   nothing, so a CI that runs part of the suite records `none`.
 - **An affected form.** A named check may run an affected form of the full command: the repository's own
   dependency-graph tool (nx, turborepo, pnpm, or dotnet-affected) selects the changed projects and every project
@@ -155,7 +156,7 @@ command, in a backtick span and never in a fence, that reports what the suite's 
 the runner gives them, total wall clock otherwise. `/superdev:review-tests` is its reader and ranks its findings by
 the measured cost. `scope.js test timing` is its runner: it runs the command from the tree root under a test slot,
 records a `timing` run record inside a run tree, and prints `test: timing ran <ms> ms`, the command's own run time with
-the slot wait excluded. A timing run is never reused at an unchanged tree (ADR 0315): each call runs the command and
+the slot wait excluded. A timing run is never reused at an unchanged tree: each call runs the command and
 prints its output. No gate counts a `timing` run record as a full run.
 
 - **An absent section** leaves the audit `unmeasured`, ranking by judgment instead. A repository states the reason
@@ -254,29 +255,34 @@ whatever the working directory and `diff.relative`.
 - **No chain.** A rung is judged from A to T alone. A run over only the paths since an intermediate tip carries
   nothing.
 
+**The run configuration.** Applies to every comparison of `docs/agents/verification.md` between two commits. The **Run
+configuration** is the full command, the prepare command, the `## Test paths` entries, and the `## Complete selector`
+command and files. The rest of the file is no part of it.
+
 **Refusals.** Applies to the carry ladder. It is refused, each time with its own reason, when:
 
 - A is not an ancestor of T, or the record is not green or carries a kind an earlier release wrote (`whole`);
-- `docs/agents/verification.md`'s **Run configuration** (CONTEXT.md) differs between A and T, which refuses every
-  rung; the reason names the part that changed;
+- `docs/agents/verification.md`'s **Run configuration** differs between A and T, which refuses every rung;
+  the reason names the part that changed;
 - rung 2's `--listed` run is missing at T, covers a changed test file by another name, or ran from outside the tree root;
 - rung 3 finds no `## Complete selector`, a command without `{paths}`, a changed path that is a listed selector file
   or under one, no selector run at T, or a latest selector run that ran on a dirty tree, read `unknown`, or covered
   fewer paths than changed;
 - a full, path, or selector run at T failed, which a later pass never hides, or the latest run at T reads `unknown`;
-- a failed run whose commit reads `unknown` stands after the record's backing run, since it could be a failed run at
-  T (INV-0009);
+- a failed run whose commit reads `unknown` stands after the record's backing run, since it could be a failed run at T;
 - git cannot answer a step of the decision.
 
 A `whole` suite record an earlier release wrote backs no evidence and stands against nothing, and so does a run trace
 an earlier release wrote to `trace.log`.
 
 **A Markdown-only scope.** Applies to `scope.js suite reusable` called with `--base <base-ref>`, where no record and no
-ship waiver covers the tip (ADR 0364). The verb judges the whole range from the scope's range base to the tip, and
-prints `no full run needed: only Markdown changed` with exit 0 for a **Markdown-only scope** (CONTEXT.md) that nothing
-stands against. It writes no suite record, and no report calls that answer a green or passed suite. The verb decides
-every condition and its refusal names the first that failed. Run handoff and each gate of ship pass `--base`. The calls
-inside `## The carry run` and `## The recorded rerun` pass none, because a gate reaches them after its own call refused.
+ship waiver covers the tip. The verb judges the whole range from the scope's range base to the tip. In a **Markdown-only
+scope** that range changes at least one file and only `.md` files that are no test path, and the run configuration and
+the named checks are the same at both ends. The verb prints `no full run needed: only Markdown changed` with exit 0 for
+one that nothing stands against. It writes no suite record, and no report calls that answer a green or passed suite.
+The verb decides every condition and its refusal names the first that failed. Run handoff and each gate of ship pass
+`--base`. The calls inside `## The carry run` and `## The recorded rerun` pass none, because a gate reaches them after
+its own call refused.
 
 **Read-time only.** Applies to every carry. No verb writes a carried record, and every carry is judged from its
 record's own commit.
@@ -293,7 +299,7 @@ the gate runs the full command or refuses. Ship's CI path takes no carry. The ru
    - A differs from the tip;
    - `git merge-base --is-ancestor A <tip>` succeeds;
    - `git diff --name-only --no-renames A <tip>` does not list `docs/agents/verification.md` with a changed **Run
-     configuration** (CONTEXT.md): a change to it has the gate run the full command.
+     configuration**: a change to it has the gate run the full command.
 2. **Pick the rung.** `git diff --name-only --no-renames A <tip>` lists the delta. Apply the carry ladder's
    rungs in order:
    - **Markdown only** → make no run and go to step 4's second bullet.
@@ -320,7 +326,7 @@ the gate runs the full command or refuses. Ship's CI path takes no carry. The ru
    - **Ship's moved-base gate** runs the full command and records its result as the gate states.
    - **Ship's local suite gate** runs the full command after its standing-finding check.
    - **Ship's push gate** takes the local full run on the tip. On a red, denied, or unfinished run it pushes only under a
-     ship **Suite waiver** (CONTEXT.md) for the tip.
+     ship **Suite waiver** (`run-state.md`'s **The waiver line**) for the tip.
 
 **The record stays.** Applies to a tip reached by carry. Write no suite record for it: the record stays at A, and the
 next gate judges its own tip from A.
@@ -358,7 +364,7 @@ these:
 - every run of it alone recorded there after that failure, from any directory, passing clean; a run of it before the
   failure counts for nothing;
 - exactly one failed full run at the tip, and no failed run of another test file at the tip;
-- no failed run whose commit reads `unknown` after the failed full run (INV-0009).
+- no failed run whose commit reads `unknown` after the failed full run.
 
 A recorded file name is read against the directory the run was made in, so `a.test.js` from `tests` is
 `tests/a.test.js`. Nothing reruns on its own, and no step reruns a failed suite until it passes.

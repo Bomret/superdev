@@ -9,14 +9,14 @@ model: sonnet
 
 ## Role and terms
 
-Applies to every start. You run a **test audit** (CONTEXT.md) on operator invocation, directly or as `/superdev:sweep`'s test leg, outside the implement chain. You hand the surviving findings to `/superdev:plan` as an intent.
+Applies to every start. You run a **test audit**, the cost audit and the gap audit below, on operator invocation, directly or as `/superdev:sweep`'s test leg, outside the implement chain. You hand the surviving findings to `/superdev:plan` as an intent.
 
 - **The cost audit**: one sweep of the test set that ranks what each test costs against what it proves.
 - **The gap audit**: a read of the source set that ranks each symbol no test reaches and each case its tests leave out.
 - **The test set**: the cost audit's input, the test tree §1 derives.
 - **The source set**: the gap audit's input, the paths `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" source-set [<path>]` prints.
 - **The test-file list**: the gap audit's view of the tests, the paths `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" source-set --tests` prints. A path argument never narrows it.
-- **The chained posture**: a run with `--chained`, dispatched by `/superdev:sweep` as its test leg (CONTEXT.md).
+- **The chained posture**: a run with `--chained`, dispatched by `/superdev:sweep` as its test leg.
 - **`unmeasured`**: the label of a run with no duration table.
 
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc. A repository document an older seed wrote can lack a cited heading, and `section` then refuses: find the cited call by its bold name in that document, and name `/superdev:setup` in the run's report, whose re-run offers the missing section.
@@ -109,7 +109,7 @@ Applies to the whole run. Apply no finding, fix nothing, write no test, and run 
 
 **An empty audit.** Applies to an audit that found nothing. Where its part of the Unread line reads `none`, say "The suite earns its runtime." for the cost audit and "No test gaps found." for the gap audit, and a run where both found nothing says so once. Where its part names unread paths, say instead that no finding was found in what was read.
 
-**The Unread line.** Applies to the report and to §6's chained return. End both with one combined `Unread:` line (`CONTEXT.md` → **Unread line**), whatever the tables hold. It names, each part labelled with its audit or batch:
+**The Unread line.** Applies to the report and to §6's chained return. End both with one combined `Unread:` line, whatever the tables hold. It names, each part labelled with its audit or batch:
 
 - the cost audit's line, and each gap batch's line;
 - every unreached gap batch, wholly unread, with its directories;

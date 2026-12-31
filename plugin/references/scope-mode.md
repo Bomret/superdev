@@ -79,7 +79,7 @@ artifact by that absolute path: `<run-root>/ledger.md`, `<run-root>/dod.md`, `<r
 ## Resolving an empty argument
 
 **The cascade.** Applies to a command that takes a scope argument and accepts it empty. The command names its own
-**candidate set** (CONTEXT.md), and this cascade resolves it.
+**candidate set**, the subjects it chooses among when it gets no argument, and this cascade resolves it.
 
 - **Exactly one candidate** → use it.
 - **Several candidates** → list each one with its stage, and ask the operator which one to use, per `question-form.md`. **`--unattended`** →
@@ -205,7 +205,7 @@ and so reaches no sibling checkout beside the invoking one. Name a sibling check
 **A release tool.** Applies to every agent doing a run's work, attended, unattended, or conducted, before it runs a
 tool that computes or publishes a version and fetches or pushes release branches or tags, such as semantic-release,
 also when a script or task runner starts that tool. Run it, a dry run included, only in a separate clone, never in a
-worktree linked to the operator's repository (INV-0270).
+worktree linked to the operator's repository.
 
 - **The clone.** Put it outside every working tree of the repository, with its remote set to the real host's URL and
   never to the local checkout. Remove it afterwards.
@@ -266,7 +266,7 @@ nearest and written `<n>m`:
   `claude agents --json` no longer lists, at any other stage.
   Proceed.
 - **`live <age> <stage> <lock content>`** → a lock under an hour old at any other stage, a lock dated in the future
-  included, or a lock whose holder session `claude agents --json` lists: a live implement run (`CONTEXT.md`). Attended: name the lock's age and content and the ledger's stage, and
+  included, or a lock whose holder session `claude agents --json` lists: a live implement run. Attended: name the lock's age and content and the ledger's stage, and
   ask whether to continue, per `question-form.md`: only an unambiguous yes continues (its **An acting question**). Unattended: block, per `## Unattended`. Conducted: a relayed stop, per `## Conducted`.
 - **A lock that is no regular file, or cannot be read**, at any stage, `planned` included → the verb refuses with one
   line naming it. Surface that line and stop.
@@ -315,7 +315,7 @@ Never create the lock: a missing lock there means no live run to refresh. A cond
 lock's content (`## Conducted`'s **The run lock**).
 
 **Liveness by mtime.** Applies to every reader of the lock. The lock's mtime marks the run as live across the whole
-chain, and a lock older than an hour is dead (INV-0244). A lock naming a holder (`session=<id>` after its first line) is the exception: it is live exactly while a readable `claude agents --json` lists that id, however old, and dead once its holder is no longer listed, however young (ADR 0322). A listing that fails, hangs past its bound, or cannot be read leaves the lock to its mtime. Every record `appendTrace` writes to the run's `trace.jsonl` refreshes it too; that refresh creates no lock and
+chain, and a lock older than an hour is dead. A lock naming a holder (`session=<id>` after its first line) is the exception: it is live exactly while a readable `claude agents --json` lists that id, however old, and dead once its holder is no longer listed, however young. A listing that fails, hangs past its bound, or cannot be read leaves the lock to its mtime. Every record `appendTrace` writes to the run's `trace.jsonl` refreshes it too; that refresh creates no lock and
 leaves its content as it is.
 
 ## The scope's range base
@@ -345,10 +345,11 @@ that name. A `<base>` with a remote's prefix takes `scope-branch.md`'s **A remot
 ## Unattended
 
 **The token.** Applies to `--unattended` in a command's arguments. It means nobody is watching this invocation.
-Whoever invokes a chain command passes it, and it is an argument, never a run-root field. The next command a
-maintainer types after an interrupted unattended run asks its questions as usual.
+An **Unattended run** is one chain-command invocation that carries it. Whoever invokes a chain command
+passes it, and it is an argument, never a run-root field. The next command a maintainer types after an interrupted
+unattended run asks its questions as usual.
 
-**Where it ends.** Applies to an unattended run. It ends at `/superdev:submit-pr` unless `scope.js afk consent <scope> --session <session id>` prints `consent` for its scope: submit-pr then starts `/superdev:ship <scope> --unattended`, and ship, verify-ship, and wrap-up run unattended (INV-0225). Every other unattended start, a typed one, one from an external loop, or one after an afk crash, ends at submit-pr.
+**Where it ends.** Applies to an unattended run. It ends at `/superdev:submit-pr` unless `scope.js afk consent <scope> --session <session id>` prints `consent` for its scope: submit-pr then starts `/superdev:ship <scope> --unattended`, and ship, verify-ship, and wrap-up run unattended. Every other unattended start, a typed one, one from an external loop, or one after an afk crash, ends at submit-pr.
 
 **Take it out before parsing anything else.** Applies to every command that accepts the token. The token is never part
 of the range, the area path, or the scope slug a command resolves from its remaining arguments.
@@ -368,7 +369,7 @@ or start an interview command (such as `/superdev:setup` or `/superdev:plan`).
    block at the denial cap** quotes the refusal in that comment and says that the operator resets the count of refused
    dispatches once the cause is fixed. The run's report names the call, `scope.js degraded reset-denials`
    (`scope-findings.md`'s `## Degraded passes`).
-3. A command whose step stands runs `scope.js step block` before the stop, per `run-state.md`'s `## The ledger`. A ship that afk consent started runs `scope.js step clear` instead, so carried consent never stands after its refusal (INV-0227).
+3. A command whose step stands runs `scope.js step block` before the stop, per `run-state.md`'s `## The ledger`. A ship that afk consent started runs `scope.js step clear` instead, so carried consent never stands after its refusal.
 4. Hand the run over and publish its run state, where `scope-branch.md`'s `## The handover` names the step, in its **The
    order at a step's end**. A step agent leaves both to the main loop.
 5. Stop, leaving the scope branch standing and unshipped.
@@ -381,19 +382,20 @@ asks attended, in the same words.
 ## Conducted
 
 **The token.** Applies to `--conducted` in a command's arguments, which the conductor passes to every chain command
-it starts (`CONTEXT.md` → *Conducted run*). Take it out of `$ARGUMENTS` before parsing anything else, as `## Unattended`
-does for its token, and keep it out of the range, the area path, and the scope slug. `--conducted` together with
-`--unattended` is refused before any write, naming both tokens. `/superdev:setup` and `/superdev:plan` take no
-`--conducted`.
+it starts. A **Conducted run** is one chain-command invocation that carries it. Take it out of `$ARGUMENTS`
+before parsing anything else, as `## Unattended` does for its token, and keep it out of the range, the area path, and
+the scope slug. `--conducted` together with `--unattended` is refused before any write, naming both tokens.
+`/superdev:setup` and `/superdev:plan` take no `--conducted`.
 
 **A conducted command runs every rule of `## Unattended`.** Applies to a command carrying the token. It takes each
 standing answer that section's stops write, and it makes a relayed stop at each point where that section blocks.
 
-**The relayed stop.** Applies to every point where a conducted command would block. Run these steps instead of
-`## Unattended`'s **Blocking**, in this order:
+**The relayed stop.** Applies to every point where a conducted command would block. A **Relayed stop** ends the session
+at a question, which the conductor puts to the operator before it resumes that session with the answer. Run these steps
+instead of `## Unattended`'s **Blocking**, in this order:
 
 1. A command whose step stands runs `scope.js step block` before the stop, per `run-state.md`'s `## The ledger`.
-2. Write no blocked status and no block comment to the slice store (INV-0223). The slice and the scope anchor keep
+2. Write no blocked status and no block comment to the slice store. The slice and the scope anchor keep
    their status.
 3. Hand the run over and publish its run state, as `## Unattended`'s **Blocking** step 4 states.
 4. Print `conducted: question <one-line question>` as the session's last line, naming what the operator must decide,
@@ -401,12 +403,12 @@ standing answer that section's stops write, and it makes a relayed stop at each 
 
 **An outside wait.** Applies to a conducted command that waits on anything outside the run: a lock, another session, or a
 test bed. It makes a relayed stop whose question names what it waits on. A bounded wait through `scope.js ci --wait` is no
-outside wait: the command completes it inside its own step and asks nothing (INV-0192).
+outside wait: the command completes it inside its own step and asks nothing.
 
 **Every question relays.** Applies to every question or confirmation a conducted command would put to the operator, in
 prose, through a card, or in any other form, an `**Unresolved:**` item that needs the operator's decision included. Put
 it as a relayed stop, its `conducted: question …` line naming it, and end a `conducted: completed <stage>` session with no
-question in its result (INV-0268).
+question in its result.
 
 **A hook-changed call.** Applies to a conducted command's call that auto mode denies with a reason saying "a hook
 changed this call's input". Follow `delegation.md`'s **A hook-changed call**. A second denial of the same call is a
@@ -421,21 +423,21 @@ classify` reads:
   `/superdev:ship <scope> --conducted`, and submit-pr's resume starts it. The same holds for the ship question a review or
   document pass at `submitted` or the ship step itself raises. A conducted submit-pr's ship question
   replaces the attended one and the unattended **No ship question**. It is the one relayed stop that offers a merge, and
-  carried consent starts no conducted ship (INV-0221).
+  carried consent starts no conducted ship.
 - `conducted: waiting` ends a wait on a sibling repository's blocker or on a gate.
 - `conducted: completed <stage>` ends the last conducted command of a chain, `<stage>` being the ledger stage the
   command leaves. A resumed submit-pr whose ship answer is not a yes prints `conducted: completed submitted`.
 - `conducted: stopped` ends a stop the operator ordered (**A stop**).
 
 **A stop.** Applies to a conducted controller whose Agent, SendMessage, Edit, Write, or NotebookEdit call is denied
-with the operator's stop reason, which the conductor's `scope.js conduct steer … stop` set in force (ADR 0316, ADR 0334).
+with the operator's stop reason, which the conductor's `scope.js conduct steer … stop` set in force.
 The stop denies every call of a step agent and of every worker beneath it at once, and lets the main loop's Bash calls
 pass whatever their text. Close the step as a relayed stop closes it, in its steps 1 and 2, and print
-`conducted: stopped` as the session's last line. Write no blocked status and no store comment (INV-0223). A review's
-reviewed tip and review log stay as they stand (INV-0201). Tick no criterion and record no review from the partial report
+`conducted: stopped` as the session's last line. Write no blocked status and no store comment. A review's
+reviewed tip and review log stay as they stand. Tick no criterion and record no review from the partial report
 of a subagent the stop denied. Run no `wip commit`, `push`, `handover`, `abandon`, `discard`, or `publish`: the stop closes
 the step and does nothing else. Print the line `scope-branch.md`'s **No handover** states above the last line. No
-process signal, stdin write, or cross-session message carries a stop (INV-0239): the hook's denials are all of it. The anchor's `## Run state` stays as it was until the resumed session's exit publishes.
+process signal, stdin write, or cross-session message carries a stop: the hook's denials are all of it. The anchor's `## Run state` stays as it was until the resumed session's exit publishes.
 
 **The run lock.** Applies to every conducted command, at its lock write or its lock refresh alike. It writes the
 content as `conducted <session id>`, the session id its command's `--conducted` concept names. A refresh that finds no
@@ -472,7 +474,7 @@ wherever `--unattended` prints a `block …` verdict, and a reader turns `relay`
 **Verifying a Definition-of-Done criterion observes.** Applies to every criterion. Verifying it changes no system
 outside the repository. An app instance a verify skill starts for one checkout, with the state that instance alone
 owns, counts as inside; state shared with the main checkout or with a third-party service counts as outside
-(`verify-skill.md`, ADR 0277). A criterion that needs a deploy, a migration, or any other outward-facing change to
+(`verify-skill.md`). A criterion that needs a deploy, a migration, or any other outward-facing change to
 verify stays in the Definition of Done, unticked, with a note naming what it needs, for `/superdev:verify-ship` to
 observe after the deploy.
 
@@ -494,7 +496,7 @@ rule of this section in code and refuses a write that breaks one.
 **The sanctioned move.** Applies to `/superdev:review` when its fix loop landed commits on a `documented-unreviewed`
 run. It writes `reviewed` over `documented-unreviewed`. `reviewed` is the value that gets the doc pass run again.
 
-**The backward move.** Applies to `scope.js revise apply`, the last write of a plan revision (ADR 0356). It is the one move
+**The backward move.** Applies to `scope.js revise apply`, the last write of a plan revision. It is the one move
 to an earlier stage. A run at `implementing`, `merged`, `reviewed`, `documented-unreviewed`, or `documented` reads
 `implementing` afterwards, and a `planned` run stays `planned`. The same write ends the records that judged the old plan:
 `**Step:**`, `**Docs:**`, `**Reviewed:**`, `**Covered:**`, `**Suite:**`, `**Rerun:**`, `**Failed:**`, and `**Waived:**`.

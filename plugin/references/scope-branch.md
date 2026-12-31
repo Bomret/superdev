@@ -13,9 +13,9 @@ branch.
 
 **`scope.js contained` carries the test.** Applies to every containment question. Run `node
 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" contained <base> <branch>`. It runs the tree comparison, then asks whether
-base's history took the branch's patch (ADR 0082) and whether a commit base gained holds the branch (ADR 0248). A
+base's history took the branch's patch and whether a commit base gained holds the branch. A
 not-contained answer against a local base refetches `<base>` from the remote and retests against the commit the
-remote's branch of that name names, the second pass (ADR 0065). `<base>` names a branch here and on the remote, or a
+remote's branch of that name names, the second pass. `<base>` names a branch here and on the remote, or a
 commit, such as an id or `HEAD`, which takes no second pass: a tag of the branch's name answers for nothing.
 
 - `--remote <remote>` names the remote. Without it the verb reads the `Remote:` value of
@@ -45,7 +45,7 @@ apart in a script:
 - **`contained`** (exit 0) → base holds every byte of the branch's work, whether it arrived by squash-merge, merge
   commit, or fast-forward, and whether or not base has moved on since.
 - **`not-contained`** (exit 3) → the branch carries content base does not hold, or no step could answer. Every path
-  that cannot answer reads not contained, never contained (INV-0003).
+  that cannot answer reads not contained, never contained.
 - **`could-not-resolve`** (exit 4) → `<branch>` names no ref this repository can find. The caller tells a branch that
   never existed from one that has not landed.
 
@@ -61,11 +61,11 @@ apart in a script:
   judged by ancestry alone. The caller says the fallback route was taken.
 - **`refetch timed-out`** or **`refetch failed`** appears beside a `not-contained` verdict whose refetch ran out of
   time or failed (the bound is `code-host.pushTimeoutMs` of `.superdev/info.json`). The verdict is the local one and
-  says nothing about the branch (INV-0009). The caller says the second pass did not run and acts on an answer named as
+  says nothing about the branch. The caller says the second pass did not run and acts on an answer named as
   local.
 - **`local <verb> no verdict`** appears beside a `not-contained` verdict where a signal ended a local git read of the
-  test, its own bound's kill included (ADR 0290). `<verb>` names that read, such as `merge-tree` or `rev-parse`. The
-  test makes no git call after it, so the answer is no verdict on the branch (INV-0003, INV-0009). The caller says the
+  test, its own bound's kill included. `<verb>` names that read, such as `merge-tree` or `rev-parse`. The
+  test makes no git call after it, so the answer is no verdict on the branch. The caller says the
   answer is no verdict, names the read that was ended, and offers to run the step again.
 
 **The caller keeps the judgment.** Applies to every caller of the verb. Which `<base>` to hand, what each verdict and
@@ -96,8 +96,8 @@ verb changes no ref, index, working tree, ledger, or trace. The refetch of a bas
 
 ## Cutting the scope branch
 
-**The run kind.** Applies to every cut. Run init computes this run's **run kind** (`CONTEXT.md`) and hands it to the
-execution playbook. `/superdev:plan`'s `scope.js open` computes the same value for its own cut: no live ledger is
+**The run kind.** Applies to every cut. Run init computes this run's **run kind**, `fresh` or `resumed`, and hands it
+to the execution playbook. `/superdev:plan`'s `scope.js open` computes the same value for its own cut: no live ledger is
 `fresh`, a `planned` ledger is `resumed`. Act on that value, never on a second reading of git state.
 
 **One scopetree.** Applies to every run kind and tier. One call cuts or reuses the branch into the same
@@ -163,8 +163,8 @@ worktrees under `/tmp` and ship's deploy tree run no test and are not prepared.
 
 **The call.** Applies to every tree to prepare. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prepare <tree>` in
 the background and wait for its end, per `test-selection.md`'s `## The two commands`: it may first wait for a test slot.
-The verb runs the **Prepare command** (CONTEXT.md) that
-`<tree>`'s own `docs/agents/verification.md` states, at `<tree>`'s root, and is no test run.
+The verb runs the **Prepare command** (`test-selection.md`'s `## Prepare command`) that `<tree>`'s own
+`docs/agents/verification.md` states, at `<tree>`'s root, and is no test run.
 
 - **Exit 0** → continue. With no `## Prepare command` section the verb prints one note naming `/superdev:setup`;
   repeat it once in the run's report. A `prepare: skipped` note means the tree was already prepared.
@@ -177,7 +177,7 @@ The verb runs the **Prepare command** (CONTEXT.md) that
 ## Pushing the scope branch
 
 **Who pushes.** Applies to every push of a run's branches. The bullets name every pusher, and every other step agent
-and every worker agent leaves its commits local (INV-0087, INV-0258).
+and every worker agent leaves its commits local.
 
 - `/superdev:plan` pushes the scope branch at the end of every plan run, before any slice runs (**The push** below).
 - The main session pushes at each point `## The handover` names.
@@ -194,8 +194,8 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" push --root <run-root> --remote <r
 `main`. **`<remote>` `absent`** → skip the push, say once that the branch stays local, and name no default remote.
 
 **The push mode.** Applies to the verb's decision. It reads the branch from the ledger's `**Branch:**` line, reads
-the remote branch live, and decides the **push mode** (`CONTEXT.md`) from the remote tip it read. `<base>` is judged
-as the branch of that name, never a tag:
+the remote branch live, and decides the **push mode**, a plain push, a leased push, or none, from the remote tip it
+read. `<base>` is judged as the branch of that name, never a tag:
 
 - **A branch the remote held and holds no more**, one this machine did not delete → no push. It prints `remote-gone`.
 - **No remote branch, or a remote tip that is an ancestor of the local tip** → a plain push with an upstream set. It
@@ -232,9 +232,9 @@ had succeeded: no ledger stage, step, or published snapshot changes because of i
 
 ## The handover
 
-**The call.** Applies to every **Handover push** (`CONTEXT.md`, ADR 0354). The main session runs it in a Bash call of
-its own from the invoking checkout, with `<base>` as `## Pushing the scope branch` reads it. The call's `timeout` stays
-above `code-host.pushTimeoutMs`.
+**The call.** Applies to every **Handover push**, the push of a run's branches at a point where another machine could
+take the run over (**The points** below). The main session runs it in a Bash call of its own from the invoking checkout,
+with `<base>` as `## Pushing the scope branch` reads it. The call's `timeout` stays above `code-host.pushTimeoutMs`.
 
 ```sh
 node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" handover --root <run-root> --base <base> [--final]
@@ -244,8 +244,8 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" handover --root <run-root> --base 
   branch. It prints one outcome line per branch, or one `nothing` or `skipped` line.
 - A branch the remote held and holds no more reads `remote-gone` and is not pushed, unless this machine deleted it:
   another machine may have landed or deleted it.
-- After the pushes, the verb deletes the remote branch of each landed slice whose merge a tip it pushed holds
-  (INV-0204). It prints `deleted`, `kept`, or `delete-failed` for each.
+- After the pushes, the verb deletes the remote branch of each landed slice whose merge a tip it pushed holds.
+  It prints `deleted`, `kept`, or `delete-failed` for each.
 - After a timeout or an unreachable remote, the verb answers each later call of the step with `skipped`, until the
   `--final` call tries once more. A new step starts without that record.
 
@@ -262,7 +262,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" handover --root <run-root> --base 
 **No handover.** Applies to the exits below, each of which leaves its commits on this machine.
 
 - **A submit-pr, ship, verify-ship, or wrap-up step**, whatever its return. Ship's own evidence gate decides what ship
-  pushes (INV-0087).
+  pushes.
 - **A stop ordered through the conductor** (`scope-mode.md`'s `## Conducted` **A stop**). Say in one line that this stop
   pushed nothing.
 - **A run another session took over** (its **Resuming** step 1), because that session hands the run over.
@@ -286,7 +286,7 @@ no stage, step, or slice row changes because of it.
 
 ## Unfinished work at a stop
 
-**The commit.** Applies to every final handover of a step that ends before it is done (ADR 0354). The main session
+**The commit.** Applies to every final handover of a step that ends before it is done. The main session
 lists the run's worktrees with the first call below. It then commits each `ready` one with the second call.
 
 ```sh

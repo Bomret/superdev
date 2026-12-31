@@ -1,7 +1,7 @@
 # Dispatch sizing
 
 **Dispatch sizing.** Applies to every reader of this file. You are a **dispatcher**: the main loop, a step agent, or a
-parent agent about to start a superdev agent (CONTEXT.md, ADR 0357, INV-0282). This file owns the model and the effort
+parent agent about to start an agent of a `superdev:` type. This file owns the model and the effort
 that dispatch runs at, and the note that tells the operator about them.
 
 ## The size
@@ -25,7 +25,7 @@ over, higher or lower than the agent's default, a model costlier than your own i
 - an earlier attempt at the same work that failed or came back blocked.
 
 **The floor.** Applies to every dispatch of `final-reviewer` and of `test-reviewer`, in every mode, derive mode and a child of its own type
-included. Pass `opus` or a stronger model, or none, and `medium` or a higher effort, or none (INV-0283). `sonnet` and
+included. Pass `opus` or a stronger model, or none, and `medium` or a higher effort, or none. `sonnet` and
 `haiku` are below the floor, and a higher effort never makes up for a weaker model. Every other agent may run below its
 default.
 

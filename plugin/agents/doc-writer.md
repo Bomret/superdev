@@ -49,8 +49,8 @@ Applies to every dispatch.
 Read `${CLAUDE_PLUGIN_ROOT}/references/doc-pass.md` and perform the pass it states. It owns the content-type lens, the writing standard, the in-repo docs pass, and the knowledge-base pass with its staged pages, because the `lite` playbook's controller performs the same pass in its own context.
 
 - Perform the pass over the range or area the dispatch hands you.
-- A fix-round dispatch runs its stale-text rules too (ADR 0347).
-- In a marked `docs/architecture.md`, make only the edits its **The target architecture** lists, in every dispatch kind (INV-0246, INV-0247). A doc-reader finding on it that needs any other edit goes to your report unresolved.
+- A fix-round dispatch runs its stale-text rules too.
+- In a marked `docs/architecture.md`, make only the edits its **The target architecture** lists, in every dispatch kind. A doc-reader finding on it that needs any other edit goes to your report unresolved.
 
 ## Bootstrap
 

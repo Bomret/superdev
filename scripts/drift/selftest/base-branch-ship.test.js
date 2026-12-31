@@ -16,8 +16,8 @@ const {
 } = require('../scanners');
 
 module.exports = ({ assert, fixture, found }) => {
-  // --- no-base-branch-commit (INV-0001): no shipped file under skills/ or references/ instructs a commit,
-  // a push, or a merge to the base branch ---
+  // --- no-base-branch-commit (INV-0001): no shipped file under skills/, agents/, or references/
+  // instructs a commit, a push, or a merge to the base branch, outside the admitted sites ---
 
   const noBase = (files) => found(scanNoBaseBranchCommit(fixture(files)));
 
@@ -139,7 +139,7 @@ module.exports = ({ assert, fixture, found }) => {
     'one physical instance is reported once',
   );
 
-  // `merge` is a base-branch verb too (ADR 0096); ship's own host-API merge is the one admitted site
+  // `merge` is a base-branch verb too (ADR 0096). Ship's own merge through `scope.js merge` is an admitted site.
   assert.equal(noBase({ 'skills/plan/SKILL.md': 'Merge the finished work straight into the base branch yourself.\n' }).length, 1, 'flags a merge-to-base instruction outside ship');
   assert.equal(
     noBase({ 'agents/ship-step.md': 'Then squash-merge it into the base branch through `scope.js merge`, pinned to that head.\n' }).length,
@@ -176,20 +176,21 @@ module.exports = ({ assert, fixture, found }) => {
     0,
     "ship's own base-into-scope-branch merge is never mistaken for a commit onto base",
   );
-  assert.equal(
-    noBase({ 'skills/setup/SKILL.md': 'Commit on the checked-out branch and push it, the base branch included (INV-0001, ADR 0282).\n' }).length,
-    0,
-    "setup's push offer onto base is admitted (ADR 0282)",
+  const pushOffer = '- **Push to the current branch.** Commit in the checkout and push it, the base branch included.\n';
+  assert.deepEqual(
+    noBase({ 'skills/setup/SKILL.md': pushOffer }),
+    [],
+    "setup's push offer onto base is admitted by its label (ADR 0282)",
+  );
+  assert.deepEqual(
+    noBase({ 'skills/setup/SKILL.md': `Commit the configuration straight onto the base branch.\n${pushOffer}Push the rest to the base branch.\n` }),
+    [{ source: 'skills/setup/SKILL.md', line: 1 }, { source: 'skills/setup/SKILL.md', line: 3 }],
+    "setup's file is not itself an excuse, and neither is the label on a neighboring line",
   );
   assert.equal(
-    noBase({ 'skills/setup/SKILL.md': 'Commit the configuration straight onto the base branch.\n' }).length,
+    noBase({ 'skills/plan/SKILL.md': pushOffer }).length,
     1,
-    "setup's file is not itself an excuse — only the ADR 0282 citation is",
-  );
-  assert.equal(
-    noBase({ 'skills/plan/SKILL.md': 'Commit and push it, the base branch included (INV-0001, ADR 0282).\n' }).length,
-    1,
-    'the setup admission wording outside setup is no excuse',
+    "the push offer's label outside setup is no excuse",
   );
 
   // --- ship-no-opens-pr: no shipped surface pairs `/superdev:ship` with opening the pull request

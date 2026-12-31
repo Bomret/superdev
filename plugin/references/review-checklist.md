@@ -21,7 +21,7 @@ Concrete lenses a reviewer applies on top of its own judgment: named smells and 
 
 **The effect rule.** Applies to every finding of a slice review, a scope review, and an ad-hoc review, whichever lens
 raised it, and to every related defect a run meets (`scope-findings.md`'s `## Related defects`). A finding is
-**blocking** when you name a concrete case in which it has one of these effects (ADR 0361, INV-0284):
+**blocking** when you name a concrete case in which it has one of these effects:
 
 - it loses work;
 - it merges something wrongly;

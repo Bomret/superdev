@@ -1,6 +1,6 @@
 # Review in scope mode: the closing batch
 
-Applies to a scope-mode `/superdev:review`. `${CLAUDE_PLUGIN_ROOT}/references/review-scope-mode.md` sends it here at entry when an earlier step left harmless findings, and once no blocking finding is open. `<run-root>`, `<branch>`, and `<range-base>` are the values `review-scope-mode.md` names, and a `§` number names that file's step. ADR 0361, INV-0094, and INV-0171 hold the decision.
+Applies to a scope-mode `/superdev:review`. `${CLAUDE_PLUGIN_ROOT}/references/review-scope-mode.md` sends it here at entry when an earlier step left harmless findings, and once no blocking finding is open. `<run-root>`, `<branch>`, and `<range-base>` are the values `review-scope-mode.md` names, and a `§` number names that file's step.
 
 ## The slices' findings
 

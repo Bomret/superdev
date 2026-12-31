@@ -24,4 +24,5 @@ module.exports = {
   ...require('./no-retired-trace'),
   ...require('./no-tool-named-store-text'),
   ...require('./no-tool-named-template'),
+  ...require('./shipped-citations'),
 };

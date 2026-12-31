@@ -1,8 +1,8 @@
 # Agent skills block
 
-This file owns the **Agent skills block** (`CONTEXT.md`) of a repository's root instruction file: what it states, where
-its facts come from, and where it stands (ADR 0348, INV-0273). A coding agent that reads only that file works from the
-block.
+This file owns the **Agent skills block**, the `## Agent skills` section of a repository's root instruction file that
+holds the project's rules: what it states, where its facts come from, and where it stands. A coding agent that reads
+only that file works from the block.
 
 ## The copy
 
@@ -153,9 +153,9 @@ name, left out where the document records none.> See `docs/agents/issue-tracker.
 **A remote URL.** Applies to a URL the block states. Write it without any login: `git remote -v` can print
 `https://user:TOKEN@<host>/<owner>/<repo>`, and the block states `https://<host>/<owner>/<repo>`.
 
-**Tickets.** Applies to the Tickets topic. The issue it asks for is an **Untriaged item** (CONTEXT.md), which the
-tracker's status survey lists as untriaged: it carries no workflow label or status, and no `[triage] ` or `[intent] `
-title prefix.
+**Tickets.** Applies to the Tickets topic. The issue it asks for is an **Untriaged item**, which the tracker's
+status survey lists as untriaged: it carries no workflow label or status, and no `[triage] ` or `[intent] ` title
+prefix.
 
 - **A Jira store** → name the project and the issue type to pick, which is the default type of the triage-record role.
   Where the document records a repository component, the issue takes that component, and without it the survey does not

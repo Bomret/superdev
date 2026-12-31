@@ -6,12 +6,12 @@ the generic contract, and the active `docs/agents/issue-tracker.md` specialises 
 
 **A store document's own statement.** Applies to every rule this file states that a store document states too. The
 store document's statement overrides this file's for that store, so a document written before this file stated the
-rule keeps working unchanged. The override never reaches a rule an invariant states, one this file marks with its
-`INV-` number: that rule holds whatever a store document says (INV-0263). A store seed states its backend's calls,
-fields, and quirks, and leaves the rest to this file (INV-0261).
+rule keeps working unchanged. The override never reaches a rule marked `(binding)`: that rule holds
+whatever a store document says. A store seed states its backend's calls, fields, and quirks, and leaves the rest to
+this file.
 
 **A structured body.** Applies to every record body and comment on a store whose bodies are structured documents.
-`plan-contract.md`'s `## Structured bodies` converts each one a command writes or reads (INV-0278).
+`plan-contract.md`'s `## Structured bodies` converts each one a command writes or reads (binding).
 
 ## Triage record
 
@@ -20,7 +20,7 @@ fields, and quirks, and leaves the rest to this file (INV-0261).
 **What gets one.** Applies to a blocking related defect and an observation. Each gets a **triage record** in the
 slice store. `references/scope-findings.md`'s `## Related defects` owns the relation test, the grade, and a blocking
 one's capture, and its `## Observations` owns what an observation is. A deferred finding and a harmless finding of the
-scope get none (ADR 0361, INV-0150).
+scope get none (binding).
 
 ### The kinds
 
@@ -50,7 +50,7 @@ selects it. Only a human, or a later `/superdev:plan` interview a human starts, 
 ### Provenance
 
 **Provenance.** Applies to every record's body. It names the finding, why it needed a record, the date, the scope
-branch, and the scope anchor's reference (INV-0062). It never names a pull request.
+branch, and the scope anchor's reference (binding). It never names a pull request.
 
 - **Why, for a related defect** → that no slice of the scope covers it, its concrete case, the clause of the relation test it meets, and
   that the run fixes it before the pull request opens.
@@ -61,7 +61,7 @@ branch, and the scope anchor's reference (INV-0062). It never names a pull reque
 
 **The record's body.** Applies to every `## Triage record` **Create it** call. The title is the finding, on one line. The body holds the
 finding, its kind with the ledger bullet that kind carries (`### The kinds`), and the why and the
-provenance `### Provenance` gives, worded as `references/neutral-text.md`'s `## The rule` states (INV-0269).
+provenance `### Provenance` gives, worded as `references/neutral-text.md`'s `## The rule` states (binding).
 
 ### Creating a record
 
@@ -129,8 +129,8 @@ already closed needs nothing more. Otherwise post the caller's comment through *
 
 ### Absorbed
 
-**Absorbed.** Applies to a record a scope anchor's Absorbs line names, a triage record or a **Plain issue** (ADR 0352). A plain
-issue takes the store document's `## Triage record` **Comment on it** and **Read its comments** calls. It closes by
+**Absorbed.** Applies to a record a scope anchor's Absorbs line names, a triage record or a **Plain issue**
+(`scope-mode.md`'s `## What a reference names`). A plain issue takes the store document's `## Triage record` **Comment on it** and **Read its comments** calls. It closes by
 `### Closing a record`'s steps, with the store document's **Close an issue** call as the close, which strips any status
 label it carries. The record carries a comment naming that anchor,
 posted by the `/superdev:plan` run that absorbed it. The store's `-plan` document's `## Absorbed records` **Connect an absorbed record** call
@@ -176,8 +176,8 @@ section owns the label a record carries or the directory it lives in, and the me
 ### What becomes one
 
 **What becomes one.** Applies to a ready **Intent** that `/superdev:brainstorm`, `/superdev:sweep`, or
-`/superdev:review-tests` hands off, and to a later **Chain link** `/superdev:plan` hands off. It becomes an **intent record** in the slice store (`CONTEXT.md`). A draft intent
-never becomes one.
+`/superdev:review-tests` hands off, and to a later **Chain link** `/superdev:plan` hands off, one feature of a large plan cut into several
+(`plan-chain.md`). It becomes an **intent record** in the slice store. A draft intent never becomes one.
 
 - `/superdev:plan` offers it on any checkout and seeds its interview from it. It closes the record, or keeps it open
   while part of the intent is still unplanned.

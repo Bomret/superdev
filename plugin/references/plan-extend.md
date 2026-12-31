@@ -16,7 +16,7 @@ anchor, its slices through **List feature slices**, and its Definition of Done.
 
 **Joining a shared anchor.** Applies when `docs/agents/issue-tracker.md` configures a Repository component and this
 repository's own listing finds no anchor for the reference the operator names: the feature's slices so far belong to other
-repositories (`plan-contract.md` → *A shared anchor*, ADR 0285). Load the anchor through the store document's **Find an
+repositories (`plan-contract.md` → *A shared anchor*). Load the anchor through the store document's **Find an
 anchor in every repository** call, and run the join steps beside §6's writes:
 
 - **The component.** Add this repository's component to the anchor through **Add a repository's component to an
@@ -33,7 +33,7 @@ anchor in every repository** call, and run the join steps beside §6's writes:
   that first repository's lines: the anchor-body edit runs `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-tags
   --qualify <first repository's component>` as its producer through the store's **Edit an issue's body** rule. A body
   that is a structured document takes `dod-tags --adf --qualify <first repository's component>` once on the whole
-  document (INV-0277). That call also replaces a store document's qualification of one paragraph at a time.
+  document. That call also replaces a store document's qualification of one paragraph at a time.
 - **The deploy line.** The anchor's unqualified `**Deploy:**` line, when it holds one, belongs to the first repository:
   qualify it as `**Deploy (<first repository's component>):**` in the same write, then write this repository's own
   `**Deploy (<component>):**` line, a question or `none` as `plan-contract.md` → *The deploy line* states.

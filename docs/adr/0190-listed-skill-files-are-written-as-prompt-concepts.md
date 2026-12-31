@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0367](0367-shipped-prose-cites-no-document-an-install-lacks.md), which removes every ADR and
+invariant citation from shipped prose.
+
 **Amended by:** [ADR 0270](0270-listed-reference-files-are-written-as-prompt-concepts.md), which extends the
 convention to the reference files the glossary lists.
 

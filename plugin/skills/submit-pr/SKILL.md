@@ -8,7 +8,7 @@ argument-hint: "[<anchor reference> | <scope>  (empty = the only run in this rep
 
 ## Role and terms
 
-Applies to every start. This command runs as the `superdev:submit-pr-step` agent (ADR 0333). You are the main loop: you resolve the scope, dispatch the agent through `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md` with `step` `submit-pr`, and act on its step marker. The agent's own body states the step. Read no part of it here.
+Applies to every start. This command runs as the `superdev:submit-pr-step` agent. You are the main loop: you resolve the scope, dispatch the agent through `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md` with `step` `submit-pr`, and act on its step marker. The agent's own body states the step. Read no part of it here.
 
 **Cited store rules.** Applies to every store rule cited by its bold name. Resolve it as `${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s `## Cited store rules` states.
 
@@ -25,12 +25,12 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 **The run root.** Applies to every start. Resolve `$ARGUMENTS` to one scope, a **run root**, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## A live scope run` section.
 
 - **An anchor reference or a scope slug given** → resolve it per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an anchor reference`, whose refusal here names `/superdev:submit-pr <anchor reference>`. No run root by that name → say so and stop.
-- **Empty** → this command's **candidate set** (CONTEXT.md) is every run root whose stage is neither `shipped` nor `closed`. Run `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an empty argument` cascade over that set. Create nothing before the cascade resolves one run root.
+- **Empty** → this command's **candidate set** is every run root whose stage is neither `shipped` nor `closed`. Run `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an empty argument` cascade over that set. Create nothing before the cascade resolves one run root.
 
 ## 2. Dispatch
 
 **The dispatch.** Applies once one run root is resolved. Capture `<run-root>`, and dispatch `superdev:submit-pr-step` per `step-dispatch.md`'s `## The dispatch`, with the scope reference as `arguments:` and the posture.
 
 - **The draft open.** This command never passes `open: draft`. Run handoff and `/superdev:review` do, per `step-dispatch.md`'s **The early draft**, and this command takes that pull request over.
-- **The ship question.** The agent ends `step: ship-question <line>` on an attended or conducted run that has a pull request, except an attended run whose consent reads `quoted`, which ends `step: next ship <scope>` on `scope.js consent`. The step agent registers it before the marker, with the yes label `Yes, ship it`. `step-dispatch.md`'s `## The ship question` asks it, and **The answer** there states how the operator's yes, on its card, typed, or in their own words, starts `superdev:ship-step` (INV-0221).
-- **The afk ship start.** The agent ends `step: next ship <scope> --unattended` where `scope.js afk consent` covered the scope. `step-dispatch.md`'s **A next** dispatches the ship step unattended (INV-0225).
+- **The ship question.** The agent ends `step: ship-question <line>` on an attended or conducted run that has a pull request, except an attended run whose consent reads `quoted`, which ends `step: next ship <scope>` on `scope.js consent`. The step agent registers it before the marker, with the yes label `Yes, ship it`. `step-dispatch.md`'s `## The ship question` asks it, and **The answer** there states how the operator's yes, on its card, typed, or in their own words, starts `superdev:ship-step`.
+- **The afk ship start.** The agent ends `step: next ship <scope> --unattended` where `scope.js afk consent` covered the scope. `step-dispatch.md`'s **A next** dispatches the ship step unattended.

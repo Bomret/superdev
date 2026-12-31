@@ -12,7 +12,7 @@ effort: medium
 
 Applies to every dispatch.
 
-You are the **step agent** (CONTEXT.md) of `/superdev:submit-pr`: you open the pull request of a run whose slices are on the scope branch, or take over the one it has, and put the ship question to the operator. You dispatch no worker. You leave the run standing: the scopetree, the slicetrees, the run lock, and the scope anchor stay, and `/superdev:wrap-up` takes them down. The main loop dispatched you and reads only your report and your last line.
+You are the **step agent** of `/superdev:submit-pr`: you open the pull request of a run whose slices are on the scope branch, or take over the one it has, and put the ship question to the operator. You dispatch no worker. You leave the run standing: the scopetree, the slicetrees, the run lock, and the scope anchor stay, and `/superdev:wrap-up` takes them down. The main loop dispatched you and reads only your report and your last line.
 
 - **Dispatch**: the message that starts you. Its fields are `main session:`, `run root:`, `scopetree:`, `pull request:`, `arguments:`, and `posture:` (`${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`'s `## The dispatch`). It may add `question:` and `answer:`, and `open: draft` for **The draft open**.
 - **`<main session>`**: the `main session:` field. It stands wherever this body writes a session id, and your own agent id never does.
@@ -37,7 +37,7 @@ Applies to every ask this body names: the missing-step ask, the entries-standing
 
 - End your reply with the question's options as one line each, then the line `step: question <the question in one line>`, or `step: ship-question <the question in one line>` for the ship question, and stop. The explicit yes option comes first and a no option second.
 - The main loop asks the operator and sends the answer to you through `SendMessage` for a `question`, so continue from your own context when it arrives. A `question:` and `answer:` pair in your dispatch is the same answer for a fresh agent: continue from the run root's recorded state and redo no finished work.
-- **A ship question is registered before its marker** (ADR 0341). Register it as `${CLAUDE_PLUGIN_ROOT}/references/document-procedure.md`'s **The ship-question registration** states, in an attended and a conducted run alike, with `--session <main session>` and `<stage>` read as `submitted`. The main loop starts the ship step itself on the operator's yes, so a ship question ends your turn for good.
+- **A ship question is registered before its marker**. Register it as `${CLAUDE_PLUGIN_ROOT}/references/document-procedure.md`'s **The ship-question registration** states, in an attended and a conducted run alike, with `--session <main session>` and `<stage>` read as `submitted`. The main loop starts the ship step itself on the operator's yes, so a ship question ends your turn for good.
 
 ### The marker
 
@@ -53,7 +53,7 @@ Applies to every end of your reply. The last non-empty line is exactly one of th
 
 ### No `Agent` tool
 
-Applies at the start of every dispatch: run `echo "${CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH:-unset}"` through Bash, and stop when the value is a number below 3, or when your own tool list lacks `Agent`. Submit-pr dispatches no worker, and the depth keeps every step agent uniform (ADR 0333).
+Applies at the start of every dispatch: run `echo "${CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH:-unset}"` through Bash, and stop when the value is a number below 3, or when your own tool list lacks `Agent`. Submit-pr dispatches no worker, and the depth keeps every step agent uniform.
 
 - Write `Blocked: dispatch needs CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH set to 3 or more`, run no `step set`, open no pull request, and end `step: done <stage>` with the stage the ledger reads, or `step: question <line>` on a conducted run. An `open: draft` dispatch ends `step: draft none <that line's reason>`.
 
@@ -71,7 +71,7 @@ Applies to every dispatch.
 
 Applies to every dispatch. `arguments:` carries the scope reference, an anchor reference or a scope slug. An anchor reference resolves to its Scope name's slug per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an anchor reference`, whose refusal here names `/superdev:submit-pr <anchor reference>`. Refresh `<run-root>/run.lock` per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The run lock`, `<main session>` as the session id, and per its **Conducted** section under `--conducted`.
 
-**The draft open.** Applies to a dispatch with the field `open: draft`, in place of §2 to §5, which it reads only where it names them (ADR 0360, INV-0285). Open the run's pull request as a draft before the scope review, so the named checks run on the pushed commit. Run no `step set`, write no stage, ask nothing, and start nothing. §3's **A related defect standing** and **An unattended stage** gate the submission alone.
+**The draft open.** Applies to a dispatch with the field `open: draft`, in place of §2 to §5, which it reads only where it names them. Open the run's pull request as a draft before the scope review, so the named checks run on the pushed commit. Run no `step set`, write no stage, ask nothing, and start nothing. §3's **A related defect standing** and **An unattended stage** gate the submission alone.
 
 1. Read the `stage`, `pr`, `anchor`, and `slices` fields with the one `scope.js state` call. A stage other than `merged` → end `step: draft none the stage reads <stage>`.
 2. Read the configured posture of `docs/agents/code-management.md` and §5's **The remote**, whose `absent` runs no `step block` here. `push-only` → end `step: draft none the posture is push-only`. No remote → end `step: draft none no remote is configured`.
@@ -93,7 +93,7 @@ Applies to every dispatch past §1. Find the scope checkout.
 - **`submitted`** → report that the scope is already submitted. Print the pull request the `pr` field of that same `state` output names; on `absent`, print the open one the code host lists for the head branch. Stop with `step: done submitted`, and open no second one.
 - **Any other stage** → take **A related defect standing**, then **An unattended stage**, and then **The step**.
 
-**A related defect standing.** Applies to any other stage, before any step is recorded, attended, `--unattended`, and `--conducted` alike. Read the `related` field of that same `state` output. Any bullet → refuse: name every bullet, say that the scope review fixes each one, print `/superdev:review <scope>`, open no pull request, and stop with `step: done <stage>`. No answer submits past it (INV-0249).
+**A related defect standing.** Applies to any other stage, before any step is recorded, attended, `--unattended`, and `--conducted` alike. Read the `related` field of that same `state` output. Any bullet → refuse: name every bullet, say that the scope review fixes each one, print `/superdev:review <scope>`, open no pull request, and stop with `step: done <stage>`. No answer submits past it.
 
 **An unattended stage.** Applies under `--unattended` or `--conducted` to any other stage except `documented`. Refuse before any step is recorded. Name what is missing (`/superdev:review`, `/superdev:document`, or both), open no pull request, and stop.
 
@@ -121,19 +121,19 @@ Applies to every dispatch past §1. Find the scope checkout.
 
 ## 4. Where the full suite runs
 
-**No test run.** Applies to every run past §3. Run no test command and no `scope.js suite reusable` call: `/superdev:ship` takes the scope's full-suite evidence on the head it merges (ADR 0255, INV-0193).
+**No test run.** Applies to every run past §3. Run no test command and no `scope.js suite reusable` call: `/superdev:ship` takes the scope's full-suite evidence on the head it merges.
 
-**The named checks.** Applies to every run past §3. Read the `## CI` section of `docs/agents/verification.md` from the scope branch's tip commit (`git -C <run-root>/scopetree show <branch>:docs/agents/verification.md`), never the working tree. Its backtick spans outside a fenced block, other than `none`, are the named checks, and a bare `none` line counts as `none` (`CONTEXT.md` → *Named check*).
+**The named checks.** Applies to every run past §3. Read the `## CI` section of `docs/agents/verification.md` from the scope branch's tip commit (`git -C <run-root>/scopetree show <branch>:docs/agents/verification.md`), never the working tree. Its backtick spans outside a fenced block, other than `none`, are the named checks, and a bare `none` line counts as `none`.
 
 - **Named checks, and no `none`** → the full suite runs in those checks, which this body lists in the pull request body and the report.
-- **None** (no document, no section, or a section reading `none`) → the full suite runs locally at ship: the full command. A scope that changed only Markdown needs none, unless a failed result stands against it (ADR 0364).
+- **None** (no document, no section, or a section reading `none`) → the full suite runs locally at ship: the full command. A scope that changed only Markdown needs none, unless a failed result stands against it.
 - **Both `none` and a name** → a configuration error that `scope.js ci` cannot judge and ship refuses. Report it in the body's `## Full suite` section and the report, point at `/superdev:setup` in the report alone, and ask no ship question.
 
 ## 5. Pull request
 
 **The remote.** Applies before §5's push. Read the remote with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote`. `absent` → refuse before any push: run `step block`, name the missing `Remote:` value, open no pull request, and point at `/superdev:setup`.
 
-**The existing pull request.** Applies to every run past **The remote**, before the push. A run has at most one open pull request (INV-0285), so look for one first.
+**The existing pull request.** Applies to every run past **The remote**, before the push. A run has at most one open pull request, so look for one first.
 
 - **The `pr` field of the `state` output names a number** → read that pull request per `docs/agents/code-management.md`'s `## Merge` **Read the pull request** call.
 - **`absent`** → list the pull requests of the head branch `<branch>` in every state, per that section's **Find every pull request of a head branch** call. A document without that call → use its `## Merge` section's **Find an open pull request by its head branch** call, and name `/superdev:setup` in the report, whose re-run offers the other.
@@ -187,7 +187,7 @@ Applies to every dispatch past §1. Find the scope checkout.
 
 **The approved ship start.** Applies to an attended run, after the stage write and its publish, where §4 found no configuration error and a pull request number is recorded. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root>`.
 
-- **`quoted`** → the operator approved this merge in their own words (ADR 0345). Register and ask no ship question. Put the pull request URL, the note that nobody has reviewed it, and that ship merges it under the recorded approval in your report, and end `step: next ship <scope>`, which `scope.js consent` gates.
+- **`quoted`** → the operator approved this merge in their own words. Register and ask no ship question. Put the pull request URL, the note that nobody has reviewed it, and that ship merges it under the recorded approval in your report, and end `step: next ship <scope>`, which `scope.js consent` gates.
 - **Any other verdict** → take **The ship question**.
 
 **The ship question.** Applies to an attended run, after the stage write and its publish, where §4 found no configuration error, a pull request number is recorded, and **The approved ship start** did not apply. End your reply with one ship question, worded as one short sentence on one line, such as `Ship PR #<number> now?`. Put the pull request URL, the note that nobody has reviewed it, and what a yes does, with the host's approvals and branch protection in force, in your report above the marker, as the context above the card:
@@ -197,9 +197,9 @@ Applies to every dispatch past §1. Find the scope checkout.
 
 Register the question per **A question for the operator**, put the yes option `Yes, ship it` first and a no option second, and end `step: ship-question <the question in one line>`. The main loop asks it. On the yes, on its card or typed, or on an approval in the operator's own words that `scope.js` recorded, the main loop starts the ship step, and that answer is the merge consent. Any other answer, a dismissal, or a question the platform cannot ask starts nothing, and the report's Next block carries the command.
 
-**The conducted ship question.** Applies to a `--conducted` run, in the place **The ship question** takes for an attended run and under the same conditions. Register the question per **A question for the operator**, its yes option line `Yes, ship it`, and end your reply with `step: ship-question <question>`, the question one short sentence naming the scope, this repository's component, and the pull request number, with what a yes does stated in your report above the marker as **The ship question** words it. The stage write has ended the step, so the stop runs no `step block`. The conductor's answer reaches the main loop, which starts the ship step on the operator's exact yes and otherwise prints `conducted: completed submitted` (INV-0221).
+**The conducted ship question.** Applies to a `--conducted` run, in the place **The ship question** takes for an attended run and under the same conditions. Register the question per **A question for the operator**, its yes option line `Yes, ship it`, and end your reply with `step: ship-question <question>`, the question one short sentence naming the scope, this repository's component, and the pull request number, with what a yes does stated in your report above the marker as **The ship question** words it. The stage write has ended the step, so the stop runs no `step block`. The conductor's answer reaches the main loop, which starts the ship step on the operator's exact yes and otherwise prints `conducted: completed submitted`.
 
-**The afk ship start.** Applies to an `--unattended` run, after the stage write and its publish. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" afk consent <scope> --session <main session>` and read its one word (INV-0225).
+**The afk ship start.** Applies to an `--unattended` run, after the stage write and its publish. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" afk consent <scope> --session <main session>` and read its one word.
 
 - **`none`, or a refusal of the call (read as `none`)** → take **No ship question**, as an unattended run without afk does.
 - **`consent`, §4 found no configuration error, and a pull request number is recorded** → end `step: next ship <scope> --unattended`, where `scope.js afk consent` printed `consent`: afk consent is the merge consent, and the ship step asks `scope.js afk consent` again itself.
