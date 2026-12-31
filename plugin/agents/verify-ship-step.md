@@ -143,7 +143,7 @@ Then read the stage and the pull request number with one `node "${CLAUDE_PLUGIN_
 **After the wait.** Applies to a wait that ended with a verdict. Run the read script once more for the reported check names. Then observe each line of the commit again through **The observation**, and write only what you observe.
 
 - **The verdict** settles no line, exit 0 included.
-- **A `pending` line in the verb's output**, never the exit status alone, says that a check is still pending. Set aside each line that rests on it.
+- **A `pending` line in the verb's output, or a pending check in this read**, says that a check is still pending, and the exit status alone never does. Set aside each line that rests on it.
 - **A relied-on check still not reported, or an empty read** → write no `met:`. Set the line aside with the reason that the check was not reported within the wait.
 - **A failed read** → set the commit's lines aside with that reason.
 
