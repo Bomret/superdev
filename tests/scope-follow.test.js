@@ -1192,7 +1192,7 @@ test('A replacement whose publish failed is gone, and one whose confirmation was
   assert.strictEqual(revise(f.a, ['writing', 'create 03']).status, 0);
 });
 
-test('A step that ends on another machine publishes nothing over a finished revision,and publishes over another run\'s state.', () => {
+test('A step that ends on another machine publishes nothing over a finished revision, and publishes over another run\'s state.', () => {
   const f = fixture();
   reviseOn(f.b);
   const body = publish(f.b);
