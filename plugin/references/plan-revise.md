@@ -75,7 +75,11 @@ to the store before it.
 
 1. **The envelope.** Build `{"anchor", "slices", "edited", "dropped", "reopened"}`, `slices` the whole table as `init`
    takes it, every merged and unchanged slice included. An added slice's `issue` reads `new`. `reopened` holds the text of
-   each criterion that is new, reworded, or handed to a slice that is not merged.
+   each criterion that is new, reworded, or handed to a slice that is not merged. Where this machine took the revision
+   over (`## 2. The interview`'s **No local record**), a later start included, it also holds each criterion that stands open
+   on the anchor, carries a note in `<run-root>/dod.md`, and belongs to a slice that is not merged. The revision may have
+   opened that criterion before the takeover, so the note here can be older than the revision. `revise check` and `revise
+   apply` refuse an envelope that lacks one and name it.
 2. **The checks.** Write the anchor's whole new Definition of Done to a `mktemp` file, tags as the anchor holds them and an
    added slice by its `id`. Run `revise check --dod-file <file>` with the envelope on stdin, the file as **The run's own
    criteria** below states. Then run §6's **The anchor check** over the drafted anchor body, and on a shared anchor §6's **A

@@ -5,6 +5,7 @@
 **Amends:** [ADR 0004](0004-plan-append-semantics.md), whose append refuses every feature past `planned` and creates
 new records alone. [ADR 0042](0042-run-state-is-mirrored-to-the-scope-anchor.md), whose `publish` prints the run-state
 section alone and leaves the merge into the anchor body to `kb-patch.js`, and whose publish is always best-effort.
+[ADR 0206](0206-the-anchor-receives-ticks-from-the-review-on.md), whose anchor sync writes every differing verdict.
 
 **Context.** A run meets evidence that contradicts its plan, such as a wrong specification or a missing slice. No step
 can change the plan of a started run, on any slice store. Operators therefore edited issues by hand, and the store and
@@ -36,6 +37,15 @@ the run disagreed while the run went on building.
     history entry as its own newest one. `revise published` checks this, and `revise writing` refuses until it has passed. A
     failed publish leaves the revision unfinished, and a second start publishes first. A store that carries no run state is
     exempt.
+11. A run writes no verdict onto the anchor while the anchor's history holds an entry its ledger lacks, or while a
+    revision stands in that run. `dod-sync`, and `dod-line` on an anchor body, refuse. The verdicts stay in `dod.md` and
+    reach the anchor once the machine has followed the revision. `dod-line` finds the run by the branch the anchor
+    publishes, because the store documents' tick call names no run.
+12. A criterion that the anchor gives to another slice takes no verdict of its old owner when a machine merges the
+    anchor's criteria into `dod.md`, unless the ledger there reads the new owner as merged. A tag rewritten from a slice
+    id to its store reference names the same slice.
+13. A machine that took a revision over lists in `reopened` each criterion that stands open on the anchor, is noted in
+    its `dod.md`, and belongs to a slice that is not merged. `revise check` and `revise apply` refuse otherwise.
 
 **Considered options.**
 
@@ -52,11 +62,17 @@ the run disagreed while the run went on building.
 - *A best-effort publish before the store writes, as every other publish is.* A revision then needs no working anchor
   write. It lost because the machine that began the revision could abort it after another machine had written to the
   store, and the next step passed over a half-revised plan.
+- *A sync that writes every verdict but those of a reopened criterion.* The other verdicts then reach the anchor at once.
+  It lost because the anchor names the reopened criteria only when the revision has finished.
 
 **Consequences.** The stage of a run can fall, so a reader takes a stage as the current state and never as proof that a
 later step has not run before. From `submitted` on, a new feature that waits on this one stays the remedy.
 
 A revision depends on the anchor write. Where it fails, the revision waits until it succeeds, and the run waits with it.
+
+A takeover can end a verdict that the revision left alone: one of an unmerged slice that only the machine taking over
+holds. The criterion is then judged again. The same holds for such a verdict of a criterion handed to a slice whose merge
+that machine does not know of yet.
 
 Two machines can still revise one plan at once, because no store offers a conditional write. The one that publishes first
 goes on. The other gives way while it wrote nothing to the store, and an operator decides where it did.

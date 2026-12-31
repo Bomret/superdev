@@ -499,8 +499,8 @@ to an earlier stage. A run at `implementing`, `merged`, `reviewed`, `documented-
 `**Step:**`, `**Docs:**`, `**Reviewed:**`, `**Covered:**`, `**Suite:**`, `**Rerun:**`, `**Failed:**`, and `**Waived:**`.
 
 **A standing revision.** Applies while the ledger holds `**Revision:**`. Every stage move is refused, and so are `init`,
-`open`, `merge`, and `step set` for `implement`, `review`, `document`, `submit`, and `ship`. Each refusal names
-`/superdev:plan` and Revise.
+`open`, `merge`, `step set` for `implement`, `review`, `document`, `submit`, and `ship`, and each write of a verdict onto
+the anchor (`dod-ticks.md`'s **An older plan**). Each refusal names `/superdev:plan` and Revise.
 
 - **At the start of a step** → before any write, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" get revision --root
   <run-root>`, after `run-state.md`'s `## Following a run another machine moved on`. A printed value stops the step: say

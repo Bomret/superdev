@@ -259,8 +259,9 @@ as `run-init.md`'s **Write the DoD** and its **A shared anchor** state. That wri
 added, reworded, or removed, so where it stops, take **A stopped start**. Then repeat the call with `--apply --session <main
 session>`, the main conversation's session id, and the same body file. The published verdicts replace the local ones. A
 criterion that a plan revision opened again since this machine's last state is open here too, unless the anchor holds a new
-verdict for it. Every other verdict the anchor lacks stays. A merge consent, a covered tip, a waiver,
-and a passed test from before the switch count for nothing after it.
+verdict for it. A criterion the anchor gives a new owner takes no verdict of the old one (`dod-ticks.md`'s **A new
+owner**). Every other verdict the anchor lacks stays. A merge consent, a covered tip, a waiver, and a passed test from
+before the switch count for nothing after it.
 
 - **`followed <stage>`, exit 0** → say in one line that this machine followed the run, and name the `kept` path of the
   old ledger. Read the stage and every other field of the run again, and continue from them.
@@ -319,7 +320,8 @@ command made.
 **A publish over a newer plan.** Applies where `publish` refuses because the anchor shows a plan revision, or a step of
 one, that this run does not hold (ADR 0356). Another machine revised the plan while this command ran, and the anchor stays
 as that machine wrote it. The command itself goes on and ends as **Best-effort** states. The next start of a step follows
-the anchor (`## Following a run another machine moved on`).
+the anchor (`## Following a run another machine moved on`). The anchor sync and each anchor tick refuse on the same
+comparison (`dod-ticks.md`'s **An older plan**).
 
 **Temporary files.** Applies to every file the mechanism writes. Name each with `mktemp`, or scope-keyed, such as with
 a `<scope>-` prefix. Two scopes publishing at once never share one fixed filename.

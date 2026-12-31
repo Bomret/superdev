@@ -15,6 +15,9 @@ sync when it ends or stops, and no run-state ref carries `dod.md`.
 **Amended by:** [ADR 0355](0355-scope-js-converts-and-edits-jira-descriptions.md), under which the anchor sync writes every
 differing line in one store edit.
 
+**Amended by:** [ADR 0356](0356-a-plan-is-revised-until-its-pull-request-opens.md), under which the anchor sync and every
+anchor tick write nothing from a run that lacks the anchor's newest plan revision or holds an unfinished one.
+
 ## Context
 
 Under ADR 0091, every tick a controller writes lands in `dod.md` and on the scope anchor. In implement,

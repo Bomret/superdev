@@ -628,6 +628,7 @@ and no matching line prints nothing and exits 1, so the edit stops.
   (INV-0277). It runs once on the whole document with `<checkout>` set to the path of this repository's checkout. It
   also replaces a store document's edit of one paragraph.
 - **A shared anchor** → add `--tag-file <path> --component <component>` (`dod-ticks.md`'s **A shared anchor**).
+- **A refusal that names a plan revision** → `dod-ticks.md`'s **An older plan**.
 - **The read-back** → looks for the judged line as the verb wrote it.
 
 **Tags into store notation.** Applies to `/superdev:plan` §6. It writes each criterion's tag in this file's notation,
