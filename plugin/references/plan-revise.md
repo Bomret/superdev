@@ -47,7 +47,13 @@ the store, and names its remedy.
 5. **The host.** Read every pull request of the scope branch through `docs/agents/code-management.md`'s **Find every pull
    request of a head branch**, and keep those whose head is a commit of the branch. A merged one, or an open one that is no
    draft (**Read the draft state**), was merged or submitted by hand → stop, with the remedy of check 1. A failed read →
-   stop, naming the read. With no remote configured, skip this check. A draft ends nothing.
+   stop, naming the read. With no remote configured, skip this check. A draft ends nothing. Where `scope.js get revision`
+   prints a time, that revision is unfinished and blocks every step of the run, so the remedy is this in place of check 1's:
+   - **An open one that is no draft** → the operator turns it back into a draft, then starts again.
+   - **A merged one, and no store write has started** (`revise writes` prints `open` alone, or refuses because no plan is
+     stored) → **An abort** below, then the remedy of check 1.
+   - **A merged one, and a store write has started** → no verb ends the revision. Print `revise writes`. Say that the operator
+     settles those records by hand and that this run stays unfinished, then name the remedy of check 1.
 6. **This session's workers.** An agent this session dispatched on the run that has not returned, or a background command
    of the run still going → stop, naming it. The remedy is to let it return, or to stop it.
 7. **Begin.** `revise begin --session ${CLAUDE_SESSION_ID}`.
