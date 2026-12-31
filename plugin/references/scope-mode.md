@@ -504,8 +504,9 @@ the anchor (`dod-ticks.md`'s **An older plan**). Each refusal names `/superdev:p
 
 - **At the start of a step** → before any write, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" get revision --root
   <run-root>`, after `run-state.md`'s `## Following a run another machine moved on`. A printed value stops the step: say
-  that the plan revision begun at that time is unfinished, and name `/superdev:plan <anchor reference>` with **Revise**, on
-  the machine that began it, as what finishes it. Nothing is built, reviewed, documented, submitted, or shipped until then.
+  that the plan revision begun at that time is unfinished, and name `/superdev:plan <anchor reference>` with **Revise** as
+  what finishes it, on the machine that holds it, or on this one where that machine is lost. Nothing is built, reviewed,
+  documented, submitted, or shipped until then.
 - **The verb's own refusal**, where a revision began after that read → relay it, and stop the same way.
 - **The stop** writes nothing to the run and publishes nothing, because the revision's session holds the run.
   **`--unattended` → block**, per `## Unattended`; **`--conducted` → relayed stop**, per `## Conducted`. Each names that

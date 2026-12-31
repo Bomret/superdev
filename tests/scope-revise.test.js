@@ -342,7 +342,7 @@ test('The revision line survives a publish and an adopt on another machine, wher
   ok(on(other, ['adopt'], body));
   assert.strictEqual(startedAt(other), startedAt(s));
   for (const act of [() => begin(other), () => on(other, ['revise', 'plan'], PLAN), () => on(other, ['revise', 'writes']), () => on(other, ['revise', 'abort'])]) {
-    refusedUnchanged(other, act, new RegExp(`no record of the plan revision begun ${startedAt(s)}; only the machine that began it`));
+    refusedUnchanged(other, act, new RegExp(`no record of the plan revision begun ${startedAt(s)}; only the machine that holds it`));
   }
   const third = repo();
   fs.rmSync(third.ledger);

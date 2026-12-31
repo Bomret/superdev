@@ -1080,7 +1080,7 @@ test('A machine that did not begin a standing revision neither finishes nor abor
   for (const [args, input] of [[['begin', '--session', MAIN]], [['plan'], PLAN], [['published'], body], [['writes']], [['check', '--dod-file', file], '{}'], [['apply', '--dod-file', file], '{}'], [['abort']]]) {
     const r = revise(f.a, args, input);
     assert.strictEqual(r.status, 1, args[0]);
-    assert.match(r.stderr, /holds no record of the plan revision begun \S+; only the machine that began it finishes or aborts it/, args[0]);
+    assert.match(r.stderr, /holds no record of the plan revision begun \S+; only the machine that holds it finishes or aborts it/, args[0]);
   }
   for (const mark of ['writing', 'wrote']) assert.notStrictEqual(revise(f.a, [mark, 'create 03']).status, 0);
   assert.deepStrictEqual(state(f), before);

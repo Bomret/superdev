@@ -35,7 +35,7 @@ function readRecord(root, lines) {
 
 // The same record, or the refusal of `revise <verb>` on a machine that lacks it.
 function ownRecord(root, lines, verb) {
-  return readRecord(root, lines) || fail(`revise ${verb}: this machine holds no record of the plan revision begun ${getHeader(lines, 'Revision')}; only the machine that began it finishes or aborts it, and where that machine or its record is lost, /superdev:plan with Revise replaces the revision`);
+  return readRecord(root, lines) || fail(`revise ${verb}: this machine holds no record of the plan revision begun ${getHeader(lines, 'Revision')}; only the machine that holds it finishes or aborts it, and where that machine or its record is lost, /superdev:plan with Revise replaces the revision`);
 }
 
 module.exports = { RECORD, storedRecord, readRecord, ownRecord };

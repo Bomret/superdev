@@ -57,12 +57,13 @@ the store, and names its remedy.
    - **Any other refusal** → relay it and stop.
 
 **A lost revision.** Applies where `revise begin` refuses because this machine holds no record of the standing revision. Only the
-machine that began it finishes or aborts it. Say so, with the time it began. Ask per `question-form.md`'s **An acting
-question** whether that machine or its record is lost, and whether to replace the revision. State in the question that the
-other machine must have stopped writing for good, because no store can keep two machines from writing at once.
+machine that holds it finishes or aborts it: the one that began it, or the last one that replaced it. Say so, with the
+time it began. Ask per `question-form.md`'s **An acting question** whether that machine or its record is lost, and whether
+to replace the revision. State in the question that the other machine must have stopped writing for good, because no store
+can keep two machines from writing at once.
 
 - **Any answer but an unambiguous yes** → stop, with nothing changed. Name `/superdev:plan <anchor reference>` with **Revise**
-  on the machine that began it.
+  on the machine that holds it.
 - **An unambiguous yes** → **The replacement**.
 
 **The replacement.** Applies to that yes, at once and before the interview.
