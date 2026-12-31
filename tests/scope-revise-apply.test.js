@@ -293,18 +293,19 @@ test('A run at documented goes back to implementing without its review, document
   const f = run();
   for (const id of ['02', '03']) ok(f.on(['slice', id, 'merged', '--range', f.range]));
   for (const argv of [['stage', 'set', 'merged'], ['reviewed', 'set', '--branch', 'feat/alpha'], ['covered', 'set', '--branch', 'feat/alpha'], ['stage', 'set', 'reviewed'], ['docs', 'set', 'done'], ['stage', 'set', 'documented'],
-    ['suite', 'set', 'green', 'HEAD'], ['base', 'set', 'main'], ['pr', 'set', '#5'], ['minors', 'add', '02'], ['deferred', 'add', 'later'], ['step', 'set', 'plan']]) ok(f.on(argv));
+    ['suite', 'set', 'green', 'HEAD'], ['base', 'set', 'main'], ['pr', 'set', '#5'], ['minors', 'add', '02'], ['deferred', 'add', 'later'], ['step', 'set', 'plan'], ['degraded', 'add', 'a pass'], ['unresolved', 'add', 'a defect'], ['related', 'add', 'an older defect — #7']]) ok(f.on(argv));
+  const ledger = path.join(f.root, 'ledger.md');
+  const sha = git(f.top, 'rev-parse', 'HEAD');
+  fs.writeFileSync(ledger, fs.readFileSync(ledger, 'utf8').replace(/^\*\*Branch:/m, `**Rerun:** a.test.js #9 @ ${sha}\n**Failed:** a.test.js @ ${sha}\n**Waived:** review ${sha}\n**Deploy:** prod pending\n$&`));
+  const old = fs.readFileSync(ledger, 'utf8');
   fs.writeFileSync(path.join(f.root, 'docs-current'), 'README.md\n');
   begin(f);
   apply(f, { slices: [...SAME(), slice('04')] });
-  assert.strictEqual(get(f, 'stage'), 'implementing');
-  for (const field of ['docs', 'reviewed', 'covered']) assert.strictEqual(get(f, field), 'absent', field);
-  assert.strictEqual(get(f, 'suite'), '');
-  assert.strictEqual(get(f, 'step'), 'none');
-  assert.strictEqual(get(f, 'pr'), '#5');
-  assert.strictEqual(get(f, 'minors'), '02');
-  assert.match(get(f, 'deferred'), /later/);
-  assert.match(fs.readFileSync(path.join(f.root, 'ledger.md'), 'utf8'), /^\*\*Base:\*\* [0-9a-f]{40}$/m);
+  const ended = ['Step', 'Docs', 'Suite', 'Rerun', 'Failed', 'Reviewed', 'Covered', 'Waived'];
+  for (const name of [...ended, 'PR', 'Base', 'Minors', 'Deferred', 'Degraded', 'Unresolved', 'Related', 'Deploy']) assert.ok(old.includes(`\n**${name}:**`), `the fixture carries ${name}`);
+  const expected = old.split('\n').filter((l) => !ended.some((name) => l.startsWith(`**${name}:**`))).join('\n')
+    .replace('**Stage:** documented', '**Stage:** implementing').replace(/^\| 03 .*$/m, '$&\n| 04 | #14 | Slice 04 | behavior | — | todo | — |');
+  assert.strictEqual(fs.readFileSync(ledger, 'utf8').replace(/^\*\*Revisions:.*\n/m, ''), expected);
   assert.ok(!fs.existsSync(path.join(f.root, 'docs-current')));
   ok(f.on(['stage', 'set', 'merged']));
   assert.strictEqual(f.on(['stage', 'set', 'implementing']).ok, false, 'no other verb moves a stage backward');
