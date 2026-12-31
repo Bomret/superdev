@@ -1,7 +1,7 @@
 # Plan: revise
 
-The **revise** branch of `/superdev:plan`: change the plan of a feature that is not submitted, a started run included (ADR
-0356). `skills/plan/SKILL.md` §0 reads this only when the operator picks revise.
+The **revise** branch of `/superdev:plan`: change the plan of a feature that is not submitted, a started run included.
+`skills/plan/SKILL.md` §0 reads this only when the operator picks revise.
 
 - **What a revision may change** → `plan-authoring.md`'s `## Plan revision` owns it.
 - **The steps** → this file owns them. They stand in place of §2's **Opening the run** and of §6's write order, scopetree
@@ -111,12 +111,12 @@ can keep two machines from writing at once.
 Applies to a revision `revise begin` started. Interview over the change alone, by §1 of `skills/plan/SKILL.md`: what the
 evidence showed, and what the plan says instead. Show the operator each slice with its state in the run first.
 
-- **The derive pass** → §1's **The derive dispatch** over the change, handed no Definition of Done (INV-0158).
+- **The derive pass** → §1's **The derive dispatch** over the change, handed no Definition of Done.
 - **The register** → §1's **The register against the criteria**, over each new and each reworded criterion.
 - **The slices** → §3 and §4 over the added and the edited slices. A new slice's `id` continues the ledger's sequence.
 - **A blocked slice** whose block the change lifts → an edited slice, also where only its `spec` says how.
 - **The readiness check** → §5's, over the whole revised plan, with the added and edited slices named as such.
-- **The structural verdict** → restated. **The bootstrap question** is asked only on a new plan (INV-0252).
+- **The structural verdict** → restated. **The bootstrap question** is asked only on a new plan.
 - **A capture** → held in the conversation. **The capture commit** writes it, so a no leaves no trace in the scopetree.
 
 **A replaced revision.** Applies where `revise begin` printed `replaced` and no plan is stored. What the lost revision wrote
@@ -246,8 +246,7 @@ the plan has not landed.
 3. **The write**, with its read-back.
 4. `revise wrote '<item>'`, with `--ref <reference>` for a created issue.
 
-**The wording.** Applies to every text a write sends. `neutral-text.md`'s `## The rule` owns it. No text names a local path
-(INV-0276).
+**The wording.** Applies to every text a write sends. `neutral-text.md`'s `## The rule` owns it. No text names a local path.
 
 **A failed write.** Applies to a write that fails or whose read-back lacks the change. Make no further write and run no
 `revise apply`: the run's slice table and `dod.md` stay as they were. Print `revise writes`, name what landed, what did

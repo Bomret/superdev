@@ -7,9 +7,9 @@ the same name.
 
 **A store document's own statement.** Applies to every rule this file states that a store document states too. The
 store document's statement overrides this file's for that store, so a document written before this file stated the
-rule keeps working unchanged. The override never reaches a rule an invariant states, one this file marks with its
-`INV-` number: that rule holds whatever a store document says (INV-0263). A store seed states its backend's calls,
-fields, and quirks, and leaves the rest to this file (INV-0261).
+rule keeps working unchanged. The override never reaches a rule marked `(binding)`: that rule holds
+whatever a store document says. A store seed states its backend's calls, fields, and quirks, and leaves the rest to
+this file.
 
 ## Assignee
 
@@ -47,9 +47,9 @@ optional, and a missing file, role, or key takes its default.
 |------|-----|-------|---------|-------------|
 | `issue-tracker` | `assignee` | the store-native identifier, or `none` | the token's own identity | a non-empty string |
 | `issue-tracker` | `displayName` | the assignee's name, display-only | absent | a string |
-| `issue-tracker` | `siblings` | an object from each sibling's Repository component to the absolute path of its checkout on this machine (`scope.js siblings`, ADR 0310) | absent: every sibling's path reads absent | an object whose values are absolute paths with no single quote, tab, carriage return, or newline; a malformed value or entry reads as absent and is named on stderr; a file that is not valid JSON reads every path absent and is named on stderr |
+| `issue-tracker` | `siblings` | an object from each sibling's Repository component to the absolute path of its checkout on this machine (`scope.js siblings`) | absent: every sibling's path reads absent | an object whose values are absolute paths with no single quote, tab, carriage return, or newline; a malformed value or entry reads as absent and is named on stderr; a file that is not valid JSON reads every path absent and is named on stderr |
 | `code-host` | `pushTimeoutMs` | the bound of each network git call: the `scope.js push` fetch and push, the `scope.js handover` listings, fetches, and pushes (which share one bound), the `scope.js contained` refetch, the `scope.js open` refetch at plan's cut, the read of base that `scope.js config posture --at` and `scope.js route --merge` make for a commit the checkout lacks (its calls share one bound), and `/superdev:setup`'s push offer, in milliseconds | `60000` | a whole number, 1 to 2147483647 |
-| `verification` | `testSlots` | the test-slot count: how many `test` and `prepare` runs of the repository run at once on this machine (ADR 0291) | `1` | a whole number, 1 to 64 |
+| `verification` | `testSlots` | the test-slot count: how many `test` and `prepare` runs of the repository run at once on this machine | `1` | a whole number, 1 to 64 |
 | `knowledge-base` | `timeoutMs` | the bound of each knowledge-base backend command, in milliseconds | `30000` | a whole number, 1 to 2147483647 |
 | `knowledge-base` | `teaLogin` | the `tea` login a Forgejo wiki's commands use | absent: one matching login is used, several stop the command | a login name `tea login list` reports |
 
