@@ -2,8 +2,8 @@
 
 // config.js: the `config` verb, one configuration value of `docs/agents/*.md` per call (INV-0213, INV-0196): the remote, the
 // base branch, the deploy posture, the unattended-deploy opt-in, or which test commands are configured, each read the way the plugin's own code reads it.
-// It prints one line, the value or `absent`, and moves no ref and no file. `posture` at a commit the repository does not hold brings
-// the configured base from its remote once (`deployment-doc.js`); every other key makes no network call.
+// It prints one line, the value or `absent`, and changes no branch, tag, tracking ref, or working file. `posture` at a commit the
+// repository does not hold brings the configured base from its remote once (`deployment-doc.js`); every other key makes no network call.
 
 const { fail } = require('./refusal.js');
 const { readConfigDoc } = require('./config-doc.js');

@@ -60,13 +60,13 @@ const posture = (f, at = f.merge) => cli(['config', 'posture', '--at', at], '', 
 const route = (f, at = f.merge) => cli(['route', '--root', path.join(f.repo, '.superdev', 'scopes', 'x'), '--merge', at, '--target', 'pve'], DOD, f.repo);
 const READS = { 'config posture': [posture, 'manual'], route: [route, 'verify-ship'] };
 
-// Every ref, HEAD, the index, and the working files.
+// Every branch, tag, and tracking ref, HEAD, the index, and the working files. A fetch also writes `.git/FETCH_HEAD`, which is left out.
 const state = (repo) => [
   git(repo, 'for-each-ref'), fs.readFileSync(path.join(repo, '.git', 'HEAD'), 'utf8'), git(repo, 'ls-files', '-s'), git(repo, 'status', '--porcelain', '-uall'),
 ].join('\n--\n');
 
 for (const [name, [read, answer]] of Object.entries(READS)) {
-  test(`${name} at a merge commit only the remote holds reads the posture that commit records and moves no ref or file.`, () => {
+  test(`${name} at a merge commit only the remote holds reads the posture that commit records and changes no branch, tag, tracking ref, or working file.`, () => {
     const f = fixture();
     const before = state(f.repo);
     assert.deepEqual(read(f), { ok: true, out: answer });
@@ -81,7 +81,7 @@ function networkCalls(fn) {
   return calls(fake.log).filter((line) => /^(ls-remote|fetch|pull|clone|remote update)\b/.test(line));
 }
 
-// Both reads refuse with `reason`, name the commit, print no verdict, and move nothing.
+// Both reads refuse with `reason`, name the commit, print no verdict, and leave `state` as it was.
 function refuses(f, reason, at = f.merge) {
   const before = state(f.repo);
   const messages = Object.entries(READS).map(([name, [read]]) => {

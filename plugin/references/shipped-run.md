@@ -43,7 +43,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" route --root <run-root> [--compone
 
 The verb reads `<run-root>/dod.md`, the run's ledger, and `docs/agents/deployment.md` at the merge commit, which it
 gets as `## Reading the posture at the merge commit` step 2 states. It makes no code-host or slice-store call, and
-moves no ref and no file. Hand it what you read from the store, as data:
+changes no branch, tag, tracking ref, or working file. Hand it what you read from the store, as data:
 
 1. **The anchor's Definition of Done** on stdin, read through the store document's anchor read, a structured body
    through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adf to-md` (INV-0278): the checklist
