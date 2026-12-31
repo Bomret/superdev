@@ -124,7 +124,7 @@ Then read the stage and the pull request number with one `node "${CLAUDE_PLUGIN_
    - **No `pending` line** → observe each line of the commit through **The observation**.
    - **A `pending` line** → take **The wait**.
 
-**The wait.** Applies to a commit whose first status read shows a `pending` line. It runs at most once per commit in one invocation, across every dispatch a question and its answer cause. `scope.js ci --wait` is the only wait (INV-0192).
+**The wait.** Applies to a commit whose first status read shows a `pending` line. `scope.js ci --wait` is the only wait (INV-0192).
 
 1. Print the commit and each pending check, and say that verify-ship waits up to 60 minutes for them.
 2. Write the read script, `<sha>` left in place, to a file named with `mktemp`. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" ci --sha <commit> --every --wait --read <file>` in the background, its output file outside the working tree, and wait for its `exit=` line with Bash calls that each end within 170 s, as `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s **The background wait** states. End no turn and start no second copy while it runs.
