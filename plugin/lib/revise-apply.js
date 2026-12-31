@@ -19,7 +19,7 @@ const { maskFencedLines } = require('./md-sections.js');
 const { parseDodLineReadings, renderJudgedLine, collapseWhitespace, dodSectionRange, readOptionFile, shown, DOD_LINE_RE } = require('./dod-line.js');
 const { withRunLock, writeSealed } = require('./run-digest.js');
 const { appendTrace } = require('./trace-log.js');
-const { clearLocal } = require('./revision.js');
+const { clearLocal, readRecord } = require('./revision.js');
 const { addEntry } = require('./revision-history.js');
 const { readBack, visible } = require('./printable.js');
 
@@ -131,7 +131,9 @@ function criteriaOf(lines, source) {
 
 // The new `dod.md`: the file's criteria, order, and tags. An unchanged criterion, paired by its exact text, whitespace aside, keeps the
 // verdict and note of `local`, else the file's own. A reopened one has neither. `local` null, a planned run without the file, writes none.
-function judgeDod(local, file, reopened, { droppedRefs, openRefs, lone }, refuse) {
+// Where this machine did not begin the revision, `takenOver`, the anchor can already show a criterion opened again whose old verdict
+// `local` still holds. The envelope then has to name each one of an unmerged slice that is open in the file and noted in `local`.
+function judgeDod(local, file, reopened, takenOver, { droppedRefs, openRefs, lone }, refuse) {
   const lines = splitLines(file);
   const criteria = criteriaOf(lines, 'the --dod-file');
   if (!criteria.length) refuse('the --dod-file holds no criterion');
@@ -162,6 +164,8 @@ function judgeDod(local, file, reopened, { droppedRefs, openRefs, lone }, refuse
     // An untagged criterion of a run with one slice belongs to that slice.
     const owner = c.owners.find((o) => !own.owners.includes(o) && openRefs.has(o) && (own.owners.length || openRefs.get(o) !== lone));
     if ((own.note || c.note) && owner) refuse(`the criterion "${shown(c.criterion)}" has the new owner ${visible(owner)}, which is not merged, and "reopened" lacks it`);
+    const unmerged = c.owners.length ? c.owners.some((o) => openRefs.has(o)) : openRefs.has(lone);
+    if (takenOver && own.note && !c.note && unmerged) refuse(`the criterion "${shown(c.criterion)}" stands open in the --dod-file and is noted here, and "reopened" lacks it; this machine took the revision over, so the note can be older than it`);
     const judged = own.note ? own : c;
     lines[c.i] = judged.note ? renderJudgedLine(c.prefix, c.criterion.trimEnd(), c.tag, judged.verdict, judged.note) : blank;
   }
@@ -207,7 +211,9 @@ function verbReviseApply(cwd, root, sub, args, stdin) {
   const local = readPresent(path.join(root, 'dod.md'), 'utf8');
   if (local === null && getHeader(lines, 'Stage') !== 'planned') refuse('the run root holds no dod.md');
   const judged = judgeSlices(cwd, root, lines, envelope, refuse);
-  const dod = judgeDod(local, file, envelope.reopened, judged, refuse);
+  // `revise check` runs before `revise plan` records the takeover, so no record says so too.
+  const record = readRecord(root, lines);
+  const dod = judgeDod(local, file, envelope.reopened, record === null || record.elsewhere === true, judged, refuse);
   const next = newLedger(lines, envelope, judged);
   const [before, after] = [lines, next].map((l) => tierOfLines(l).tier);
 

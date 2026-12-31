@@ -1180,6 +1180,24 @@ for (const [name, write] of [['The sync', syncOn], ['A tick', tickOn]]) {
   });
 }
 
+test('A machine that takes over a revision broken off after its anchor write leaves the handed-over criterion open, and its own unsynced verdicts reach the anchor.', () => {
+  const f = fixture();
+  fs.writeFileSync(dodFile(f.a), DOD(OLD_VERDICT));
+  handOver(f, { finish: false });
+  const body = publish(f.b, HANDED);
+  run(f.a, ['dod-merge'], { input: HANDED });
+  assert.match(followOn(f.a, body), /^followed implementing$/m);
+  assert.strictEqual(fs.readFileSync(dodFile(f.a), 'utf8'), HANDED);
+  // The takeover finds nothing noted to reopen, and only the merged slice's note stays.
+  const dod = DOD('[ ] The first criterion — #3', '[ ] The second criterion — #2');
+  fs.writeFileSync(dodFile(f.a), DOD('[ ] The first criterion — #3', '[x] The second criterion — #2 — met: here'));
+  run(f.a, ['revise', 'plan'], { input: PLAN });
+  reviseOn(f.a, { dod, reopened: [] });
+  const synced = syncOn(f.a, publish(f.a, dod));
+  assert.strictEqual(synced.status, 0, synced.stderr);
+  assert.ok(synced.stdout.includes(DOD('[ ] The first criterion — #3', '[x] The second criterion — #2 — met: here')), synced.stdout);
+});
+
 test('A base documented as origin/upstream/main is the branch upstream/main of origin, which holds the work landed on it.', () => {
   const f = fixture();
   const sha = commit(f.scopetree, 'own.md');

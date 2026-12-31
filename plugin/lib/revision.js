@@ -248,4 +248,4 @@ function verbRevise(cwd, root, args, stdin) {
   return sub === 'writes' ? writes(root) : abort(root);
 }
 
-module.exports = { verbRevise, clearLocal, wroteNothing };
+module.exports = { verbRevise, clearLocal, readRecord, wroteNothing };

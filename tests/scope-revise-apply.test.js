@@ -259,6 +259,24 @@ test('The criteria follow the file: an untouched one keeps the run\'s verdict, e
   assert.match(dodOf(g), /^- \[ \] First — #13$/m, 'a new owner that is not merged opens it again');
 });
 
+test('A revision with no record of this machine\'s own must reopen each criterion that stands open and is noted here, where its slice is not merged.', () => {
+  const noted = PLAIN.replace('- [ ] Second — #12', '- [ ] Second — #12 — accepted: later');
+  for (const stored of [false, true]) {
+    const f = run();
+    begin(f);
+    fs.rmSync(path.join(f.root, 'revision.json'));
+    if (stored) ok(f.on(['revise', 'plan'], JSON.stringify({ envelope: {}, dod: 'x', writes: [] })));
+    refused(f, /Second.*"reopened" lacks it/, { reopened: ['Third'] });
+    refused(f, /Third.*"reopened" lacks it/, {}, noted);
+    apply(f, { reopened: ['Third'] }, noted);
+    assert.strictEqual(dodOf(f), '- [x] First — #11 — met: seen\n- [ ] Second — #12 — accepted: later\n- [ ] Third — #12, #13\n- [ ] Fourth — scope\n');
+  }
+  const lone = run('planned', [slice('01')], '- [ ] First — not met: half\n');
+  begin(lone);
+  fs.rmSync(path.join(lone.root, 'revision.json'));
+  refused(lone, /First.*"reopened" lacks it/, { slices: [slice('01')] }, '- [ ] First\n');
+});
+
 test('A run at documented goes back to implementing without its review, documentation, coverage, and suite records, and keeps every other line.', () => {
   const f = run();
   for (const id of ['02', '03']) ok(f.on(['slice', id, 'merged', '--range', f.range]));
@@ -321,12 +339,11 @@ test('A write cut off before the ledger leaves the revision unfinished, and the 
     return f;
   });
   apply(whole, envelope);
-  const ledger = path.join(cut.root, 'ledger.md');
-  const old = fs.readFileSync(ledger, 'utf8');
+  const old = ['ledger.md', 'revision.json'].map((n) => [path.join(cut.root, n), fs.readFileSync(path.join(cut.root, n), 'utf8')]);
   const started = get(cut, 'revision');
   apply(cut, envelope);
-  // What a cut before the ledger write leaves: the new dod.md and log beside the old ledger.
-  fs.writeFileSync(ledger, old);
+  // What a cut before the ledger write leaves: the new dod.md and log beside the old ledger and the revision's record.
+  for (const [file, text] of old) fs.writeFileSync(file, text);
   assert.strictEqual(f2(cut, ['step', 'set', 'implement']), false, 'the revision still stands');
   apply(cut, envelope);
   // Each run's revision has an id of its own.
