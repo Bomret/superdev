@@ -354,6 +354,25 @@ test('The revision count and the revised line are published and adopted, and a d
   assert.strictEqual(adopt(body.replace('**Revised:** 02', '**Revised:** ../x'))[1].ok, false);
 });
 
+test('On a shared anchor check and apply take the lines dod-own prints for this repository, an added slice under its draft id before it has an issue.', () => {
+  const f = run();
+  const own = (tag) => `- [x] First — #11 — met: seen\n- [ ] Second — #12\n- [ ] Third — #12, #13\n- [ ] New — ${tag}\n- [ ] Reachable: the API answers — scope (API)\n- [ ] Release risk: none — scope (API)\n`;
+  fs.writeFileSync(path.join(f.root, 'dod.md'), own('').replace('- [ ] New — \n', ''));
+  const web = '- [x] Web shows it — #90 — met: there\n';
+  const trim = (tag, ...more) => {
+    const map = path.join(dir, 'map.txt');
+    fs.writeFileSync(map, `#11 API\n#12 API\n#13 API\n${tag} API\n#90 Web\n`);
+    return call(['dod-own', '--component', 'API', '--slices-file', map, ...more], `## Definition of Done\n\n${web}${own(tag)}`, f.top);
+  };
+  begin(f);
+  const envelope = (issue) => ({ slices: [...SAME(), slice('04', { issue })], reopened: ['New'] });
+  refused(f, /Web shows it/, envelope('new'), `${web}${own('04')}`);
+  ok(revise(f, 'check', envelope('new'), ok(trim('04', '--plan'))));
+  assert.match(trim('04').err, /not a "<store-ref> <component>" pair: 04 API/, 'a run\'s own trim takes no draft id');
+  apply(f, envelope('#14'), ok(trim('#14')));
+  assert.strictEqual(dodOf(f), `## Definition of Done\n\n${own('#14')}`);
+});
+
 test('A lone slice that gains an epic keeps the verdicts of its untagged criteria, and a criterion a new slice shares opens again.', () => {
   const f = run('planned', [slice('01')], '- [x] First — met: seen\n- [ ] Second — not met: half\n');
   begin(f);

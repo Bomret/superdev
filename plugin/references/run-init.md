@@ -115,8 +115,10 @@ checkable, to `<run-root>/dod.md` through a quoted heredoc (`<<'SUPERDEV_TEXT_EO
 
 #### A shared anchor
 
-**A shared anchor.** Applies to every `dod.md` write, a first run's, a resume's, an adopt's, and a re-init's alike,
-when `docs/agents/issue-tracker.md` configures a Repository component. A shared anchor holds slices of several
+**A shared anchor.** Applies to every `dod.md` write, a first run's, a resume's, an adopt's, a switch's, and a re-init's
+alike, and to the `--dod-file` of `revise check` and `revise apply` (`plan-revise.md`'s **The run's own criteria**, which
+states where the trim goes and what a stop does there), when `docs/agents/issue-tracker.md` configures a Repository
+component. A shared anchor holds slices of several
 repositories, and a run owns only its own repository's lines (`plan-contract.md` → *A shared anchor*, ADR 0285).
 
 - **No every-repository call.** The store document's `## Scope anchor` section carries no **List an anchor's slices

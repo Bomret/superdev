@@ -76,9 +76,10 @@ to the store before it.
 1. **The envelope.** Build `{"anchor", "slices", "edited", "dropped", "reopened"}`, `slices` the whole table as `init`
    takes it, every merged and unchanged slice included. An added slice's `issue` reads `new`. `reopened` holds the text of
    each criterion that is new, reworded, or handed to a slice that is not merged.
-2. **The checks.** Write the new Definition of Done to a `mktemp` file, tags as the anchor holds them and an added slice by
-   its `id`. Run `revise check --dod-file <file>` with the envelope on stdin, then §6's **The anchor check** over the drafted
-   anchor body, and on a shared anchor §6's **A shared-anchor plan**. Fix the draft until each passes.
+2. **The checks.** Write the anchor's whole new Definition of Done to a `mktemp` file, tags as the anchor holds them and an
+   added slice by its `id`. Run `revise check --dod-file <file>` with the envelope on stdin, the file as **The run's own
+   criteria** below states. Then run §6's **The anchor check** over the drafted anchor body, and on a shared anchor §6's **A
+   shared-anchor plan**. Fix the draft until each passes.
 3. **The differences.** Write each new section text to a file. For every existing issue the plan changes, read its body, and
    run `scope.js body-section --heading <heading> --text-file <file> --checkout <scopetree> --diff` on it. A refusal over a
    missing heading → `plan-authoring.md`'s **An edit by section**.
@@ -89,11 +90,24 @@ to the store before it.
 5. **Ask once** whether to write this. An unambiguous yes goes to item 6. A change → back to item 1. A no → `revise abort`,
    and `scope.js step clear` where entry check 4 opened the run. Say that the plan stands as it was, that the merge consents `revise begin` ended stay ended, and end on
    `/superdev:implement <anchor reference>`.
-6. **Store the plan.** Pipe `{"envelope", "dod", "writes"}` to `revise plan`, before the first store write. `writes` lists
+6. **Store the plan.** Pipe `{"envelope", "dod", "writes"}` to `revise plan`, before the first store write. `dod` is the
+   anchor's whole new Definition of Done, the lines of every repository included. `writes` lists
    every store write of `## 4. The writes` in its order, each `{"item": "<name>", …}` with a unique name, such as `create
    05`, `edge 05 02`, `section 03 ## Acceptance`, or `drop 04`. Each carries what the write needs: its target's reference, its new text, and,
    for a change, the text the operator saw as the old one. Then publish the run state (`run-state.md`'s `## Publishing run
    state`), so another machine reads the revision as begun.
+
+**The run's own criteria.** Applies to the `--dod-file` of `revise check` and of `revise apply`, where
+`docs/agents/issue-tracker.md` configures a Repository component. `dod.md` holds this repository's criteria alone, so the
+file holds them alone too: render and trim the anchor's whole Definition of Done as `run-init.md`'s `#### A shared anchor`
+states, and hand `dod-own`'s output as the file.
+
+- **`revise check`** → the plan is a draft, so add `--plan` to `dod-own` and hand it the map §6's **A shared-anchor plan**
+  writes, which names an added slice by its `id`. A refusal is a problem of the draft: fix it there.
+- **`revise apply`** → the listing holds every created slice. A failed listing and a refusal of `dod-own` count as a refusal
+  of `revise apply` (**Apply** below).
+- **Everything else** → the anchor check, `dod` in the stored plan, and the write of the anchor take the whole Definition of
+  Done, every other repository's line as it stands.
 
 ## 4. The writes
 
@@ -130,7 +144,7 @@ then no step of the run starts.
 
 **Apply.** Applies once `revise writes` prints `landed` for every item. Replace each `new` in the envelope with the reference
 `revise writes` prints. Write the anchor's Definition of Done, read back from the store, to a `mktemp` file, and run
-`revise apply --dod-file <file>` with that envelope. A feature that keeps its lone slice as the anchor hands that slice's
+`revise apply --dod-file <file>` with that envelope, the file as `## 3. The breakdown`'s **The run's own criteria** states. A feature that keeps its lone slice as the anchor hands that slice's
 `## Acceptance` checklist. A refusal → name it. The revision stays unfinished, as **A failed write** says.
 
 **The end of the writes.** Applies after `revise apply`, in this order.

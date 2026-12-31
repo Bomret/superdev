@@ -1,7 +1,7 @@
 'use strict';
 
 // dod-owner.js: the owner rule of a Definition-of-Done line on a shared anchor, and the slices map it reads.
-// `dod-own` at run init and `dod-check` at plan time apply this one rule (ADR 0285, ADR 0311).
+// `dod-own`, at run init and in a plan revision, and `dod-check` at plan time apply this one rule (ADR 0285, ADR 0311).
 
 const { fail } = require('./refusal.js');
 const { readOptionFile, shown, QUALIFIED_TAG_RE } = require('./dod-line.js');

@@ -3,7 +3,7 @@
 // revise-apply.js: `revise check` and `revise apply`, which judge a plan revision's envelope and bring the run's records to it (ADR 0356, INV-0280).
 //
 // Both read `{ "anchor", "slices": [...], "edited": [ids], "dropped": [ids], "reopened": [criterion texts] }` on stdin and the anchor's
-// new Definition of Done from `--dod-file`. `check` prints what `apply` would do and writes nothing. `apply` writes `dod.md`, then the
+// new Definition of Done from `--dod-file`, on a shared anchor the lines `dod-own` prints for this repository. `check` prints what `apply` would do and writes nothing. `apply` writes `dod.md`, then the
 // progress logs, then the ledger, whose write ends the revision. A call cut off before that write leaves the revision unfinished,
 // and the next one ends in the same state.
 
