@@ -5,12 +5,13 @@
 const fs = require('fs');
 const path = require('path');
 const { fail } = require('./refusal.js');
-const { checkSliceId, SLICE_STATUSES, STAGES, APPENDED_HEADERS, headerRe, ledgerPath, readLines, splitLines, writeLines, getHeader, readBullets, tableRowIndexes, splitRow } = require('./ledger.js');
+const { checkSliceId, SLICE_STATUSES, STAGES, APPENDED_HEADERS, headerRe, ledgerPath, readLines, splitLines, writeLines, getHeader, readBullets, refuseUnderRevision, tableRowIndexes, splitRow } = require('./ledger.js');
 const { historyOf, compareHistories, carryAborted } = require('./revision-history.js');
 const { maskFencedLines, merge } = require('./md-sections.js');
 const { validateLabel, STEPS } = require('./ledger-lifecycle.js');
 const { checkDocsValue, checkPrValue, checkDeployValue } = require('./ledger-records.js');
 const { checkDodWritten } = require('./dod-gate.js');
+const { scopesDirFor } = require('./main-work-tree.js');
 const { SIDECAR, withRunLock, readSide, writeSide } = require('./run-digest.js');
 const { readRunTrace, TRACE_FILE } = require('./trace-log.js');
 const { checkPrototypeRecord } = require('./prototype-branch.js');
@@ -58,16 +59,44 @@ function publishedHistory(body, branch) {
   }
 }
 
-// Prints the anchor `body` with this run's state as its `## Run state` section, the producer of the store's edit. It refuses where
-// the body shows a plan revision, or an event of one, that this ledger lacks: this state is then the older one, and putting it over
-// the newer would end the revision for every machine that reads the anchor (ADR 0356).
-function verbPublish(root, body) {
-  const lines = readLines(root);
+// The history the anchor `body` shows, or a refusal of `verb` where it holds a plan revision, or an event of one, that the ledger
+// `lines` lacks: this run is then the older one, and `unwritten` says what the refusal leaves unwritten (ADR 0356).
+function newestHistory(verb, lines, body, unwritten) {
   const published = publishedHistory(body, getHeader(lines, 'Branch'));
   if (!['same', 'earlier'].includes(compareHistories(historyOf(lines), published))) {
-    fail('publish: the anchor shows a plan revision, or a step of one, that this run does not hold; nothing is published, and the next start of a step follows the anchor');
+    fail(`${verb}: the anchor shows a plan revision, or a step of one, that this run does not hold; ${unwritten}, and the next start of a step follows the anchor`);
   }
+  return published;
+}
+
+// Prints the anchor `body` with this run's state as its `## Run state` section, the producer of the store's edit. An older state put
+// over a newer one would end the revision for every machine that reads the anchor, so `newestHistory` refuses it.
+function verbPublish(root, body) {
+  const published = newestHistory('publish', readLines(root), body, 'nothing is published');
   process.stdout.write(merge(body, publishText(root, published)));
+}
+
+// Refuses `verb`, a write of verdicts onto the anchor `body` by the run at `root`, unless that run holds the anchor's newest plan. An
+// older run, and one whose revision is not finished, can hold the verdict of a criterion the revision opened again. A run root with
+// no ledger holds no plan, so it passes.
+function checkVerdictWrite(verb, root, body) {
+  if (!fs.existsSync(ledgerPath(root))) return;
+  const lines = readLines(root);
+  refuseUnderRevision(lines, verb);
+  newestHistory(verb, lines, body, 'no verdict is written');
+}
+
+// The same check for a caller that names no run root: the branch the body publishes names the run, which stands under the main
+// working tree of `cwd`. A body with no readable run state, and a run with no root here, pass.
+function checkTickedBody(verb, cwd, body) {
+  let slug;
+  try {
+    slug = validateLabel(getHeader(extractRunState(body), 'Branch') || '').slug;
+  } catch (e) {
+    if (!e.isRefusal) throw e;
+    return;
+  }
+  checkVerdictWrite(verb, path.join(scopesDirFor(cwd), slug), body);
 }
 
 // The payload between the two markers, out of a whole anchor body. Only the markers bound it —
@@ -237,4 +266,4 @@ function writeAdopted(root, lines, shipped) {
   if (shipped) clearPending(root);
 }
 
-module.exports = { publishText, publishedHistory, verbPublish, verbAdopt, hasRunState, readPublished, writeAdopted };
+module.exports = { publishText, publishedHistory, verbPublish, checkVerdictWrite, checkTickedBody, verbAdopt, hasRunState, readPublished, writeAdopted };

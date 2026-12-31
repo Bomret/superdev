@@ -17,7 +17,9 @@ const { helpText } = require('./usage.js');
 const { printable } = require('./printable.js');
 
 // The one line edit every store's own `## Definition of Done ticks` section names (`plan-contract.md`
-// → *Definition of Done ticks*). `dod-line` touches no ledger and makes no store call: a store seed
+// → *Definition of Done ticks*). `dod-line` writes no ledger and makes no store call. On a markdown body that publishes a run
+// this checkout holds, it reads that run's ledger and refuses while the run lacks the anchor's newest plan (`checkTickedBody` in
+// run-state.js, ADR 0356): a store document's tick call names no run root. A store seed
 // takes the body out of its fetched response into a file, runs it through `dod-line`, and writes the
 // result back only through the gated **Edit an issue's body** chain (`&&` on every exit status, `[ -s ]`
 // on the output file). Two modes share
@@ -386,6 +388,8 @@ function prepareDodLine(args, cwd) {
       return;
     }
     if (isAdfDocument(stdinRaw)) fail('dod-line refused: stdin holds an ADF document, so give --adf');
+    // Required here, because run-state.js requires this module through dod-gate.js.
+    require('./run-state.js').checkTickedBody('dod-line', cwd, stdinRaw);
     const out = edit(splitLines(stdinRaw));
     // process.stdout.write, not console.log: console.log always appends its own trailing newline, which
     // would double up on the one splitLines/join already reproduce when stdinRaw itself ended in one.

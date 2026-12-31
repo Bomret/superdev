@@ -1137,6 +1137,49 @@ test('Following finished revisions opens the criteria each of them opened again,
   assert.strictEqual(fs.readFileSync(file, 'utf8'), dod('[x] One — #2 — met: only here', '[x] Two  words — #3 — met: seen again', '[ ] Three — #3'));
 });
 
+// B hands the first criterion from the merged slice 01 to the unmerged slice 02, and A holds the verdict slice 01 got.
+const OLD_VERDICT = '[x] The first criterion — #2 — met: seen';
+const HANDED = DOD('[ ] The first criterion — #3');
+const handOver = (f, opts = {}) => reviseOn(f.b, { dod: HANDED, reopened: ['The first criterion'], ...opts });
+const dodFile = (repo) => path.join(rootOf(repo), 'dod.md');
+// Every way a machine writes a verdict onto the anchor `body`: the sync of all of them, and the tick of the first criterion.
+const syncOn = (repo, body) => cli(repo, ['dod-sync', '--root', rootOf(repo)], { input: body });
+function tickOn(repo, body) {
+  const [match, note] = [['match.txt', 'The first criterion'], ['note.txt', 'seen']].map(([name, text]) => {
+    fs.writeFileSync(path.join(rootOf(repo), name), text);
+    return path.join(rootOf(repo), name);
+  });
+  return cli(repo, ['dod-line', '--match-file', match, '--verdict', 'met', '--note-file', note], { input: body });
+}
+
+for (const [name, write] of [['The sync', syncOn], ['A tick', tickOn]]) {
+  test(`${name} of a machine that lacks a revision, or holds an unfinished one, writes no verdict onto the anchor, and every other one does.`, () => {
+    const f = fixture();
+    const refused = (repo, body, what) => {
+      const r = write(repo, body);
+      assert.deepStrictEqual([r.status, r.stdout], [1, ''], `${what}: ${r.stderr}`);
+      assert.match(r.stderr, /plan revision/, what);
+    };
+    const written = (repo, body, what) => {
+      const r = write(repo, body);
+      assert.strictEqual(r.status, 0, `${what}: ${r.stderr}`);
+      assert.match(r.stdout, /^- \[x\] The first criterion — #\d — met: seen$/m, what);
+    };
+    for (const repo of [f.a, f.b]) fs.writeFileSync(dodFile(repo), DOD(OLD_VERDICT));
+    const before = publish(f.b);
+    written(f.a, before, 'no revision anywhere');
+    written(f.a, DOD(), 'an anchor with no run state');
+    handOver(f, { finish: false });
+    refused(f.a, publish(f.b), 'a revision begun elsewhere');
+    refused(f.b, before, 'a revision that stands here');
+    run(f.b, ['revise', 'abort']);
+    handOver(f);
+    refused(f.a, publish(f.b, HANDED), 'a revision finished elsewhere');
+    fs.writeFileSync(dodFile(f.b), DOD('[x] The first criterion — #3 — met: seen'));
+    written(f.b, before, 'a finished revision the anchor does not show yet');
+  });
+}
+
 test('A base documented as origin/upstream/main is the branch upstream/main of origin, which holds the work landed on it.', () => {
   const f = fixture();
   const sha = commit(f.scopetree, 'own.md');
