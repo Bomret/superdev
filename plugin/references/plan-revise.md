@@ -144,8 +144,8 @@ to the store before it.
    observed that ends. Show every difference from item 3, each changed title, type, and dependency as old and new, and the
    tier line where `revise check` printed one.
 5. **Ask once** whether to write this. An unambiguous yes goes to item 6. A change → back to item 1. A no → **An abort**
-   below. Say that the plan stands as it was, that the merge consents `revise begin` ended stay ended, and end on
-   `/superdev:implement <anchor reference>`.
+   below. Once it succeeded, say that the plan stands as it was, that the merge consents `revise begin` ended stay ended,
+   and end on `/superdev:implement <anchor reference>`.
 6. **Store the plan.** Pipe `{"envelope", "dod", "writes"}` to `revise plan`, before the first store write. `dod` is the
    anchor's whole new Definition of Done, the lines of every repository included. `writes` lists
    every store write of `## 4. The writes` in its order, each `{"item": "<name>", …}` with a unique name, such as `create
@@ -156,9 +156,15 @@ to the store before it.
    `## 4. The writes`.
 
 **An abort.** Applies to a no at item 5 and to an operator who ends the revision at a second start. Run `revise abort`. It
-refuses once a store write has started, and the stored plan then stays the one to finish. It refuses on a replaced revision
-too, because the lost one can have written to the store. That revision stays unfinished until the operator approves a plan.
-After an abort, take these two in this order.
+refuses in three cases, and the revision then stays unfinished. Relay the refusal and end on `/superdev:plan <anchor
+reference>` with **Revise** in place of any other end.
+
+- **A store write has started** → the stored plan stays the one to finish.
+- **The revision replaced a lost one** → the lost one can have written to the store, so the operator approves a plan first.
+- **This machine holds no record of the revision** → the machine that holds it ends it, and **A lost revision** covers one
+  that is lost.
+
+After an abort that succeeded, take these two in this order.
 
 - **The step** → `scope.js step clear` where entry check 4 opened the run.
 - **The publish** → where a plan was stored, publish the run state (`run-state.md`'s `## Publishing run state`). Until that
