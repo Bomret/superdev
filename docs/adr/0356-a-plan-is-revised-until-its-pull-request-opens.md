@@ -42,7 +42,8 @@ the run disagreed while the run went on building.
    stored plan opens again. Two entries are the same where event and id agree, so a changed plan stays one revision.
 10. No store write of a revision starts until its publish has landed. The anchor, read back, must show the ledger's newest
     history entry as its own newest one. `revise published` checks this, and `revise writing` refuses until it has passed. Every
-    second start needs a new check, because another machine can have replaced the revision since the last one. A start that
+    second start needs a new check, because another machine can have replaced the revision since the last one. The
+    procedure takes that check before `revise apply` too where every write has landed, and no verb refuses there. A start that
     held the interview follows the run once more before its publish, because another machine can have moved the run on
     during the interview. A failed publish leaves the revision unfinished, and a second start publishes first. A changed plan that opens other
     criteria again publishes again before its next write. A store that carries no run state is exempt. The writes land in

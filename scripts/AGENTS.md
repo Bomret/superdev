@@ -1127,7 +1127,8 @@ The verb refuses with one line and an empty stdout, exit 1:
   every merge consent, writes the `revision` trace record, writes the ledger's `**Revision:** <started at>` line, and takes the
   run lock for the session. The merge consent of an afk record older than that trace record is `none` for the run. It prints
   `begun` and one line for the consents it ended, or `resumed <started at>` where the line stood, with `replaced` behind it where
-  the revision replaced a lost one. A resumed revision needs a new `revise published` before its next store write. It refuses a conducted run and a run another live session holds. A run whose
+  the revision replaced a lost one. A resumed revision needs a new `revise published` before its next store write, unless its
+  plan was stored with `--snapshot-less`. No verb asks for it before `revise apply`: `plan-revise.md` states that step. It refuses a conducted run and a run another live session holds. A run whose
   last step record is a block has stopped, and so has a run whose lock names no holder while no step stands.
 - **`revise replace --session <id>`** is the producer that replaces a revision whose record is lost. It prints the anchor body from
   stdin with the replacement as the newest history entry, and leaves the ledger as it is. `revise published` writes the entry into

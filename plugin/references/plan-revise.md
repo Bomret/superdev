@@ -191,7 +191,7 @@ this order. The plan document's `## Plan revision`, `## Creating issues`, `## An
 calls.
 
 **The publish before the writes.** Applies to every start, before its first store write, also where earlier writes have
-landed. No store write starts until the anchor shows this revision as its newest one, so every other machine stops on it.
+landed. Where every write has landed, it comes before **Apply**, because `revise apply` does not check it. No store write starts until the anchor shows this revision as its newest one, so every other machine stops on it.
 Where `<run-root>/revision.json` holds `"published": true`, that is done: go on. Each `revise begin` that prints `resumed`
 takes that mark away, because another machine can have replaced the revision since, and so does a stored plan that opens
 other criteria again than the one before it. On a snapshot-less store the mark stays.
@@ -301,7 +301,7 @@ Applies to `resumed <started at>` from `revise begin`.
   First run `revise check` with that envelope, each created reference filled in, and the stored `dod` as its file (**The
   run's own criteria**), because the run can have moved on since the
   approval, such as a slice the plan drops that started elsewhere. A refusal → name it, and take **A changed mind**. Then
-  take `## 4. The writes`' **The publish before the writes** before the first of them.
+  take `## 4. The writes`' **The publish before the writes**, also where no write is open.
 
 **The remaining writes.** Applies once that publish has landed, to each line `revise writes` prints, in its order.
 
