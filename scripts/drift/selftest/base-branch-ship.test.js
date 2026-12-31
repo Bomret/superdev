@@ -16,8 +16,8 @@ const {
 } = require('../scanners');
 
 module.exports = ({ assert, fixture, found }) => {
-  // --- no-base-branch-commit (INV-0001): no shipped file under skills/ or references/ instructs a commit,
-  // a push, or a merge to the base branch ---
+  // --- no-base-branch-commit (INV-0001): no shipped file under skills/, agents/, or references/
+  // instructs a commit, a push, or a merge to the base branch, outside the admitted sites ---
 
   const noBase = (files) => found(scanNoBaseBranchCommit(fixture(files)));
 
