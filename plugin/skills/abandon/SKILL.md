@@ -11,7 +11,7 @@ disable-model-invocation: true
 
 Applies to every start. You drop one target the operator no longer wants: you resolve it, show the whole inventory, ask once, run the backend half, then the local verb. You dispatch no subagent and commit nothing to base. The operator typed the command, and no other start exists: the skill carries `disable-model-invocation: true`, so the Skill tool cannot reach it.
 
-- **Abandon**: to drop a target before it ships, closing each record it has as abandoned and, for a run, deleting its branches, worktrees, and run root.
+- **Abandon**: to drop a target before it ships. Its own open records close as abandoned. For a run, its pull request closes too, and its branches, worktrees, and run root are deleted.
 - **Scope anchor**: `${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s `## Scope anchor`.
 - **Intent record**: `${CLAUDE_PLUGIN_ROOT}/references/store-records.md`'s `## Intent record`.
 - **Absorbed record**: `${CLAUDE_PLUGIN_ROOT}/references/store-records.md`'s `### Absorbed`.
