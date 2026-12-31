@@ -24,6 +24,7 @@ module.exports = ({ assert, fixture, realRoot }) => {
     ['a line (`CONTEXT.md` → Unread line)', '(`CONTEXT.md` → Unread line)'],
     ['a scope (`plan-contract.md` → *Feature label*, `CONTEXT.md`)', '(`plan-contract.md` → *Feature label*, `CONTEXT.md`)'],
     ['a label (see `x.md` (part two); CONTEXT.md)', '(see `x.md` (part two); CONTEXT.md)'],
+    ['the **Target architecture** (CONTEXT.md, `docs/architecture.md`)', '(CONTEXT.md, `docs/architecture.md`)'],
     ["the driver of `CONTEXT.md`'s **Afk run**", "`CONTEXT.md`'s **Afk run**"],
     ['the poll of `CONTEXT.md` → *Sibling poll*', '`CONTEXT.md` → *Sibling poll*'],
     ['a **Sibling poll** in `CONTEXT.md`', '**Sibling poll** in `CONTEXT.md`'],

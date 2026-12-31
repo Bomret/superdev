@@ -7,6 +7,9 @@
 // known-issues path. Each gap names the file, the 1-based line the form starts on, and the matched text. A tree that is
 // absent, or that holds no such file, is a `missing` gap.
 //
+// A parenthesis that names a design document beside `CONTEXT.md` lists documents and passes, unless a bold or italic
+// term stands directly before it: it is then a pointer for that term.
+//
 // Any other mention of `CONTEXT.md` passes, because it means the consumer repository's own glossary. So does an id-format
 // example in EXAMPLES, in its own document and inside its own surrounding text alone.
 // simplicity: the pointer patterns name spellings of English, so a paraphrase passes ("look the term up in `CONTEXT.md`"),
@@ -41,6 +44,7 @@ const POINTERS = [
   /superdev['’]s (?:own )?(?:glossary|`?CONTEXT\.md`?)/gi,
 ];
 
+const TERM_BEFORE = new RegExp(`${TERM} *$`);
 const PARENTHESIS = /\((?:[^()\n]|\([^()\n]*\))*\)/g;
 // The name as one whole item of a parenthesis, so a clause that only mentions the file passes.
 const ITEM = new RegExp(`(?:^|[,;:&+]|\\band|\\bor) *(?:see +)?${NAME} *(?:$|[,;:&+→*_"“]|->|and\\b|or\\b)`, 'i');
@@ -66,7 +70,8 @@ function pointers(flat) {
   const hits = [];
   for (const m of flat.matchAll(PARENTHESIS)) {
     const inner = m[0].slice(1, -1);
-    if (!ITEM.test(inner) || DESIGN_DOCUMENT.test(inner)) continue;
+    if (!ITEM.test(inner)) continue;
+    if (DESIGN_DOCUMENT.test(inner) && !TERM_BEFORE.test(flat.slice(0, m.index))) continue;
     if (ALONE.test(m[0]) && CONSUMER_GLOSSARY.test(flat.slice(Math.max(0, m.index - 80), m.index))) continue;
     hits.push(m);
   }
