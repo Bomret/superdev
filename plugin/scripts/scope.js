@@ -618,7 +618,8 @@ function run(argv, cwd, stdinJson) {
       libRunLock().verbLock(root);
       break;
     }
-    // Reads `dod.md`, the ledger, git, and the anchor's Definition of Done on stdin, and writes nothing: a shipped run's route (ADR 0263, INV-0196).
+    // Reads `dod.md`, the ledger, git, and the anchor's Definition of Done on stdin: a shipped run's route (ADR 0263, INV-0196). It writes no
+    // run state. A merge commit the repository does not hold is fetched first.
     case 'route': {
       const root = path.resolve(cwd, takeRoot(args));
       if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) fail(`route: --root "${root}" is not a directory`);
@@ -683,7 +684,8 @@ function run(argv, cwd, stdinJson) {
     case 'dod-check':
       libDodCheck().verbDodCheck(args, stdinJson);
       break;
-    // No --root: config reads one docs/agents/ document, at the working tree's top level or at --at <commit>, and writes nothing (INV-0213, INV-0196).
+    // No --root: config reads a docs/agents/ document, at the working tree's top level or at --at <commit>, and writes no run state
+    // (INV-0213, INV-0196). `posture` at a commit the repository does not hold fetches it first.
     case 'config':
       libConfig().verbConfig(cwd, args);
       break;
