@@ -400,7 +400,8 @@ standing answer that section's stops write, and it makes a relayed stop at each 
    and stop. The scope branch stays standing and unshipped.
 
 **An outside wait.** Applies to a conducted command that waits on anything outside the run: a lock, another session, or a
-test bed. It makes a relayed stop whose question names what it waits on.
+test bed. It makes a relayed stop whose question names what it waits on. A bounded wait through `scope.js ci --wait` is no
+outside wait: the command completes it inside its own step and asks nothing (INV-0192).
 
 **Every question relays.** Applies to every question or confirmation a conducted command would put to the operator, in
 prose, through a card, or in any other form, an `**Unresolved:**` item that needs the operator's decision included. Put
