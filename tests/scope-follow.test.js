@@ -913,7 +913,13 @@ test('A machine at documented follows a revision finished elsewhere back to impl
   reviseOn(f.b);
   const body = publish(f.b, DOD('[x] The first criterion — #2 — met: seen'));
   assert.deepStrictEqual(follow(f, body).lines, ['behind implementing', '  stage documented here, implementing published', '  revisions 0 here, 1 published']);
+  // An unattended batch that started before the switch loses its consent for this run.
+  const batch = /^run (\S+)$/m.exec(ok(f.a, ['afk', 'init', '--mode', 'auto', '--deadline', '100', '--version', '0.1.0', '--anchor', `#1:${BRANCH}`]))[1];
+  ok(f.a, ['afk', 'anchor', '#1', '--state', 'running', '--session', MAIN, '--run', batch]);
+  const consent = () => ok(f.a, ['afk', 'consent', SCOPE, '--session', MAIN]).trim();
+  assert.strictEqual(consent(), 'consent');
   assert.match(follow(f, body, ['--apply']).out, /^followed implementing$/m);
+  assert.strictEqual(consent(), 'none');
   assert.match(ledger(f), /\*\*Stage:\*\* implementing\n[^]*\*\*Revised:\*\* 02\n/);
   assert.match(fs.readFileSync(path.join(f.root, 'dod.md'), 'utf8'), /^- \[ \] The second criterion — #3$/m);
   assert.deepStrictEqual(follow(f, body).lines, ['current']);
