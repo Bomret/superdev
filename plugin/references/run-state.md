@@ -289,7 +289,7 @@ that fits:
 - **This machine's plan revision wrote nothing to the store and stays unfinished** → it is no reason for the stop. Once the
   operator has settled the `local` work, the next start takes the remote's news, and `/superdev:plan <anchor reference>` with
   **Revise** finishes the revision. `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" revise abort --root <run-root>` ends it
-  at once.
+  at once, except where the revision replaced a lost one: the operator then finishes it.
 - **The plan of this machine is the later one, and the anchor does not show it** → its publish is missing. Attended: ask
   whether to publish it now, per `question-form.md`'s **An acting question**. An unambiguous yes publishes this machine's run
   state (`## Publishing run state`), and the check starts again. It is the one publish a stopped start makes.
