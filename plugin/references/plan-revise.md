@@ -32,7 +32,10 @@ the store, and names its remedy.
    the same remedy.
 3. **The store calls.** Read `docs/agents/issue-tracker-plan.md`'s `## Plan revision` with `scope.js section`. It states
    **Remove a dependency**, **Change a title**, **Change the test-applicability label**, and **Close a dropped slice**. The
-   section or one of the calls missing → stop. Name each missing call and `/superdev:setup`, whose re-run offers it.
+   section or one of the calls missing → stop. Name each missing call and `/superdev:setup`, whose re-run offers it. Read
+   **List feature slices** in `docs/agents/issue-tracker.md` too. It holds **An abandoned child**, and its read asks for every
+   field that rule names. Either one missing → stop the same way, because a later read would count a dropped slice as a
+   finished one.
 4. **The run root.** `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" root <slug>` names it. Take the case that fits.
    - **It holds a `ledger.md`** → take `run-state.md`'s `## Following a run another machine moved on`. Its stop, where both
      machines have moved the run, stops here too. So does a failed anchor read, and so does `unknown <reason>`: another
