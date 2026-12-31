@@ -61,8 +61,9 @@ function sliceStarts(cwd, root, lines) {
   if (!branch) fail('the ledger names no scope branch, so the started slices are unknown');
   const base = rangeBase(gitReads(cwd), root, `refs/heads/${branch}`, baseRefOf(cwd));
   const { slices: landed } = landedSlices(cwd, root, base);
+  const marker = `/slice/${scope}/`;
   const refs = new Set(read(['for-each-ref', '--format=%(refname)', 'refs/heads', 'refs/remotes'], cwd).split('\n')
-    .map((ref) => ref.indexOf(`/slice/${scope}/`) < 0 ? '' : ref.slice(ref.indexOf(`/slice/${scope}/`) + `/slice/${scope}/`.length)));
+    .map((ref) => ref.split(marker).slice(1).join(marker)));
   // The commits a slice merge brought are the merged slice's, also where one names another slice.
   const brought = new Set([...landed.values()].filter((s) => s.byMerge).flatMap((s) => read(['rev-list', s.range, '--'], cwd).split('\n')));
   const commits = [];
