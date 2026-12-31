@@ -174,9 +174,9 @@ test('A run of unreadable commit that did not pass refuses until a later full ru
   accepts(f, root(f, [], [lost, pass]));
 });
 
-test('A git read that fails or is ended refuses with no verdict.', () => {
+test('An ended listing of the changed paths and an ended read of the verification document refuse.', () => {
   const f = fixture();
-  for (const [match, reason] of [['diff --name-only', /git could not list the paths/], ['(show|ls-tree) ', /git could not read|no verdict|ended/]]) {
+  for (const [match, reason] of [['diff --name-only', /git could not list the paths/], ['(show|ls-tree) ', /git could not read the tip's verification configuration/]]) {
     fakeGit({ match }).withPath(() => refuses(f, root(f), reason));
   }
 });
