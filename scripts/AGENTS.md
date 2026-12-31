@@ -242,8 +242,9 @@ cases, and `tests/printable-sites.test.js` the print sites no other suite reache
 `appendTrace(runRoot, record)` in `trace-log.js` is the single writer of `trace.jsonl` (ADR 0328). Only the step verbs, `open`, and a `stage set` that
 closes a step (`step` records), `scope.js test` (`start` and `run` records), `docs restart` (its `docs-restart` record), and the consent
 verbs and `merge` (`consent` records) append. `revise begin` appends a `consent` and a `revision` record, and `revise apply` a `step` record where it ends a
-step. `follow --apply` appends a `consent` record, and a `revision` record in two cases: another machine
-revised the plan, or a revision of this machine stands that wrote nothing to the store. No verb takes a caller-chosen record, except `consent withdraw` (INV-0117). Every
+step. `follow --apply` appends a `consent` record, and a `revision` record in two cases. In the first, the anchor shows a revision,
+or a step of one, that the ledger lacks, an aborted revision aside. In the second, a revision of this machine stands that wrote
+nothing to the store and that the anchor does not show. No verb takes a caller-chosen record, except `consent withdraw` (INV-0117). Every
 other ledger write appends none. Each record `appendTrace` writes also sets the run root's `run.lock` mtime to now when the lock is a regular file, so a
 working run stays live (ADR 0220, INV-0186). It creates no lock, changes no content, follows no symlink, and a failed
 refresh leaves the append's result as it was.
@@ -549,16 +550,9 @@ epic of a former lone slice, so the caller reads that record instead. `reference
 what a step does with each verdict. `--apply` switches only a machine with no work of its own: it keeps the old ledger as `ledger-<stage>-<time>.md`,
 withdraws every merge consent, and writes the published ledger without its covered tip and waiver. It then brings the branches to the remote's tips.
 A switch that was cut off leaves the old run, or one the next call finishes. A live session other than `--session` that holds the run lock
-stops it, and `--takeover` passes that lock. The switch takes each criterion's verdict from the anchor and leaves the criteria of `dod.md` as the caller brought them.
-
-The history of plan revisions decides before the stage which side is newer (ADR 0356):
-
-- A revision begun here that wrote nothing to the store makes this machine no newer one. The machine takes the news, and the revision stays unfinished.
-  It ends where another machine's revision was published first, or where the feature was submitted.
-- An abort made on another machine ends the revision here too.
-- A criterion that a revision finished elsewhere opened again is open here, unless the anchor holds a new verdict for it.
-
-The verdicts are in the header of `plugin/lib/follow.js`, and `tests/scope-follow.test.js` holds the cases.
+stops it, and `--takeover` passes that lock.
+The header of `plugin/lib/follow.js` states the verdicts, how the history of plan revisions decides before the stage (ADR 0356),
+and what the switch takes from the anchor. `tests/scope-follow.test.js` holds the cases.
 
 `wip --root <run-root>` lists the uncommitted paths of each worktree of the run and writes nothing. `wip commit --root <run-root> --tree <tree> --message-file <path>`
 commits exactly the paths named on stdin as work in progress (ADR 0354). It refuses a detached worktree, one on another branch,
@@ -1174,8 +1168,9 @@ record. Every other machine is refused until it replaces the revision, so it nei
 - **`--snapshot-less`** names a store that carries no run state. `revise replace` then replaces at once, and `revise plan` lets the
   writes start with no publish. Both print `publish gate off: …`. No verb reads the store document, so the caller compares
   that line with it. A plan stored again without the flag puts the gate back.
-- **`revise published`** reads the anchor body, read back after the publish, on stdin. It records the publish where the
-  body's last history entry equals the ledger's own, and refuses otherwise.
+- **`revise published`** reads the anchor body, read back after the publish, on stdin. It records the publish where a
+  plan is stored and the body's last history entry equals the ledger's own, and refuses otherwise. The entry of a replacement
+  needs no stored plan.
 - **`revise writing <item>`** marks a store write as started. It refuses until the publish is recorded, on an item that has
   landed, and while an earlier write of the plan has not landed. **`revise wrote <item> [--ref <reference>]`** marks the
   write as landed.
@@ -1194,25 +1189,15 @@ record. Every other machine is refused until it replaces the revision, so it nei
 - **The criteria of a replaced revision.** An earlier plan of it can have opened a criterion on the anchor already. `check`
   and `apply` refuse an envelope whose `reopened` lacks such a criterion while it stands open in the file.
 
-**The history of revisions** is one entry per event on the `**Revisions:**` line, the oldest first. `begun` and `taken` open a
-revision, `taken` for a replacement. `finished` and `aborted` end one and repeat its id. An id is random, so no comparison reads a clock.
-After the id stands a digest per criterion: on `finished` each one the revision opened again, and on a standing entry each
-one its stored plan opens. Two entries are the same where event and id agree. Of two histories the one that goes on from
-the other is the later state, and an aborted revision counts on neither side.
+**The history of revisions** stands on the ledger's `**Revisions:**` line. The header of `plugin/lib/revision-history.js` states
+its entries and their digests, and `compareHistories` there states which of two histories is the later one.
 
-**The signs of a start.** `plugin/lib/slice-start.js` reads whether a slice has started or merged, for `check` and `apply`. Any
-one sign counts, so a disagreement protects the slice. The signs of a start are these:
-
-- A row past `todo`, or a place on the ledger's `**Revised:**` line
-- A slice branch, here or as last fetched, or a pushed tip of it on record
-- A slicetree or a progress log
-- A commit of the slice on the scope branch, at every tier.
-
-A row that reads `merged`, or a landed commit of the run, shows a merged slice.
+**The signs of a start.** The header of `plugin/lib/slice-start.js` states which signs show `check` and `apply` a started or a
+merged slice.
 
 While the `**Revision:**` line stands, `refuseUnderRevision` of `ledger.js` refuses `init`, `open`, `merge`, `dod-sync`, and
-every stage move. It refuses `step set` for each step that builds on the plan. It also refuses `dod-line` on a Markdown body that publishes this
-run. `publish` and `adopt` carry the line. `tests/scope-revise.test.js` holds the cases of `revision.js`, and
+every stage move. It refuses `step set` for each step that builds on the plan.
+`publish` and `adopt` carry the line. `tests/scope-revise.test.js` holds the cases of `revision.js`, and
 `tests/scope-revise-apply.test.js` those of `revise-apply.js`.
 
 `gate check [--blocker <key>=<component>]...` reads one slice body on stdin and decides its marked gates, in

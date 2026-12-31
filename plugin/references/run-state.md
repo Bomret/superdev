@@ -153,7 +153,8 @@ the ledger and the trace unchanged.
 - `step block` records a stop and keeps the line. It takes no argument, appends a `step` record with `op` `block` and
   the standing step's `name`, and leaves the ledger unchanged. With no step standing it writes nothing and succeeds.
 - Each `step set`, each `step block` with a step standing, and each `step clear` that changes the ledger appends one
-  `step` record to the run trace. No other ledger write appends a record.
+  `step` record to the run trace, and so does a `revise apply` that ends a standing step. `revise begin` and
+  `follow --apply` append the records that end a merge consent. No other ledger write appends a record.
 - `status` prints the step beside the stage. `publish` carries the line in the snapshot, and `adopt` refuses a
   snapshot whose step is not one of the step names. A ledger without the line reads as no step started.
 - No review rule reads the line as evidence.

@@ -38,8 +38,8 @@ const { readBytes, stateOf, sameState, readSide, writeSide, withRunLock } = requ
 //   docs-restart  no further field: the run's one doc-pass review restart claim (INV-0229). Written only by `docs restart`.
 //   revision      `op` (begin): a plan revision began, so an afk record older than it gives this run no consent (ADR 0356, INV-0281).
 //                 Written by `scope.js revise begin` (lib/revision.js), and by
-//                 `scope.js follow --apply` where another machine revised the plan, or where a revision of this machine stands that
-//                 wrote nothing to the store.
+//                 `scope.js follow --apply` where the anchor shows a revision, or a step of one, that the ledger lacks, an aborted one
+//                 aside, or where a revision of this machine stands that wrote nothing to the store and that the anchor does not show.
 // A line that does not parse to an object of one of these kinds is skipped by every reader. No CLI verb takes a
 // caller-chosen record; `trace` only reads.
 const TRACE_KINDS = ['run', 'start', 'step', 'docs-restart', 'consent', 'revision'];
