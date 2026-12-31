@@ -583,7 +583,8 @@ the scope anchor, a `## Run state` section in the anchor's own body. `<run-root>
 source of truth, and the snapshot is a mirror, never a second authority.
 
 - **When** → a command that wrote the ledger publishes once, at its end.
-- **Best-effort** → a failed publish is reported once, and the run continues.
+- **Best-effort** → a failed publish is reported once, and the run continues. `run-state.md`'s **Best-effort** states the one
+  exception, a plan revision.
 - A resumed run on a clean checkout reconciles against the snapshot.
 
 **The backend mechanism.** Applies to every store. The active `docs/agents/issue-tracker.md`'s own `## Run state`

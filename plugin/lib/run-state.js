@@ -237,4 +237,4 @@ function writeAdopted(root, lines, shipped) {
   if (shipped) clearPending(root);
 }
 
-module.exports = { publishText, verbPublish, verbAdopt, hasRunState, readPublished, writeAdopted };
+module.exports = { publishText, publishedHistory, verbPublish, verbAdopt, hasRunState, readPublished, writeAdopted };

@@ -180,9 +180,12 @@ cases.conduct = [[['conduct', 'classify', '--exit', '0'], conducted, () => asser
 // revise plan stores the piped plan in the record of the revision that stands.
 const reviseRoot = path.join(tmp, 'revise-root');
 fs.mkdirSync(reviseRoot);
-fs.writeFileSync(path.join(reviseRoot, 'ledger.md'), '# Ledger\n\n**Stage:** implementing\n**Revision:** 2026-01-01T00:00:00.000Z\n**Revisions:** begun 0a1b2c3d\n');
+fs.writeFileSync(path.join(reviseRoot, 'ledger.md'), '# Ledger\n\n**Stage:** implementing\n**Branch:** feat/r1\n**Revision:** 2026-01-01T00:00:00.000Z\n**Revisions:** begun 0a1b2c3d\n');
 cases.revise = [[['revise', 'plan', '--root', reviseRoot], JSON.stringify({ envelope: {}, dod: '- [ ] x', writes: [{ item: 'a piped item' }] }),
-  () => assert.match(cli(['revise', 'writes', '--root', reviseRoot]).stdout, /^open\ta piped item\t-$/m, 'revise plan stored the piped plan')]];
+  () => assert.match(cli(['revise', 'writes', '--root', reviseRoot]).stdout, /^open\ta piped item\t-$/m, 'revise plan stored the piped plan')],
+// revise published records that the piped anchor body shows that revision, which lets a write start.
+[['revise', 'published', '--root', reviseRoot], '## Run state\n<!-- scope-run-state -->\n**Stage:** implementing\n**Branch:** feat/r1\n**Revision:** 2026-01-01T00:00:00.000Z\n**Revisions:** begun 0a1b2c3d\n<!-- /scope-run-state -->\n',
+  () => assert.strictEqual(cli(['revise', 'writing', 'a piped item', '--root', reviseRoot]).status, 0, 'revise published read the piped body')]];
 
 // gate check reads one slice body on stdin.
 cases.gate = [[['gate', 'check', '--blocker', '#5=API'], '**Gate:** base #5\n', () => assert.strictEqual(pipedOut, 'open base #5\nunsatisfied\n', 'gate check read the piped body')]];

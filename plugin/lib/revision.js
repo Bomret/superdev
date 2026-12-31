@@ -1,12 +1,13 @@
 'use strict';
 
-// revision.js: the `revise` verbs that start, record, and end a plan revision: `begin`, `plan`, `writing`, `wrote`, `writes`, and `abort` (ADR 0356).
+// revision.js: the `revise` verbs that start, record, and end a plan revision: `begin`, `plan`, `published`, `writing`, `wrote`, `writes`, and `abort` (ADR 0356).
 // `revise check` and `revise apply` are in `revise-apply.js`.
 //
 // A revision stands while the ledger holds `**Revision:** <started at, UTC>`. Its local record, `<run-root>/revision.json`, is
-// `{ id, elsewhere?, plan, states }`: `id` the one of the last entry of the revision history (`revision-history.js`), `elsewhere` true
-// where the revision began on another machine, `plan` the approved plan or null, and `states` each write's `{ state, ref? }` by its
-// item, an absent one being open. `begin` writes the record and the published run state carries the ledger's lines alone, so a
+// `{ id, elsewhere?, plan, published?, states }`: `id` the one of the last entry of the revision history (`revision-history.js`),
+// `elsewhere` true where the revision began on another machine, `plan` the approved plan or null, `published` true once the anchor
+// showed that last entry or the store carries no run state, and `states` each write's `{ state, ref? }` by its item, an absent one
+// being open. `begin` writes the record and the published run state carries the ledger's lines alone, so a
 // revision with no record of its id came from another machine or lost its record, and what it wrote to the store is unknown.
 
 const fs = require('fs');
@@ -15,7 +16,8 @@ const { fail, readPresent } = require('./refusal.js');
 const { takeOption } = require('./options.js');
 const { SESSION_ID_RE } = require('./session-transcript.js');
 const { headerRe, getHeader, insertHeader, readLines, writeLines } = require('./ledger.js');
-const { lastId, addEntry } = require('./revision-history.js');
+const { historyOf, lastId, addEntry } = require('./revision-history.js');
+const { publishedHistory } = require('./run-state.js');
 const { appendTrace, readRunTrace } = require('./trace-log.js');
 const { withRunLock } = require('./run-digest.js');
 const { writeFileAtomic } = require('./atomic-write.js');
@@ -145,8 +147,12 @@ function parsePlan(text) {
 
 // `revise plan`: stores the approved plan. A second call replaces the texts and keeps each item's state, so it may leave out no item
 // whose write has started. A machine with no record of the revision takes it over: the history gets a new entry, so the record of the
-// machine that began it matches no more once that machine follows.
-function storePlan(root, stdin) {
+// machine that began it matches no more once that machine follows. `--snapshot-less` names a store that carries no run state, where
+// no publish precedes the writes.
+function storePlan(root, args, stdin) {
+  const snapshotLess = args[0] === '--snapshot-less';
+  if (snapshotLess) args.shift();
+  if (args.length) fail(`revise plan: unrecognized argument "${args[0]}"`);
   const plan = parsePlan(stdin);
   withRunLock(root, () => {
     const lines = standing(root, 'plan');
@@ -154,7 +160,7 @@ function storePlan(root, stdin) {
     const record = own || { id: addEntry(lines, 'taken'), elsewhere: true, states: {} };
     const lost = Object.keys(record.states).find((item) => !plan.writes.some((w) => w.item === item));
     if (lost !== undefined) fail(`revise plan: the item "${visible(lost)}" has a started write, so the new plan must keep it`);
-    writeRecord(root, { ...record, plan });
+    writeRecord(root, { ...record, plan, ...(snapshotLess ? { published: true } : {}) });
     if (own === null) writeLines(root, lines);
   });
 }
@@ -169,6 +175,19 @@ function planned(root, verb) {
   return record;
 }
 
+// `revise published`: records that the anchor `body`, read back after the publish, shows this ledger's last history entry as its own
+// last one. Until then `revise writing` refuses, so no store write starts that another machine cannot know of.
+function confirmPublished(root, body) {
+  withRunLock(root, () => {
+    const record = planned(root, 'published');
+    const lines = readLines(root);
+    if (publishedHistory(body, getHeader(lines, 'Branch')).at(-1) !== historyOf(lines).at(-1)) {
+      fail('revise published: the anchor does not show this revision as its newest one; make no store write, the revision stays unfinished until /superdev:plan with Revise finishes it');
+    }
+    writeRecord(root, { ...record, published: true });
+  });
+}
+
 // `revise writing <item>` before a store write and `revise wrote <item> [--ref <reference>]` after it.
 function mark(root, sub, args) {
   const ref = sub === 'wrote' ? takeOption(args, '--ref', 'revise wrote: ') : undefined;
@@ -178,6 +197,7 @@ function mark(root, sub, args) {
   withRunLock(root, () => {
     const record = readRecord(root, standing(root, sub));
     if (record === null || record.plan === null || !record.plan.writes.some((w) => w.item === item)) fail(`revise ${sub}: the stored plan holds no item "${item}"`);
+    if (sub === 'writing' && !record.published) fail('revise writing: the anchor is not known to show this revision, so no store write starts; publish the run state and hand the anchor body read back to revise published first');
     if (sub === 'writing' && stateOf(record, item).state === 'landed') fail(`revise writing: the write "${item}" has landed already`);
     record.states[item] = sub === 'writing' ? { state: 'started' } : { state: 'landed', ...(ref === undefined ? {} : { ref }) };
     writeRecord(root, record);
@@ -215,15 +235,16 @@ function abort(root) {
   console.log('aborted');
 }
 
-const SUBS = ['begin', 'plan', 'writing', 'wrote', 'writes', 'abort'];
+const SUBS = ['begin', 'plan', 'published', 'writing', 'wrote', 'writes', 'abort'];
 
 function verbRevise(cwd, root, args, stdin) {
   const sub = args.shift();
   if (sub === 'begin') return begin(cwd, root, args);
+  if (sub === 'plan') return storePlan(root, args, stdin);
   if (sub === 'writing' || sub === 'wrote') return mark(root, sub, args);
   if (!SUBS.includes(sub)) fail(`unknown revise subcommand "${sub || ''}" — use ${SUBS.join('|')}|check|apply`);
   if (args.length) fail(`revise ${sub}: unrecognized argument "${args[0]}"`);
-  if (sub === 'plan') return storePlan(root, stdin);
+  if (sub === 'published') return confirmPublished(root, stdin);
   return sub === 'writes' ? writes(root) : abort(root);
 }
 

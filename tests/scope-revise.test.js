@@ -1,7 +1,7 @@
 'use strict';
 
-// Suite for plugin/scripts/scope.js's `revise` verbs that start, record, and end a plan revision: `begin`, `plan`, `writing`, `wrote`,
-// `writes`, and `abort` (plugin/lib/revision.js, ADR 0356, INV-0281), and for the verbs a standing revision refuses. Consent comes
+// Suite for plugin/scripts/scope.js's `revise` verbs that start, record, and end a plan revision: `begin`, `plan`, `published`, `writing`,
+// `wrote`, `writes`, and `abort` (plugin/lib/revision.js, ADR 0356, INV-0281), and for the verbs a standing revision refuses. Consent comes
 // from tests/scope-consent-setup.js. A fake `claude` first on PATH lists the sessions `sessions()` names, so a lock's holder is judged
 // by that list alone. `tests/scope-revise-apply.test.js` holds `revise check` and `revise apply`.
 
@@ -196,6 +196,37 @@ test('A second begin prints resumed with the start and leaves the ledger and the
   sessions(SESSION, OTHER);
 });
 
+// Publishes the run's state into `body` and confirms it, as a revision does before its first store write.
+const confirm = (s, body = '') => ok(on(s, ['revise', 'published'], ok(on(s, ['publish'], body))));
+
+test('No store write starts before the anchor shows the revision as its newest one, a second start included, unless the store carries no run state.', () => {
+  const s = repo();
+  const before = ok(on(s, ['publish']));
+  ok(begin(s));
+  refused(on(s, ['revise', 'published'], before), /no plan is stored/);
+  ok(on(s, ['revise', 'plan'], PLAN));
+  const blocked = () => refusedUnchanged(s, () => on(s, ['revise', 'writing', 'edit 01']), /no store write starts/, /revise published/);
+  blocked();
+  const shown = ok(on(s, ['publish']));
+  for (const body of ['', before, shown.replace(/begun [0-9a-f]{8}/, 'begun 0a1b2c3d'), shown.replace(/(begun [0-9a-f]{8})/, '$1, taken 0a1b2c3d'), shown.replaceAll('feat/alpha', 'feat/other')]) {
+    refusedUnchanged(s, () => on(s, ['revise', 'published'], body), /unfinished/);
+  }
+  // A second start, with a write already landed.
+  ok(on(s, ['revise', 'wrote', 'create new-1', '--ref', '#12']));
+  ok(begin(s));
+  blocked();
+  confirm(s);
+  ok(on(s, ['revise', 'writing', 'edit 01']));
+  ok(on(s, ['revise', 'plan'], PLAN));
+  ok(on(s, ['revise', 'writing', 'edit 01']));
+
+  const bare = repo();
+  ok(begin(bare));
+  refused(on(bare, ['revise', 'plan', '--other'], PLAN), /--other/);
+  ok(on(bare, ['revise', 'plan', '--snapshot-less'], PLAN));
+  ok(on(bare, ['revise', 'writing', 'edit 01']));
+});
+
 test('The record names every write with its state and reference, a started one apart from a landed one.', () => {
   const s = repo();
   refused(on(s, ['revise', 'plan'], PLAN), /no plan revision/);
@@ -206,6 +237,7 @@ test('The record names every write with its state and reference, a started one a
   }
   ok(on(s, ['revise', 'plan'], PLAN));
   assert.strictEqual(ok(on(s, ['revise', 'writes'])), 'open\tedit 01\t-\nopen\tcreate new-1\t-');
+  confirm(s);
   ok(on(s, ['revise', 'writing', 'edit 01']));
   ok(on(s, ['revise', 'wrote', 'edit 01']));
   ok(on(s, ['revise', 'writing', 'create new-1']));
@@ -233,6 +265,7 @@ test('An abort ends a revision that wrote nothing, lets the next step start, and
     const w = repo();
     ok(begin(w));
     ok(on(w, ['revise', 'plan'], PLAN));
+    confirm(w);
     ok(on(w, ['revise', mark, 'edit 01']));
     refusedUnchanged(w, () => on(w, ['revise', 'abort']), /edit 01/);
   }

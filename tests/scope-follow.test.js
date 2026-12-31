@@ -1012,8 +1012,9 @@ test('A revision another machine took over is ended or finished by no record of 
   assert.strictEqual(revise(f.b, ['plan'], { input: PLAN }).status, 0);
   assert.match(followOn(f.a, publish(f.b)), /^followed implementing$/m);
   assert.strictEqual(revise(f.a, ['plan'], { input: PLAN }).status, 0);
-  for (const mark of ['writing', 'wrote']) assert.strictEqual(revise(f.a, [mark, 'create 03']).status, 0);
   const body = publish(f.a);
+  assert.strictEqual(revise(f.a, ['published'], { input: body }).status, 0);
+  for (const mark of ['writing', 'wrote']) assert.strictEqual(revise(f.a, [mark, 'create 03']).status, 0);
   assert.match(followOn(f.b, body), /^followed implementing$/m, 'the takeover is news to the first machine');
   assert.match(revise(f.b, ['abort']).stderr, /holds no record of the revision/);
   assert.match(revise(f.b, ['begin', '--session', MAIN]).stdout, /^resumed \S+ no-record$/m, 'a second start reads the store first');
@@ -1053,7 +1054,27 @@ test('A step that ends on another machine publishes nothing over a revision it d
   assert.strictEqual(publishInto(f.b, body), null, 'an abort over a takeover');
 });
 
-test('A step that ends on another machine publishes nothing over a finished revision, and publishes over another run\'s state.', () => {
+test('A takeover whose publish failed starts no store write, so the machine that began the revision aborts over none.', () => {
+  const f = fixture();
+  const revise = (repo, args, input = '') => cli(repo, ['revise', ...args, '--root', rootOf(repo)], { input });
+  reviseOn(f.b, { finish: false });
+  assert.strictEqual(revise(f.b, ['plan'], PLAN).status, 0);
+  const begun = publish(f.b);
+  assert.match(followOn(f.a, begun), /^followed implementing$/m);
+  assert.strictEqual(revise(f.a, ['plan'], PLAN).status, 0);
+  // The publish of the takeover fails, so the anchor still shows the first machine's state.
+  assert.notStrictEqual(revise(f.a, ['published'], begun).status, 0);
+  assert.match(revise(f.a, ['writing', 'create 03']).stderr, /revise published/);
+  assert.match(revise(f.a, ['writes']).stdout, /^open\tcreate 03\t-$/m);
+  // Once it lands, the first machine no longer ends the revision.
+  const taken = publishInto(f.a, begun);
+  assert.strictEqual(revise(f.a, ['published'], taken).status, 0);
+  assert.strictEqual(revise(f.a, ['writing', 'create 03']).status, 0);
+  assert.match(followOn(f.b, taken), /^followed implementing$/m);
+  assert.notStrictEqual(revise(f.b, ['abort']).status, 0);
+});
+
+test('A step that ends on another machine publishes nothing over a finished revision,and publishes over another run\'s state.', () => {
   const f = fixture();
   reviseOn(f.b);
   const body = publish(f.b);
@@ -1088,6 +1109,8 @@ test('Of two revisions begun or taken over at once, the one published first stan
   for (const repo of [f.a, f.b]) {
     fs.rmSync(path.join(rootOf(repo), 'revision.json'), { force: true });
     run(repo, ['revise', 'plan'], { input: PLAN });
+    // Each reads its own publish back before the other's lands.
+    run(repo, ['revise', 'published'], { input: publish(repo) });
   }
   body = publish(f.b);
   run(f.a, ['revise', 'writing', 'create 03']);

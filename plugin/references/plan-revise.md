@@ -95,10 +95,9 @@ to the store before it.
    anchor's whole new Definition of Done, the lines of every repository included. `writes` lists
    every store write of `## 4. The writes` in its order, each `{"item": "<name>", …}` with a unique name, such as `create
    05`, `edge 05 02`, `section 03 ## Acceptance`, or `drop 04`. Each carries what the write needs: its target's reference, its new text, and,
-   for a change, the text the operator saw as the old one. Then publish the run state (`run-state.md`'s `## Publishing run
-   state`), so another machine reads the revision as begun. **`publish` refuses** (`run-state.md`'s **A publish over a newer
-   plan**) → another machine has begun or taken over a revision since entry check 4. Make no store write, say so, and end on
-   `/superdev:plan <anchor reference>` with **Revise**, which follows that revision first.
+   for a change, the text the operator saw as the old one. On a store that declares itself snapshot-less (`run-state.md`'s
+   **A snapshot-less store has nothing to write**), run it as `revise plan --snapshot-less`. Then go on at `## 4. The
+   writes`.
 
 **An abort.** Applies to a no at item 5 and to an operator who ends the revision at a second start. Run `revise abort`. It
 refuses once a store write has started, and the stored plan then stays the one to finish. After an abort, take these two in
@@ -124,8 +123,23 @@ states, and hand `dod-own`'s output as the file.
 
 ## 4. The writes
 
-Applies once the plan is stored, and to a second start. Make the writes in this order. The plan document's `## Plan
-revision`, `## Creating issues`, `## Anchor lines`, and `## Append mode` state the calls.
+Applies once the plan is stored, and to a second start. Take **The publish before the writes** first. Then make the writes in
+this order. The plan document's `## Plan revision`, `## Creating issues`, `## Anchor lines`, and `## Append mode` state the
+calls.
+
+**The publish before the writes.** Applies to every start, before its first store write, also where earlier writes have
+landed. No store write starts until the anchor shows this revision as its newest one, so every other machine stops on it.
+Where `<run-root>/revision.json` holds `"published": true`, that is done: go on.
+
+1. **Publish** the run state, per `run-state.md`'s `## Publishing run state`.
+2. **Read it back.** Read the anchor's body with the store's own `## Run state` read call, decoded straight to a `mktemp`
+   file, and run `revise published < <file>`. Exit 0 lets the writes start. `revise writing` refuses before it.
+3. **A failed or refused step** → make no store write. Say that the revision is unfinished and why its publish did not land,
+   and end on `/superdev:plan <anchor reference>` with **Revise**, as **A failed write** does. Where `publish` refused over a
+   newer plan (`run-state.md`'s **A publish over a newer plan**), say that another machine has begun or taken over a revision,
+   and that the next start follows it first.
+
+**The writes in their order.** Applies once the publish has landed.
 
 1. **The epic**, on a single-slice feature that gains a slice: **A single-slice feature** below.
 2. **New slices**, after the cap check of `## Creating issues`. Each is created complete: its body in the form of
@@ -197,8 +211,9 @@ Applies to `resumed <started at>` from `revise begin`.
   interview` on.
 - **A plan stored** → it is the plan the operator approved. Show it with `revise writes`, and say that the open writes
   follow. Ask nothing that approval settled. Take the envelope, the texts, and the writes from `<run-root>/revision.json`.
+  Take `## 4. The writes`' **The publish before the writes** before the first of them.
 
-**The remaining writes.** Applies to each line `revise writes` prints, in its order.
+**The remaining writes.** Applies once that publish has landed, to each line `revise writes` prints, in its order.
 
 - **`landed`** → make no write.
 - **`open`** → **Each write**.

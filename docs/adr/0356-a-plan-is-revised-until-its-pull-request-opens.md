@@ -4,7 +4,7 @@
 
 **Amends:** [ADR 0004](0004-plan-append-semantics.md), whose append refuses every feature past `planned` and creates
 new records alone. [ADR 0042](0042-run-state-is-mirrored-to-the-scope-anchor.md), whose `publish` prints the run-state
-section alone and leaves the merge into the anchor body to `kb-patch.js`.
+section alone and leaves the merge into the anchor body to `kb-patch.js`, and whose publish is always best-effort.
 
 **Context.** A run meets evidence that contradicts its plan, such as a wrong specification or a missing slice. No step
 can change the plan of a started run, on any slice store. Operators therefore edited issues by hand, and the store and
@@ -32,6 +32,10 @@ the run disagreed while the run went on building.
    the ledger lacks, because the step that publishes then began before the revision.
 9. A finished revision's entry names each criterion the revision opened again, as a digest of its text. A machine that
    follows opens those criteria and keeps every other verdict.
+10. No store write of a revision starts until its publish has landed. The anchor, read back, must show the ledger's newest
+    history entry as its own newest one. `revise published` checks this, and `revise writing` refuses until it has passed. A
+    failed publish leaves the revision unfinished, and a second start publishes first. A store that carries no run state is
+    exempt.
 
 **Considered options.**
 
@@ -45,9 +49,14 @@ the run disagreed while the run went on building.
   terms hold no feature content, so nothing would notice the change.
 - *A count of revisions, or the start time, to order two states.* It needs no history. A count lost because two machines
   that act on one revision at once reach the same count. The time lost because the clocks of two machines differ.
+- *A best-effort publish before the store writes, as every other publish is.* A revision then needs no working anchor
+  write. It lost because the machine that began the revision could abort it after another machine had written to the
+  store, and the next step passed over a half-revised plan.
 
 **Consequences.** The stage of a run can fall, so a reader takes a stage as the current state and never as proof that a
 later step has not run before. From `submitted` on, a new feature that waits on this one stays the remedy.
+
+A revision depends on the anchor write. Where it fails, the revision waits until it succeeds, and the run waits with it.
 
 Two machines can still revise one plan at once, because no store offers a conditional write. The one that publishes first
 goes on. The other gives way while it wrote nothing to the store, and an operator decides where it did.

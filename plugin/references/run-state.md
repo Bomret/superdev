@@ -294,7 +294,7 @@ command made.
 - An exit a command reaches with no closer after such a write publishes at that exit.
 - Implement also publishes right after its entry writes `**Stage:** implementing`.
 - Plan publishes at its **The last act**, after `step clear`, only when its `prototype push` recorded a branch. A plan
-  revision publishes where `plan-revise.md` names it: once its plan is stored, before its first store write, and after the
+  revision publishes where `plan-revise.md` names it: before its first store write, a second start included, and after the
   `revise apply` or `revise abort` that ends it. A revision that ends before its plan is stored publishes nothing, because the
   anchor never showed it as begun.
 - The main loop publishes for a review step and a document step, per `step-dispatch.md`'s **The step's handover**.
@@ -332,6 +332,10 @@ operator adds included. An operator note belongs outside the section.
 retry it, and continue the run: the ledger drives control flow. A `publish` that refuses on ordinary anchor
 content (a duplicate heading, an unterminated fence, a setext-titled section it cannot see the end of) is the same
 best-effort failure, never a stop.
+
+- **The exception** → the publish before a plan revision's store writes. Until it has landed, no store write of the revision
+  starts, and a failure ends the command with the revision unfinished (`plan-revise.md`'s **The publish before the
+  writes**).
 
 **Slice rows are not published on their own.** Applies to every slice status write. Publish nothing per slice. Both
 execution playbooks' **Resume** step cross-checks the ledger against the slices git holds, and the
