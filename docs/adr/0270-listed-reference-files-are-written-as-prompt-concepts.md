@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0367](0367-shipped-prose-cites-no-document-an-install-lacks.md), which removes every ADR and
+invariant id from shipped prose.
+
 **Amended by:** [ADR 0271](0271-plan-review-and-doc-pass-references-are-written-as-prompt-concepts.md)
 
 **Amends:** [ADR 0190](0190-listed-skill-files-are-written-as-prompt-concepts.md), whose convention now also

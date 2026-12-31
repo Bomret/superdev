@@ -2199,3 +2199,12 @@ Statement: A run has at most one open pull request. Where the repository names a
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges the open and the takeover; the merge verb's stage refusal is pinned by its own suite
 Paths: plugin/agents/submit-pr-step.md, plugin/agents/ship-step.md, plugin/references/run-handoff.md, plugin/references/review-scope-*.md, plugin/lib/merge.js
+
+### INV-0286
+
+Class: compatibility
+Concepts: Prompt concept, Moved rule name
+Statement: The Markdown under `plugin/skills/`, `plugin/agents/`, and `plugin/references/`, `AGENTS.md` files excepted, cites no document of superdev's own repository that an install lacks. It points its reader to no definition of a superdev term in `CONTEXT.md`. It names no ADR or invariant number, except in an example that shows an id's format. It names no entry of `docs/known-issues.md`. A rule a store document cannot override carries the marker `(binding)` (ADR 0367).
+Breaks: silently
+Check: scripts/drift-check.js `shipped-citations`
+Paths: plugin/skills/**, plugin/agents/**, plugin/references/**
