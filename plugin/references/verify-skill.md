@@ -1,10 +1,10 @@
 # Verify skill
 
-**The verify skill.** Applies to every reader of this file. A repository's **verify skill** (CONTEXT.md) holds the procedure to start, drive, inspect, and stop its running app (ADR 0277). This file owns where its path is recorded, what the file holds, how a builder or a fixer follows it, and what setup does with it.
+**The verify skill.** Applies to every reader of this file. A repository's **verify skill** holds the procedure to start, drive, inspect, and stop its running app. This file owns where its path is recorded, what the file holds, how a builder or a fixer follows it, and what setup does with it.
 
 ## The section
 
-**The section.** Applies to `docs/agents/verification.md`'s `## Verify skill` section. It holds one repository-relative path to a skill file, or `none`, in a backtick span. It never holds a fenced block, because the full and focused readers take the document's fences by index (INV-0069).
+**The section.** Applies to `docs/agents/verification.md`'s `## Verify skill` section. It holds one repository-relative path to a skill file, or `none`, in a backtick span. It never holds a fenced block, because the full and focused readers take the document's fences by index.
 
 ````markdown
 ## Verify skill
@@ -52,7 +52,7 @@ disable-model-invocation: true
 
 ## Following the skill
 
-**Who follows it.** Applies to every builder or fixer handed a skill path other than `none`. A builder follows it on a `behavior` slice: the implementer on a slice dispatch or a slice fix dispatch, and the controller building the slice inline. A fixer follows it when a finding in its list changes behavior (**A behavior-changing finding**): the implementer on a review fix dispatch or a closing batch dispatch, and the controller fixing inline where that dispatch was denied. Follow it against your own change after your final test run and before your self-check or report. Following the skill is no test run (INV-0017 governs test runs alone). An implementer reports each concern this section names as `DONE_WITH_CONCERNS` and names it, and the controller following inline names it in its own report.
+**Who follows it.** Applies to every builder or fixer handed a skill path other than `none`. A builder follows it on a `behavior` slice: the implementer on a slice dispatch or a slice fix dispatch, and the controller building the slice inline. A fixer follows it when a finding in its list changes behavior (**A behavior-changing finding**): the implementer on a review fix dispatch or a closing batch dispatch, and the controller fixing inline where that dispatch was denied. Follow it against your own change after your final test run and before your self-check or report. Following the skill is no test run, so the rules on test runs do not govern it. An implementer reports each concern this section names as `DONE_WITH_CONCERNS` and names it, and the controller following inline names it in its own report.
 
 **A behavior-changing finding.** Applies to every reader that decides whether a finding changes behavior: the fixer and the scope review's report check. A finding changes behavior when it is no mechanical finding (`skills/implement/SKILL.md`'s **A mechanical finding**) and its fix touches a file outside the test paths and outside documentation. The test paths are `docs/agents/verification.md`'s `## Test paths`, the defaults where it has none, and documentation is the `AGENTS.md` hierarchy, `README.md`, and `docs/`.
 

@@ -149,7 +149,7 @@ deploy can verify it (`ceiling:`), or that an attended operator accepted it as u
 evidence the report gathered. The anchor's checklist carries the same note, so word it as `neutral-text.md`'s `## The
 rule` states. A bare tick with no note is invalid, and a writer never writes one.
 
-**A line's state is read from its note, never from its checkbox** (ADR 0247, INV-0190). Applies to every command that
+**A line's state is read from its note, never from its checkbox.** Applies to every command that
 judges a line open or settled, from `dod.md` or from the scope anchor's lines. The note's label is the text right
 after the line's leftmost ` — [<tag> — ]` boundary, taking whichever of the tagged and untagged boundaries leaves the
 shorter criterion, as `lib/dod-line.js`'s parser reads it, matched as a whole label and never as a substring.
@@ -236,7 +236,7 @@ authoritative. An anchor line **pairs** with a `dod.md` line by criterion text a
   the tags differ.
 - **A new owner.** `dod-merge` makes no such pair where the anchor's tag names a slice the `dod.md` tag does not name,
   unless the run's ledger, or the run state in the body `--anchor-body` names, reads that slice `merged`. The anchor's line then stands as the anchor holds it, because the
-  verdict in `dod.md` was given under another owner (INV-0004). A slice id and the store reference of its ledger row name
+  verdict in `dod.md` was given under another owner. A slice id and the store reference of its ledger row name
   one slice, so a tag rewritten into store notation still pairs. An id no row resolves ends no pair.
 - **Several candidates** → the lines are ambiguous, and none of them pairs.
 - **The merge's first pass.** `dod-merge` first pairs lines as written, runs of whitespace aside. An anchor line pairs
@@ -250,7 +250,7 @@ by criterion text and tag, the tag matching always: `dod-sync` and `route` take 
 with the `dod.md` line's tag and `--component` with the run's component. A plain `scope` or `docs` tag in `dod.md` pairs
 with its own `scope (<component>)` or `docs (<component>)` line on the anchor. A sibling repository's line is no
 `dod.md` line's pair, so it is never paired, synced, or reported unpaired, and it stays exactly as it was, its note
-included (INV-0004, INV-0015).
+included.
 
 **The anchor sync.** Applies to every command that runs the sync. It is one **Edit an issue's body** of the scope anchor
 through the store document's rule, its producer `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-sync --root
@@ -259,7 +259,7 @@ verdict and the note of `dod.md`. The line keeps its own criterion text and tag.
 stays as it is. A `dod.md` line with no verdict is not copied.
 
 - **A body that is a structured document** (`plan-contract.md` → *Structured bodies*) → the producer is
-  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-sync --adf --root <run-root>` (INV-0277). It runs once on the whole document, and it also replaces a store document's edit
+  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-sync --adf --root <run-root>`. It runs once on the whole document, and it also replaces a store document's edit
   of one line.
 - **The report.** The verb names on stderr, with tag and criterion, each line of these kinds, all left unchanged: a
   `dod.md` line with no anchor line, an ambiguous one, and a line judged on the anchor alone. The report of the command that ran the sync
@@ -282,7 +282,7 @@ These commands run the sync:
 **An older plan.** Applies to every anchor sync and every anchor tick. `dod-sync`, and `dod-line` on an anchor body, refuse
 where the anchor's `## Run state` section shows a plan revision, or a step of one, that this run does not hold, and while a
 plan revision stands in this run. They print no body, so the edit stops. `dod.md` can hold the verdict of a criterion the
-revision opened again (INV-0004). The refusal is a failed edit: report it once, and go on. The verdicts stay in `dod.md`, and
+revision opened again. The refusal is a failed edit: report it once, and go on. The verdicts stay in `dod.md`, and
 the first sync after this machine followed the revision (`run-state.md`'s `## Following a run another machine moved on`)
 writes the ones that still stand.
 

@@ -1,7 +1,7 @@
 # Tool-neutral text
 
 A team can share its slice store, its pull requests, and its repository with people who do not run superdev. This file
-states how a command words the text those people read (ADR 0343, ADR 0348, INV-0269).
+states how a command words the text those people read.
 
 ## The rule
 

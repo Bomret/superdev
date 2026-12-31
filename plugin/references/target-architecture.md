@@ -5,10 +5,10 @@
 
 # Target architecture — the form and the deep-module vocabulary
 
-A repository's **Target architecture** (`CONTEXT.md`) lives in `docs/architecture.md`. This file states its form and
-the vocabulary its readers share. `/superdev:plan` writes the file by this form, the doc pass corrects its dead paths and
-its Divergences part (`doc-pass.md`'s **The target architecture**), and every other reader judges a file by it (ADR
-0323, ADR 0347).
+A repository's **Target architecture**, the shape its code is meant to have, lives in `docs/architecture.md`. This file
+states its form and the vocabulary its readers share. `/superdev:plan` writes the file by this form, the doc pass
+corrects its dead paths and its Divergences part (`doc-pass.md`'s **The target architecture**), and every other reader
+judges a file by it.
 
 ## The form
 
@@ -61,8 +61,9 @@ removes that divergence's row.
 **The terms.** Applies to every reader of a target, and to the planner, the implementer, and the reviewer when they
 weigh structure. Use each term in this sense alone:
 
-- **Module** — a unit with an interface and an implementation, at any scale, as `CONTEXT.md` defines it. The design
-  sketch's **Component** is a different thing, and keeps its own name.
+- **Module** — a unit with an interface and an implementation, at any scale: a function, a package, or a slice of
+  the system through every tier. The design sketch's **Component** (`design-sketch.md`'s **A component card**) is a
+  different thing, and keeps its own name.
 - **Interface** — everything a caller must know to use a module: its signatures, its invariants, its errors, and its
   ordering rules.
 - **Implementation** — the code behind the interface, which a caller never needs to know.

@@ -13,9 +13,9 @@ alone.
 
 - **`agents/doc-writer.md`**, dispatched by `/superdev:document` on every live run of either tier, plus audit mode,
   bootstrap mode, any fix round, and every ad-hoc invocation. Two live runs dispatch no writer:
-  - A scope that changes only test paths gets no pass (ADR 0252).
+  - A scope that changes only test paths gets no pass.
   - A `lite` run whose inline pass `scope.js docs fresh` reads `fresh`, with no `docs` line open, has its list
-    reader-tested instead (ADR 0301).
+    reader-tested instead.
 - **`references/implement-lite.md`**, where the `lite` controller performs the pass in its own context as the last
   step of the run.
 
@@ -125,7 +125,7 @@ where the hierarchy owns it. Every target is part of the pass's work, never an o
 **The top-level docs.** Applies to the top-level in-repo docs the change affects. Update them: `README.md`, whose
 usage and examples must match real behaviour, and any `CONTRIBUTING` or `docs/*.md` that drifted.
 
-**The search.** Applies to a git range (ADR 0347). List the names and rules the range changed, removed, or renamed.
+**The search.** Applies to a git range. List the names and rules the range changed, removed, or renamed.
 Search the repository's docs and comments for each one in its old wording with `git grep -F`. Correct every stale text
 the search or your reading meets, in any doc and any code comment, whether or not the range made it stale.
 
@@ -150,7 +150,7 @@ leave it as it stands.
 **The target architecture.** Applies to a `docs/architecture.md` that carries the marker
 `${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s **The marker** states, in every mode: a range, an area
 path, a full reconcile, an audit, bootstrap, and a fix round. Make only the edits below, each with evidence from the
-code that the report names (INV-0246, INV-0247). They override **The top-level docs** above, which reaches `docs/*.md`.
+code that the report names. They override **The top-level docs** above, which reaches `docs/*.md`.
 
 - **A path that resolves to nothing** → write the path the code moved to, where the history or the tree shows it
   plainly. Report a path with no such successor, and leave it.

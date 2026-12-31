@@ -1,12 +1,12 @@
 # Question form
 
-**Who reads it.** Applies to every skill, reference, and main loop that asks the operator a question. Read this file whole before the first question. It owns the form a question takes, a **Card** or prose (ADR 0338, INV-0260). The asking file owns the question, its options, and what each answer does.
+**Who reads it.** Applies to every skill, reference, and main loop that asks the operator a question. Read this file whole before the first question. It owns the form a question takes, a **Card** or prose. A card is a question asked through the `AskUserQuestion` tool and answered with a click. The asking file owns the question, its options, and what each answer does.
 
 ## The two kinds
 
-**A composed question.** Applies to a question you word yourself in an interview (CONTEXT.md *Composed question*). Ask it in prose, always. `cross-exam.md` owns what it carries: the vetting shown before it, the recommended answer and its reason first, and the two-option cap.
+**A composed question.** Applies to a question you word yourself in an interview. Ask it in prose, always. `cross-exam.md` owns what it carries: the vetting shown before it, the recommended answer and its reason first, and the two-option cap.
 
-**A required question.** Applies to a question a skill requires by name (CONTEXT.md *Required question*). It keeps its fixed option set and is asked every time, in either form. Its form follows **The card limit**.
+**A required question.** Applies to a question a skill requires by name. It keeps its fixed option set and is asked every time, in either form. Its form follows **The card limit**.
 
 ## The card
 
@@ -18,7 +18,7 @@
 
 **Context above the card.** Applies to every card. Put the context and the evidence in prose above the card, in the same message. The card carries the question and its options alone.
 
-**A registered question.** Applies to a question whose text a verb recorded before it is asked: the ship question, which the step agent registers with `scope.js consent pending` before its marker (ADR 0341). Ask that text unchanged, and use the recorded yes label `Yes, ship it` unchanged. The question is one short sentence and its labels are short, so it always fits a card. Asked in prose, where `AskUserQuestion` is absent or denied, its yes is `Yes, ship it` typed as the reply. On an attended run, read an answer in other words by `merge-approval.md` before it counts as a no.
+**A registered question.** Applies to a question whose text a verb recorded before it is asked: the ship question, which the step agent registers with `scope.js consent pending` before its marker. Ask that text unchanged, and use the recorded yes label `Yes, ship it` unchanged. The question is one short sentence and its labels are short, so it always fits a card. Asked in prose, where `AskUserQuestion` is absent or denied, its yes is `Yes, ship it` typed as the reply. On an attended run, read an answer in other words by `merge-approval.md` before it counts as a no.
 
 ## No card
 

@@ -8,8 +8,7 @@
 # Design sketch
 
 A living HTML page that shows the operator the design the interview holds, and why. `skills/brainstorm/SKILL.md` and
-`skills/plan/SKILL.md` read this once the operator said yes to their design sketch question, or asked for a page later
-(ADR 0324).
+`skills/plan/SKILL.md` read this once the operator said yes to their design sketch question, or asked for a page later.
 
 **The reader.** Applies to every page. Write it for the operator running the interview. It draws what the feature is
 made of and why it takes that shape. The epic's `## Slice graph` and `## Touch map` are unaffected by it.
@@ -146,7 +145,8 @@ warrants it.
 
 ### Components
 
-**A component card.** Applies to every **component** (`CONTEXT.md`) the design adds, changes, or deletes. Write one
+**A component card.** Applies to every **component** the design adds, changes, or deletes. A component is a unit of the
+repository that acts, such as a class, a package, a command file, a hook, or a service. Write one
 `components/<name>`, its `name` field equal to the component's node label in the diagrams. The renderer derives the
 card's status from that node's mark and lists its interactions from the after diagram's outgoing edges.
 

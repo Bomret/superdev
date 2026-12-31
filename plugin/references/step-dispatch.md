@@ -1,6 +1,6 @@
 # Step dispatch
 
-Applies to the main loop of every chain command that runs as a **Step agent** (CONTEXT.md): `/superdev:review` in scope mode, `/superdev:document`, `/superdev:submit-pr`, `/superdev:ship`, `/superdev:verify-ship`, and `/superdev:wrap-up` (ADR 0333). The command's skill is a thin entry that reads this file, dispatches `superdev:<step>-step`, and acts on its **Step marker**. The agent's own body states its step. A step agent reads no part of this file.
+Applies to the main loop of every chain command that runs as a **Step agent**, a plugin agent that runs one chain step in a fresh context: `/superdev:review` in scope mode, `/superdev:document`, `/superdev:submit-pr`, `/superdev:ship`, `/superdev:verify-ship`, and `/superdev:wrap-up`. The command's skill is a thin entry that reads this file, dispatches `superdev:<step>-step`, and acts on its **Step marker**, the last line of the agent's reply (`## The marker`). The agent's own body states its step. A step agent reads no part of this file.
 
 - `<step>`: the chain step's name, such as `review`, as the agent's `name:` writes it with `-step` after it.
 - `<main session>`: the session id of the main conversation, `${CLAUDE_SESSION_ID}`.
@@ -8,7 +8,7 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 
 ## The dispatch
 
-**The dispatch call.** Applies to every start of a step, whether the operator typed it or a predecessor's marker named it. Call the `Agent` tool with `subagent_type` `superdev:<step>-step` and `run_in_background` set to `false`, because a main-session call that sets none can run in the background (`docs/known-issues.md`). Wait for the return before any other act but **The operator's words during a wait**. A result that arrives as a background completion is the same return: read it through **The marker** once it arrives.
+**The dispatch call.** Applies to every start of a step, whether the operator typed it or a predecessor's marker named it. Call the `Agent` tool with `subagent_type` `superdev:<step>-step` and `run_in_background` set to `false`, because a main-session call that sets none can run in the background. Wait for the return before any other act but **The operator's words during a wait**. A result that arrives as a background completion is the same return: read it through **The marker** once it arrives.
 
 **The size of a dispatch.** Applies before every dispatch call, the fresh one after **A resume that fails** included. Read `${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md` once per session, and again after a compaction or a resume, and size the step agent by it.
 
@@ -30,7 +30,7 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 
 **An unfinished plan revision.** Applies to every start of a step on a live run, right after **Another machine's progress**: review, document, submit-pr, and ship alike. Take `scope-mode.md`'s **A standing revision**, whose stop makes no dispatch.
 
-**The early draft.** Applies to a run at stage `merged` whose `pr` field reads `absent`, where the `## CI` section of `docs/agents/verification.md` at the scope branch's tip names a check (`test-selection.md`'s `## CI`). Two callers make it: run handoff before it starts the review, and `/superdev:review` before it dispatches a review the operator started (ADR 0360, INV-0285). Dispatch `superdev:submit-pr-step` with `open: draft`, the scope as `arguments:`, and the posture, wrapped in an after-step pair with the id `submit-pr-draft`.
+**The early draft.** Applies to a run at stage `merged` whose `pr` field reads `absent`, where the `## CI` section of `docs/agents/verification.md` at the scope branch's tip names a check (`test-selection.md`'s `## CI`). Two callers make it: run handoff before it starts the review, and `/superdev:review` before it dispatches a review the operator started. Dispatch `superdev:submit-pr-step` with `open: draft`, the scope as `arguments:`, and the posture, wrapped in an after-step pair with the id `submit-pr-draft`.
 
 - **`step: draft open`** → go on to the review.
 - **`step: draft none <reason>`** → say once in the report that the run has no pull request yet, with the reason, and go on to the review.
@@ -75,7 +75,7 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 - **`--unattended`**: block, per `scope-mode.md`'s `## Unattended`.
 - **`--conducted`**: print `conducted: question <line>` naming the failure as the session's last line.
 
-**No `Agent` tool.** Applies to a step agent that dispatches workers, when its own tool list lacks `Agent` at run time. It ends on a blocked stop that names `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`, which the operator raises to 3 or more (ADR 0333). The main loop acts on that return's marker like any other.
+**No `Agent` tool.** Applies to a step agent that dispatches workers, when its own tool list lacks `Agent` at run time. It ends on a blocked stop that names `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`, which the operator raises to 3 or more. The main loop acts on that return's marker like any other.
 
 ## The relay
 
@@ -91,7 +91,7 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 
 ## The ship question
 
-**Asking the ship question.** Applies to every `step: ship-question` line, from any step: submit-pr, document at `submitted`, a conducted review at `submitted`, and ship's own question on an `asked` start or a conducted start. The step agent registered the question before it wrote the marker (`document-procedure.md`'s **The ship-question registration**), so the main loop asks it and registers nothing. The hook records a consent only from an answer to the registered question (ADR 0334, ADR 0341).
+**Asking the ship question.** Applies to every `step: ship-question` line, from any step: submit-pr, document at `submitted`, a conducted review at `submitted`, and ship's own question on an `asked` start or a conducted start. The step agent registered the question before it wrote the marker (`document-procedure.md`'s **The ship-question registration**), so the main loop asks it and registers nothing. The hook records a consent only from an answer to the registered question.
 
 - **Attended, either source**: ask the marker's question line, character for character, as the question. Its form follows `question-form.md`'s **A registered question**.
 - **On a card**: the yes option's label is `Yes, ship it`, first, and the no option second.
@@ -101,7 +101,7 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 - **`--unattended`**: the step takes no ship question, so a marker of this kind is **A failed return**.
 - **`--conducted`**: print `conducted: ship-question <line>`, and start no ship.
 
-**The answer.** Applies to the operator's answer to a registered ship question. The consent hook records the card's `Yes, ship it`, `Yes, ship it` typed in this session, and a typed `/superdev:ship <slug>`. Attended, read an answer in other words by `merge-approval.md`'s `## An answer to a ship question` first: an approval it recorded is **A recorded approval** below. `scope.js merge` reads the record (ADR 0334, ADR 0341, ADR 0345).
+**The answer.** Applies to the operator's answer to a registered ship question. The consent hook records the card's `Yes, ship it`, `Yes, ship it` typed in this session, and a typed `/superdev:ship <slug>`. Attended, read an answer in other words by `merge-approval.md`'s `## An answer to a ship question` first: an approval it recorded is **A recorded approval** below. `scope.js merge` reads the record.
 
 - **The card's yes or a typed `Yes, ship it`, to `ship-step`'s own marker**, attended (its question on an `asked` start) → **The relay** sends it to that agent, which reads the consent and merges.
 - **The card's yes or a typed `Yes, ship it`, from any other step** → dispatch `superdev:ship-step` through **The dispatch** with the scope as `arguments:`, `start:` `chained`, and the posture the question was asked in.
