@@ -15,7 +15,7 @@ Applies to every start. You drop one target the operator no longer wants: you re
 - **Scope anchor**: `${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s `## Scope anchor`.
 - **Intent record**: `${CLAUDE_PLUGIN_ROOT}/references/store-records.md`'s `## Intent record`.
 - **Absorbed record**: `${CLAUDE_PLUGIN_ROOT}/references/store-records.md`'s `### Absorbed`.
-- **Prototype detour**: a throwaway artifact an interview built in a worktree of its own, on a `prototype/<slug>` branch, to answer one design question.
+- **Prototype detour**: the opening of `${CLAUDE_PLUGIN_ROOT}/references/prototype.md`. It runs on a `prototype/<slug>` branch.
 - **A lone record**: a triage record or a plain issue, by `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## What a reference names`.
 - **Run root**: `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## A live scope run`.
 - **The verb**: `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" abandon`. Its `inventory` and `apply` subverbs own the local items and the run's remote branches, the item lines and marks, the outcome lines, and the exits (`lib/abandon.js`'s header). Print what it prints and restate none of it.
