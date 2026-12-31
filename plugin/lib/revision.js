@@ -1,23 +1,20 @@
 'use strict';
 
-// revision.js: the `revise` verbs that start, record, and end a plan revision: `begin`, `plan`, `published`, `writing`, `wrote`, `writes`, and `abort` (ADR 0356).
+// revision.js: the `revise` verbs that start, record, and end a plan revision: `begin`, `replace`, `plan`, `published`, `writing`, `wrote`, `writes`, and `abort` (ADR 0356).
 // `revise check` and `revise apply` are in `revise-apply.js`.
 //
-// A revision stands while the ledger holds `**Revision:** <started at, UTC>`. Its local record, `<run-root>/revision.json`, is
-// `{ id, elsewhere?, plan, published?, states }`: `id` the one of the last entry of the revision history (`revision-history.js`),
-// `elsewhere` true where the revision began on another machine, `plan` the approved plan or null, `published` true once the anchor
-// showed that last entry or the store carries no run state, and `states` each write's `{ state, ref? }` by its item, an absent one
-// being open. `begin` writes the record and the published run state carries the ledger's lines alone, so a
-// revision with no record of its id came from another machine or lost its record, and what it wrote to the store is unknown.
+// A revision stands while the ledger holds `**Revision:** <started at, UTC>`, and `revision-record.js` holds its local record.
+// `replace` alone acts on a revision that has none here.
 
 const fs = require('fs');
 const path = require('path');
-const { fail, readPresent } = require('./refusal.js');
+const { fail } = require('./refusal.js');
 const { takeOption } = require('./options.js');
 const { SESSION_ID_RE } = require('./session-transcript.js');
 const { headerRe, getHeader, insertHeader, readLines, writeLines } = require('./ledger.js');
-const { historyOf, lastId, addEntry, namePlanned, writeHistory, carryAborted } = require('./revision-history.js');
-const { publishedHistory } = require('./run-state.js');
+const { historyOf, addEntry, namePlanned, writeHistory, carryAborted } = require('./revision-history.js');
+const { RECORD, storedRecord, readRecord, ownRecord } = require('./revision-record.js');
+const { publishedHistory, newestHistory, publishInto } = require('./run-state.js');
 const { appendTrace, readRunTrace } = require('./trace-log.js');
 const { withRunLock } = require('./run-digest.js');
 const { writeFileAtomic } = require('./atomic-write.js');
@@ -27,23 +24,10 @@ const { activePending } = require('./consent-record.js');
 const { batchCovers } = require('./afk-record.js');
 const { readBack, visible } = require('./printable.js');
 
-const RECORD = 'revision.json';
 // The stages a revision starts at. From `submitted` on the pull request is under review by people, so the plan stands.
 const REVISABLE = ['planned', 'implementing', 'merged', 'reviewed', 'documented-unreviewed', 'documented'];
 const REMEDY = 'plan a new feature that waits on this one instead';
 
-// The local record of the revision that stands in the ledger `lines`, or null.
-function readRecord(root, lines) {
-  const text = readPresent(path.join(root, RECORD), 'utf8');
-  if (text === null) return null;
-  let record;
-  try {
-    record = JSON.parse(text);
-  } catch {
-    fail(`revise: ${path.join(root, RECORD)} is damaged (not JSON); the writes it recorded are unknown`);
-  }
-  return record && record.id === lastId(lines) ? record : null;
-}
 // Whether a revision stands in `lines` whose record is this machine's own and shows no store write.
 function wroteNothing(root, lines) {
   const record = getHeader(lines, 'Revision') === null ? null : readRecord(root, lines);
@@ -88,34 +72,42 @@ function takeLock(root, judge, session) {
   writeFileAtomic(path.join(root, 'run.lock'), [`revise ${session}`, ...holder].join('\n') + '\n');
 }
 
-// `revise begin --root <run-root> --session <uuid>`. The consents end before the line is written, so a cut between them leaves no
-// standing revision beside a consent it should have ended.
-function begin(cwd, root, args) {
-  const given = takeOption(args, '--session', 'revise begin: ');
-  if (args.length) fail(`revise begin: unrecognized argument "${args[0]}"`);
-  if (given === undefined || !SESSION_ID_RE.test(given)) fail('revise begin: --session needs the main session\'s id');
+// Runs `act(lines, lock)` for `revise <verb> --session <uuid>` in one hold of the digest lock, once the run takes a revision by
+// that session, and returns its value. `lock()` takes the run lock for the session.
+function forSession(root, verb, args, act) {
+  const given = takeOption(args, '--session', `revise ${verb}: `);
+  if (args.length) fail(`revise ${verb}: unrecognized argument "${args[0]}"`);
+  if (given === undefined || !SESSION_ID_RE.test(given)) fail(`revise ${verb}: --session needs the main session's id`);
   const session = given.toLowerCase();
   const judge = lockJudge();
   // Read before the hold, which lasts for milliseconds.
   judge.sessions();
-  const out = withRunLock(root, () => {
+  return withRunLock(root, () => {
     let lines;
     try {
       lines = readLines(root);
     } catch (e) {
-      fail(`revise begin: the run's state cannot be read (${e.isRefusal ? e.message : e.code || e.message}); ${REMEDY}`);
+      fail(`revise ${verb}: the run's state cannot be read (${e.isRefusal ? e.message : e.code || e.message}); ${REMEDY}`);
     }
     const stage = getHeader(lines, 'Stage');
-    if (!takesRevision(stage)) fail(`revise begin: the run is at stage "${stage || 'none'}", which takes no plan revision; ${REMEDY}`);
-    if (conductorHolds(root)) fail('revise begin: a conductor holds this run, and only an attended run is revised; stop the conductor first');
-    const held = readLock(path.join(root, 'run.lock'), 'revise begin');
+    if (!takesRevision(stage)) fail(`revise ${verb}: the run is at stage "${stage || 'none'}", which takes no plan revision; ${REMEDY}`);
+    if (conductorHolds(root)) fail(`revise ${verb}: a conductor holds this run, and only an attended run is revised; stop the conductor first`);
+    const held = readLock(path.join(root, 'run.lock'), `revise ${verb}`);
     const blocked = heldElsewhere(root, held, judge, session, getHeader(lines, 'Step'));
-    if (blocked) fail(`revise begin: ${blocked}; end that session or let it stop, then begin again`);
+    if (blocked) fail(`revise ${verb}: ${blocked}; end that session or let it stop, then begin again`);
+    return act(lines, () => takeLock(root, judge, session));
+  });
+}
 
+// `revise begin --root <run-root> --session <uuid>`. The consents end before the line is written, so a cut between them leaves no
+// standing revision beside a consent it should have ended.
+function begin(cwd, root, args) {
+  const out = forSession(root, 'begin', args, (lines, lock) => {
     const started = getHeader(lines, 'Revision');
     if (started !== null) {
-      takeLock(root, judge, session);
-      return [`resumed ${started}${readRecord(root, lines) ? '' : ' no-record'}`];
+      const record = ownRecord(root, lines, 'begin');
+      lock();
+      return [`resumed ${started}${record.elsewhere ? ' replaced' : ''}`];
     }
     const records = readRunTrace(root);
     const kinds = [...standingKinds(records), ...(activePending(records) ? ['waiting'] : [])];
@@ -126,10 +118,32 @@ function begin(cwd, root, args) {
     }
     writeRecord(root, { id: addEntry(lines, 'begun'), plan: null, states: {} });
     writeLines(root, insertHeader(lines, 'Revision', now));
-    takeLock(root, judge, session);
+    lock();
     return ['begun', ...(kinds.length ? [`ended ${kinds.join(', ')} consent`] : []), ...(batch ? ['ended the unattended batch consent for this run'] : [])];
   });
   console.log(out.join('\n'));
+}
+
+// `revise replace --root <run-root> --session <uuid>`, the anchor `body` on stdin: replaces the standing revision, whose record another
+// machine holds or nobody does any more. It prints the body with the replacement as the newest entry of the history, the producer of
+// the store's edit, and leaves the ledger and the run lock as they were. `revise published` writes the ledger once the anchor shows
+// the replacement. Where that edit failed, the new record matches no ledger, so the replacement is gone. Where it landed and the
+// call after it was cut off, `follow` brings the entry and the record matches it. `--snapshot-less` names a store that carries no
+// run state, where the ledger is written at once.
+function replace(root, args, body) {
+  const snapshotLess = args[0] === '--snapshot-less';
+  if (snapshotLess) args.shift();
+  const out = forSession(root, 'replace', args, (lines) => {
+    if (getHeader(lines, 'Revision') === null) fail('revise replace: no plan revision stands on this run');
+    if (readRecord(root, lines)) fail('revise replace: this machine holds the record of the revision; finish it with /superdev:plan and Revise');
+    const last = historyOf(lines).at(-1);
+    if (!snapshotLess) newestHistory('revise replace', root, lines, body, 'nothing is replaced');
+    const record = { id: addEntry(lines, 'taken'), elsewhere: true, plan: null, states: {} };
+    writeRecord(root, snapshotLess ? record : { ...record, replaces: last });
+    if (snapshotLess) writeLines(root, lines);
+    return snapshotLess ? 'replaced\n' : publishInto(lines, body);
+  });
+  process.stdout.write(out);
 }
 
 // Checks the plan `revise plan` takes and returns it: `{ envelope, dod, writes: [{ item, ... }] }`, every item one line of its own name.
@@ -157,9 +171,8 @@ function parsePlan(text) {
 }
 
 // `revise plan`: stores the approved plan. A second call replaces the texts and keeps each item's state, so it may leave out no item
-// whose write has started. A machine with no record of the revision takes it over: the history gets a new entry, so the record of the
-// machine that began it matches no more once that machine follows. The standing entry names the criteria the plan opens again, so a
-// machine that takes over later knows them, and a plan that opens others needs its own publish. The ledger is written first: a cut
+// whose write has started. The standing entry names the criteria the plan opens again, so a machine that replaces the revision
+// later knows them, and a plan that opens others needs its own publish. The ledger is written first: a cut
 // before the record leaves the old plan, or none, never a plan the anchor is taken to show. `--snapshot-less` names a store that
 // carries no run state, where no publish precedes the writes.
 function storePlan(root, args, stdin) {
@@ -169,12 +182,11 @@ function storePlan(root, args, stdin) {
   const plan = parsePlan(stdin);
   withRunLock(root, () => {
     const lines = standing(root, 'plan');
-    const own = readRecord(root, lines);
-    const record = own || { id: addEntry(lines, 'taken'), elsewhere: true, states: {} };
+    const record = ownRecord(root, lines, 'plan');
     const lost = Object.keys(record.states).find((item) => !plan.writes.some((w) => w.item === item));
     if (lost !== undefined) fail(`revise plan: the item "${visible(lost)}" has a started write, so the new plan must keep it`);
     const renamed = namePlanned(lines, plan.envelope.reopened);
-    if (own === null || renamed) writeLines(root, lines);
+    if (renamed) writeLines(root, lines);
     writeRecord(root, { ...record, plan, published: snapshotLess || (record.published === true && !renamed) });
   });
 }
@@ -183,19 +195,29 @@ const stateOf = (record, item) => record.states[item] || { state: 'open' };
 
 // The record of the standing revision with its stored plan, or a refusal.
 function planned(root, verb) {
-  const record = readRecord(root, standing(root, verb));
-  if (record === null) fail(`revise ${verb}: this machine holds no record of the revision; read the store and store the plan with revise plan first`);
+  const record = ownRecord(root, standing(root, verb), verb);
   if (record.plan === null) fail(`revise ${verb}: no plan is stored; store it with revise plan first`);
   return record;
 }
 
 // `revise published`: records that the anchor `body`, read back after the publish, shows this ledger's last history entry as its own
-// last one. Until then `revise writing` refuses, so no store write starts that another machine cannot know of.
+// last one. Until then `revise writing` refuses, so no store write starts that another machine cannot know of. A
+// replacement gets into the ledger here.
 function confirmPublished(root, body) {
   withRunLock(root, () => {
+    const lines = standing(root, 'published');
+    const last = historyOf(lines).at(-1);
+    const shown = publishedHistory(body, getHeader(lines, 'Branch')).at(-1);
+    const waiting = storedRecord(root);
+    if (waiting && waiting.replaces === last) {
+      if (shown !== `taken ${waiting.id}`) fail('revise published: the anchor does not show the replacement, so nothing is replaced; make no store write');
+      addEntry(lines, 'taken', [], waiting.id);
+      writeLines(root, lines);
+      const { replaces, ...record } = waiting;
+      return writeRecord(root, record);
+    }
     const record = planned(root, 'published');
-    const lines = readLines(root);
-    if (publishedHistory(body, getHeader(lines, 'Branch')).at(-1) !== historyOf(lines).at(-1)) {
+    if (shown !== last) {
       fail('revise published: the anchor does not show this revision as its newest one; make no store write, the revision stays unfinished until /superdev:plan with Revise finishes it');
     }
     writeRecord(root, { ...record, published: true });
@@ -240,9 +262,8 @@ function clearLocal(root) {
 function abort(root) {
   withRunLock(root, () => {
     const lines = standing(root, 'abort');
-    const record = readRecord(root, lines);
-    if (record === null) fail('revise abort: this machine holds no record of the revision, so what it wrote to the store is unknown; finish it with /superdev:plan and Revise');
-    if (record.elsewhere) fail('revise abort: the revision began on another machine, so what it wrote to the store is unknown; finish it with /superdev:plan and Revise');
+    const record = ownRecord(root, lines, 'abort');
+    if (record.elsewhere) fail('revise abort: the revision replaced one whose record is lost, so what that one wrote to the store is unknown; finish it with /superdev:plan and Revise');
     const touched = Object.entries(record.states).map(([item, { state }]) => `${visible(item)} (${state})`);
     if (touched.length) fail(`revise abort: the revision has written to the store: ${touched.join(', ')}; finish it with /superdev:plan and Revise`);
     addEntry(lines, 'aborted');
@@ -252,11 +273,12 @@ function abort(root) {
   console.log('aborted');
 }
 
-const SUBS = ['begin', 'plan', 'published', 'writing', 'wrote', 'writes', 'abort'];
+const SUBS = ['begin', 'replace', 'plan', 'published', 'writing', 'wrote', 'writes', 'abort'];
 
 function verbRevise(cwd, root, args, stdin) {
   const sub = args.shift();
   if (sub === 'begin') return begin(cwd, root, args);
+  if (sub === 'replace') return replace(root, args, stdin);
   if (sub === 'plan') return storePlan(root, args, stdin);
   if (sub === 'writing' || sub === 'wrote') return mark(root, sub, args);
   if (!SUBS.includes(sub)) fail(`unknown revise subcommand "${sub || ''}" — use ${SUBS.join('|')}|check|apply`);
@@ -265,4 +287,4 @@ function verbRevise(cwd, root, args, stdin) {
   return sub === 'writes' ? writes(root) : abort(root);
 }
 
-module.exports = { verbRevise, clearLocal, readRecord, wroteNothing, takesRevision, carryStanding };
+module.exports = { verbRevise, clearLocal, wroteNothing, takesRevision, carryStanding };

@@ -23,15 +23,20 @@ the run disagreed while the run went on building.
 4. An existing record is edited by section. Everything outside the named sections stays as it was, in Markdown and in
    Atlassian Document Format.
 5. A revision withdraws every standing merge consent, because the operator approved different content.
-6. The ledger holds the history of the run's plan revisions: one entry for each begin, takeover, abort, and finish. Each
-   begin and each takeover has a random id. The published run state carries the history. Of two states of one run, the one
+6. The ledger holds the history of the run's plan revisions: one entry for each begin, replacement, abort, and finish. Each
+   begin and each replacement has a random id. The published run state carries the history. Of two states of one run, the one
    whose history goes on from the other's is the newer one. An aborted revision counts on neither side, unless another
-   machine took it over. A standing revision that wrote nothing to the store does not make its machine the newer one: the
+   machine replaced it. A standing revision that wrote nothing to the store does not make its machine the newer one: the
    machine takes the news of the others, and the revision stays unfinished there. It ends where the feature was submitted.
-7. A machine without the local record of a standing revision takes it over before it writes to the store. The record of the
-   machine that began it then counts no more.
+7. Only the machine that holds the local record of a standing revision finishes or aborts it. Every other machine refuses,
+   names that machine, and changes nothing. Where the machine or its record is lost, an operator replaces the revision from
+   another machine, on an explicit yes. The replacement is written onto the anchor first, before the interview, and only
+   while the anchor shows no other revision and no other plan than the ledger. The ledger takes it from the body read back.
+   A replacement that does not land is dropped, and nothing changes. The plan is then made again from the issues as they
+   stand. The record of the replaced revision counts no more once its machine follows the anchor at its next start.
 8. `scope.js publish` reads the anchor body and prints the new one. It refuses where the anchor's history holds an entry
-   the ledger lacks, because the step that publishes then began before the revision.
+   the ledger lacks, because the step that publishes then began before the revision. A machine without the record also
+   refuses where the anchor shows another plan of the standing revision.
 9. A finished revision's entry names each criterion the revision opened again, as a digest of its text. A machine that
    follows opens those criteria and keeps every other verdict. The entry of a standing revision names the criteria its
    stored plan opens again. Two entries are the same where event and id agree, so a changed plan stays one revision.
@@ -48,11 +53,11 @@ the run disagreed while the run went on building.
     anchor's criteria into `dod.md`, unless the ledger there reads the new owner as merged. A machine that follows a
     revision also counts a slice the published run state reads as merged. A tag rewritten from a slice id to its store
     reference names the same slice.
-13. A machine that took a revision over lists in `reopened` each criterion that an earlier plan of that revision opened
+13. A machine that replaced a revision lists in `reopened` each criterion that an earlier plan of that revision opened
     again and that stands open on the anchor. `revise check` and `revise apply` refuse otherwise.
 14. The epic of a single-slice feature that gains a slice is created with the run state in its body. The former lone slice
     keeps its own copy, and every publish of the revision reaches both. No other write starts before the epic, read back,
-    shows the revision. At the end the copy on the lone slice names the epic, and `follow` sends a machine that still reads
+    shows the revision. Its body takes the history the lone slice shows, aborted revisions included. At the end the copy on the lone slice names the epic, and `follow` sends a machine that still reads
     the lone slice there.
 
 **Considered options.**
@@ -75,7 +80,10 @@ the run disagreed while the run went on building.
 
 - *Moving the run state from the lone slice to the epic.* One record then carries it at any time. It lost because the
   ledgers of the other machines name the lone slice, so a machine that reads it there would find no revision.
-- *A takeover that opens every criterion its own copy alone notes.* It needs no digest in a standing entry. It lost because
+- *An automatic takeover by any machine that starts a revision again.* It needs no question and no lost machine. It lost
+  because no store offers a lock: two machines that act on one revision could each create the same issue, and each end the
+  verdicts the other had kept.
+- *A replacement that opens every criterion its own copy alone notes.* It needs no digest in a standing entry. It lost because
   it ends verdicts of criteria the revision never touched.
 
 **Consequences.** The stage of a run can fall, so a reader takes a stage as the current state and never as proof that a
@@ -83,10 +91,13 @@ later step has not run before. From `submitted` on, a new feature that waits on 
 
 A revision depends on the anchor write. Where it fails, the revision waits until it succeeds, and the run waits with it.
 
-A takeover opens a criterion that an earlier published plan of the same revision opened again, also where the new plan
-leaves it alone. That plan was approved, and whether its anchor write landed is unknown to the machine taking over.
+A replacement opens a criterion that an earlier published plan of the same revision opened again, also where the new plan
+leaves it alone. That plan was approved, and whether its anchor write landed is unknown to the machine that replaces it.
 
 A former lone slice keeps a `## Run state` section for good. A reader takes its `**Anchor:**` line as the way to the epic.
+
+A replaced machine that is still writing goes on until its next start, because nothing in a store stops it. The question
+before a replacement names that risk, and the operator answers for it.
 
 Two machines can still revise one plan at once, because no store offers a conditional write. The one that publishes first
 goes on. The other gives way while it wrote nothing to the store, and an operator decides where it did.

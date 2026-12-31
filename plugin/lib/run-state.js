@@ -6,7 +6,8 @@ const fs = require('fs');
 const path = require('path');
 const { fail } = require('./refusal.js');
 const { checkSliceId, SLICE_STATUSES, STAGES, APPENDED_HEADERS, headerRe, ledgerPath, readLines, splitLines, writeLines, getHeader, readBullets, refuseUnderRevision, tableRowIndexes, splitRow } = require('./ledger.js');
-const { historyOf, compareHistories, carryAborted } = require('./revision-history.js');
+const { historyOf, compareHistories, otherPlan, carryAborted } = require('./revision-history.js');
+const { readRecord } = require('./revision-record.js');
 const { maskFencedLines, merge } = require('./md-sections.js');
 const { validateLabel, STEPS } = require('./ledger-lifecycle.js');
 const { checkDocsValue, checkPrValue, checkDeployValue } = require('./ledger-records.js');
@@ -39,13 +40,15 @@ const RUN_STATE_CLOSE = '<!-- /scope-run-state -->';
 
 // The ledger rendered as a `## Run state` section: its `# Ledger — <slug>` title line dropped,
 // every other byte — including the blank line that followed the title and the trailing blank line
-// writeLines leaves — wrapped unchanged between the two markers. Pure: its text feeds
-// adoptLines below with no filesystem or process I/O in between. `published` is the history of plan revisions the anchor shows,
+// writeLines leaves — wrapped unchanged between the two markers. `published` is the history of plan revisions the anchor shows,
 // whose aborted revisions the text keeps (`carryAborted`).
-function publishText(root, published = []) {
-  const lines = carryAborted(readLines(root), published);
+function sectionOf(ledger, published = []) {
+  const lines = carryAborted(ledger, published);
   return ['## Run state', RUN_STATE_OPEN, ...lines.slice(1), RUN_STATE_CLOSE].join('\n');
 }
+
+// The same section of the run at `root`, with no history to keep.
+const publishText = (root) => sectionOf(readLines(root));
 
 // The history of plan revisions the anchor `body` shows for the run on `branch`. It is empty where the body holds no state of that
 // run, a closed run's, or one that no adopt and no follow can read, so a publish puts a damaged section right.
@@ -60,10 +63,12 @@ function publishedHistory(body, branch) {
 }
 
 // The history the anchor `body` shows, or a refusal of `verb` where it holds a plan revision, or an event of one, that the ledger
-// `lines` lacks: this run is then the older one, and `unwritten` says what the refusal leaves unwritten (ADR 0356).
-function newestHistory(verb, lines, body, unwritten) {
+// `lines` at `root` lacks: this run is then the older one, and `unwritten` says what the refusal leaves unwritten (ADR 0356). Another
+// plan of the standing revision counts too on a machine without its record, because only the machine that holds it changes the plan.
+function newestHistory(verb, root, lines, body, unwritten) {
   const published = publishedHistory(body, getHeader(lines, 'Branch'));
-  if (!['same', 'earlier'].includes(compareHistories(historyOf(lines), published))) {
+  const mine = historyOf(lines);
+  if (!['same', 'earlier'].includes(compareHistories(mine, published)) || (otherPlan(mine, published) && readRecord(root, lines) === null)) {
     fail(`${verb}: the anchor shows a plan revision, or a step of one, that this run does not hold; ${unwritten}, and the next start of a step follows the anchor`);
   }
   return published;
@@ -72,9 +77,13 @@ function newestHistory(verb, lines, body, unwritten) {
 // Prints the anchor `body` with this run's state as its `## Run state` section, the producer of the store's edit. An older state put
 // over a newer one would end the revision for every machine that reads the anchor, so `newestHistory` refuses it.
 function verbPublish(root, body) {
-  const published = newestHistory('publish', readLines(root), body, 'nothing is published');
-  process.stdout.write(merge(body, publishText(root, published)));
+  const lines = readLines(root);
+  newestHistory('publish', root, lines, body, 'nothing is published');
+  process.stdout.write(publishInto(lines, body));
 }
+
+// The anchor `body` with the ledger `lines` as its `## Run state` section.
+const publishInto = (lines, body) => merge(body, sectionOf(lines, publishedHistory(body, getHeader(lines, 'Branch'))));
 
 // Refuses `verb`, a write of verdicts onto the anchor `body` by the run at `root`, unless that run holds the anchor's newest plan. An
 // older run, and one whose revision is not finished, can hold the verdict of a criterion the revision opened again. A run root with
@@ -83,7 +92,7 @@ function checkVerdictWrite(verb, root, body) {
   if (!fs.existsSync(ledgerPath(root))) return;
   const lines = readLines(root);
   refuseUnderRevision(lines, verb);
-  newestHistory(verb, lines, body, 'no verdict is written');
+  newestHistory(verb, root, lines, body, 'no verdict is written');
 }
 
 // The same check for a caller that names no run root: the branch the body publishes names the run, which stands under the main
@@ -266,4 +275,4 @@ function writeAdopted(root, lines, shipped) {
   if (shipped) clearPending(root);
 }
 
-module.exports = { publishText, publishedHistory, verbPublish, checkVerdictWrite, checkTickedBody, verbAdopt, hasRunState, readPublished, writeAdopted };
+module.exports = { publishText, publishedHistory, newestHistory, publishInto, verbPublish, checkVerdictWrite, checkTickedBody, verbAdopt, hasRunState, readPublished, writeAdopted };

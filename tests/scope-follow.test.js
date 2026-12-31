@@ -1024,32 +1024,31 @@ test('A revision begun elsewhere is behind, and following it holds this machine\
   assert.notStrictEqual(cli(f.a, ['step', 'set', 'review', '--root', f.root]).status, 0);
 });
 
-test('A published abort ends the revision on the machine that began it and on one that followed it, and not on one that took it over.', () => {
-  const step = (repo) => cli(repo, ['step', 'set', 'review', '--root', rootOf(repo)]).status;
-  const anchorOf = (f) => ['follow', '--root', rootOf(f.b), '--remote', 'origin', '--anchor', '#1'];
-  for (const takenOver of [false, true]) {
-    const f = fixture();
-    reviseOn(f.b, { finish: false });
-    assert.match(follow(f, publish(f.b), ['--apply']).out, /^followed implementing$/m);
-    if (takenOver) run(f.a, ['revise', 'plan'], { input: JSON.stringify({ envelope: { reopened: [] }, dod: 'x', writes: [{ item: 'edit 02' }] }) });
-    run(f.b, ['revise', 'abort']);
-    const body = publish(f.b);
-    assert.strictEqual(ok(f.b, anchorOf(f), { input: body }), 'current\n');
-    assert.strictEqual(step(f.b), 0, 'the machine that aborted goes on');
-    const r = follow(f, body, ['--apply']);
-    if (takenOver) assert.deepStrictEqual(r.lines, ['current'], 'the plan stored here stands');
-    else assert.match(r.out, /^followed implementing$/m);
-    assert.strictEqual(step(f.a) === 0, !takenOver);
-    if (!takenOver) continue;
-    assert.match(ok(f.b, [...anchorOf(f), '--apply'], { input: publish(f.a) }), /^followed implementing$/m, 'the machine that aborted follows the takeover');
-    assert.notStrictEqual(step(f.b), 0);
-  }
+test('A published abort ends the revision on the machine that began it and on one that followed it.', () => {
+  const f = fixture();
+  reviseOn(f.b, { finish: false });
+  assert.match(follow(f, publish(f.b), ['--apply']).out, /^followed implementing$/m);
+  run(f.b, ['revise', 'abort']);
+  const body = publish(f.b);
+  assert.strictEqual(followOn(f.b, body), 'current\n');
+  assert.match(followOn(f.a, body), /^followed implementing$/m);
+  for (const repo of [f.a, f.b]) assert.ok(!held(repo));
 });
 
 const MAIN = '11111111-2222-4333-8444-555555555555';
 const PLAN = JSON.stringify({ envelope: { reopened: [] }, dod: 'x', writes: [{ item: 'create 03' }, { item: 'edit 02' }] });
 // What `follow --apply` prints in the session `MAIN` on the machine `repo`, whatever its verdict.
 const followOn = (repo, body, anchor = '#1') => cli(repo, ['follow', '--root', rootOf(repo), '--remote', 'origin', '--anchor', anchor, '--apply', '--session', MAIN], { input: body }).stdout;
+const revise = (repo, args, input = '') => cli(repo, ['revise', ...args, '--root', rootOf(repo)], { input });
+const replacing = (repo, body) => revise(repo, ['replace', '--session', MAIN], body);
+// The anchor body after the machine `repo` replaced the revision `body` shows, confirmed by the read-back.
+function replaceOn(repo, body) {
+  const r = replacing(repo, body);
+  assert.strictEqual(r.status, 0, r.stderr);
+  const confirmed = revise(repo, ['published'], r.stdout);
+  assert.strictEqual(confirmed.status, 0, confirmed.stderr);
+  return r.stdout;
+}
 const held = (repo) => cli(repo, ['step', 'set', 'review', '--root', rootOf(repo)]).status !== 0;
 
 test('A state published from before a revision began ends that revision on no machine, its record lost or not.', () => {
@@ -1064,23 +1063,63 @@ test('A state published from before a revision began ends that revision on no ma
   assert.ok(held(f.b));
 });
 
-test('A revision another machine took over is ended or finished by no record of the machine that began it.', () => {
+test('A machine that did not begin a standing revision neither finishes nor aborts it, and changes nothing.', () => {
   const f = fixture();
-  const revise = (repo, args, opts) => cli(repo, ['revise', ...args, '--root', rootOf(repo)], opts);
   reviseOn(f.b, { finish: false });
-  assert.strictEqual(revise(f.b, ['plan'], { input: PLAN }).status, 0);
+  const body = publish(f.b);
+  assert.match(followOn(f.a, body), /^followed implementing$/m);
+  const file = path.join(f.copy, 'dod.md');
+  fs.writeFileSync(file, DOD());
+  const before = state(f);
+  for (const [args, input] of [[['begin', '--session', MAIN]], [['plan'], PLAN], [['published'], body], [['writes']], [['check', '--dod-file', file], '{}'], [['apply', '--dod-file', file], '{}'], [['abort']]]) {
+    const r = revise(f.a, args, input);
+    assert.strictEqual(r.status, 1, args[0]);
+    assert.match(r.stderr, /holds no record of the plan revision begun \S+; only the machine that began it finishes or aborts it/, args[0]);
+  }
+  for (const mark of ['writing', 'wrote']) assert.notStrictEqual(revise(f.a, [mark, 'create 03']).status, 0);
+  assert.deepStrictEqual(state(f), before);
+  assert.strictEqual(revise(f.b, ['begin', '--session', MAIN]).status, 0);
+  assert.strictEqual(revise(f.b, ['abort']).status, 0);
+});
+
+test('A replaced revision is finished and aborted by no machine that began it, from its next start on.', () => {
+  const f = fixture();
+  reviseOn(f.b, { finish: false });
+  assert.strictEqual(revise(f.b, ['plan'], PLAN).status, 0);
   assert.match(followOn(f.a, publish(f.b)), /^followed implementing$/m);
-  assert.strictEqual(revise(f.a, ['plan'], { input: PLAN }).status, 0);
-  const body = publish(f.a);
-  assert.strictEqual(revise(f.a, ['published'], { input: body }).status, 0);
+  const body = replaceOn(f.a, publish(f.b));
+  assert.match(revise(f.a, ['begin', '--session', MAIN]).stdout, /^resumed \S+ replaced$/m);
+  assert.match(revise(f.a, ['abort']).stderr, /replaced one whose record is lost/);
+  assert.strictEqual(revise(f.a, ['plan'], PLAN).status, 0);
+  assert.strictEqual(revise(f.a, ['published'], body).status, 0);
   for (const mark of ['writing', 'wrote']) assert.strictEqual(revise(f.a, [mark, 'create 03']).status, 0);
-  assert.match(followOn(f.b, body), /^followed implementing$/m, 'the takeover is news to the first machine');
-  assert.match(revise(f.b, ['abort']).stderr, /holds no record of the revision/);
-  assert.match(revise(f.b, ['begin', '--session', MAIN]).stdout, /^resumed \S+ no-record$/m, 'a second start reads the store first');
-  assert.notStrictEqual(revise(f.b, ['writes']).status, 0);
+  assert.match(follow({ ...f, a: f.b, root: rootOf(f.b) }, body).out, /a plan revision was replaced elsewhere/);
+  assert.match(followOn(f.b, body), /^followed implementing$/m, 'the replacement is news to the first machine');
+  for (const args of [['abort'], ['begin', '--session', MAIN], ['writes']]) assert.match(revise(f.b, args).stderr, /holds no record/);
   assert.ok(held(f.b));
-  assert.strictEqual(followOn(f.a, body), 'current\n', 'the machine that took it over goes on');
+  assert.strictEqual(followOn(f.a, body), 'current\n', 'the machine that replaced it goes on');
   assert.match(revise(f.a, ['writes']).stdout, /^landed\tcreate 03\t-$/m);
+});
+
+test('A replacement is refused where the anchor shows another revision than the one that stands here, another plan of it included.', () => {
+  const f = fixture();
+  reviseOn(f.b, { finish: false });
+  const begun = publish(f.b);
+  assert.match(followOn(f.a, begun), /^followed implementing$/m);
+  assert.strictEqual(revise(f.b, ['plan'], PLAN.replace('"reopened":[]', '"reopened":["The second criterion"]')).status, 0);
+  const replanned = publish(f.b);
+  run(f.b, ['revise', 'abort']);
+  const before = state(f);
+  for (const body of [replanned, publish(f.b), begun.replace(/begun [0-9a-f]{8}/, 'begun 0a1b2c3d')]) {
+    const r = replacing(f.a, body);
+    assert.deepStrictEqual([r.status, r.stdout], [1, ''], r.stderr);
+    assert.match(r.stderr, /nothing is replaced/);
+  }
+  assert.strictEqual(publishInto(f.a, replanned), null, 'the older plan is published over no newer one');
+  assert.deepStrictEqual(state(f), before);
+  // Once it follows the changed plan, the replacement goes on from it.
+  assert.match(followOn(f.a, replanned), /^followed implementing$/m);
+  assert.match(replaceOn(f.a, replanned), /begun [0-9a-f]{8} [0-9a-f]{12}, taken [0-9a-f]{8}$/m);
 });
 
 // The anchor body after the machine `repo` publishes into `body`, or null where the publish is refused.
@@ -1104,33 +1143,36 @@ test('A step that ends on another machine publishes nothing over a revision it d
   assert.strictEqual(publishInto(f.a, body), null, 'over a standing revision');
   assert.match(followOn(f.a, body), /^followed implementing$/m);
   assert.ok(held(f.a));
-  // The takeover publishes, and the machine that began the revision then does not.
-  run(f.a, ['revise', 'plan'], { input: PLAN });
-  body = publishInto(f.a, body);
+  // The replacement is on the anchor, and the machine that began the revision then publishes nothing.
+  body = replaceOn(f.a, body);
   assert.match(body, /, taken [0-9a-f]{8}$/m);
-  assert.strictEqual(publishInto(f.b, body), null, 'over a takeover');
+  assert.strictEqual(publishInto(f.b, body), null, 'over a replacement');
   run(f.b, ['revise', 'abort']);
-  assert.strictEqual(publishInto(f.b, body), null, 'an abort over a takeover');
+  assert.strictEqual(publishInto(f.b, body), null, 'an abort over a replacement');
 });
 
-test('A takeover whose publish failed starts no store write, so the machine that began the revision aborts over none.', () => {
+test('A replacement whose publish failed is gone, and one whose confirmation was cut off is this machine\'s own once it follows.', () => {
   const f = fixture();
-  const revise = (repo, args, input = '') => cli(repo, ['revise', ...args, '--root', rootOf(repo)], { input });
   reviseOn(f.b, { finish: false });
-  assert.strictEqual(revise(f.b, ['plan'], PLAN).status, 0);
   const begun = publish(f.b);
   assert.match(followOn(f.a, begun), /^followed implementing$/m);
+  const ledgerBefore = ledger(f);
+  const lost = replacing(f.a, begun);
+  assert.strictEqual(lost.status, 0, lost.stderr);
+  assert.match(revise(f.a, ['published'], begun).stderr, /nothing is replaced/);
+  assert.strictEqual(ledger(f), ledgerBefore);
+  assert.match(revise(f.a, ['begin', '--session', MAIN]).stderr, /holds no record/);
+  assert.match(revise(f.a, ['plan'], PLAN).stderr, /holds no record/);
+  assert.strictEqual(followOn(f.a, begun), 'current\n');
+  // The next one lands, and the call that confirms it never runs.
+  const landed = replacing(f.a, begun).stdout;
+  assert.strictEqual(revise(f.a, ['published'], lost.stdout).status, 1, 'an earlier attempt confirms nothing');
+  assert.match(followOn(f.a, landed), /^followed implementing$/m);
+  assert.match(revise(f.a, ['begin', '--session', MAIN]).stdout, /^resumed \S+ replaced$/m);
   assert.strictEqual(revise(f.a, ['plan'], PLAN).status, 0);
-  // The publish of the takeover fails, so the anchor still shows the first machine's state.
-  assert.notStrictEqual(revise(f.a, ['published'], begun).status, 0);
   assert.match(revise(f.a, ['writing', 'create 03']).stderr, /revise published/);
-  assert.match(revise(f.a, ['writes']).stdout, /^open\tcreate 03\t-$/m);
-  // Once it lands, the first machine no longer ends the revision.
-  const taken = publishInto(f.a, begun);
-  assert.strictEqual(revise(f.a, ['published'], taken).status, 0);
+  assert.strictEqual(revise(f.a, ['published'], landed).status, 0);
   assert.strictEqual(revise(f.a, ['writing', 'create 03']).status, 0);
-  assert.match(followOn(f.b, taken), /^followed implementing$/m);
-  assert.notStrictEqual(revise(f.b, ['abort']).status, 0);
 });
 
 test('A step that ends on another machine publishes nothing over a finished revision,and publishes over another run\'s state.', () => {
@@ -1159,7 +1201,7 @@ test('A publish of a machine that never saw a revision keeps the mark of its abo
   assert.ok(!held(f.a));
 });
 
-test('Of two revisions begun or taken over at once, the one published first stands, and the other machine follows it unless it wrote to the store.', () => {
+test('Of two revisions begun or replaced at once, the one published first stands, and the other machine follows it unless it wrote to the store.', () => {
   const f = fixture();
   for (const repo of [f.a, f.b]) reviseOn(repo, { finish: false });
   let body = publish(f.b);
@@ -1167,9 +1209,10 @@ test('Of two revisions begun or taken over at once, the one published first stan
   assert.match(followOn(f.a, body), /^followed implementing$/m);
   for (const repo of [f.a, f.b]) {
     fs.rmSync(path.join(rootOf(repo), 'revision.json'), { force: true });
-    run(repo, ['revise', 'plan'], { input: PLAN });
     // Each reads its own publish back before the other's lands.
-    run(repo, ['revise', 'published'], { input: publish(repo) });
+    const own = replaceOn(repo, body);
+    run(repo, ['revise', 'plan'], { input: PLAN });
+    run(repo, ['revise', 'published'], { input: own });
   }
   body = publish(f.b);
   run(f.a, ['revise', 'writing', 'create 03']);
@@ -1270,20 +1313,40 @@ test('From the moment a single-slice feature has its epic, another machine stops
   }
 });
 
-test('An abort on the machine that began a revision ends nothing once another machine took it over and created the epic.', () => {
+test('An abort on the machine that began a revision ends nothing once another machine replaced it and created the epic.', () => {
   const f = fixture();
   const lone = publish(f.b);
   reviseOn(f.b, { finish: false });
   run(f.b, ['revise', 'plan'], { input: PROMOTION });
   const begun = publishInto(f.b, lone);
   assert.match(followOn(f.a, begun), /^followed implementing$/m);
-  const records = promote(f.a, begun);
+  const records = promote(f.a, replaceOn(f.a, begun));
   run(f.b, ['revise', 'abort']);
   for (const [body] of records) assert.strictEqual(publishInto(f.b, body), null);
   for (const [body, anchor] of records) {
     assert.match(followOn(f.b, body, anchor), anchor === '#1' ? /^followed implementing$/m : /^current$/m);
     assert.ok(held(f.b));
   }
+});
+
+test('An epic whose drafted body carries the lone slice\'s run state shows every aborted revision, so a machine that followed one goes on there.', () => {
+  const f = fixture();
+  reviseOn(f.b, { finish: false });
+  assert.match(followOn(f.a, publish(f.b)), /^followed implementing$/m);
+  const c = path.join(f.copy, 'c');
+  git(['clone', '-q', f.origin, c], f.copy);
+  identify(c);
+  fs.mkdirSync(rootOf(c), { recursive: true });
+  fs.writeFileSync(path.join(rootOf(c), 'dod.md'), DOD());
+  run(f.b, ['revise', 'abort']);
+  const aborted = publish(f.b);
+  // The third machine revises and creates the epic without ever having seen the aborted revision.
+  run(c, ['adopt'], { input: aborted.replace(/\*\*Revisions:.*\n/, '') });
+  reviseOn(c, { finish: false });
+  const lone = publishInto(c, aborted);
+  const epic = publishInto(c, `The epic.\n\n${HANDED}\n${lone.slice(lone.indexOf('## Run state'))}`);
+  assert.match(epic, /aborted [0-9a-f]{8}, begun [0-9a-f]{8}$/m);
+  assert.match(followOn(f.a, epic, '#20'), /^followed implementing$/m);
 });
 
 test('A machine that still names the lone slice is sent on to the epic once the revision has finished, and follows it there.', () => {
@@ -1321,12 +1384,11 @@ test('Following a revision keeps a verdict only this machine holds where the cri
   run(f.a, ['dod-merge', '--anchor-body', file], { input: HANDED });
 });
 
-test('A takeover opens each criterion the revision\'s plan opens again, and keeps every other verdict only its own machine holds.', () => {
+test('A replacement opens each criterion the revision\'s plan opens again, and keeps every other verdict only its own machine holds.', () => {
   const f = fixture();
   const two = 'The second criterion';
   const open = DOD('[ ] The first criterion — #3');
   fs.writeFileSync(dodFile(f.a), DOD('[x] The first criterion — #3 — met: only here', '[x] The second criterion — #3 — met: old'));
-  const revise = (repo, args, input = '') => cli(repo, ['revise', ...args, '--root', rootOf(repo)], { input });
   const plan = (repo, ...reopened) => assert.strictEqual(revise(repo, ['plan'], JSON.stringify({ envelope: { reopened }, dod: 'x', writes: [{ item: 'anchor' }] })).status, 0);
   reviseOn(f.b, { finish: false });
   plan(f.b);
@@ -1341,6 +1403,7 @@ test('A takeover opens each criterion the revision\'s plan opens again, and keep
   assert.match(followOn(f.a, body), /^followed implementing$/m);
   const file = path.join(f.root, 'new-dod.md');
   fs.writeFileSync(file, open);
+  replaceOn(f.a, body);
   const slices = ['01', '02'].map((id) => ({ id, issue: `#${Number(id) + 1}`, title: 't', type: 'behavior' }));
   const check = revise(f.a, ['check', '--dod-file', file], JSON.stringify({ anchor: '#1 — move', slices, edited: ['02'], dropped: [], reopened: [] }));
   assert.match(check.stderr, /The second criterion.*"reopened" lacks it/);
@@ -1349,7 +1412,7 @@ test('A takeover opens each criterion the revision\'s plan opens again, and keep
   assert.strictEqual(fs.readFileSync(dodFile(f.a), 'utf8'), DOD('[x] The first criterion — #3 — met: only here'));
 });
 
-test('A machine that takes over a revision broken off after its anchor write leaves the handed-over criterion open, and its own unsynced verdicts reach the anchor.', () => {
+test('A machine that replaces a revision broken off after its anchor write leaves the handed-over criterion open, and its own unsynced verdicts reach the anchor.', () => {
   const f = fixture();
   fs.writeFileSync(dodFile(f.a), DOD(OLD_VERDICT));
   handOver(f, { finish: false });
@@ -1357,10 +1420,10 @@ test('A machine that takes over a revision broken off after its anchor write lea
   run(f.a, ['dod-merge'], { input: HANDED });
   assert.match(followOn(f.a, body), /^followed implementing$/m);
   assert.strictEqual(fs.readFileSync(dodFile(f.a), 'utf8'), HANDED);
-  // The takeover finds nothing noted to reopen, and only the merged slice's note stays.
+  // The replacement finds nothing noted to reopen, and only the merged slice's note stays.
   const dod = DOD('[ ] The first criterion — #3', '[ ] The second criterion — #2');
   fs.writeFileSync(dodFile(f.a), DOD('[ ] The first criterion — #3', '[x] The second criterion — #2 — met: here'));
-  run(f.a, ['revise', 'plan'], { input: PLAN });
+  replaceOn(f.a, body);
   reviseOn(f.a, { dod, reopened: [] });
   const synced = syncOn(f.a, publish(f.a, dod));
   assert.strictEqual(synced.status, 0, synced.stderr);

@@ -4,7 +4,7 @@
 //
 // The line holds one entry per event, the oldest first, joined by `, `:
 //   `begun <id>`      a revision began.
-//   `taken <id>`      a machine with no local record of the standing revision took it over.
+//   `taken <id>`      a machine with no local record of the standing revision replaced it.
 //   `finished <id>`   it was applied.
 //   `aborted <id>`    the machine that began it ended it with nothing written to the store.
 // After the id stands a digest per criterion opened again, each after a space: on `finished` the ones the revision opened, on `begun` and
@@ -36,10 +36,11 @@ function historyOf(lines) {
 const lastId = (lines) => idOf(historyOf(lines).at(-1));
 
 // Adds an entry of `kind` to the history of `lines`, which still hold the state before it, and returns its id: a new one, or for an
-// end the one of the revision it ends. `reopened` holds the texts of the criteria a finished revision opened again.
-function addEntry(lines, kind, reopened = []) {
+// end the one of the revision it ends. `given` is the id of an entry the
+// anchor shows already. `reopened` holds the texts of the criteria a finished revision opened again.
+function addEntry(lines, kind, reopened = [], given = crypto.randomBytes(4).toString('hex')) {
   const entries = historyOf(lines);
-  const id = isStanding(`${kind} `) ? crypto.randomBytes(4).toString('hex') : idOf(entries.at(-1));
+  const id = isStanding(`${kind} `) ? given : idOf(entries.at(-1));
   writeHistory(lines, [...entries, withDigests(`${kind} ${id}`, reopened)]);
   return id;
 }
@@ -63,7 +64,7 @@ function writeHistory(lines, entries) {
   else setHeader(lines, 'Revisions', entries.join(', '));
 }
 
-// The ids of the revisions that ended with nothing changed, as either history shows. A revision another machine took over goes on
+// The ids of the revisions that ended with nothing changed, as either history shows. A revision another machine replaced goes on
 // there, so an abort on the machine that began it ends nothing.
 function abortedIds(...histories) {
   const goesOn = (id) => histories.some((h) => h.some((e, i) => nameOf(e) === `begun ${id}` && i + 1 < h.length && h[i + 1] !== `aborted ${id}`));
@@ -83,6 +84,12 @@ function compareHistories(mine, theirs) {
   if (own.length !== other.length) return own.length < other.length ? 'later' : 'earlier';
   if (isStanding(mine.at(-1)) && aborted.has(idOf(mine.at(-1)))) return 'aborted';
   return isStanding(theirs.at(-1)) && aborted.has(idOf(theirs.at(-1))) ? 'earlier' : 'same';
+}
+
+// Whether both histories end on the same standing revision and the plan stored for it opens other criteria again.
+function otherPlan(mine, theirs) {
+  const [own, other] = [mine.at(-1), theirs.at(-1)];
+  return isStanding(own) && isStanding(other) && own !== other && idOf(own) === idOf(other);
 }
 
 // Puts the aborted revisions that `theirs` shows and the ledger `lines` lack into the history of `lines`. A machine that never saw such
@@ -107,11 +114,10 @@ function namedIn(entries) {
 // Whether a finished revision that `theirs` holds and `mine` lacks opened a criterion again.
 const reopenedSince = (mine, theirs) => namedIn(finishedIn(theirs).filter((e) => !mine.includes(e)));
 
-// Whether a stored plan of the revision that stands in `lines` opens a criterion again. `planned` says that the last entry is this
-// machine's own, which is left out.
-function reopenedBefore(lines, planned) {
+// Whether a stored plan of a revision that the one standing in `lines` replaced opens a criterion again.
+function reopenedBefore(lines) {
   const entries = historyOf(lines);
-  return namedIn(entries.slice(entries.findLastIndex((e) => !isStanding(e)) + 1, planned ? -1 : undefined));
+  return namedIn(entries.slice(entries.findLastIndex((e) => !isStanding(e)) + 1, -1));
 }
 
-module.exports = { historyOf, lastId, addEntry, namePlanned, writeHistory, compareHistories, carryAborted, finishedCount, reopenedSince, reopenedBefore };
+module.exports = { historyOf, lastId, addEntry, namePlanned, writeHistory, compareHistories, otherPlan, carryAborted, finishedCount, reopenedSince, reopenedBefore };

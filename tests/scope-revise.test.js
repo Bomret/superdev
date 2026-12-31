@@ -1,6 +1,6 @@
 'use strict';
 
-// Suite for plugin/scripts/scope.js's `revise` verbs that start, record, and end a plan revision: `begin`, `plan`, `published`, `writing`,
+// Suite for plugin/scripts/scope.js's `revise` verbs that start, record, and end a plan revision: `begin`, `replace`, `plan`, `published`, `writing`,
 // `wrote`, `writes`, and `abort` (plugin/lib/revision.js, ADR 0356, INV-0281), and for the verbs a standing revision refuses. Consent comes
 // from tests/scope-consent-setup.js. A fake `claude` first on PATH lists the sessions `sessions()` names, so a lock's holder is judged
 // by that list alone. `tests/scope-revise-apply.test.js` holds `revise check` and `revise apply`.
@@ -256,6 +256,32 @@ test('The record names every write with its state and reference, a started one a
   refused(on(s, ['revise', 'plan'], PLAN.replace('edit 01', 'edit 02')), /edit 01/);
 });
 
+const replace = (s, body = '', session = SESSION) => on(s, ['revise', 'replace', '--session', session], body);
+test('A replacement is refused with no revision, with the record at hand, for another session, and at a submitted stage, and changes the ledger only once confirmed.', () => {
+  const s = repo();
+  refusedUnchanged(s, () => replace(s), /no plan revision stands/);
+  ok(begin(s));
+  const body = ok(on(s, ['publish']));
+  refusedUnchanged(s, () => replace(s, body), /holds the record/);
+  fs.rmSync(path.join(s.root, 'revision.json'));
+  refusedUnchanged(s, () => replace(s, body, OTHER), /another session/);
+  refusedUnchanged(s, () => on(s, ['revise', 'replace'], body), /--session/);
+  const [ledger, lock] = [read(s), fs.readFileSync(s.lock, 'utf8')];
+  const shown = ok(replace(s, body));
+  assert.deepStrictEqual([read(s), fs.readFileSync(s.lock, 'utf8')], [ledger, lock]);
+  ok(on(s, ['revise', 'published'], shown));
+  assert.match(ok(on(s, ['get', 'revisions'])), /^begun [0-9a-f]{8}, taken [0-9a-f]{8}$/);
+  refusedUnchanged(s, () => replace(s, shown), /holds the record/);
+
+  const bare = repo();
+  ok(begin(bare));
+  fs.rmSync(path.join(bare.root, 'revision.json'));
+  assert.strictEqual(ok(on(bare, ['revise', 'replace', '--snapshot-less', '--session', SESSION])), 'replaced\n');
+  assert.strictEqual(ok(begin(bare)), `resumed ${startedAt(bare)} replaced`);
+  fs.writeFileSync(bare.ledger, read(bare).replace('**Stage:** implementing', '**Stage:** submitted'));
+  refusedUnchanged(bare, () => replace(bare), /takes no plan revision/);
+});
+
 test('An abort ends a revision that wrote nothing, lets the next step start, and is refused after a write and without the record.', () => {
   const s = repo();
   ok(begin(s));
@@ -288,12 +314,9 @@ test('The revision line survives a publish and an adopt on another machine, wher
   fs.rmSync(other.ledger);
   ok(on(other, ['adopt'], body));
   assert.strictEqual(startedAt(other), startedAt(s));
-  assert.strictEqual(ok(begin(other)), `resumed ${startedAt(s)} no-record`);
-  refused(on(other, ['revise', 'writes']), /no record/);
-  refusedUnchanged(other, () => on(other, ['revise', 'abort']), /record/);
-  ok(on(other, ['revise', 'plan'], PLAN));
-  assert.strictEqual(ok(begin(other)), `resumed ${startedAt(s)}`);
-  refused(on(other, ['revise', 'abort']), /another machine/);
+  for (const act of [() => begin(other), () => on(other, ['revise', 'plan'], PLAN), () => on(other, ['revise', 'writes']), () => on(other, ['revise', 'abort'])]) {
+    refusedUnchanged(other, act, new RegExp(`no record of the plan revision begun ${startedAt(s)}; only the machine that began it`));
+  }
   const third = repo();
   fs.rmSync(third.ledger);
   refused(on(third, ['adopt'], body.replace(startedAt(s), 'soon')), /Revision/);

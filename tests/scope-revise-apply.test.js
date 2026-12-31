@@ -261,9 +261,13 @@ test('The criteria follow the file: an untouched one keeps the run\'s verdict, e
   assert.match(dodOf(g), /^- \[ \] First — #13$/m, 'a new owner that is not merged opens it again');
 });
 
-test('A revision with no record of this machine\'s own must reopen each criterion an earlier plan of it opened again and that stands open, and no other one.', () => {
+test('A revision that replaced a lost one must reopen each criterion an earlier plan of it opened again and that stands open, and no other one.', () => {
   const plan = (f, ...reopened) => ok(f.on(['revise', 'plan'], JSON.stringify({ envelope: { reopened }, dod: 'x', writes: [] })));
-  const lose = (f) => fs.rmSync(path.join(f.root, 'revision.json'));
+  const replace = (f) => {
+    fs.rmSync(path.join(f.root, 'revision.json'));
+    refused(f, /holds no record/);
+    ok(f.on(['revise', 'replace', '--snapshot-less', '--session', SESSION]));
+  };
   for (const stored of [false, true]) {
     const f = run();
     // A finished revision asks nothing of a later one.
@@ -272,9 +276,9 @@ test('A revision with no record of this machine\'s own must reopen each criterio
     fs.writeFileSync(path.join(f.root, 'dod.md'), DOD);
     begin(f);
     plan(f, 'Third');
-    lose(f);
+    replace(f);
     plan(f, 'Fourth');
-    lose(f);
+    replace(f);
     // This machine's own plan asks nothing of its next one.
     if (stored) plan(f, 'Second');
     refused(f, /Third.*"reopened" lacks it/, { reopened: ['Fourth'] });

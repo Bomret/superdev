@@ -19,7 +19,8 @@ const { maskFencedLines } = require('./md-sections.js');
 const { parseDodLineReadings, renderJudgedLine, collapseWhitespace, dodSectionRange, readOptionFile, shown, DOD_LINE_RE } = require('./dod-line.js');
 const { withRunLock, writeSealed } = require('./run-digest.js');
 const { appendTrace } = require('./trace-log.js');
-const { clearLocal, readRecord } = require('./revision.js');
+const { ownRecord } = require('./revision-record.js');
+const { clearLocal } = require('./revision.js');
 const { addEntry, reopenedBefore } = require('./revision-history.js');
 const { readBack, visible } = require('./printable.js');
 
@@ -206,14 +207,13 @@ function verbReviseApply(cwd, root, sub, args, stdin) {
   const lines = readLines(root);
   const started = getHeader(lines, 'Revision');
   if (started === null) refuse('no plan revision stands on this run');
+  const record = ownRecord(root, lines, sub);
   const envelope = readEnvelope(stdin, refuse);
   const file = readOptionFile('--dod-file', dodFile);
   const local = readPresent(path.join(root, 'dod.md'), 'utf8');
   if (local === null && getHeader(lines, 'Stage') !== 'planned') refuse('the run root holds no dod.md');
   const judged = judgeSlices(cwd, root, lines, envelope, refuse);
-  // With no record, this machine has stored no plan of its own yet, so every entry of the standing revision is another's.
-  const record = readRecord(root, lines);
-  const openedBefore = record !== null && !record.elsewhere ? () => false : reopenedBefore(lines, record !== null);
+  const openedBefore = record.elsewhere ? reopenedBefore(lines) : () => false;
   const dod = judgeDod(local, file, envelope.reopened, openedBefore, judged, refuse);
   const next = newLedger(lines, envelope, judged);
   const [before, after] = [lines, next].map((l) => tierOfLines(l).tier);

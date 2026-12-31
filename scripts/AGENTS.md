@@ -1126,14 +1126,21 @@ The verb refuses with one line and an empty stdout, exit 1:
 - **`revise begin --session <id>`** starts a revision at a stage before `submitted`. In one hold of the digest lock it withdraws
   every merge consent, writes the `revision` trace record, writes the ledger's `**Revision:** <started at>` line, and takes the
   run lock for the session. The merge consent of an afk record older than that trace record is `none` for the run. It prints
-  `begun` and one line for the consents it ended, or `resumed <started at>` where the line stood. `no-record` behind it says
-  that this machine holds no record of the revision. It refuses a conducted run and a run another live session holds. A run whose
+  `begun` and one line for the consents it ended, or `resumed <started at>` where the line stood, with `replaced` behind it where
+  the revision replaced a lost one. It refuses a conducted run and a run another live session holds. A run whose
   last step record is a block has stopped, and so has a run whose lock names no holder while no step stands.
+- **`revise replace --session <id>`** is the producer that replaces a revision whose record is lost. It prints the anchor body from
+  stdin with the replacement as the newest history entry, and leaves the ledger as it is. `revise published` writes the entry into
+  the ledger once the body read back shows it. A replacement that never landed is dropped with no further call.
+  `--snapshot-less` replaces at once, on a store that carries no run state.
+- **The record** is `<run-root>/revision.json`, in `plugin/lib/revision-record.js`. Every verb but `replace` refuses a machine
+  without it, so only the machine that began a revision, or replaced it, finishes it. `publish` refuses such a machine too where
+  the anchor shows another plan of the standing revision.
 - **`revise plan`** stores the approved plan from stdin in the local record `revision.json`. A second call keeps each item's state.
 - **`revise writing <item>`** and **`revise wrote <item> [--ref <reference>]`** mark a store write as started and as landed.
   **`revise writes`** prints `open`, `started`, or `landed`, the item, and its reference per write, and only reads.
-- **`revise abort`** ends a revision that wrote nothing to the store. It refuses once a write started, and wherever the revision
-  began on another machine or its record is missing.
+- **`revise abort`** ends a revision that wrote nothing to the store. It refuses once a write started, and on a revision
+  that replaced a lost one.
 
 - **`revise check --dod-file <path>`** and **`revise apply --dod-file <path>`** read the envelope on stdin and judge it by one rule
   set, in `plugin/lib/revise-apply.js` (INV-0280). `check` writes nothing. `apply` writes `dod.md`, the progress log of each

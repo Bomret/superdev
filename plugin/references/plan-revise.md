@@ -48,8 +48,40 @@ the store, and names its remedy.
    stop, naming the read. With no remote configured, skip this check. A draft ends nothing.
 6. **This session's workers.** An agent this session dispatched on the run that has not returned, or a background command
    of the run still going → stop, naming it. The remedy is to let it return, or to stop it.
-7. **Begin.** `revise begin --session ${CLAUDE_SESSION_ID}`. A refusal → relay it and stop. `begun` → continue at `## 2.
-   The interview`, and tell the operator each consent it printed as ended. `resumed` → `## 5. A second start`.
+7. **Begin.** `revise begin --session ${CLAUDE_SESSION_ID}`.
+   - **`begun`** → continue at `## 2. The interview`, and tell the operator each consent it printed as ended.
+   - **`resumed`** → `## 5. A second start`.
+   - **A refusal because this machine holds no record of the revision** → **A lost revision** below.
+   - **Any other refusal** → relay it and stop.
+
+**A lost revision.** Applies where `revise begin` refuses because this machine holds no record of the standing revision. Only the
+machine that began it finishes or aborts it. Say so, with the time it began. Ask per `question-form.md`'s **An acting
+question** whether that machine or its record is lost, and whether to replace the revision. State in the question that the
+other machine must have stopped writing for good, because no store can keep two machines from writing at once.
+
+- **Any answer but an unambiguous yes** → stop, with nothing changed. Name `/superdev:plan <anchor reference>` with **Revise**
+  on the machine that began it.
+- **An unambiguous yes** → **The replacement**.
+
+**The replacement.** Applies to that yes, at once and before the interview.
+
+1. **Write.** Run `run-state.md`'s **The mechanism** item 1 on the anchor, with `revise replace --session
+   ${CLAUDE_SESSION_ID}` as the producer in the place of `publish`. It refuses where the anchor shows another revision than
+   the ledger, or another plan of it.
+2. **Read it back.** Read the anchor's body the same way, straight to a `mktemp` file, and run `revise published < <file>`.
+   Exit 0 → this machine holds the revision.
+3. **An epic the lost revision created.** Where the ledger names the lone slice as the anchor, look for its epic: the slice's
+   parent, or another open anchor with the same Scope line. One found → publish the run state onto it too, and read the
+   `## Run state` section back.
+4. **Begin again.** Run entry check 7's call, which prints `resumed <started at> replaced` and takes the run lock. Go on at
+   `## 2. The interview`'s **A replaced revision**.
+
+- **Item 1 or item 2 fails or is refused** → the replacement is dropped. Say that nothing is replaced and why, and stop. The
+  next start follows the anchor and asks again where the revision still stands.
+- **Item 3 fails** → this machine holds the revision, and a machine that reads the epic does not know it yet. Say so, and stop
+  before the interview. `## 5. A second start` repeats item 3.
+- **A snapshot-less store** → in the place of items 1 to 3, run `revise replace --snapshot-less --session
+  ${CLAUDE_SESSION_ID}`. Say that the other machine learns nothing of it there.
 
 ## 2. The interview
 
@@ -64,9 +96,8 @@ evidence showed, and what the plan says instead. Show the operator each slice wi
 - **The structural verdict** → restated. **The bootstrap question** is asked only on a new plan (INV-0252).
 - **A capture** → held in the conversation. **The capture commit** writes it, so a no leaves no trace in the scopetree.
 
-**No local record.** Applies where `revise begin` printed `no-record`. The revision began on another machine, another machine
-took it over, or its record is lost, so what it wrote is unknown. Say so. Read every child of the anchor, open and closed, and compare them with the
-run's slice table: name each child the table lacks, each slice whose title, type, or dependencies differ, and each one
+**A replaced revision.** Applies where `revise begin` printed `replaced` and no plan is stored. What the lost revision wrote
+is unknown. Say so. Read every child of the anchor, open and closed, and compare them with the run's slice table: name each child the table lacks, each slice whose title, type, or dependencies differ, and each one
 closed as abandoned. Interview again from the store as it stands. An unlisted child joins the plan as an added slice that
 has its issue already, or is dropped, as the operator decides. Where the ledger names the lone slice as the anchor, look for
 an epic the revision created already: the slice's parent, or another open anchor with the same Scope line. One found is the
@@ -79,8 +110,8 @@ to the store before it.
 
 1. **The envelope.** Build `{"anchor", "slices", "edited", "dropped", "reopened"}`, `slices` the whole table as `init`
    takes it, every merged and unchanged slice included. An added slice's `issue` reads `new`. `reopened` holds the text of
-   each criterion that is new, reworded, or handed to a slice that is not merged. Where this machine took the revision
-   over (`## 2. The interview`'s **No local record**), a later start included, it also holds each criterion that an earlier
+   each criterion that is new, reworded, or handed to a slice that is not merged. On a replaced revision (`## 2. The
+   interview`'s **A replaced revision**), a later start included, it also holds each criterion that an earlier
    plan of this revision opened again and that stands open on the anchor. The run's history names those, so a verdict on any
    other criterion stays. `revise check` and `revise apply` refuse an envelope that lacks one and name it.
 2. **The checks.** Write the anchor's whole new Definition of Done to a `mktemp` file, tags as the anchor holds them and an
@@ -107,14 +138,15 @@ to the store before it.
    writes`.
 
 **An abort.** Applies to a no at item 5 and to an operator who ends the revision at a second start. Run `revise abort`. It
-refuses once a store write has started, and the stored plan then stays the one to finish. After an abort, take these two in
-this order.
+refuses once a store write has started, and the stored plan then stays the one to finish. It refuses on a replaced revision
+too, because the lost one can have written to the store. That revision stays unfinished until the operator approves a plan.
+After an abort, take these two in this order.
 
 - **The step** → `scope.js step clear` where entry check 4 opened the run.
 - **The publish** → where a plan was stored, publish the run state (`run-state.md`'s `## Publishing run state`). Until that
   publish the anchor shows the revision as begun, and every other machine of the run stops on it. A failed publish → say
   so, and that the next publish of the run from this machine ends the revision there. `publish` refuses → another machine
-  took the revision over. Say that it goes on there, and that the next step here follows it and stops.
+  replaced the revision. Say that it goes on there, and that the next step here follows it and stops.
 
 **The run's own criteria.** Applies to the `--dod-file` of `revise check` and of `revise apply`, where
 `docs/agents/issue-tracker.md` configures a Repository component. `dod.md` holds this repository's criteria alone, so the
@@ -137,7 +169,7 @@ calls.
 **The publish before the writes.** Applies to every start, before its first store write, also where earlier writes have
 landed. No store write starts until the anchor shows this revision as its newest one, so every other machine stops on it.
 Where `<run-root>/revision.json` holds `"published": true`, that is done: go on. A stored plan that opens other criteria
-again than the one before it, and a takeover, take that mark away.
+again than the one before it takes that mark away.
 
 1. **Publish** the run state, per `run-state.md`'s `## Publishing run state`. Where the lone slice of a single-slice feature
    is the ledger's anchor and its epic exists already, publish onto the epic first and onto the lone slice second. Item 2 then
@@ -146,7 +178,7 @@ again than the one before it, and a takeover, take that mark away.
    file, and run `revise published < <file>`. Exit 0 lets the writes start. `revise writing` refuses before it.
 3. **A failed or refused step** → make no store write. Say that the revision is unfinished and why its publish did not land,
    and end on `/superdev:plan <anchor reference>` with **Revise**, as **A failed write** does. Where `publish` refused over a
-   newer plan (`run-state.md`'s **A publish over a newer plan**), say that another machine has begun or taken over a revision,
+   newer plan (`run-state.md`'s **A publish over a newer plan**), say that another machine has begun or replaced a revision,
    and that the next start follows it first.
 
 **The writes in their order.** Applies once the publish has landed. `revise writing` refuses a write while an earlier one of
@@ -210,8 +242,9 @@ then no step of the run starts.
 **The epic's writes.** Applies to a single-slice feature that gains a slice. Both records show the revision from the moment
 the epic exists, so a machine that reads either one stops.
 
-1. **The epic.** Pipe its drafted body through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" publish --root <run-root>`,
-   and create it with the output as its body. Read the body back to a `mktemp` file, and run `revise published < <file>`. Only an
+1. **The epic.** Add the lone slice's `## Run state` section, as its body holds it, to the drafted body, so the epic keeps the
+   history of every aborted revision. Pipe that body through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" publish --root
+   <run-root>`, and create the epic with the output as its body. Read the body back to a `mktemp` file, and run `revise published < <file>`. Only an
    exit 0 lets `revise wrote '<item>' --ref <reference>` follow. On a snapshot-less store create it from the drafted body.
 2. **The parent link** of the lone slice, on a store that links one.
 3. **The anchor lines and labels** leave the lone slice. Its `## Run state` section stays there, and every publish of this
@@ -230,9 +263,10 @@ the epic exists, so a machine that reads either one stops.
 
 Applies to `resumed <started at>` from `revise begin`.
 
-- **`no-record`** → `## 2. The interview`'s **No local record**.
-- **No plan stored** (`revise writes` refuses and says so) → nothing was written to the store. Interview from `## 2. The
-  interview` on.
+- **`replaced` behind it** → take **The replacement** item 3 first. With no plan stored, go on at `## 2. The interview`'s **A
+  replaced revision**. With one, take the item for a stored plan.
+- **No plan stored, on any other revision** (`revise writes` refuses and says so) → nothing was written to the store.
+  Interview from `## 2. The interview` on.
 - **A plan stored** → it is the plan the operator approved. Show it with `revise writes`, and say that the open writes
   follow. Ask nothing that approval settled. Take the envelope, the texts, and the writes from `<run-root>/revision.json`.
   First run `revise check` with that envelope, each created reference filled in, and the stored `dod` as its file (**The

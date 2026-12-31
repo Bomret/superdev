@@ -312,8 +312,8 @@ command made.
 - An exit a command reaches with no closer after such a write publishes at that exit.
 - Implement also publishes right after its entry writes `**Stage:** implementing`.
 - Plan publishes at its **The last act**, after `step clear`, only when its `prototype push` recorded a branch. A plan
-  revision publishes where `plan-revise.md` names it: before its first store write, a second start included, and after the
-  `revise apply` or `revise abort` that ends it. A revision that ends before its plan is stored publishes nothing, because the
+  revision publishes where `plan-revise.md` names it: at a replacement of a lost revision, before its first store write, a second start
+  included, and after the `revise apply` or `revise abort` that ends it. A revision that ends before its plan is stored publishes nothing, because the
   anchor never showed it as begun. A revision that gives a single-slice feature an epic publishes onto the epic and onto the
   lone slice until it has ended (`plan-revise.md`'s **The epic's writes**).
 - The main loop publishes for a review step and a document step, per `step-dispatch.md`'s **The step's handover**.
