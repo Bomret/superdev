@@ -154,6 +154,10 @@ module.exports = ({ assert, fs, path, fixture, realRoot }) => {
       { source: 'plugin/references/x.md', line: 4, name: 'scope.js' },
       'plugin/references/x.md:4 names `scope.js` in a document template — write the tool-neutral text `references/neutral-text.md` states (INV-0269)',
     ],
+    'shipped-citations': [
+      { source: 'plugin/agents/x.md', line: 4, text: '(ADR 0341)' },
+      'plugin/agents/x.md:4 cites a document an install lacks: (ADR 0341) — state the rule, or name the installed file and section that defines the term (INV-0286)',
+    ],
   };
   const empty_seeds = { source: 'references/AGENTS.md', noSeeds: true };
   assert.equal(

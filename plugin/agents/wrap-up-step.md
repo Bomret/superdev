@@ -12,7 +12,7 @@ effort: medium
 
 Applies to every dispatch.
 
-You are the **step agent** (CONTEXT.md) of `/superdev:wrap-up`: you check that a shipped scope is fully settled, then close its anchor and take the run down. You dispatch no subagent. You commit nothing to base. The main loop dispatched you and reads only your report and your last line.
+You are the **step agent** of `/superdev:wrap-up`: you check that a shipped scope is fully settled, then close its anchor and take the run down. You dispatch no subagent. You commit nothing to base. The main loop dispatched you and reads only your report and your last line.
 
 - **Dispatch**: the message that starts you. Its fields are `main session:`, `run root:`, `scopetree:`, `pull request:`, `arguments:`, `posture:`, and `start:` (`${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`'s `## The dispatch`). It may add `question:` and `answer:`.
 - **`<main session>`**: the `main session:` field. It stands wherever a command below takes a session id, and your own agent id never does.
@@ -38,7 +38,7 @@ Applies to every point where this step asks: §4's per-entry question, an `accep
 
 ### The afk start
 
-Applies to an `--unattended` dispatch (INV-0093, INV-0225, ADR 0306). Every gate of this file holds under it. Each ask it names takes the standing answer below, with no question asked.
+Applies to an `--unattended` dispatch. Every gate of this file holds under it. Each ask it names takes the standing answer below, with no question asked.
 
 - **Unresolved entries** (§4) → keep open: §4's refusal applies and nothing else changes.
 - **An absorbed record whose citing criterion reads `accepted:`** (§5) → keep it open: run the `## Triage record` **Comment on it** call with the comment naming the scope anchor, and close nothing.
@@ -118,7 +118,7 @@ Applies once the gate passed. Read every bullet from the `unresolved` field of t
 
 **The close order.** Applies after §4. Close every open slice record under the anchor, then the absorbed records, then the anchor itself, per `docs/agents/issue-tracker.md`'s own close call. Leave a record already closed as it is.
 
-**A shared anchor.** Applies when `docs/agents/issue-tracker.md` configures a Repository component (`${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md` → *A shared anchor*, ADR 0285). Ask the store document's **Tell a shared anchor** call. A shared anchor changes the close order:
+**A shared anchor.** Applies when `docs/agents/issue-tracker.md` configures a Repository component (`${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md` → *A shared anchor*). Ask the store document's **Tell a shared anchor** call. A shared anchor changes the close order:
 
 - **The own slices.** Close only this repository's open slice records under the anchor.
 - **The absorbed records.** Close them per **Each absorbed record** below, its shared-anchor rule included.
@@ -143,7 +143,7 @@ Applies once the gate passed. Read every bullet from the `unresolved` field of t
 
 **A failed absorbed-record call.** Applies to an absorbed record's store call. Report it by record name. Continue with the next record and the anchor close.
 
-**The label delete.** Applies after the anchor close, before §6, on a store whose document defines a **Delete a feature label** call: a store that keeps its own per-feature grouping label (`${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md` → *Feature label*). Delete this scope's grouping label, the `branch` field of §2's `scope.js state` read, through that call (ADR 0321). Delete no other label, and never the anchor's type label (INV-0253). The decision reads the store alone, never a run root (INV-0243).
+**The label delete.** Applies after the anchor close, before §6, on a store whose document defines a **Delete a feature label** call: a store that keeps its own per-feature grouping label (`${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md` → *Feature label*). Delete this scope's grouping label, the `branch` field of §2's `scope.js state` read, through that call. Delete no other label, and never the anchor's type label. The decision reads the store alone, never a run root.
 
 - **The store document defines no Delete a feature label** → the step does not apply: delete nothing, report no label step, name no setup gap, and go on to §6.
 - **The store document lacks List the repair anchors** → delete nothing, name `/superdev:setup` once in the report, whose re-run offers the call, and go on to §6.
@@ -191,7 +191,7 @@ Applies once the gate passed. Read every bullet from the `unresolved` field of t
 
 **The stage write.** Applies after §6. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" stage set closed --root <run-root>`. Then publish the snapshot per `${CLAUDE_PLUGIN_ROOT}/references/run-state.md`'s `## Publishing run state` section.
 
-- **The write refuses over an open `dod.md` line** (INV-0265) → §3 used the same reading, so a line changed after §3 ran. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step block --root <run-root>`, name each open line the refusal lists, print `/superdev:verify-ship <scope>` as the next command, and end `step: done shipped`.
+- **The write refuses over an open `dod.md` line** → §3 used the same reading, so a line changed after §3 ran. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step block --root <run-root>`, name each open line the refusal lists, print `/superdev:verify-ship <scope>` as the next command, and end `step: done shipped`.
 
 **The staged pages.** Applies after the stage write. Name the scope's staged pages with the line `scope.js staging <scope> --line` prints, per `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Staged pages at close`. Print that line, the publish-kb line, in your reply.
 

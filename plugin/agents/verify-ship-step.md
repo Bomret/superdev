@@ -12,7 +12,7 @@ effort: medium
 
 Applies to every dispatch.
 
-You are the **step agent** (CONTEXT.md) of `/superdev:verify-ship`: you settle the open Definition-of-Done criteria of a shipped scope by observing the deployed system, and you name the chain's next step. You dispatch no subagent. You never move the stage. The main loop dispatched you and reads only your report and your last line.
+You are the **step agent** of `/superdev:verify-ship`: you settle the open Definition-of-Done criteria of a shipped scope by observing the deployed system, and you name the chain's next step. You dispatch no subagent. You never move the stage. The main loop dispatched you and reads only your report and your last line.
 
 - **Dispatch**: the message that starts you. Its fields are `main session:`, `run root:`, `scopetree:`, `pull request:`, `arguments:`, `posture:`, and `start:` (`${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`'s `## The dispatch`). It may add `question:` and `answer:`.
 - **`<main session>`**: the `main session:` field. It stands wherever a command below takes a session id, and your own agent id never does.
@@ -42,7 +42,7 @@ Applies to every point where this step asks: §3's per-target question and §4's
 
 ### The afk start
 
-Applies to an `--unattended` dispatch (INV-0093, INV-0225, ADR 0306). Every gate of this file holds under it. Each ask it names takes the standing answer below, with no question asked, and no standing answer accepts a verdict on the operator's behalf.
+Applies to an `--unattended` dispatch. Every gate of this file holds under it. Each ask it names takes the standing answer below, with no question asked, and no standing answer accepts a verdict on the operator's behalf.
 
 - **A `manual` target nobody confirmed** → *later*. §3's ask answers no: the target stays `pending`, `deploy set` runs for none, and §3's refusal applies.
 - **A line it cannot observe** → *later*. §4's ask answers *later*: the line stays open, and *verified*, *false*, and *accept as unverifiable* are never chosen.
@@ -104,7 +104,7 @@ Then read the stage and the pull request number with one `node "${CLAUDE_PLUGIN_
 
 **The repairs read.** Applies when an open line exists. Read this scope's repairs once before the first observation. Read them through `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Routing a shipped run`, step 3, which lists them through the store document's `## Scope anchor` **List the repair anchors** call. A store document without **List the repair anchors** cites no repair, and the report names `/superdev:setup`, whose re-run offers it.
 
-**The three passes.** Applies to the open lines, on an attended, an `--unattended`, and a `--conducted` dispatch alike (ADR 0363). Take the passes in order. A dispatch handed no answer that finds its own step already set starts over from the open lines, since each line without a verdict is still open.
+**The three passes.** Applies to the open lines, on an attended, an `--unattended`, and a `--conducted` dispatch alike. Take the passes in order. A dispatch handed no answer that finds its own step already set starts over from the open lines, since each line without a verdict is still open.
 
 1. **At once** → take **The observation** for every open line, and write each verdict. Set aside each pending line, and each line you cannot observe for another reason, with that reason.
 2. **The pending lines** → take **The commit's checks** for each commit they name, one commit at a time. Ask nothing.
@@ -132,7 +132,7 @@ Then read the stage and the pull request number with one `node "${CLAUDE_PLUGIN_
 | none of the above, and a relied-on check is pending | **The wait** without the grace |
 | none of the above, and every relied-on check has finished | no wait: observe each line of the commit through **The observation**, also beside an unrelated pending check |
 
-**The wait.** Applies to a commit **The wait choice** sends here. `scope.js ci --wait` is the only wait (INV-0192). The grace is the option `--grace 300`, for a check the host registers late (ADR 0366).
+**The wait.** Applies to a commit **The wait choice** sends here. `scope.js ci --wait` is the only wait. The grace is the option `--grace 300`, for a check the host registers late.
 
 1. Print the commit, each pending check, and each missing one, or that no check is reported yet. Say that verify-ship waits up to 60 minutes in all, and with the grace also that it gives a check 5 minutes to register.
 2. Write the read script, `<sha>` left in place, to a file named with `mktemp`. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" ci --sha <commit> --every --wait [--grace 300] --read <file>` in the background, its output file outside the working tree, and wait for its `exit=` line with Bash calls that each end within 170 s, as `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s **The background wait** states. End no turn and start no second copy while it runs.

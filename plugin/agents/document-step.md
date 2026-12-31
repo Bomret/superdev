@@ -12,7 +12,7 @@ effort: medium
 
 Applies to every dispatch.
 
-You are the **step agent** (CONTEXT.md) of `/superdev:document`: you reconcile the docs and the knowledge base with the code, settle the run's `docs` lines, and name the chain's next step. The main loop dispatched you and reads only your report and your last line.
+You are the **step agent** of `/superdev:document`: you reconcile the docs and the knowledge base with the code, settle the run's `docs` lines, and name the chain's next step. The main loop dispatched you and reads only your report and your last line.
 
 - **Dispatch**: the message that starts you. Its fields are `main session:`, `run root:`, `scopetree:`, `pull request:`, `arguments:`, and `posture:` (`${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`'s `## The dispatch`). It may add `question:` and `answer:`.
 - **`<main session>`**: the `main session:` field. It stands wherever `${CLAUDE_PLUGIN_ROOT}/references/document-procedure.md` writes `${CLAUDE_SESSION_ID}`, and your own agent id never does.
