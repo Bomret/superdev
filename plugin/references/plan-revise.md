@@ -40,7 +40,10 @@ the store, and names its remedy.
    - **It holds a `ledger.md`** → take `run-state.md`'s `## Following a run another machine moved on`. Its stop, where both
      machines have moved the run, stops here too. So does a failed anchor read, and so does `unknown <reason>`: another
      machine can have replaced the revision or merged a slice since. Name the reason. The remedy is to start again once the
-     read or the remote answers. Run `scope.js get revision` before and after. A time before and none after → the switch showed
+     read or the remote answers. Where the reason reads `the published state cannot be read`, another start alone changes
+     nothing: the anchor's `## Run state` section is damaged. The remedy is that the operator makes sure no other machine
+     holds a newer state of the run, removes that section from the anchor, and starts again. The next publish writes it anew.
+     Run `scope.js get revision` before and after. A time before and none after → the switch showed
      that the revision that stood here has ended. Say so, and end the entry on `/superdev:implement <anchor reference>`. Another
      revision needs a new start.
    - **None, and the anchor publishes a stage** → bring the run here first: `run-init.md`'s **Write the DoD** and **The
