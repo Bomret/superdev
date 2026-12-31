@@ -4,6 +4,9 @@
 
 **Amends:** [ADR 0084](0084-verifying-a-definition-of-done-criterion-observes-only.md).
 
+**Amended by:** [ADR 0365](0365-a-live-system-criterion-stays-in-the-definition-of-done.md), which withdraws the
+offer the consequences below exempt a `Release risk:` criterion from.
+
 **Context.** An adopter takes a production feature through `/superdev:plan`, `/superdev:implement`,
 `/superdev:review`, and `/superdev:ship`, and nothing in that chain asks about the risk of releasing it.
 The reviewers catch code smells, test smells, and the vulnerability classes in `review-checklist.md`.
