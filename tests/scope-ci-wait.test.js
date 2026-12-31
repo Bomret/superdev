@@ -258,6 +258,15 @@ describe('scope.js ci --wait', { concurrency: true }, () => {
     assert.equal(s.reads(), 2);
   });
 
+  // The second read starts about 30 s in, short of the deadline, and the third is the final one at 45 s.
+  test('`--grace`: a failed final read is judged by the last successful read alone, not an earlier pending one: exit 5.', async () => {
+    const s = readScript([{ out: lines(['deploy', 'queued']) }, { out: lines(['deploy', 'success']) }, { exit: 1 }]);
+    const r = await graced(s, '100', '45');
+    assert.equal(r.code, 5, JSON.stringify(r));
+    assert.match(r.out, new RegExp(`^ci: read-failed ${noConfig}$`, 'm'));
+    assert.equal(s.reads(), 3);
+  });
+
   test('`--every` without `--grace`: a failed final read with no successful read stays green, exit 0.', async () => {
     const s = readScript([{ err: 'boom', exit: 1 }]);
     const r = await wait(['--sha', noConfig, '--every', '--wait', '--read', s.file, '--timeout', '1']);
