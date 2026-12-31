@@ -2150,7 +2150,7 @@ Paths: plugin/references/plan-contract.md, plugin/references/issue-tracker-jira.
 
 Class: safety
 Concepts: Plan revision, Slice, Ledger
-Statement: A plan revision never edits, drops, or closes a merged slice's record, and never drops a slice that has started. Every slice row that stays keeps its commit range, and every merged row keeps its status (ADR 0356).
+Statement: A plan revision never edits, drops, or closes a merged slice's record, and never drops a slice that has started. A merged lone slice whose feature gains an epic is the one exception: its anchor lines and labels move to the epic, its parent link is set, its `## Run state` section stays current, and its issue is closed, because it is no anchor any more. Every slice row that stays keeps its commit range, and every merged row keeps its status (ADR 0356).
 Breaks: silently
 Check: tests/scope-revise-apply.test.js — each refusal, each sign of a start, and the rows a revision keeps; final-reviewer's invariant compliance judges the store writes
 Paths: plugin/skills/plan/**, plugin/references/plan-authoring.md, plugin/references/plan-revise.md, plugin/lib/ledger-lifecycle.js, plugin/lib/revise-apply.js, plugin/lib/slice-start.js

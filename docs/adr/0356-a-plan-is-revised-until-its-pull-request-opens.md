@@ -15,7 +15,8 @@ the run disagreed while the run went on building.
 `planned` until the feature is submitted. A draft pull request that opened before the review ends nothing (ADR 0360).
 
 1. A revision edits every slice that is not merged, adds slices, and drops slices that never started. A merged slice's
-   record stays as it is. A started slice is edited and never dropped, because at the `lite` tier its commits already
+   record stays as it is, except a lone slice's whose feature gains an epic: its anchor lines and labels move there, it
+   gets its parent link, and its issue is closed. A started slice is edited and never dropped, because at the `lite` tier its commits already
    sit on the scope branch.
 2. A revision moves a run past `implementing` back to `implementing`. It is the one backward stage move.
 3. The slice store is written first. One `scope.js` verb then rewrites the slice table and `dod.md` from the store. A
