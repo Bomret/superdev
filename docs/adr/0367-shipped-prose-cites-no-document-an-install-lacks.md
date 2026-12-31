@@ -3,7 +3,7 @@
 **Status:** Accepted
 
 **Amends:** [ADR 0246](0246-a-scope-review-loads-its-rare-branches-on-demand.md), whose rule covers sentence-level ADR
-and invariant citations only and names no check.
+and invariant citations only and names no check. It also amends
 [ADR 0190](0190-listed-skill-files-are-written-as-prompt-concepts.md) and
 [ADR 0270](0270-listed-reference-files-are-written-as-prompt-concepts.md), which keep an ADR or invariant id in a
 governed file as a citation.

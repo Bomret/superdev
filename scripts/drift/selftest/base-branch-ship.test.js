@@ -139,7 +139,7 @@ module.exports = ({ assert, fixture, found }) => {
     'one physical instance is reported once',
   );
 
-  // `merge` is a base-branch verb too (ADR 0096); ship's own merge through `scope.js merge` is an admitted site
+  // `merge` is a base-branch verb too (ADR 0096). Ship's own merge through `scope.js merge` is an admitted site.
   assert.equal(noBase({ 'skills/plan/SKILL.md': 'Merge the finished work straight into the base branch yourself.\n' }).length, 1, 'flags a merge-to-base instruction outside ship');
   assert.equal(
     noBase({ 'agents/ship-step.md': 'Then squash-merge it into the base branch through `scope.js merge`, pinned to that head.\n' }).length,
