@@ -77,6 +77,7 @@ every command makes. The calls only `/superdev:plan` makes live in `docs/agents/
     from the store's responses, is reported, naming its repository and number, and is no slice.
   - **A lone anchor.** An anchor with no child that carries a `test-applicability` label is its own lone
     slice: read it with **Read a slice**.
+  - **An abandoned child.** A child whose `state_reason` is `not_planned` (**Close as abandoned**) is no slice.
   - **The sub-issue cap.** GitHub holds at most 100 sub-issues under one parent, so a feature holds at most
     100 slices (`docs/agents/issue-tracker-plan.md`'s plan calls refuse more before any create).
 - **Read a slice:** `gh issue view <n> --repo Bomret/superdev --json
@@ -161,8 +162,8 @@ The identifier is a GitHub **login**.
 - **Resolve the operator:** `gh api user --jq .login`.
 - **Read an issue's assignees:** the `assignees[].login` values on the issue. A command's first read of an
   anchor may take them from the issue **List the candidates** already returned. Every later read of the same
-  anchor in one command is a fresh **Read a slice**, so it sees an assignee set after the listing. An empty
-  `assignees` array is unassigned.
+  anchor in one command is a fresh **Read a slice**, so it sees an assignee set after the listing. Every read
+  of another issue is a fresh **Read a slice** too. An empty `assignees` array is unassigned.
 - **Replace an issue's assignees:** write `{"assignees": ["<login>"]}` to a `mktemp` file and send it with
   `gh api -X PATCH repos/Bomret/superdev/issues/<n> --input "$f"`. The array replaces the whole set. Then read
   the issue back with **Read a slice**: an `assignees` list that is not exactly that login is a dropped write.

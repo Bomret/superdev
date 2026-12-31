@@ -492,3 +492,26 @@ rule of this section in code and refuses a write that breaks one.
 
 **The sanctioned move.** Applies to `/superdev:review` when its fix loop landed commits on a `documented-unreviewed`
 run. It writes `reviewed` over `documented-unreviewed`. `reviewed` is the value that gets the doc pass run again.
+
+**The backward move.** Applies to `scope.js revise apply`, the last write of a plan revision (ADR 0356). It is the one move
+to an earlier stage. A run at `implementing`, `merged`, `reviewed`, `documented-unreviewed`, or `documented` reads
+`implementing` afterwards, and a `planned` run stays `planned`. The same write ends the records that judged the old plan:
+`**Step:**`, `**Docs:**`, `**Reviewed:**`, `**Covered:**`, `**Suite:**`, `**Rerun:**`, `**Failed:**`, and `**Waived:**`.
+
+**A standing revision.** Applies while the ledger holds `**Revision:**`. Every stage move is refused, and so are `init`,
+`open`, `merge`, `step set` for `implement`, `review`, `document`, `submit`, and `ship`, and each write of a verdict onto
+the anchor (`dod-ticks.md`'s **An older plan**). Each refusal names `/superdev:plan` and Revise.
+
+- **At the start of a step** → before any write, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" get revision --root
+  <run-root>`, after `run-state.md`'s `## Following a run another machine moved on`. `absent` lets the step go on. A
+  printed time stops it: say that the plan revision begun at that time is unfinished, and name `/superdev:plan <anchor
+  reference>` with **Revise** as what finishes it, on the machine that holds it, or on this one where that machine is
+  lost. Nothing is built, reviewed, documented, submitted, or shipped until then.
+- **The verb's own refusal**, where a revision began after that read → relay it, and stop the same way.
+- **The stop** writes nothing to the run and publishes nothing, because the revision's session holds the run.
+  **`--unattended` → block**, per `## Unattended`; **`--conducted` → relayed stop**, per `## Conducted`. Each names that
+  command, and starts no revision itself: a revision is an attended operator's.
+
+**A plan that needs a revision.** Applies to every stop that names a wrong cut: a slice whose specification is wrong, too
+large, or missing a part. Name `/superdev:plan <anchor reference>` with **Revise** beside the hand-over to the human, on
+an attended stop, a block, and a relayed stop alike.

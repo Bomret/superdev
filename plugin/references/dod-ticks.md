@@ -231,6 +231,10 @@ authoritative. An anchor line **pairs** with a `dod.md` line by criterion text a
   `/browse/<key>` URL counts as its key.
 - **Differing tags.** With no Repository component, a text that exactly one line on each side carries pairs also where
   the tags differ.
+- **A new owner.** `dod-merge` makes no such pair where the anchor's tag names a slice the `dod.md` tag does not name,
+  unless the run's ledger, or the run state in the body `--anchor-body` names, reads that slice `merged`. The anchor's line then stands as the anchor holds it, because the
+  verdict in `dod.md` was given under another owner (INV-0004). A slice id and the store reference of its ledger row name
+  one slice, so a tag rewritten into store notation still pairs. An id no row resolves ends no pair.
 - **Several candidates** → the lines are ambiguous, and none of them pairs.
 - **The merge's first pass.** `dod-merge` first pairs lines as written, runs of whitespace aside. An anchor line pairs
   with the one `dod.md` line that holds its criterion and tag. Anchor lines written alike share that one line.
@@ -271,6 +275,19 @@ These commands run the sync:
   whatever its verdict (`review-scope-mode.md`'s `### 4.1 The scope checkout and the base`), and again before each
   stage write (`### 4.10 The clean verdict and the handoff`).
 - **`/superdev:verify-ship`** runs it before it observes anything.
+
+**An older plan.** Applies to every anchor sync and every anchor tick. `dod-sync`, and `dod-line` on an anchor body, refuse
+where the anchor's `## Run state` section shows a plan revision, or a step of one, that this run does not hold, and while a
+plan revision stands in this run. They print no body, so the edit stops. `dod.md` can hold the verdict of a criterion the
+revision opened again (INV-0004). The refusal is a failed edit: report it once, and go on. The verdicts stay in `dod.md`, and
+the first sync after this machine followed the revision (`run-state.md`'s `## Following a run another machine moved on`)
+writes the ones that still stand.
+
+- **`dod-line` finds the run** by the branch the section names, in the repository of its working directory. Run it from a
+  checkout of that repository.
+- **A body with no such section** → it shows no revision. `dod-line` then makes no check.
+- **A body handed with `--adf`** → no verb reads its section. `dod-sync --adf` refuses only while a plan revision stands in
+  this run, and `dod-line --adf` makes no check.
 
 **An unpaired line.** Applies to a `dod.md` line that pairs with no anchor line, an ambiguous one included. It is never
 counted as a verdict disagreement and never retried by the anchor sync. It needs a hand-sync of the anchor's criterion

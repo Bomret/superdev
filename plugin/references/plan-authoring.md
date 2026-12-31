@@ -3,7 +3,7 @@
 The rules `/superdev:plan` writes a plan by: how a Definition-of-Done criterion is worded, the `Reachable:` and
 `Release risk:` criteria every Definition of Done carries, the epic's advisory sections, how a feature is cut into
 vertical slices, where a `fix` feature's reproduction lands, and how an append extends a feature that already has
-slices. `/superdev:plan` reads this file. `plan-contract.md` holds the slice schema, the criterion line format, the
+slices, and what a plan revision may change. `/superdev:plan` reads this file. `plan-contract.md` holds the slice schema, the criterion line format, the
 lifecycle, and the scope anchor these rules write into.
 
 **A store document's own statement.** Applies to every rule this file states that a store document states too. The
@@ -356,5 +356,63 @@ any one shipped signal alone, and names the remedy. A failed read of the anchor 
 ### The run root's stage
 
 **The run root's stage.** Applies to an append onto a feature with a run root. A `planned` run root takes the append,
-which revises the plan before any slice ran. A run root at every stage from `implementing` on refuses, `submitted`,
-`shipped`, and `closed` included, with the same new-feature remedy.
+which adds to the plan before any slice ran. A run root at every stage from `implementing` on refuses, `submitted`,
+`shipped`, and `closed` included.
+
+- **`implementing`, `merged`, `reviewed`, `documented-unreviewed`, or `documented`** → name two remedies: a plan
+  revision (`## Plan revision`), and a new feature that carries the anchor dependency.
+- **From `submitted` on** → the new feature alone.
+
+## Plan revision
+
+**Plan revision.** Applies to `/superdev:plan` changing the plan of a feature that is not submitted, a started run
+included (ADR 0356). `plan-revise.md` owns the steps, and the plan document's `## Plan revision` states the calls.
+
+### What a revision may change
+
+**What a revision may change.** Applies to every record of the feature.
+
+- **A merged slice** → nothing: its title, body, labels, relations, and status stay as they are (INV-0280). The anchor
+  lines and labels a single-slice promotion moves are the exceptions of `### Merged slices are immutable`. So is the
+  machine-owned `## Run state` section, which stays on a former lone slice and names the epic once the revision has ended.
+  So is the close of a merged lone slice's issue once its feature has an epic (`plan-revise.md`'s **The epic's writes**).
+- **A started slice**, one with a branch, a pushed branch tip on record, a slicetree, a progress log, a commit at either tier, a status past `todo`, or a
+  place on the ledger's `**Revised:**` line → every field may be edited, but it takes no new dependency on a slice that is
+  not merged. It is never dropped (INV-0280).
+- **An unstarted slice** → every field may be edited, and it may be dropped as `### A dropped slice` states.
+- **A new slice** → added as an append adds one. Ids are never reused (`### Ids are never reused or renumbered`).
+- **The anchor** → its Definition of Done, its Non-goals, its Epic visuals, and its Structural line. The Scope name and
+  every other anchor line stay.
+
+### An edit by section
+
+**An edit by section.** Applies to every existing body a revision changes, the anchor's included. Edit it through the store
+document's **Edit an issue's body** with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" body-section` as the producer. It
+replaces the named section alone, in Markdown and in a structured document (INV-0277), and keeps the section's anchor,
+gate, dependency, and prototype lines.
+
+- **An older slice without the headings** of `plan-contract.md`'s `### The slice body` → the verb refuses. Tell the operator
+  to add the lines `## What to build` and `## Acceptance` to that issue in the store, name the issue, and run the edit
+  again once they have.
+
+### A dropped slice
+
+**A dropped slice.** Applies to every slice a revision drops. Remove every dependency that names it, on its own side and on
+each dependent's, and read each removal back. Then close it through **Close as abandoned**
+(`plan-contract.md`'s `### Closing as abandoned`). A closed slice is no slice of the feature
+(`plan-contract.md`'s `### An abandoned child`), so an edge left behind would hold its dependent for good.
+
+- **A dependent of another repository** → `### A revision on a shared anchor` comes first: that repository's slice stays as
+  it is, so the slice it waits on is not dropped. Refuse the drop at the breakdown, and name each open slice that waits on
+  it and its repository. The slice can go once a revision in that repository has removed the dependency.
+
+### A removed criterion
+
+**A removed criterion.** Applies to every Definition-of-Done line a revision takes out. Write it as a non-goal led by its
+horizon (**Non-goals** above). A reworded criterion is no removal.
+
+### A revision on a shared anchor
+
+**A revision on a shared anchor.** Applies to an anchor other repositories take part in (`plan-contract.md` → *A shared
+anchor*). Change this repository's own slices, the criteria this repository owns, and its own qualified lines alone. Every
+other line, the plain Structural line, and the release signal stay as they stand.

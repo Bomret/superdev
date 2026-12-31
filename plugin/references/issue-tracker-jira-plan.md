@@ -1,7 +1,7 @@
 # Slice store plan writes: Jira
 
 The calls the planning step makes on Jira and no other step makes: creating a plan's issues, writing the
-anchor lines, and extending a feature. This document is filled in with the values of
+anchor lines, extending a feature, and changing its plan. This document is filled in with the values of
 `docs/agents/issue-tracker.md`, whose rules and calls (**Transport**, **A label-refused create**, **Edit an
 issue's body**, **ADF lines**, **Link direction**, the *Repository component* rules) it uses.
 
@@ -156,6 +156,26 @@ The planning step can extend a feature that already has issues.
   Each criterion copied from the lone slice's `acceptance` takes its `key` as its tag.
 
 The `key` Jira assigns is the slice's `id`.
+
+## Plan revision
+
+The planning step can change the plan of a feature that is not submitted. Every description change goes through **Edit an
+issue's body**, and a new slice through **Create a slice issue** and **Link a dependency** above. Every payload goes
+through the **Transport** rule.
+
+- **Remove a dependency:** read `GET <base>/rest/api/3/issue/<blocked>?fields=issuelinks`, and take the `id` of each link of
+  the **`depends-on` link type** whose `inwardIssue.key` is the blocker (**Link direction**). Send `DELETE
+  <base>/rest/api/3/issueLink/<id>` for it (Jira Cloud REST API v3, *Delete issue link*, checked 2026-12-30): `204` or
+  `200` is a removal. Read the edge back with the same `GET`: no such link remains, and every other link does. A `Gate` line
+  that names the blocker leaves the blocked issue's description in one **Edit an issue's body**, its absence read back.
+- **Change a title:** `PUT <base>/rest/api/3/issue/<key>` with `{ "fields": { "summary": "<title>" } }`, and compare the
+  `fields.summary` of a **Read a slice** with it.
+- **Change the test-applicability label:** `PUT <base>/rest/api/3/issue/<key>` with `{ "update": { "labels": [{ "remove":
+  "<old>" }, { "add": "<new>" }] } }`, and read `fields.labels` back with **Read a slice**: it carries the new one alone of
+  `behavior`, `mechanical`, and `docs`, and every other label it had.
+- **Close a dropped slice:** **Remove a dependency** for each edge that names it, then **Close as abandoned**. Read it back
+  with **Read a slice**: the status is done (**Done**) and `fields.resolution.name` is the *Abandoned resolution*. It keeps
+  its parent.
 
 ## When a skill says "write slices to the store"
 

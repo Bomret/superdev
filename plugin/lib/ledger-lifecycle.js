@@ -11,7 +11,7 @@ const { listAgentSessions } = require('./agent-sessions.js');
 const { SESSION_ID_RE } = require('./session-transcript.js');
 const {
   checkSliceId, CHANGE_TYPES, SLUG_RE, DRAFT_PREFIX, SLICE_STATUSES, STAGES, stageMoveAllowed,
-  ledgerPath, readLines, writeLines, headerRe, getHeader, insertHeader, setHeader, readBullets, tableRowIndexes, sanitizeCell, splitRow,
+  ledgerPath, readLines, writeLines, headerRe, getHeader, insertHeader, setHeader, refuseUnderRevision, readBullets, tableRowIndexes, sanitizeCell, splitRow,
 } = require('./ledger.js');
 const { mainWorkTree } = require('./main-work-tree.js');
 const { appendTrace, TRACE_FILE } = require('./trace-log.js');
@@ -142,6 +142,42 @@ function verbInit(cwd, label, stage, stdinJson, log = console.log, checked = fal
   return withRunLock(root, () => writeInit(root, workTree, slug, label, stage, stdinJson, log));
 }
 
+// The slices `init` and `revise` take on stdin, checked: the envelope with each slice as `{ id, issue, title, type, dep, status, range }`.
+function readSliceSpec(stdinJson) {
+  let spec;
+  try {
+    spec = JSON.parse(stdinJson);
+  } catch {
+    fail('stdin is not JSON — expected {"anchor": "...", "slices": [...]}');
+  }
+  if (!spec || typeof spec.anchor !== 'string' || !Array.isArray(spec.slices)) {
+    fail('stdin JSON must carry an "anchor" string and a "slices" array');
+  }
+
+  const seenIds = new Set();
+  const slices = spec.slices.map((s, n) => {
+    if (s === null || typeof s !== 'object' || Array.isArray(s)) fail(`slice row ${n + 1} is not an object — expected {"id", "issue", "title", "type"}`);
+    for (const k of ['id', 'issue', 'title', 'type']) {
+      if (typeof s[k] !== 'string' || !s[k]) fail(`slice row missing "${k}"`);
+    }
+    // tableRowIndexes drops any row whose first cell is `id` (the header row) — a slice actually
+    // named that would be written but invisible to every reader, so refuse it here.
+    checkSliceId(s.id);
+    if (/^id$/i.test(s.id)) fail(`slice id "${s.id}" is reserved (it reads as the table header row)`);
+    if (seenIds.has(s.id)) fail(`duplicate slice id "${s.id}"`);
+    seenIds.add(s.id);
+    const status = s.status || 'todo';
+    if (!SLICE_STATUSES.includes(status)) fail(`slice ${s.id} has unknown status "${printable(status)}"`);
+    return { id: s.id, issue: s.issue, title: s.title, type: s.type, dep: String(s['depends-on'] || '—'), status, range: s.range || '—' };
+  });
+  return { ...spec, slices };
+}
+
+const sliceRow = (s) => `| ${[s.id, s.issue, s.title, s.type, s.dep, s.status, s.range].map(sanitizeCell).join(' | ')} |`;
+
+// Not sanitizeCell: the Anchor is a header line, not a table cell, and no header reader unescapes `\|` — only the one-line shape matters here.
+const anchorLine = (anchor) => anchor.replace(/(\r\n|[\r\n\u2028\u2029])+/g, ' ');
+
 function writeInit(root, workTree, slug, label, stage, stdinJson, log) {
   // The real double-init signal is an existing ledger.md, not the run-root directory: run init
   // writes dod.md into the run root before calling init, so the directory legitimately exists
@@ -154,6 +190,7 @@ function writeInit(root, workTree, slug, label, stage, stdinJson, log) {
   let priorPrototypes = [];
   if (fs.existsSync(ledgerPath(root))) {
     const priorLines = readLines(root);
+    refuseUnderRevision(priorLines, 'init');
     priorStage = getHeader(priorLines, 'Stage');
     priorStep = getHeader(priorLines, 'Step');
     priorPrototypes = prototypeBlock(priorLines);
@@ -171,36 +208,8 @@ function writeInit(root, workTree, slug, label, stage, stdinJson, log) {
     }
   }
 
-  let spec;
-  try {
-    spec = JSON.parse(stdinJson);
-  } catch {
-    fail('stdin is not JSON — expected {"anchor": "...", "slices": [...]}');
-  }
-  if (!spec || typeof spec.anchor !== 'string' || !Array.isArray(spec.slices)) {
-    fail('stdin JSON must carry an "anchor" string and a "slices" array');
-  }
-
-  const seenIds = new Set();
-  const rows = spec.slices.map((s, n) => {
-    if (s === null || typeof s !== 'object' || Array.isArray(s)) fail(`slice row ${n + 1} is not an object — expected {"id", "issue", "title", "type"}`);
-    for (const k of ['id', 'issue', 'title', 'type']) {
-      if (typeof s[k] !== 'string' || !s[k]) fail(`slice row missing "${k}"`);
-    }
-    // tableRowIndexes drops any row whose first cell is `id` (the header row) — a slice actually
-    // named that would be written but invisible to every reader, so refuse it here.
-    checkSliceId(s.id);
-    if (/^id$/i.test(s.id)) fail(`slice id "${s.id}" is reserved (it reads as the table header row)`);
-    if (seenIds.has(s.id)) fail(`duplicate slice id "${s.id}"`);
-    seenIds.add(s.id);
-    const dep = s['depends-on'] || '—';
-    const status = s.status || 'todo';
-    if (!SLICE_STATUSES.includes(status)) fail(`slice ${s.id} has unknown status "${printable(status)}"`);
-    return (
-      `| ${sanitizeCell(s.id)} | ${sanitizeCell(s.issue)} | ${sanitizeCell(s.title)} | ${sanitizeCell(s.type)} | ` +
-      `${sanitizeCell(dep)} | ${status} | ${sanitizeCell(s.range || '—')} |`
-    );
-  });
+  const spec = readSliceSpec(stdinJson);
+  const rows = spec.slices.map(sliceRow);
 
   // Entering `implementing` needs the written Definition of Done (triage #4), checked before any write below.
   if (stage === 'implementing') checkDodWritten(root);
@@ -221,9 +230,7 @@ function writeInit(root, workTree, slug, label, stage, stdinJson, log) {
     '',
     `**Stage:** ${stage}`,
     `**Branch:** ${label}`,
-    // Not sanitizeCell: the Anchor is a header line, not a table cell, and no header reader
-    // unescapes `\|` — only the one-line shape matters here.
-    `**Anchor:** ${spec.anchor.replace(/(\r\n|[\r\n\u2028\u2029])+/g, ' ')}`,
+    `**Anchor:** ${anchorLine(spec.anchor)}`,
     '',
     '| id | issue | title | type | depends-on | status | range |',
     '|---|---|---|---|---|---|---|',
@@ -291,6 +298,7 @@ function verbStage(root, sub, value) {
     fail(`stage "${value}" is held while a related defect awaits the scope review — run /superdev:review first. Standing: ${related.join('; ')}`);
   }
   if (cur !== value) {
+    refuseUnderRevision(lines, `the move to stage "${value}"`);
     if (!STAGES.includes(cur)) fail(`ledger carries unknown stage "${cur}" — fix the ledger by hand first`);
     if (!stageMoveAllowed(cur, value)) {
       const allowed = STAGES.filter((s) => s !== cur && stageMoveAllowed(cur, s));
@@ -318,6 +326,8 @@ function verbStage(root, sub, value) {
 // The chain step a command has started and not yet completed (ADR 0140, run-state `## The ledger`).
 // Returns whether the caller records a `step`: `set` always (a repeated step is a new start), `clear` and `block` only when a step stood.
 const STEPS = ['plan', 'implement', 'review', 'document', 'submit', 'ship', 'verify-ship', 'wrap-up'];
+// The steps that build on the plan, which a standing plan revision holds.
+const REVISION_HELD_STEPS = ['implement', 'review', 'document', 'submit', 'ship'];
 function verbStep(root, sub, value) {
   const lines = readLines(root);
   const at = lines.findIndex((l) => headerRe('Step').test(l));
@@ -336,6 +346,7 @@ function verbStep(root, sub, value) {
   }
   if (sub !== 'set') fail(`unknown step subcommand "${sub}" — use set|clear|block`);
   if (!STEPS.includes(value)) fail(`unknown step "${value}" (${STEPS.join(', ')})`);
+  if (REVISION_HELD_STEPS.includes(value)) refuseUnderRevision(lines, `the ${value} step`);
   // A remote that was away in an earlier step is tried again in this one (ADR 0354).
   clearSkip(root);
   // Every `set` records a start of its own (ADR 0147), so it returns true even when the ledger line is unchanged.
@@ -357,6 +368,14 @@ function checkRange(range) {
   }
 }
 
+// `lines` without `id` on the `**Revised:**` line, which names the slices whose work a plan revision sent back until they merge (ADR 0356).
+function withoutRevised(lines, id) {
+  const value = getHeader(lines, 'Revised');
+  if (value === null) return lines;
+  const left = value.split(', ').filter((r) => r !== id);
+  return left.length ? setHeader(lines, 'Revised', left.join(', ')) : lines.filter((l) => !headerRe('Revised').test(l));
+}
+
 function verbSlice(root, id, status, range) {
   checkSliceId(id);
   if (!SLICE_STATUSES.includes(status)) fail(`unknown slice status "${status}" (${SLICE_STATUSES.join(', ')})`);
@@ -372,11 +391,11 @@ function verbSlice(root, id, status, range) {
       cells[5] = status;
       if (range !== undefined) cells[6] = range;
       lines[i] = '| ' + cells.map(sanitizeCell).join(' | ') + ' |';
-      writeLines(root, lines);
+      writeLines(root, status === 'merged' ? withoutRevised(lines, id) : lines);
       return;
     }
   }
   fail(`no slice row with id "${id}" in ${ledgerPath(root)}`);
 }
 
-module.exports = { ensureSuperdevIgnored, verbInit, verbStage: underRunLock(verbStage), verbStep: underRunLock(verbStep), verbSlice: underRunLock(verbSlice), setHolder, validateLabel, STEPS };
+module.exports = { ensureSuperdevIgnored, verbInit, verbStage: underRunLock(verbStage), verbStep: underRunLock(verbStep), verbSlice: underRunLock(verbSlice), setHolder, validateLabel, readSliceSpec, sliceRow, anchorLine, STEPS };

@@ -151,10 +151,12 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
   `test-applicability` label, so for them the retry is a failed write (`docs/agents/issue-tracker-plan.md`).
 - **List feature slices**: the anchor's children, one search, `GET <base>/rest/api/3/search/jql` with the JQL
   `project = <PROJ> AND parent = "<anchor-key>"` (plus the component clause), in every status, and
-  `fields=summary,description,status,labels,issuetype,parent,assignee`, paged per **Paging**, so a merged
+  `fields=summary,description,status,resolution,labels,issuetype,parent,assignee`, paged per **Paging**, so a merged
   slice lists under its anchor. Keep the issues whose `issuetype.id` the *Slice* role allows. A
   single-slice feature's lone issue is the anchor, carries a `test-applicability` label, and is its own lone
   slice: this search returns nothing for it.
+  - **An abandoned child.** A done child (**Done**) whose `fields.resolution.name` is the *Abandoned resolution* is no
+    slice.
 - **No label to delete.** This store groups a feature by parent and carries no per-feature label, so a
   finished or abandoned feature leaves no label behind, and this document defines no label delete.
 - **Read a slice**: `GET <base>/rest/api/3/issue/<key>?fields=summary,description,status,resolution,labels,issuelinks,parent`. A set `fields.parent.key` names the
@@ -172,8 +174,8 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
 ## Field mapping (slice → Jira)
 
 - `id` ↔ Jira issue `key`. The run ledger records the slice-id ↔ `<PROJ>-<n>` mapping.
-- `title` ↔ `summary`. `spec` ↔ description body ("What to build").
-- `acceptance` ↔ a checklist in the description, one ADF `paragraph` per `[ ] <criterion>` line.
+- `title` ↔ `summary`. `spec` ↔ the description's `What to build` section, a level-2 ADF `heading` and its body.
+- `acceptance` ↔ the checklist of the description's `Acceptance` section, a heading of the same level, one ADF `paragraph` per `[ ] <criterion>` line.
 - `test-applicability` ↔ a label (`behavior`/`mechanical`/`docs`).
 - `depends-on` ↔ "is blocked by" issue links of the **`depends-on` link type** only (**Link direction**).
 - `status` ↔ Jira status.
@@ -281,12 +283,13 @@ repository with a *Repository component* configured makes them.
   **Paging**. Keep the issues whose `issuetype.id` the *Slice* role allows. Each slice reads as its `key`, its
   status (done per **Done**, else open), and its component names (`fields.components[].name`). A slice carrying
   no component, or more than one, stops the caller, naming the slice's `key` and the fix: give it exactly one
-  Repository component in Jira. A failed call is a failed listing, and its caller states what a failure does.
+  Repository component in Jira. An abandoned child stays in this listing. A failed call is a failed listing, and its caller states what a failure does.
 - **Find an anchor in every repository** (an extension in the planning step, the conducting step, and any step
   handed the key of an anchor that holds none of this repository's slices). Read the anchor by its `key` with **Read a
   slice**, no component clause, and keep it only when it has no parent and carries a type label (**Recognise
   one**). Then list its children with `project = <PROJ> AND parent = "<anchor-key>"` and no component clause, with
-  `fields=summary,description,status,labels,issuetype,parent,assignee,components`, paged per **Paging**. Its Scope
+  `fields=summary,description,status,resolution,labels,issuetype,parent,assignee,components`, paged per **Paging**, and
+  leave out each **An abandoned child** of **List feature slices**. Its Scope
   name is read through **Read an anchor's scope name**. A shared anchor is found in each repository this way, by its
   key.
 - **Add a repository's component to an anchor.** Build `{ "update": { "components": [{ "add": { "name":
@@ -321,10 +324,10 @@ The identifier is a Jira **`accountId`**.
 - **Resolve the operator:** `GET <base>/rest/api/3/myself` and take its `accountId`. A configured
   `issue-tracker.assignee` of `"-1"`, Jira's reserved automatic-assignee value, names no person and resolves
   through this call.
-- **Read an issue's assignees:** `fields.assignee.accountId`. The first read takes it from **List the
-  candidates**, and a later read is a fresh `GET <base>/rest/api/3/issue/<key>?fields=assignee`. Jira holds at
-  most one assignee, and a `null` `fields.assignee` is
-  unassigned.
+- **Read an issue's assignees:** `fields.assignee.accountId`. An anchor's first read takes it from **List the
+  candidates**. A later read of it, and every read of another issue, is a fresh `GET
+  <base>/rest/api/3/issue/<key>?fields=assignee`. Jira holds at most one assignee, and a `null`
+  `fields.assignee` is unassigned.
 - **Replace an issue's assignees:** build `{"accountId": "<id>"}` into `$p` and send it with `PUT
   <base>/rest/api/3/issue/<key>/assignee`, per *Transport*, then read `GET
   <base>/rest/api/3/issue/<key>?fields=assignee` back. One assignee replaces the one there. A token without the *Assign Issues* permission is refused with Jira's answer in `$o`.

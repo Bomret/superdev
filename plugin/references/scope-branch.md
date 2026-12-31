@@ -36,6 +36,8 @@ nothing.
 - **A fast-forward of the local base branch** → none runs. The fetch moves `refs/remotes/<base>` and counts as that
   fast-forward.
 - **The second pass** of `scope.js contained` and `scope.js open` → run only where `<owner>` is their `<remote>`.
+- **A code-host call that names base**, such as `gh pr create --base <base>` → `<rest>` in place of `<base>`. The code host
+  knows a branch by its own name alone.
 
 **The verdict.** Applies to reading the verb's output. The first line is the verdict, and its exit status tells it
 apart in a script:
@@ -277,7 +279,7 @@ where that section applies. Publish the run state last (`run-state.md`'s `## Pub
 `deleted`. Name it once in the step's report, from the final handover's output. Then go on as if the call had succeeded:
 no stage, step, or slice row changes because of it.
 
-- The report gives the outcome word, the detail lines, and the `run by hand` command the verb printed.
+- The report gives the outcome word, the detail lines, and any `run by hand` command the verb printed.
 - On `refused`, the `run by hand` command fails until a person resolved the remote branch as the detail lines say. Name
   no command that would overwrite the remote's commits.
 - A plain handover's failure waits for that report, and so does a `skipped` line.
@@ -359,7 +361,8 @@ in-progress --root <run-root>`, and the store status with it. Then the playbook'
 `issue` column. Where that reference is also the scope anchor's, as in a single-slice feature, leave out each commit
 that changes only the design documents: `CONTEXT.md`, `docs/adr/`, `docs/invariants.md`, and `docs/architecture.md`. The
 plan, run init, and a renumber commit those under the anchor's reference. A commit with the marker line of
-`commit-messages.md`'s `## A work-in-progress commit` stays the slice's, whatever it changes.
+`commit-messages.md`'s `## A work-in-progress commit` stays the slice's, whatever it changes. A commit a slice merge
+brought belongs to the merged slice alone, whatever other reference it names.
 
 **The check.** Applies to every `merged` row of `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" state --root <run-root>`.
 A ledger can record a slice as `merged` while the branch here lacks its commits. Take the first case that fits the row.

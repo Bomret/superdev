@@ -34,8 +34,8 @@ writing anchor lines, live in `docs/agents/issue-tracker-plan.md`.
 ## Field mapping (slice → Forgejo)
 
 - `id` ↔ the issue **index** (`#<n>`). The run ledger records the slice-id ↔ `#<n>` mapping.
-- `title` ↔ issue title. `spec` ↔ issue body ("What to build"). `acceptance` ↔ a `- [ ]` checklist in the
-  body.
+- `title` ↔ issue title. `spec` ↔ the issue body's `## What to build` section. `acceptance` ↔ the `- [ ]`
+  checklist of its `## Acceptance` section.
 - `test-applicability` ↔ a label: `behavior` | `mechanical` | `docs`.
 - `depends-on` ↔ the native dependency when the repository's issue-dependencies unit is enabled, and a
   `**Depends on:** #<n>` line in the issue body, one per blocker, when it is disabled. The unit is disabled
@@ -132,6 +132,9 @@ writing anchor lines, live in `docs/agents/issue-tracker-plan.md`.
 - **List feature slices:** `tea issues list -o json --fields index,state,title,body,labels,url --labels
   <type>/<feature> --state all --page <p> --limit 50`, read to its end.
   `tea issues list` returns issues only.
+  - **An abandoned child.** For each closed issue of the listing, run **Read its comments**. One that holds a comment
+    whose whole body, trimmed, is `Closed as abandoned.` (**Close as abandoned**) is no slice. A failed comment read is a
+    failed listing.
 - **Read a slice:** `tea issues <index> -o json`. This store records no parent relation, so a record has no
   parent anchor to read.
 - **Edit an issue's body:** read the current body into a file, build the new body into a file, and edit
@@ -232,7 +235,7 @@ The identifier is a Forgejo **login**.
   `tea login list -o json`.
 - **Read an issue's assignees:** `tea issues <index> -o json` and its `assignees` array of logins, an empty
   array for an unassigned issue. Every read is this one, so the status report's survey makes one such read
-  per open anchor: **List feature slices** answers no
+  for each issue whose claim it reads. **List feature slices** answers no
   assignees, because `tea issues list`'s `assignees` field prints the assignees' display names as one string,
   never their logins (`tea` 0.16.0).
 - **Replace an issue's assignees:** write `{"assignees": ["<login>"]}` to a `mktemp` file and send it with

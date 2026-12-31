@@ -25,7 +25,7 @@ Rare branches live in files of their own, each read only when its branch fires: 
 
 **The write probe.** Applies once the acceptance is taken, before the step record. Run the probe of `${CLAUDE_PLUGIN_ROOT}/references/write-probe.md` with command `review`, typed and chained starts alike. A refused probe ends as that file's **The stop** states for a step agent, and the main loop relays the marker as it relays any other.
 
-**The step record.** Applies after the review states the range, before any other ledger or store write. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set review --root <run-root> --session <main session>`, `<main session>` being the dispatch's `main session:` field and never the agent's own id.
+**The step record.** Applies after the review states the range, before any other ledger or store write. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set review --root <run-root> --session <main session>`, `<main session>` being the dispatch's `main session:` field and never the agent's own id. A refusal that names a plan revision ends the step as `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **A standing revision** states, with no closer.
 
 - It replaces any standing step.
 - It writes its own `step review` line, even when the step already reads `review`.

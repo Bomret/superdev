@@ -270,9 +270,9 @@ test('an outside worktree on a live run\'s branch, removed or switched to anothe
 });
 
 // Commits the configured base branch `develop` on main, then cuts `develop` from it.
-const configureDevelop = (f, spelling = 'develop') => {
+const configureDevelop = (f, spelling = 'develop', remote = null) => {
   fs.mkdirSync(path.join(f.repo, 'docs', 'agents'), { recursive: true });
-  fs.writeFileSync(path.join(f.repo, 'docs', 'agents', 'code-management.md'), `- **Base branch:** \`${spelling}\`.\n`);
+  fs.writeFileSync(path.join(f.repo, 'docs', 'agents', 'code-management.md'), `${remote ? `- **Remote:** \`${remote}\`.\n` : ''}- **Base branch:** \`${spelling}\`.\n`);
   git(f.repo, 'add', '.');
   git(f.repo, 'commit', '-q', '-m', 'configure base');
   git(f.repo, 'branch', 'develop');
@@ -296,6 +296,16 @@ test('a base configured as origin/develop: the local branch moving onto the own 
   f.baseline('d17');
   git(f.repo, 'branch', '-f', 'develop', 'feat/demo');
   assert.match(f.after('d17').stdout, /^clean d17/);
+});
+
+test('a base configured as origin/upstream/main: the local branch upstream/main moving onto the own merge reads clean', () => {
+  const f = fresh();
+  git(f.repo, 'remote', 'add', 'upstream', path.join(f.repo, 'nowhere'));
+  configureDevelop(f, 'origin/upstream/main', 'origin');
+  git(f.repo, 'branch', 'upstream/main');
+  f.baseline('d18');
+  git(f.repo, 'branch', '-f', 'upstream/main', 'feat/demo');
+  assert.match(f.after('d18').stdout, /^clean d18/);
 });
 
 test('a base-branch move that is neither the own merge nor the fetched remote base is reported', () => {

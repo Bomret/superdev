@@ -102,8 +102,8 @@ function fixture() {
   git(['worktree', 'add', '-q', f.slicetree, S2], f.a);
   return f;
 }
-function follow(f, body, args = [], { env, remote = 'origin' } = {}) {
-  const r = cli(f.a, ['follow', '--root', f.root, '--remote', remote, ...args], { input: body, env });
+function follow(f, body, args = [], { env, remote = 'origin', anchor = '#1' } = {}) {
+  const r = cli(f.a, ['follow', '--root', f.root, '--remote', remote, '--anchor', anchor, ...args], { input: body, env });
   return { status: r.status, out: r.stdout, err: r.stderr, lines: r.stdout.split('\n').filter(Boolean) };
 }
 const ledger = (f) => fs.readFileSync(path.join(f.root, 'ledger.md'), 'utf8');
@@ -894,4 +894,601 @@ test('A branch the remote holds under a base documented with another remote\'s p
   fs.writeFileSync(path.join(f.a, 'docs', 'agents', 'code-management.md'), '- **Base branch:** `upstream/main`\n');
   const r = follow(f, publish(f.b));
   assert.deepStrictEqual([r.status, r.lines[0]], [3, 'diverged shipped'], r.out + r.err);
+});
+
+// The machine `repo` revises the run: slice 02 is edited, and the criteria `reopened` of the new Definition of Done `dod` are open again.
+function reviseOn(repo, { finish = true, dod = DOD('[x] The first criterion — #2 — met: seen'), reopened = ['The second criterion'], edited = ['02'], anchor = '#1 — move' } = {}) {
+  run(repo, ['revise', 'begin', '--session', '11111111-2222-4333-8444-555555555555']);
+  if (!finish) return;
+  const file = path.join(rootOf(repo), 'new-dod.md');
+  fs.writeFileSync(file, dod);
+  const slices = ['01', '02'].map((id) => ({ id, issue: `#${Number(id) + 1}`, title: 't', type: 'behavior' }));
+  run(repo, ['revise', 'apply', '--dod-file', file], { input: JSON.stringify({ anchor, slices, edited, dropped: [], reopened }) });
+}
+
+test('A machine at documented follows a revision finished elsewhere back to implementing, with the criteria the anchor holds.', () => {
+  const f = fixture();
+  for (const s of ['merged', 'documented']) for (const repo of [f.a, f.b]) run(repo, ['stage', 'set', s]);
+  fs.writeFileSync(path.join(f.root, 'dod.md'), DOD('[x] The first criterion — #2 — met: seen', '[x] The second criterion — #3 — met: old'));
+  reviseOn(f.b);
+  const body = publish(f.b, DOD('[x] The first criterion — #2 — met: seen'));
+  assert.deepStrictEqual(follow(f, body).lines, ['behind implementing', '  stage documented here, implementing published', '  revisions 0 here, 1 published']);
+  // An unattended batch that started before the switch loses its consent for this run.
+  const batch = /^run (\S+)$/m.exec(ok(f.a, ['afk', 'init', '--mode', 'auto', '--deadline', '100', '--version', '0.1.0', '--anchor', `#1:${BRANCH}`]))[1];
+  ok(f.a, ['afk', 'anchor', '#1', '--state', 'running', '--session', MAIN, '--run', batch]);
+  const consent = () => ok(f.a, ['afk', 'consent', SCOPE, '--session', MAIN]).trim();
+  assert.strictEqual(consent(), 'consent');
+  assert.match(follow(f, body, ['--apply']).out, /^followed implementing$/m);
+  assert.strictEqual(consent(), 'none');
+  assert.match(ledger(f), /\*\*Stage:\*\* implementing\n[^]*\*\*Revised:\*\* 02\n/);
+  assert.match(fs.readFileSync(path.join(f.root, 'dod.md'), 'utf8'), /^- \[ \] The second criterion — #3$/m);
+  assert.deepStrictEqual(follow(f, body).lines, ['current']);
+});
+
+for (const [name, sibling, map] of [
+  ['one repository', '', '#2 API\n#3 API\n'],
+  ['several repositories', '- [x] Web shows it — #9 — met: there\n', '#2 API\n#3 API\n#9 Web\n'],
+]) {
+  test(`Following a finished revision on an anchor of ${name} takes the changed criteria of this repository, each with the published verdict, and no other line.`, () => {
+    const f = fixture();
+    const common = '- [ ] Reachable: it answers — scope (API)\n- [ ] Release risk: none — scope (API)\n';
+    const file = path.join(f.root, 'dod.md');
+    fs.writeFileSync(file, `## Definition of Done\n\n- [x] Kept — #2 — met: old\n- [x] Open again — #3 — met: old\n- [x] Moved — #2 — met: old\n- [x] Old words — #3 — met: old\n- [x] Gone — #3 — met: old\n${common}`);
+    fs.copyFileSync(file, path.join(rootOf(f.b), 'dod.md'));
+    const own = `- [x] Kept — #2 — met: seen\n- [ ] Open again — #3\n- [ ] Moved — #3\n- [ ] New words — #3\n- [ ] Added — #3\n${common}`;
+    reviseOn(f.b, { dod: own, reopened: ['Open again', 'Moved', 'New words', 'Added'] });
+    const body = publish(f.b, `## Definition of Done\n\n${sibling}${own}`);
+    // The switch brings the criteria first, as run init does.
+    const slices = path.join(f.copy, 'map.txt');
+    fs.writeFileSync(slices, map);
+    run(f.a, ['dod-merge'], { input: ok(f.a, ['dod-own', '--component', 'API', '--slices-file', slices], { input: body }) });
+    assert.match(follow(f, body, ['--apply']).out, /^followed implementing$/m);
+    assert.strictEqual(fs.readFileSync(file, 'utf8').trimEnd(), `## Definition of Done\n\n${own}`.trimEnd());
+  });
+}
+
+test('A machine that revised without a publish keeps its own state, and once the older plan was submitted elsewhere a finished revision is diverged and a begun one ends.', () => {
+  for (const finish of [false, true]) {
+    const f = fixture();
+    for (const s of ['merged', 'documented']) for (const repo of [f.a, f.b]) run(repo, ['stage', 'set', s]);
+    const old = publish(f.b);
+    run(f.b, ['stage', 'set', 'submitted']);
+    const submitted = publish(f.b);
+    reviseOn(f.a, { finish });
+    const before = ledger(f);
+    assert.deepStrictEqual(follow(f, old, ['--apply']).lines, ['current']);
+    assert.strictEqual(ledger(f), before);
+    if (finish) {
+      const r = follow(f, submitted, ['--apply']);
+      assert.strictEqual(r.lines[0], 'diverged submitted');
+      assert.doesNotMatch(r.out, /later one/, 'its publish would put implementing over submitted');
+      assert.strictEqual(ledger(f), before);
+      continue;
+    }
+    assert.match(follow(f, submitted).out, /^behind submitted$[^]*wrote nothing to the store and ends$/m);
+    assert.match(follow(f, submitted, ['--apply', '--session', '11111111-2222-4333-8444-555555555555']).out, /^followed submitted$/m);
+    assert.doesNotMatch(ledger(f), /\*\*Revision/);
+  }
+});
+
+// The machine that lacks the revision of `f.a` pushes a commit on slice 02. Returns the tip and the state it publishes.
+function pushNews(f) {
+  const sha = commitOn(f.b, S2, '02-more.md');
+  handover(f.b);
+  return { sha, body: publish(f.b) };
+}
+const NOTHING = '  this machine\'s plan revision wrote nothing to the store and';
+
+test('A revision begun and never published takes the news of another machine and still stands, a plan stored for it included.', () => {
+  for (const stored of [false, true]) {
+    const f = fixture();
+    reviseOn(f.a, { finish: false });
+    if (stored) run(f.a, ['revise', 'plan'], { input: PLAN });
+    const { sha, body } = pushNews(f);
+    assert.deepStrictEqual(follow(f, body).lines, ['behind implementing', `${NOTHING} stays unfinished`, `  remote ${S2} ${sha}`]);
+    assert.match(followOn(f.a, body), /^followed implementing$/m);
+    assert.strictEqual(tip(f.a, S2), sha);
+    assert.ok(held(f.a));
+    assert.strictEqual(followOn(f.a, body), 'current\n');
+    assert.match(run(f.a, ['revise', 'begin', '--session', MAIN]), /^resumed \S+$/m, 'its record is still its own');
+    if (stored) assert.match(run(f.a, ['revise', 'writes']), /^open\tcreate 03/);
+  }
+  const later = fixture();
+  reviseOn(later.a, { finish: false });
+  assert.match(followOn(later.a, land(later, { stage: ['merged'] })), /^followed merged$/m);
+  assert.ok(held(later.a));
+});
+
+test('Work of this machine beside the news stops a start, whose lines say that the begun revision is no reason for it.', () => {
+  const f = fixture();
+  reviseOn(f.a, { finish: false });
+  commit(f.slicetree, 'mine.md');
+  const { sha, body } = pushNews(f);
+  const work = [`  local ${S2} ${tip(f.a, S2)}`, `  remote ${S2} ${sha}`];
+  assert.deepStrictEqual(follow(f, body, ['--apply']).lines, ['diverged implementing', `${NOTHING} stays unfinished`, ...work]);
+  run(f.a, ['revise', 'abort']);
+  assert.deepStrictEqual(follow(f, body).lines, ['diverged implementing', ...work]);
+});
+
+test('A finished revision whose publish failed stops beside the news of another machine, names the publish as missing, and follows once it landed.', () => {
+  const f = fixture();
+  reviseOn(f.a);
+  const { sha, body } = pushNews(f);
+  assert.deepStrictEqual(follow(f, body).lines, ['diverged implementing', '  revisions 1 here, 0 published', '  the plan of this machine is the later one, and the anchor does not show it', `  remote ${S2} ${sha}`]);
+  const shown = publishInto(f.a, body);
+  assert.match(followOn(f.a, shown), /^followed implementing$/m);
+  assert.strictEqual(tip(f.a, S2), sha);
+  assert.match(ledger(f), /\*\*Revised:\*\* 02\n/);
+});
+
+test('A revision begun elsewhere is behind, and following it holds this machine\'s run too.', () => {
+  const f = fixture();
+  reviseOn(f.b, { finish: false });
+  const body = publish(f.b);
+  assert.match(follow(f, body).out, /^behind implementing\n {2}a plan revision was begun elsewhere\n$/);
+  assert.match(follow(f, body, ['--apply']).out, /^followed implementing$/m);
+  assert.notStrictEqual(cli(f.a, ['step', 'set', 'review', '--root', f.root]).status, 0);
+});
+
+test('A published abort ends the revision on the machine that began it and on one that followed it.', () => {
+  const f = fixture();
+  reviseOn(f.b, { finish: false });
+  assert.match(follow(f, publish(f.b), ['--apply']).out, /^followed implementing$/m);
+  run(f.b, ['revise', 'abort']);
+  const body = publish(f.b);
+  assert.strictEqual(followOn(f.b, body), 'current\n');
+  assert.match(followOn(f.a, body), /^followed implementing$/m);
+  for (const repo of [f.a, f.b]) assert.ok(!held(repo));
+});
+
+const MAIN = '11111111-2222-4333-8444-555555555555';
+const PLAN = JSON.stringify({ envelope: { reopened: [] }, dod: 'x', writes: [{ item: 'create 03' }, { item: 'edit 02' }] });
+// What `follow --apply` prints in the session `MAIN` on the machine `repo`, whatever its verdict.
+const followOn = (repo, body, anchor = '#1') => cli(repo, ['follow', '--root', rootOf(repo), '--remote', 'origin', '--anchor', anchor, '--apply', '--session', MAIN], { input: body }).stdout;
+const revise = (repo, args, input = '') => cli(repo, ['revise', ...args, '--root', rootOf(repo)], { input });
+const replacing = (repo, body) => revise(repo, ['replace', '--session', MAIN], body);
+// The anchor body after the machine `repo` replaced the revision `body` shows, confirmed by the read-back.
+function replaceOn(repo, body) {
+  const r = replacing(repo, body);
+  assert.strictEqual(r.status, 0, r.stderr);
+  const confirmed = revise(repo, ['published'], r.stdout);
+  assert.strictEqual(confirmed.status, 0, confirmed.stderr);
+  return r.stdout;
+}
+const held = (repo) => cli(repo, ['step', 'set', 'review', '--root', rootOf(repo)]).status !== 0;
+
+test('A state published from before a revision began ends that revision on no machine, its record lost or not.', () => {
+  const f = fixture();
+  const older = publish(f.b);
+  reviseOn(f.b, { finish: false });
+  assert.match(followOn(f.a, publish(f.b)), /^followed implementing$/m);
+  assert.strictEqual(followOn(f.a, older), 'current\n', 'the machine that followed the revision');
+  assert.ok(held(f.a));
+  fs.rmSync(path.join(rootOf(f.b), 'revision.json'));
+  assert.strictEqual(followOn(f.b, older), 'current\n', 'the machine that began it and lost its record');
+  assert.ok(held(f.b));
+});
+
+test('A machine that did not begin a standing revision neither finishes nor aborts it, and changes nothing.', () => {
+  const f = fixture();
+  reviseOn(f.b, { finish: false });
+  const body = publish(f.b);
+  assert.match(followOn(f.a, body), /^followed implementing$/m);
+  const file = path.join(f.copy, 'dod.md');
+  fs.writeFileSync(file, DOD());
+  const before = state(f);
+  for (const [args, input] of [[['begin', '--session', MAIN]], [['plan'], PLAN], [['published'], body], [['writes']], [['check', '--dod-file', file], '{}'], [['apply', '--dod-file', file], '{}'], [['abort']]]) {
+    const r = revise(f.a, args, input);
+    assert.strictEqual(r.status, 1, args[0]);
+    assert.match(r.stderr, /holds no record of the plan revision begun \S+; only the machine that holds it finishes or aborts it/, args[0]);
+  }
+  for (const mark of ['writing', 'wrote']) assert.notStrictEqual(revise(f.a, [mark, 'create 03']).status, 0);
+  assert.deepStrictEqual(state(f), before);
+  assert.strictEqual(revise(f.b, ['begin', '--session', MAIN]).status, 0);
+  assert.strictEqual(revise(f.b, ['abort']).status, 0);
+});
+
+test('A replaced revision is finished and aborted by no machine that began it, from its next start on.', () => {
+  const f = fixture();
+  reviseOn(f.b, { finish: false });
+  assert.strictEqual(revise(f.b, ['plan'], PLAN).status, 0);
+  assert.match(followOn(f.a, publish(f.b)), /^followed implementing$/m);
+  const body = replaceOn(f.a, publish(f.b));
+  assert.match(revise(f.a, ['begin', '--session', MAIN]).stdout, /^resumed \S+ replaced$/m);
+  assert.match(revise(f.a, ['abort']).stderr, /replaced one whose record is lost/);
+  assert.strictEqual(revise(f.a, ['plan'], PLAN).status, 0);
+  assert.strictEqual(revise(f.a, ['published'], body).status, 0);
+  for (const mark of ['writing', 'wrote']) assert.strictEqual(revise(f.a, [mark, 'create 03']).status, 0);
+  assert.match(follow({ ...f, a: f.b, root: rootOf(f.b) }, body).out, /a plan revision was replaced elsewhere/);
+  assert.match(followOn(f.b, body), /^followed implementing$/m, 'the replacement is news to the first machine');
+  for (const args of [['abort'], ['begin', '--session', MAIN], ['writes']]) assert.match(revise(f.b, args).stderr, /holds no record/);
+  assert.ok(held(f.b));
+  assert.strictEqual(followOn(f.a, body), 'current\n', 'the machine that replaced it goes on');
+  assert.match(revise(f.a, ['writes']).stdout, /^landed\tcreate 03\t-$/m);
+});
+
+test('A replaced machine that cannot reach its remote starts no store write, whatever its record said before.', () => {
+  const f = fixture();
+  reviseOn(f.b, { finish: false });
+  assert.strictEqual(revise(f.b, ['plan'], PLAN).status, 0);
+  const begun = publish(f.b);
+  assert.strictEqual(revise(f.b, ['published'], begun).status, 0);
+  assert.match(followOn(f.a, begun), /^followed implementing$/m);
+  const replaced = replaceOn(f.a, begun);
+  git(['remote', 'set-url', 'origin', path.join(f.copy, 'gone')], f.b);
+  assert.match(followOn(f.b, replaced), /^unknown /m);
+  assert.match(revise(f.b, ['begin', '--session', MAIN]).stdout, /^resumed \S+$/m);
+  assert.match(revise(f.b, ['writing', 'create 03']).stderr, /no store write starts/);
+  assert.strictEqual(publishInto(f.b, replaced), null);
+  assert.strictEqual(revise(f.b, ['published'], replaced).status, 1);
+  assert.match(revise(f.b, ['writing', 'create 03']).stderr, /no store write starts/);
+});
+
+test('A replacement is refused where the anchor shows another revision than the one that stands here, another plan of it included.', () => {
+  const f = fixture();
+  reviseOn(f.b, { finish: false });
+  const begun = publish(f.b);
+  assert.match(followOn(f.a, begun), /^followed implementing$/m);
+  assert.strictEqual(revise(f.b, ['plan'], PLAN.replace('"reopened":[]', '"reopened":["The second criterion"]')).status, 0);
+  const replanned = publish(f.b);
+  run(f.b, ['revise', 'abort']);
+  const before = state(f);
+  for (const body of [replanned, publish(f.b), begun.replace(/begun [0-9a-f]{8}/, 'begun 0a1b2c3d')]) {
+    const r = replacing(f.a, body);
+    assert.deepStrictEqual([r.status, r.stdout], [1, ''], r.stderr);
+    assert.match(r.stderr, /nothing is replaced/);
+  }
+  assert.strictEqual(publishInto(f.a, replanned), null, 'the older plan is published over no newer one');
+  assert.deepStrictEqual(state(f), before);
+  // Once it follows the changed plan, the replacement goes on from it.
+  assert.match(followOn(f.a, replanned), /^followed implementing$/m);
+  assert.match(replaceOn(f.a, replanned), /begun [0-9a-f]{8} [0-9a-f]{12}, taken [0-9a-f]{8}$/m);
+});
+
+test('A switch drops the reopened criteria a plan named and no anchor shows, and the same plan stored again names them and keeps each write.', () => {
+  const f = fixture();
+  reviseOn(f.b, { finish: false });
+  const begun = publish(f.b);
+  assert.match(followOn(f.a, begun), /^followed implementing$/m);
+  const taken = replaceOn(f.a, begun);
+  const planned = PLAN.replace('"reopened":[]', '"reopened":["The second criterion"]');
+  const done = (args, input) => assert.strictEqual(revise(f.a, args, input).status, 0, args.join(' '));
+  done(['plan'], PLAN);
+  done(['published'], taken);
+  done(['writing', 'create 03']);
+  done(['wrote', 'create 03', '--ref', '#4']);
+  done(['plan'], planned);
+  const named = /taken [0-9a-f]{8} [0-9a-f]{12}$/m;
+  assert.match(ledger(f), named);
+  // Another machine follows the replacement and hands a slice branch over, and the anchor shows the entry without the criterion.
+  assert.match(cli(f.b, ['follow', '--root', rootOf(f.b), '--remote', 'origin', '--anchor', '#1', '--apply', '--session', MAIN], { input: taken }).stdout, /^followed implementing$/m);
+  const { body } = pushNews(f);
+  assert.match(followOn(f.a, body), /^followed implementing$/m);
+  assert.doesNotMatch(ledger(f), named);
+  done(['plan'], JSON.stringify(JSON.parse(fs.readFileSync(path.join(f.root, 'revision.json'), 'utf8')).plan));
+  assert.match(ledger(f), named);
+  assert.match(revise(f.a, ['writes']).stdout, /^landed\tcreate 03\t#4\nopen\tedit 02\t-$/m);
+  assert.match(revise(f.a, ['writing', 'edit 02']).stderr, /revise published/);
+  assert.strictEqual(revise(f.a, ['published'], body).status, 1, 'an anchor without the criterion confirms nothing');
+  done(['published'], publishInto(f.a, body));
+});
+
+// The anchor body after the machine `repo` publishes into `body`, or null where the publish is refused.
+function publishInto(repo, body) {
+  const r = cli(repo, ['publish', '--root', rootOf(repo)], { input: body });
+  if (r.status === 0) return r.stdout;
+  assert.strictEqual(r.stdout, '', 'a refused publish hands the chain no body');
+  assert.match(r.stderr, /plan revision/);
+  return null;
+}
+
+test('A step that ends on another machine publishes nothing over a revision it does not know, and that machine stops at its next start.', () => {
+  const f = fixture();
+  const after = '\n## Notes\n\nkept\n';
+  let body = publish(f.b) + after;
+  reviseOn(f.b, { finish: false });
+  body = publishInto(f.b, body);
+  assert.match(body, /\*\*Revision:\*\*/, 'the machine that revises publishes');
+  assert.ok(body.startsWith('The feature.\n') && body.endsWith(after), body);
+  run(f.a, ['stage', 'set', 'merged']);
+  assert.strictEqual(publishInto(f.a, body), null, 'over a standing revision');
+  assert.match(followOn(f.a, body), /^followed implementing$/m);
+  assert.ok(held(f.a));
+  // The replacement is on the anchor, and the machine that began the revision then publishes nothing.
+  body = replaceOn(f.a, body);
+  assert.match(body, /, taken [0-9a-f]{8}$/m);
+  assert.strictEqual(publishInto(f.b, body), null, 'over a replacement');
+  run(f.b, ['revise', 'abort']);
+  assert.strictEqual(publishInto(f.b, body), null, 'an abort over a replacement');
+});
+
+test('A replacement whose publish failed is gone, and one whose confirmation was cut off is this machine\'s own once it follows.', () => {
+  const f = fixture();
+  reviseOn(f.b, { finish: false });
+  const begun = publish(f.b);
+  assert.match(followOn(f.a, begun), /^followed implementing$/m);
+  const ledgerBefore = ledger(f);
+  const lost = replacing(f.a, begun);
+  assert.strictEqual(lost.status, 0, lost.stderr);
+  assert.match(revise(f.a, ['published'], begun).stderr, /nothing is replaced/);
+  assert.strictEqual(ledger(f), ledgerBefore);
+  assert.match(revise(f.a, ['begin', '--session', MAIN]).stderr, /holds no record/);
+  assert.match(revise(f.a, ['plan'], PLAN).stderr, /holds no record/);
+  assert.strictEqual(followOn(f.a, begun), 'current\n');
+  // The next one lands, and the call that confirms it never runs.
+  const landed = replacing(f.a, begun).stdout;
+  assert.strictEqual(revise(f.a, ['published'], lost.stdout).status, 1, 'an earlier attempt confirms nothing');
+  assert.match(followOn(f.a, landed), /^followed implementing$/m);
+  assert.match(revise(f.a, ['begin', '--session', MAIN]).stdout, /^resumed \S+ replaced$/m);
+  assert.strictEqual(revise(f.a, ['plan'], PLAN).status, 0);
+  assert.match(revise(f.a, ['writing', 'create 03']).stderr, /revise published/);
+  assert.strictEqual(revise(f.a, ['published'], landed).status, 0);
+  assert.strictEqual(revise(f.a, ['writing', 'create 03']).status, 0);
+});
+
+test('A step that ends on another machine publishes nothing over a finished revision, and publishes over another run\'s state.', () => {
+  const f = fixture();
+  reviseOn(f.b);
+  const body = publish(f.b);
+  assert.strictEqual(publishInto(f.a, body), null);
+  for (const other of [body.replace('**Stage:** implementing', '**Stage:** closed'), body.replaceAll(BRANCH, 'feat/other'), body.replace('<!-- /scope-run-state -->\n', '')]) {
+    assert.doesNotMatch(publishInto(f.a, other), /finished/);
+  }
+});
+
+test('A publish of a machine that never saw a revision keeps the mark of its abort for the machine that followed it.', () => {
+  const f = fixture();
+  reviseOn(f.b, { finish: false });
+  assert.match(followOn(f.a, publish(f.b)), /^followed implementing$/m);
+  const c = path.join(f.copy, 'c');
+  git(['clone', '-q', f.origin, c], f.copy);
+  identify(c);
+  fs.mkdirSync(rootOf(c), { recursive: true });
+  fs.writeFileSync(path.join(rootOf(c), 'dod.md'), DOD());
+  run(f.b, ['revise', 'abort']);
+  const aborted = publish(f.b);
+  run(c, ['adopt'], { input: aborted.replace(/\*\*Revisions:.*\n/, '') });
+  assert.match(followOn(f.a, publishInto(c, aborted)), /^followed implementing$/m);
+  assert.ok(!held(f.a));
+});
+
+test('Of two revisions begun or replaced at once, the one published first stands, and the other machine follows it unless it wrote to the store.', () => {
+  const f = fixture();
+  for (const repo of [f.a, f.b]) reviseOn(repo, { finish: false });
+  let body = publish(f.b);
+  assert.strictEqual(publishInto(f.a, body), null);
+  assert.match(followOn(f.a, body), /^followed implementing$/m);
+  for (const repo of [f.a, f.b]) {
+    fs.rmSync(path.join(rootOf(repo), 'revision.json'), { force: true });
+    // Each reads its own publish back before the other's lands.
+    const own = replaceOn(repo, body);
+    run(repo, ['revise', 'plan'], { input: PLAN });
+    run(repo, ['revise', 'published'], { input: own });
+  }
+  body = publish(f.b);
+  run(f.a, ['revise', 'writing', 'create 03']);
+  assert.match(followOn(f.a, body), /^diverged implementing\n {2}this machine and another one each revised the plan$/m);
+  run(f.b, ['revise', 'writing', 'create 03']);
+  assert.match(followOn(f.b, publish(f.a)), /^diverged implementing$/m);
+});
+
+test('Following finished revisions opens the criteria each of them opened again, and keeps every other verdict only this machine holds.', () => {
+  const f = fixture();
+  const dod = (one, two, three) => `## Definition of Done\n\n- ${one}\n- ${two}\n- ${three}\n`;
+  const open = dod('[ ] One — #2', '[ ] Two  words — #3', '[ ] Three — #3');
+  const file = path.join(f.root, 'dod.md');
+  fs.writeFileSync(file, dod('[x] One — #2 — met: only here', '[x] Two  words — #3 — met: old', '[ ] Three — #3 — not met: old'));
+  fs.writeFileSync(path.join(rootOf(f.b), 'dod.md'), open);
+  // This machine saw neither of the two.
+  for (const reopened of [['Two words'], ['Three']]) reviseOn(f.b, { dod: open, reopened });
+  assert.match(followOn(f.a, publish(f.b, open)), /^followed implementing$/m);
+  assert.strictEqual(fs.readFileSync(file, 'utf8'), dod('[x] One — #2 — met: only here', '[ ] Two  words — #3', '[ ] Three — #3'));
+  // A revision it followed already opens nothing again.
+  fs.writeFileSync(file, dod('[x] One — #2 — met: only here', '[x] Two  words — #3 — met: seen again', '[x] Three — #3 — met: seen again'));
+  reviseOn(f.b, { dod: open, reopened: ['Three'] });
+  assert.match(followOn(f.a, publish(f.b, open)), /^followed implementing$/m);
+  assert.strictEqual(fs.readFileSync(file, 'utf8'), dod('[x] One — #2 — met: only here', '[x] Two  words — #3 — met: seen again', '[ ] Three — #3'));
+});
+
+// B hands the first criterion from the merged slice 01 to the unmerged slice 02, and A holds the verdict slice 01 got.
+const OLD_VERDICT = '[x] The first criterion — #2 — met: seen';
+const HANDED = DOD('[ ] The first criterion — #3');
+const handOver = (f, opts = {}) => reviseOn(f.b, { dod: HANDED, reopened: ['The first criterion'], ...opts });
+const dodFile = (repo) => path.join(rootOf(repo), 'dod.md');
+// Every way a machine writes a verdict onto the anchor `body`: the sync of all of them, and the tick of the first criterion.
+const syncOn = (repo, body) => cli(repo, ['dod-sync', '--root', rootOf(repo)], { input: body });
+function tickOn(repo, body) {
+  const [match, note] = [['match.txt', 'The first criterion'], ['note.txt', 'seen']].map(([name, text]) => {
+    fs.writeFileSync(path.join(rootOf(repo), name), text);
+    return path.join(rootOf(repo), name);
+  });
+  return cli(repo, ['dod-line', '--match-file', match, '--verdict', 'met', '--note-file', note], { input: body });
+}
+
+for (const [name, write] of [['The sync', syncOn], ['A tick', tickOn]]) {
+  test(`${name} of a machine that lacks a revision, or holds an unfinished one, writes no verdict onto the anchor, and every other one does.`, () => {
+    const f = fixture();
+    const refused = (repo, body, what) => {
+      const r = write(repo, body);
+      assert.deepStrictEqual([r.status, r.stdout], [1, ''], `${what}: ${r.stderr}`);
+      assert.match(r.stderr, /plan revision/, what);
+    };
+    const written = (repo, body, what) => {
+      const r = write(repo, body);
+      assert.strictEqual(r.status, 0, `${what}: ${r.stderr}`);
+      assert.match(r.stdout, /^- \[x\] The first criterion — #\d — met: seen$/m, what);
+    };
+    for (const repo of [f.a, f.b]) fs.writeFileSync(dodFile(repo), DOD(OLD_VERDICT));
+    const before = publish(f.b);
+    written(f.a, before, 'no revision anywhere');
+    written(f.a, DOD(), 'an anchor with no run state');
+    handOver(f, { finish: false });
+    refused(f.a, publish(f.b), 'a revision begun elsewhere');
+    refused(f.b, before, 'a revision that stands here');
+    run(f.b, ['revise', 'abort']);
+    handOver(f);
+    refused(f.a, publish(f.b, HANDED), 'a revision finished elsewhere');
+    fs.writeFileSync(dodFile(f.b), DOD('[x] The first criterion — #3 — met: seen'));
+    written(f.b, before, 'a finished revision the anchor does not show yet');
+  });
+}
+
+// A feature whose anchor #1 is its lone slice gains the epic #20. The machine `repo`, which holds the standing revision, stores the plan,
+// publishes it onto `lone`, and creates the epic with the run state in its body. Returns both bodies.
+const PROMOTION = JSON.stringify({ envelope: { reopened: ['The first criterion'] }, dod: HANDED, writes: [{ item: 'create the epic' }, { item: 'create 03' }] });
+function promote(repo, lone) {
+  const revise = (args, input) => cli(repo, ['revise', ...args, '--root', rootOf(repo)], { input });
+  const done = (args, input) => assert.strictEqual(revise(args, input).status, 0, args.join(' '));
+  done(['plan'], PROMOTION);
+  const shown = publishInto(repo, lone);
+  done(['published'], shown);
+  done(['writing', 'create the epic']);
+  const epic = publishInto(repo, `The epic.\n\n${HANDED}`);
+  done(['published'], epic);
+  assert.match(revise(['writing', 'create 03']).stderr, /"create the epic" has not landed/, 'no other write before the epic is confirmed');
+  done(['wrote', 'create the epic', '--ref', '#20']);
+  done(['writing', 'create 03']);
+  return [[shown, '#1'], [epic, '#20']];
+}
+
+test('From the moment a single-slice feature has its epic, another machine stops on either record and writes no verdict onto either.', () => {
+  for (const at of [0, 1]) {
+    const f = fixture();
+    fs.writeFileSync(dodFile(f.a), DOD(OLD_VERDICT));
+    const lone = publish(f.b);
+    reviseOn(f.b, { finish: false });
+    const [body, anchor] = promote(f.b, lone)[at];
+    for (const write of [syncOn, tickOn]) assert.match(write(f.a, body).stderr, /plan revision/);
+    assert.match(followOn(f.a, body, anchor), /^followed implementing$/m, anchor);
+    assert.ok(held(f.a), anchor);
+  }
+});
+
+test('An abort on the machine that began a revision ends nothing once another machine replaced it and created the epic.', () => {
+  const f = fixture();
+  const lone = publish(f.b);
+  reviseOn(f.b, { finish: false });
+  run(f.b, ['revise', 'plan'], { input: PROMOTION });
+  const begun = publishInto(f.b, lone);
+  assert.match(followOn(f.a, begun), /^followed implementing$/m);
+  const records = promote(f.a, replaceOn(f.a, begun));
+  run(f.b, ['revise', 'abort']);
+  for (const [body] of records) assert.strictEqual(publishInto(f.b, body), null);
+  for (const [body, anchor] of records) {
+    assert.match(followOn(f.b, body, anchor), anchor === '#1' ? /^followed implementing$/m : /^current$/m);
+    assert.ok(held(f.b));
+  }
+});
+
+test('An epic whose drafted body carries the lone slice\'s run state shows every aborted revision, so a machine that followed one goes on there.', () => {
+  const f = fixture();
+  reviseOn(f.b, { finish: false });
+  assert.match(followOn(f.a, publish(f.b)), /^followed implementing$/m);
+  const c = path.join(f.copy, 'c');
+  git(['clone', '-q', f.origin, c], f.copy);
+  identify(c);
+  fs.mkdirSync(rootOf(c), { recursive: true });
+  fs.writeFileSync(path.join(rootOf(c), 'dod.md'), DOD());
+  run(f.b, ['revise', 'abort']);
+  const aborted = publish(f.b);
+  // The third machine revises and creates the epic without ever having seen the aborted revision.
+  run(c, ['adopt'], { input: aborted.replace(/\*\*Revisions:.*\n/, '') });
+  reviseOn(c, { finish: false });
+  const lone = publishInto(c, aborted);
+  const epic = publishInto(c, `The epic.\n\n${HANDED}\n${lone.slice(lone.indexOf('## Run state'))}`);
+  assert.match(epic, /aborted [0-9a-f]{8}, begun [0-9a-f]{8}$/m);
+  assert.match(followOn(f.a, epic, '#20'), /^followed implementing$/m);
+});
+
+test('A machine that still names the lone slice is sent on to the epic once the revision has finished, and follows it there.', () => {
+  const f = fixture();
+  const lone = publish(f.b);
+  reviseOn(f.b, { finish: false });
+  const records = promote(f.b, lone);
+  reviseOn(f.b, { anchor: '#20 — The epic', dod: HANDED, reopened: ['The first criterion'] });
+  const [shown, epic] = records.map(([body]) => publishInto(f.b, body));
+  const before = state(f);
+  const r = follow(f, shown, ['--apply']);
+  assert.deepStrictEqual([r.status, r.lines], [3, ['moved #20']], r.err);
+  assert.deepStrictEqual(state(f), before);
+  assert.match(followOn(f.a, epic, '#20'), /^followed implementing$/m);
+  assert.strictEqual(run(f.a, ['get', 'anchor']).trim(), '#20 — The epic');
+  assert.strictEqual(followOn(f.a, epic, '#20'), 'current\n');
+  // The published text is another person's to edit, and only a store reference is read back.
+  const forged = follow({ ...f, a: f.b, root: rootOf(f.b) }, epic.replace('**Anchor:** #20 — The epic', '**Anchor:** $(x) — y'), [], { anchor: '#20' });
+  assert.doesNotMatch(forged.out, /moved/);
+  assert.match(cli(f.a, ['follow', '--root', f.root, '--remote', 'origin'], { input: epic }).stderr, /--anchor/);
+});
+
+test('Following a revision keeps a verdict only this machine holds where the criterion went to a slice merged elsewhere.', () => {
+  const f = fixture();
+  fs.writeFileSync(dodFile(f.a), DOD(OLD_VERDICT));
+  land(f);
+  reviseOn(f.b, { dod: HANDED, reopened: [], edited: [] });
+  const file = path.join(f.copy, 'anchor.md');
+  fs.writeFileSync(file, publish(f.b, HANDED));
+  run(f.a, ['dod-merge', '--anchor-body', file], { input: HANDED });
+  assert.match(followOn(f.a, fs.readFileSync(file, 'utf8')), /^followed implementing$/m);
+  assert.strictEqual(fs.readFileSync(dodFile(f.a), 'utf8'), DOD('[x] The first criterion — #3 — met: seen'));
+  // A body with no readable state leaves this machine's own ledger to decide.
+  fs.writeFileSync(file, HANDED);
+  run(f.a, ['dod-merge', '--anchor-body', file], { input: HANDED });
+});
+
+test('A replacement opens each criterion the revision\'s plan opens again, and keeps every other verdict only its own machine holds.', () => {
+  const f = fixture();
+  const two = 'The second criterion';
+  const open = DOD('[ ] The first criterion — #3');
+  fs.writeFileSync(dodFile(f.a), DOD('[x] The first criterion — #3 — met: only here', '[x] The second criterion — #3 — met: old'));
+  const plan = (repo, ...reopened) => assert.strictEqual(revise(repo, ['plan'], JSON.stringify({ envelope: { reopened }, dod: 'x', writes: [{ item: 'anchor' }] })).status, 0);
+  reviseOn(f.b, { finish: false });
+  plan(f.b);
+  assert.match(followOn(f.a, publish(f.b)), /^followed implementing$/m);
+  // The operator changes the plan after the first publish.
+  plan(f.b, two);
+  const body = publish(f.b, open);
+  assert.strictEqual(followOn(f.b, publish(f.a)), 'current\n', 'the plan stored here stands');
+  assert.strictEqual(revise(f.b, ['published'], body).status, 0);
+  run(f.b, ['revise', 'writing', 'anchor']);
+  run(f.a, ['dod-merge'], { input: open });
+  assert.match(followOn(f.a, body), /^followed implementing$/m);
+  const file = path.join(f.root, 'new-dod.md');
+  fs.writeFileSync(file, open);
+  replaceOn(f.a, body);
+  const slices = ['01', '02'].map((id) => ({ id, issue: `#${Number(id) + 1}`, title: 't', type: 'behavior' }));
+  const check = revise(f.a, ['check', '--dod-file', file], JSON.stringify({ anchor: '#1 — move', slices, edited: ['02'], dropped: [], reopened: [] }));
+  assert.match(check.stderr, /The second criterion.*"reopened" lacks it/);
+  plan(f.a, two);
+  reviseOn(f.a, { dod: open, reopened: [two] });
+  assert.strictEqual(fs.readFileSync(dodFile(f.a), 'utf8'), DOD('[x] The first criterion — #3 — met: only here'));
+});
+
+test('A machine that replaces a revision broken off after its anchor write leaves the handed-over criterion open, and its own unsynced verdicts reach the anchor.', () => {
+  const f = fixture();
+  fs.writeFileSync(dodFile(f.a), DOD(OLD_VERDICT));
+  handOver(f, { finish: false });
+  const body = publish(f.b, HANDED);
+  run(f.a, ['dod-merge'], { input: HANDED });
+  assert.match(followOn(f.a, body), /^followed implementing$/m);
+  assert.strictEqual(fs.readFileSync(dodFile(f.a), 'utf8'), HANDED);
+  // The replacement finds nothing noted to reopen, and only the merged slice's note stays.
+  const dod = DOD('[ ] The first criterion — #3', '[ ] The second criterion — #2');
+  fs.writeFileSync(dodFile(f.a), DOD('[ ] The first criterion — #3', '[x] The second criterion — #2 — met: here'));
+  replaceOn(f.a, body);
+  reviseOn(f.a, { dod, reopened: [] });
+  const synced = syncOn(f.a, publish(f.a, dod));
+  assert.strictEqual(synced.status, 0, synced.stderr);
+  assert.ok(synced.stdout.includes(DOD('[ ] The first criterion — #3', '[x] The second criterion — #2 — met: here')), synced.stdout);
+});
+
+test('A base documented as origin/upstream/main is the branch upstream/main of origin, which holds the work landed on it.', () => {
+  const f = fixture();
+  const sha = commit(f.scopetree, 'own.md');
+  land(f, { stage: ['merged', 'shipped'] });
+  git(['remote', 'add', 'upstream', path.join(f.copy, 'nowhere')], f.a);
+  git(['push', '-q', 'origin', `${sha}:refs/heads/upstream/main`], f.a);
+  fs.mkdirSync(path.join(f.a, 'docs', 'agents'), { recursive: true });
+  fs.writeFileSync(path.join(f.a, 'docs', 'agents', 'code-management.md'), '- **Remote:** `origin`\n- **Base branch:** `origin/upstream/main`\n');
+  const r = follow(f, publish(f.b));
+  assert.deepStrictEqual([r.status, r.lines[0]], [3, 'over shipped'], r.out + r.err);
 });

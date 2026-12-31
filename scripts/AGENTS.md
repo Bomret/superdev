@@ -30,10 +30,11 @@ reports, which names the bound and `code-host.pushTimeoutMs`.
 
 `scope.js` owns the CLI and the verbs, and requires only modules from `plugin/lib/` (ADR 0151). Each verb's code lives in
 a module of its own: the ledger verbs in `ledger-lifecycle.js` and `ledger-records.js`, `suite` and `base` and `get` in
-`suite-base-get.js`, `test` in `test-verb.js`, `child` in `child-run.js` (which also exports `deadlineSeconds`, the deadline validator `afk` and `conduct` share, and runs its command through `run-supervision.js`'s watcher, ADR 0336), `publish` with `adopt` in `run-state.js`, `open` in `plan-open.js`, `dod-merge` in `dod-merge.js`, `interfaces` in `interfaces.js` (ADR 0353), `adf` in `adf-from-md.js` and `adf-to-md.js`.
+`suite-base-get.js`, `test` in `test-verb.js`, `child` in `child-run.js` (which also exports `deadlineSeconds`, the deadline validator `afk` and `conduct` share, and runs its command through `run-supervision.js`'s watcher, ADR 0336), `publish` with `adopt` in `run-state.js`, `open` in `plan-open.js`, `revise` in `revision.js` and, for `check` and `apply`, `revise-apply.js` (ADR 0356), `dod-merge` in `dod-merge.js`, `interfaces` in `interfaces.js` (ADR 0353), `adf` in `adf-from-md.js` and `adf-to-md.js`.
 
 Each verb in this list is in the module of its own name:
 
+- `body-section`
 - `dod-line`
 - `dod-sync`
 - `dod-tags`
@@ -102,10 +103,10 @@ lazily loaded module is a getter that returns that module's own value. No module
 `suite reusable --branch <b>`, `suite rerun <test-file> <triage-ref>`, `suite failed <test-file>...`,
 `suite waive <ship|review> <commit> --ending red|denied|unfinished [--failed <test-file>]...` (the operator's words on stdin),
 `base set <sha>`, `base resolve --branch <b> --base <ref>`,
-`get stage|step|branch|anchor|slices|unresolved|degraded|deferred|related|minors|denials|docs|pr|reviewed|covered|suite|failed|waived`,
-`state [--json] --root <run-root>` (every field `get` names in one read-only call, from the ledger alone: no git, no trace line, no digest seal; `--json` prints one object with list fields as arrays and `failed` as the failed test files, its `@ <sha>` staying in `get failed` and the text output; `suite-base-get.js`'s `verbState`), `adf from-md|to-md`,
-`status` (which renders the whole `/superdev:status` report), `trace [--slice <id|scope>] [--kind <kind>[,<kind>]] [--last <n>]` (prints the run trace's records as JSON lines, filtered, read-only), `section <file>` (read-only, the heading line on stdin), `moved-rules <seed> <document> [--apply <key>…]` (read-only), `tier --root <run-root>` (read-only), `dod-open --root <run-root> [--tag docs]` (read-only), `contained <base> <branch> [--remote <remote>]` (read-only), `branch --root <run-root>`, `checkout --root <run-root>`, `lock --root <run-root>`, `denial <pass> [--unattended | --conducted] --root <run-root>`, and `route --root <run-root> …` (each read-only), `candidates --stage <stage>[,<stage>]` (read-only, no run root), `siblings` (read-only, no run root), `red-evidence --root <run-root> --branch <branch> [--ci-head <sha> --ci-file <path>]` (read-only), `publish`, `adopt`, `root <slug>`,
-`staging <scope> [--count|--line|--stamp <sha>]`, `interfaces --base <range base> --root <run-root>`, `collisions --base <ref> --branch <ref> --range-base <ref> [--also <ref> …]`, `citations --range-base <ref> --branch <ref> <id>…`, `source-set [<path>]`, `source-set --tests`, `push --root <run-root> --remote <remote> --base <base-ref>`, `handover --root <run-root> [--remote <remote>] --base <base-ref> [--final]`, `fetch-run [--first-start] --root <run-root> --remote <remote>`, `follow --root <run-root> --remote <remote> [--apply] [--session <id>] [--takeover]` (the anchor body on stdin), `slice-branches --root <run-root> [--remote <remote>] [--delete-merged]`, `wip --root <run-root>` (read-only), `wip commit --root <run-root> --tree <tree> --message-file <path>` (NUL-separated paths on stdin), `dod-merge --root <run-root>`, `dod-sync --root <run-root> [--component <name>] [--adf]`, `dod-line`, `dod-tags [--map-file <path> | --qualify <component>] [--adf]`, `dod-check [--slices-file <path> [--edges-file <path>]]`, `dod-own --component <name> --slices-file <path>`, `dod compare --root <run-root> --component <name> --slices-file <path>`, `ci --sha <sha> [--root <path>]`, `ci --sha <sha> --wait --read <script> [--timeout <s>] [--root <path>]`, `prepare <tree>`, and `test`.
+`get stage|step|branch|anchor|slices|unresolved|degraded|deferred|related|minors|denials|docs|pr|reviewed|covered|suite|failed|waived|revision|revisions|revised`,
+`state [--json] --root <run-root>` (every field `get` names in one read-only call, from the ledger alone: no git, no trace line, no digest seal; `--json` prints one object with list fields as arrays and `failed` as the failed test files, its `@ <sha>` staying in `get failed` and the text output; `suite-base-get.js`'s `verbState`), `adf from-md|to-md`, `body-section --heading <text> --text-file <path> --checkout <path> [--add-after <heading>] [--diff]`,
+`status` (which renders the whole `/superdev:status` report), `trace [--slice <id|scope>] [--kind <kind>[,<kind>]] [--last <n>]` (prints the run trace's records as JSON lines, filtered, read-only), `section <file>` (read-only, the heading line on stdin), `moved-rules <seed> <document> [--apply <key>…]` (read-only), `tier --root <run-root>` (read-only), `dod-open --root <run-root> [--tag docs]` (read-only), `contained <base> <branch> [--remote <remote>]` (read-only), `branch --root <run-root>`, `checkout --root <run-root>`, `lock --root <run-root>`, `denial <pass> [--unattended | --conducted] --root <run-root>`, and `route --root <run-root> …` (each read-only), `candidates --stage <stage>[,<stage>]` (read-only, no run root), `siblings` (read-only, no run root), `red-evidence --root <run-root> --branch <branch> [--ci-head <sha> --ci-file <path>]` (read-only), `publish --root <run-root>` (the anchor body on stdin), `adopt`, `root <slug>`, `revise begin|replace|plan|published|writing|wrote|writes|abort|check|apply`,
+`staging <scope> [--count|--line|--stamp <sha>]`, `interfaces --base <range base> --root <run-root>`, `collisions --base <ref> --branch <ref> --range-base <ref> [--also <ref> …]`, `citations --range-base <ref> --branch <ref> <id>…`, `source-set [<path>]`, `source-set --tests`, `push --root <run-root> --remote <remote> --base <base-ref>`, `handover --root <run-root> [--remote <remote>] --base <base-ref> [--final]`, `fetch-run [--first-start] --root <run-root> --remote <remote>`, `follow --root <run-root> --remote <remote> --anchor <reference> [--apply] [--session <id>] [--takeover]` (the anchor body on stdin), `slice-branches --root <run-root> [--remote <remote>] [--delete-merged]`, `wip --root <run-root>` (read-only), `wip commit --root <run-root> --tree <tree> --message-file <path>` (NUL-separated paths on stdin), `dod-merge --root <run-root> [--anchor-body <path>]`, `dod-sync --root <run-root> [--component <name>] [--adf]`, `dod-line`, `dod-tags [--map-file <path> | --qualify <component>] [--adf]`, `dod-check [--slices-file <path> [--edges-file <path>]]`, `dod-own --component <name> --slices-file <path> [--plan]`, `dod compare --root <run-root> --component <name> --slices-file <path>`, `ci --sha <sha> [--root <path>]`, `ci --sha <sha> --wait --read <script> [--timeout <s>] [--root <path>]`, `prepare <tree>`, and `test`.
 A bare `--help` or `-h` prints the usage of every verb, those this list leaves out included. After a verb, it prints that verb's entries (`helpText`, below). Both exit 0. A flag's value, or the text after `add`, `add-denial`, `reset-denials`, or `resolve`, is data and never a help request.
 The CLI checks for help before any verb reads stdin or touches a ledger.
 An unknown verb, or no verb, refuses with exit 1 and appends the full usage on stderr.
@@ -240,7 +241,10 @@ cases, and `tests/printable-sites.test.js` the print sites no other suite reache
 
 `appendTrace(runRoot, record)` in `trace-log.js` is the single writer of `trace.jsonl` (ADR 0328). Only the step verbs, `open`, and a `stage set` that
 closes a step (`step` records), `scope.js test` (`start` and `run` records), `docs restart` (its `docs-restart` record), and the consent
-verbs, `merge`, and `follow --apply` (`consent` records) append. No verb takes a caller-chosen record, except `consent withdraw` (INV-0117). Every
+verbs and `merge` (`consent` records) append. `revise begin` appends a `consent` and a `revision` record, and `revise apply` a `step` record where it ends a
+step. `follow --apply` appends a `consent` record, and a `revision` record in two cases. In the first, the anchor shows a revision,
+or a step of one, that the ledger lacks, an aborted revision aside. In the second, a revision of this machine stands that wrote
+nothing to the store and that the anchor does not show. No verb takes a caller-chosen record, except `consent withdraw` and `revise begin` (INV-0117). Every
 other ledger write appends none. Each record `appendTrace` writes also sets the run root's `run.lock` mtime to now when the lock is a regular file, so a
 working run stays live (ADR 0220, INV-0186). It creates no lock, changes no content, follows no symlink, and a failed
 refresh leaves the append's result as it was.
@@ -512,12 +516,13 @@ names. `typedBase` does the same for a verb whose base may also be a commit: a b
 
 A base can carry a configured remote's prefix, such as `upstream/main`. It then names that remote's tracking ref, never a local
 branch of that spelling. `remotesFor` reads the configured remotes for `typedBase`, and only where the spelling could carry such
-a prefix. `refetchRemote` names the remote `open` and `contained` refetch base from. It names none for a base that is a commit,
+a prefix. `refetchRemote` names the remote `open`, `contained`, and `branch delete` refetch base from. It names none for a base that is a commit,
 or for one with the prefix of a remote other than theirs. `baseHome` says which remote holds base, and under which name. Where
 that is not the remote a verb works on, `push`, `handover`, `follow`, and `slice-branches` read base as missing on their remote.
 `merge` and the knowledge-base staleness check read the tracking ref of the remote that holds it.
 
-`config base` prints the branch name without `refs/heads/`, `heads/`, or the prefix of the remote the document names. `follow`,
+`config base` prints the branch name without `refs/heads/`, `heads/`, or the prefix of the remote the document names. Where the name
+left would open with a configured remote's prefix, it keeps the document's remote in front, so `origin/upstream/main` prints as spelled. `follow`,
 `slice-branches`, and `merge` read the `Base branch:` value as spelled instead, through `config.js`'s `spelledBase`.
 
 `handover --root <run-root> [--remote <remote>] --base <base-ref> [--final]` pushes the run's scope branch, its local
@@ -539,12 +544,15 @@ with its worktree. It changes no ledger row. `adopt` and `follow --apply` write 
 nothing. It names each slice and integration branch the remote already holds under the scope's name. The outcome words are in the header of
 `plugin/lib/fetch-run.js`, and `tests/scope-fetch-run.test.js` holds the cases.
 
-`follow --root <run-root> --remote <remote> [--apply] [--session <id>] [--takeover]` takes the anchor body on stdin and says whether another
-machine moved the run on (ADR 0354, INV-0058). `references/run-state.md`'s `## Following a run another machine moved on` states
+`follow --root <run-root> --remote <remote> --anchor <reference> [--apply] [--session <id>] [--takeover]` takes the anchor body on stdin and says whether another
+machine moved the run on (ADR 0354, INV-0058). `<reference>` is the record the body was read from. The verdict `moved <reference>` names the
+epic of a former lone slice, so the caller reads that record instead. `references/run-state.md`'s `## Following a run another machine moved on` states
 what a step does with each verdict. `--apply` switches only a machine with no work of its own: it keeps the old ledger as `ledger-<stage>-<time>.md`,
 withdraws every merge consent, and writes the published ledger without its covered tip and waiver. It then brings the branches to the remote's tips.
 A switch that was cut off leaves the old run, or one the next call finishes. A live session other than `--session` that holds the run lock
-stops it, and `--takeover` passes that lock. The verdicts are in the header of `plugin/lib/follow.js`, and `tests/scope-follow.test.js` holds the cases.
+stops it, and `--takeover` passes that lock.
+The header of `plugin/lib/follow.js` states the verdicts, how the history of plan revisions decides before the stage (ADR 0356),
+and what the switch takes from the anchor. `tests/scope-follow.test.js` holds the cases.
 
 `wip --root <run-root>` lists the uncommitted paths of each worktree of the run and writes nothing. `wip commit --root <run-root> --tree <tree> --message-file <path>`
 commits exactly the paths named on stdin as work in progress (ADR 0354). It refuses a detached worktree, one on another branch,
@@ -649,7 +657,7 @@ The sidecar's `adopted` count is the number of trace records the run root held w
 Every reseal keeps it, the check lowers it where the trace is gone or holds fewer records, and `docs restart` reads an
 adopted run as the claim spent (INV-0229).
 The digest then seals what is on disk and the verb goes on. A file with no digest is sealed and reported on no stream.
-`dod-merge` and `dod-line --root` write `dod.md` and reseal it inside one hold of the lock. `writeSealed` does this, so
+`dod-merge`, `dod-line --root`, `follow --apply`, and `revise apply` write `dod.md` and reseal it inside one hold of the lock. `writeSealed` does this, so
 their own write is never reported. The review log is the exception to the reseal. One that differs from its seal, or stands with none, is
 reported once and sets the sidecar's `findingsEdited` flag. No verb seals that log again, and `review-log.js`'s `readLog` reads it as
 damaged until `findings reset` moves it aside. `init`'s rotation of a `closed` run moves the log, `follow-ups.md`, `sweep.md`, `doc-notes.md`, and the `reports/` directory
@@ -658,7 +666,7 @@ aside too. `adopt` and `follow --apply` move the log, `follow-ups.md`, and `swee
 
 `trace` only reads, per ADR 0328 and ADR 0261. It writes no record, no ledger change, and no digest, and runs no test (INV-0196).
 It prints every record that passes the filters given as one JSON line (`jsonLine`), in file order, and skips every line
-`readTrace` skips. `--slice` and `--kind` (a comma list of `run`, `start`, `step`, `docs-restart`, or `consent`) combine as AND, and
+`readTrace` skips. `--slice` and `--kind` (a comma list of `run`, `start`, `step`, `docs-restart`, `consent`, or `revision`) combine as AND, and
 `--last <n>` keeps the last n they pass. An empty trace prints `no trace: this run has recorded no events`, and a filter that
 matches nothing on a non-empty trace prints `no match: the filter matched no record of this run's trace`. Every flag needs a
 value, and a value starting with `--` is refused. A flag given twice and an unrecognized argument are refused, naming the verb
@@ -853,7 +861,7 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   a conductor holds and a trace that cannot be written.
 - `consent pending` and `consent record` live in `plugin/lib/consent-record.js`, `consent quote` in `plugin/lib/consent-quote.js`, and
   `consent withdraw` in `plugin/lib/consent-withdraw.js`. `plugin/lib/consent-used.js` holds the used-message memory `consent record` and
-  `consent quote` share. Only these verbs, `merge`, and `follow --apply` write the `consent` record kind.
+  `consent quote` share. Only these verbs, `merge`, `follow --apply`, and `revise begin` write the `consent` record kind.
 - **`merge --root <run-root> --session <uuid> --sha <tested-tip> --title-file <path> [--unattended]`** is the one way a scope's pull request reaches the
   base branch (ADR 0334, INV-0254). `--session` is the main session's id. `--sha` is the tested tip as a full commit. `--title-file`
   names a file holding the pull request title. The pull request number comes from the ledger's `**PR:**` line. The verb reads the scope's
@@ -893,7 +901,7 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   stage. A run root with no stage reads `absent`, and one whose ledger cannot be read or names a stage outside the ledger's stages
   reads `unreadable`; neither qualifies. The code lives in `plugin/lib/candidates.js`, over `scanRunRoots` of `run-roots.js`.
 
-`dod-line` is another verb that touches no ledger, and makes no store call of its own (`references/dod-ticks.md`,
+`dod-line` writes no ledger, and makes no store call of its own (`references/dod-ticks.md`,
 INV-0014, triage #664): `dod-line --match-file <path>|--prefix-file <path> --verdict met|not-met|ceiling|accepted
 --note-file <path> [--tag-file <path> [--component <name>]] [--adf --checkout <path> | --root <run-root>]`, in
 `plugin/lib/dod-line.js`. It is the one Definition-of-Done checklist-line edit every store's own `## Definition of Done
@@ -915,6 +923,9 @@ stdin, so a bad call never waits on input. A success names the changed line on s
 <criterion>`, so stdout holds the body alone.
 
 The default mode takes a whole markdown body on stdin and prints the transformed body, and refuses an ADF document.
+It finds the run by the branch the body's run state names, in the repository of the working directory, and reads that run's
+ledger. It refuses while a plan revision stands there, and where the body shows a revision the ledger lacks (ADR 0356). A
+body with no readable run state, or a run with no ledger here, gets no such check.
 `--adf` takes a whole ADF document, edits the one line in place, and prints the document as JSON (INV-0277). It needs
 `--checkout <path>`, a git checkout whose paths the note's placeholders replace, and the verb refuses `--checkout`
 without `--adf`. It matches the lines of the paragraphs in the `## Definition of Done` section, or of the whole document
@@ -976,24 +987,30 @@ changes no line. The verb refuses:
 - An `--adf` beside `--root`, or `--adf` with input that is no ADF document
 - A note holding a newline or a U+2028 or U+2029 separator.
 
-`--root <run-root>` is the run's own write of `<run-root>/dod.md`. It is the one way a step writes a verdict there besides
-`dod-merge` (`references/dod-ticks.md`'s `## Only a controller ticks`). It reads no stdin and applies the same match and
+`--root <run-root>` is the run's own write of `<run-root>/dod.md`. It is the one way a step writes a verdict of its own
+there (`references/dod-ticks.md`'s `## Only a controller ticks`). It reads no stdin and applies the same match and
 verdict to the file in body mode. It then writes the file back and reseals the run digest inside one hold of the run's digest
 lock (`run-digest.js`'s `writeSealed`). It refuses on every refusal above and on a missing `dod.md`.
 A refusal writes neither `dod.md` nor `digest.json`, though the run check `scope.js` makes first may reseal a pending outside edit.
 
-`dod-merge --root <run-root>` writes `<run-root>/dod.md` from the anchor's Definition of Done on stdin, in
+`dod-merge --root <run-root> [--anchor-body <path>]` writes `<run-root>/dod.md` from the anchor's Definition of Done on stdin, in
 `plugin/lib/dod-merge.js` (ADR 0353). The anchor decides the criteria, their order, and their tags. A line takes the verdict
 and note of the line of the existing `dod.md` it pairs with, when that line carries a note. Every other line stays as
 the anchor states it. `references/dod-ticks.md`'s **The merge's first pass** states how the lines pair.
-`tests/scope-dod-merge.test.js` holds its cases.
+
+A criterion with a new owner is the exception: where its tag names a slice the local line does not name, the line stays as the
+anchor states it (ADR 0356). A new owner the ledger reads as `merged` ends no pair. `--anchor-body` names a file with the anchor's whole
+body, whose published run state then counts beside the ledger. `mergeDod`, which `follow --apply` calls too, also takes a
+test of reopened criteria. A line the test holds for is opened again where its partner carries no note.
+`tests/scope-dod-merge.test.js` holds the cases.
 
 `interfaces --base <range base> --root <run-root>` rewrites `<run-root>/interfaces.md` from the slice merges on the ledger's
 branch, and on a local `integration/<scope>`, that the base does not hold, in `plugin/lib/interfaces.js` (ADR 0353). It
 prints `merged <id> <base>..<tip>` for each landed slice (ADR 0354). Two body lines alone show one: the `Merged slice:` line of a slice
 merge, and the `Completed slice:` line on the last commit of a slice built on the scope branch. `references/commit-messages.md` states both
 forms. A block with no `End of interfaces.` line records nothing, and the verb names the slice on stderr. A git read that does not answer, or a ledger with no branch, refuses and leaves the file as it was.
-`tests/scope-interfaces.test.js` holds its cases.
+`landedSlices` of the same module gives `slice-start.js` the landed slices. Its `byMerge` mark tells a slice that a merge brought from
+one built on the scope branch. `tests/scope-interfaces.test.js` holds its cases.
 
 `dod-tags [--map-file <path> | --qualify <component>] [--adf]` is the criterion-tag rewrite (ADR 0209, INV-0182), in
 `plugin/lib/dod-tags.js`. It touches no ledger and makes no store call. It reads an anchor body on stdin and
@@ -1075,7 +1092,7 @@ INV-0233).
 `plugin/lib/dod-owner.js` holds the slices-map parser and the owner rule that `dod-check` and `dod-own` both apply,
 so plan time and run init judge a line's owner alike.
 
-`dod-own --component <name> --slices-file <path>` trims an anchor's Definition of Done to the lines one Repository
+`dod-own --component <name> --slices-file <path> [--plan]` trims an anchor's Definition of Done to the lines one Repository
 component owns on a shared anchor (ADR 0285), in `plugin/lib/dod-own.js`. It takes no `--root`, touches no ledger and
 no trace, and makes no store call. It reads an anchor body on stdin and the slices file, one `<store-ref> <component>`
 line per slice under the anchor in every repository, the component running to the end of the line. It prints the
@@ -1087,8 +1104,8 @@ one-line fix, for a plain `scope` or `docs` tag, an untagged line, a tag naming 
 with the integrating repository's slices, which `dod-check` names), a tag naming
 a reference the slices file lacks, an id-form tag, and a qualified tag naming a component no slice carries, and when
 the owned lines hold no `Reachable:` or no `Release risk:` line. It also refuses a reference listed twice, a malformed
-slices-file line, and a body with no `## Definition of Done` section. Run init pipes the rendered anchor through it
-before `dod-merge` (`references/run-init.md`). `tests/scope-dod-own.test.js` holds its cases.
+slices-file line, and a body with no `## Definition of Done` section. With `--plan`, the slices file and a tag can name a drafted slice by its id. Run init pipes the rendered anchor through it
+before `dod-merge` (`references/run-init.md`). A plan revision does so before `revise check`, with `--plan`, and before `revise apply`. `tests/scope-dod-own.test.js` holds its cases.
 
 `adf from-md|to-md` converts the text on stdin and prints the result, with no ledger read or store call (INV-0278).
 `from-md` prints an Atlassian Document Format (ADF) document for Markdown (`plugin/lib/adf-from-md.js`). `to-md` prints
@@ -1097,6 +1114,92 @@ holds a checklist line, an anchor line, or a gate marker prints its cells one af
 `to-md` that is no ADF document, another subcommand, and another argument exit 1 with nothing printed on stdout. Each
 module's header states the Markdown it reads or prints. `tests/adf-from-md.test.js` and `tests/adf-to-md.test.js` hold
 their cases.
+
+`body-section --heading <text> --text-file <path> --checkout <path> [--add-after <heading>] [--diff]` reads an issue body
+on stdin and prints it with the content of one section replaced by the file's Markdown, in `plugin/lib/body-section.js`
+(ADR 0356). Input that parses as a JSON object or array is an ADF document or is refused. Any other input is Markdown.
+`<text>` is the whole heading line. A section runs to the next heading of the same or a higher level. In an ADF
+document, only a heading that is a direct child of the root counts. Everything outside the section stays: byte for byte in
+Markdown, node for node in ADF. New ADF nodes come from `adf from-md`. The new text goes through the local-path
+placeholders (INV-0276).
+
+A protected line inside the section survives: an anchor line, a `**Gate:**`, `**Gate cleared:**`, or `**Depends on:**`
+line, and a `Prototype:` line. One that stood before the section's first own text stays before the new text, and every
+other one stands after it. `--add-after` adds a missing section after the named one. `--diff` prints the lines that differ
+between the section's own text and the new text, blank lines left out, and no body. Equal texts print nothing.
+
+The verb refuses with one line and an empty stdout, exit 1:
+
+- A missing heading without `--add-after`, a present one with it, and a repeated one
+- An unterminated fence, a setext heading in the section, empty input, and structured input that is no ADF document
+- New text that is empty, or that holds a protected line, a setext heading, or a heading that ends the section.
+
+`tests/scope-body-section.test.js` holds its cases.
+
+`revise` changes the plan of a run that is not submitted. `references/plan-revise.md` states the order of its calls, and
+every subcommand takes `--root <run-root>`. The code is in these modules (ADR 0356, INV-0280, INV-0281):
+
+- `plugin/lib/revision.js`: `begin`, `replace`, `plan`, `published`, `writing`, `wrote`, `writes`, and `abort`
+- `plugin/lib/revise-apply.js`: `check` and `apply`
+- `plugin/lib/revision-history.js`: the ledger's `**Revisions:**` line and the comparison of two histories
+- `plugin/lib/revision-record.js`: the local record `<run-root>/revision.json`.
+
+A revision stands from `begin` until `apply` or `abort`, and the ledger's `**Revision:** <started at>` line marks it. The local
+record holds the approved plan and the state of each store write. The machine that began the revision, or replaced it, has that
+record. Every other machine is refused until it replaces the revision, so it neither finishes nor aborts it.
+
+- **`revise begin --session <id>`** starts a revision at a stage before `submitted`. In one hold of the digest lock it
+  withdraws every merge consent and writes the `revision` trace record and the ledger line. In the same hold it takes the run
+  lock for the session. An afk record older than that trace record gives the run no consent.
+
+  The verb prints `begun`. One line `ended <kind>, <kind> consent` follows where it ended consents of the run. A line of
+  its own names the consent of an unattended batch it ended.
+- **A second `revise begin`** prints `resumed <started at>`, with `replaced` behind it where the revision replaced a lost one.
+  The revision then needs a new `revise published` before its next store write, unless its plan was stored with
+  `--snapshot-less`. `revise apply` does not check that publish. `plan-revise.md` states it as a step.
+- **What `begin` and `replace` refuse**: a conducted run, a stage that takes no revision, and a run another live session
+  holds. A run whose last step record is a block has stopped. So has a run whose lock names no holder while no step stands.
+- **`revise replace [--snapshot-less] --session <id>`** replaces a revision whose record is lost. It prints the anchor body
+  from stdin with the replacement as the newest history entry, and leaves the ledger as it is. It refuses where the anchor
+  shows another revision than the ledger, or another plan of it. `revise published` writes the entry into the ledger once
+  the body read back shows it. A replacement that never landed is dropped with no further call.
+- **`revise plan [--snapshot-less]`** stores the approved plan from stdin. A second call keeps each item's state and refuses a
+  plan without an item whose write has started. The standing history entry then names the criteria the plan opens again. A
+  plan that opens other criteria needs a new `revise published`.
+- **`--snapshot-less`** names a store that carries no run state. `revise replace` then replaces at once, and `revise plan` lets the
+  writes start with no publish. Both print `publish gate off: …`. No verb reads the store document, so the caller compares
+  that line with it. A plan stored again without the flag puts the gate back.
+- **`revise published`** reads the anchor body, read back after the publish, on stdin. It records the publish where a
+  plan is stored and the body's last history entry equals the ledger's own, and refuses otherwise. The entry of a replacement
+  needs no stored plan.
+- **`revise writing <item>`** marks a store write as started. It refuses until the publish is recorded, on an item that has
+  landed, and while an earlier write of the plan has not landed. **`revise wrote <item> [--ref <reference>]`** marks the
+  write as landed.
+- **`revise writes`** prints `open`, `started`, or `landed`, the item, and its reference per write, and only reads.
+- **`revise abort`** ends a revision that wrote nothing to the store, and removes the record and the run lock. It refuses once
+  a write started, and on a revision that replaced a lost one. Where the anchor shows the revision, the caller publishes
+  after it, because every other machine stops until then.
+- **`revise check --dod-file <path>`** and **`revise apply --dod-file <path>`** read the envelope on stdin and judge it by one
+  rule set. The file holds the anchor's new Definition of Done, on a shared anchor as `dod-own` trims it. `check` writes
+  nothing.
+- **`revise apply`** writes `dod.md`, then the progress log of each edited slice that had started, and last the ledger, whose
+  write ends the revision. A cut call leaves the revision standing, and the next one ends in the same state.
+- **The backward stage move** is `revise apply`'s alone. A run at `implementing` or later reads `implementing` afterwards, and
+  a `planned` run stays `planned`. The same write ends the records that judged the old plan
+  (`references/scope-mode.md`'s **The backward move**).
+- **The criteria of a replaced revision.** An earlier plan of it can have opened a criterion on the anchor already. `check`
+  and `apply` refuse an envelope whose `reopened` lacks such a criterion while it stands open in the file.
+
+**The history of revisions** stands on the ledger's `**Revisions:**` line. The header of `plugin/lib/revision-history.js` states
+its entries and their digests, and `compareHistories` there states which of two histories is the later one.
+
+**The signs of a start.** The header of `plugin/lib/slice-start.js` states which signs show `check` and `apply` a started or a
+merged slice.
+
+While the `**Revision:**` line stands, `refuseUnderRevision` of `ledger.js` refuses `init`, `open`, `merge`, `dod-sync`, and
+every stage move. It refuses `step set` for each step that builds on the plan.
+`publish` and `adopt` carry the line. `tests/scope-revise.test.js` holds the cases of `revision.js`, and
+`tests/scope-revise-apply.test.js` those of `revise-apply.js`.
 
 `gate check [--blocker <key>=<component>]...` reads one slice body on stdin and decides its marked gates, in
 `plugin/lib/gate.js` (ADR 0305, INV-0222). It prints `cleared` or `open` with the kind and key per `**Gate:**` line,
@@ -1154,7 +1257,8 @@ printing no verdict. `tests/scope-dod-compare.test.js` holds its cases.
 component, a text that exactly one line on each side carries pairs also where the tags differ.
 
 `dod-sync --root <run-root> [--component <name>] [--adf]` reads an anchor body on stdin and `<run-root>/dod.md` and
-prints the body with every paired line whose verdict differs rewritten, in `plugin/lib/dod-sync.js`. A rewritten line
+prints the body with every paired line whose verdict differs rewritten, in `plugin/lib/dod-sync.js`. It refuses while a plan
+revision stands in the run, and where the body shows a revision the run lacks (ADR 0356). A rewritten line
 takes the verdict and note of `dod.md`, and the note holds the local-path placeholders (INV-0276). The line keeps its
 own criterion text, tag, and line ending. A `dod.md` line with an empty note has no verdict, as in `dod compare`, and is
 not copied (INV-0014). Every other line stays byte-identical. It matches lines in the `## Definition of Done` section
@@ -1166,12 +1270,14 @@ line with a foreign `scope` or `docs` qualifier, or with slice refs none of whic
 
 Exit 0 prints the body. Exit 3 prints `dod-sync: nothing to write` and no body. Exit 1 prints no body: an argument
 error, refused before stdin is read, an unusable `dod.md`, or a body that is empty, fence-broken, without a checklist
-line, or an ADF document. The verb writes nothing.
+line, or an ADF document. A plan revision that stops the sync also exits 1. The verb writes nothing.
 
 With `--adf` the body is an ADF document, printed as JSON, with the same pairing, reports, and exit statuses (INV-0277).
 The lines are those of the paragraphs in the `## Definition of Done` section, or of the whole document where it has
 none. Each is edited as `dod-line --adf` edits its one line (`judgeAdfLine` in `plugin/lib/dod-line.js`). Every other
-node stays as it was. It needs no `--checkout`. An input that is no ADF document is refused.
+node stays as it was. It needs no `--checkout`. An input that is no ADF document is refused. No verb reads the run state of an ADF
+body. `dod-sync --adf` therefore refuses over the run's own standing revision alone, and `dod-line --adf` makes no revision
+check.
 `tests/scope-dod-sync.test.js` holds its cases.
 
 `ci` judges a commit's check status against its **Named check**s (ADR 0255, INV-0191), in `plugin/lib/ci.js`.
@@ -1229,7 +1335,8 @@ alone. `/superdev:ship` runs it after the host refuses its pinned merge.
 
 `init` writes a fresh ledger at the stage its caller names, `planned` or `implementing` (ADR 0079). `planned` is the one stage that
 precedes the four-command chain rather than naming a step within it. It ranks below `implementing`, so `stage set implementing` (or any
-higher stage) moves forward out of it and no later write moves back. `init` over an existing ledger at
+higher stage) moves forward out of it and no later write moves back to `planned`. `stage set` never lowers the stage. `revise apply` makes the one
+backward move, to `implementing` (**The backward stage move**, above). `init` over an existing ledger at
 stage `planned` overwrites it, since a plan that cut the branch and scopetree but ran no slice yet has
 nothing to lose. A ledger at `closed` is rotated aside, and any other stage refuses. `stage set` refuses a ledger that carries no `**Stage:**` line, as it
 refuses one carrying an unknown stage, and writes nothing. Entering `implementing` needs the written Definition of Done. Three
@@ -1258,7 +1365,10 @@ otherwise. A `planned` re-init keeps the open step. Each chain skill writes and 
 
 `publish` and `adopt` (ADR 0042) mirror the ledger to the scope anchor's **published snapshot**, and
 neither performs store I/O: slice-store I/O stays in-agent (ADR 0022). `publish --root <run-root>`
-prints the ledger on stdout as a single `## Run state` section: that heading, then the ledger — its
+reads the anchor body on stdin and prints the whole new body, with the ledger as its one `## Run state` section (ADR 0356). It
+refuses, printing no body, where the anchor shows a plan revision, or a step of one, that the ledger lacks. It also refuses
+where the anchor shows another plan of the standing revision and this machine holds no record of it. An aborted revision the anchor
+shows stays in the printed history. A run state in the body that is damaged or belongs to another branch counts as none. The section is that heading, then the ledger — its
 `# Ledger — <slug>` title line dropped, every other byte untouched — wrapped between a
 `<!-- scope-run-state -->` line and a `<!-- /scope-run-state -->` line. `adopt --root <run-root>`
 reads a whole anchor body on stdin, takes the payload between those two markers, reconstructs the title
@@ -1298,7 +1408,8 @@ does not match the Branch line's slug, or when a ledger already exists at that r
 (ADR 0023): a `pending publish` note per scope that counts only Staged pages, a `non-page files` note naming each
 `.md` entry that is no Staged page, a scope with no run root as a row whose stage reads `no ledger`, a
 non-`.md` file staged and ignored, and a `.md` file staged directly under `.superdev/kb-pending`
-outside any scope directory. Each is a page `/superdev:publish-kb` would otherwise silently miss.
+outside any scope directory. Each is a page `/superdev:publish-kb` would otherwise silently miss. A `plan revision` note names the
+start of a standing plan revision and what finishes it.
 
 The stage machine's transition rules are enforced in its code, not in prose, and
 `scope.js` detects any other write path after the fact (`### Run digest` above). `tests/scope-ledger.test.js` carries the retired
@@ -1313,8 +1424,8 @@ fixture happens to exercise the drift.
 
 `kb-patch.js` is the deterministic half of a staged page's `action: patch`. It reads a live
 knowledge-base page and a staged page carrying **one section**, prints the merged markdown on
-stdout, and writes nothing. `references/run-state.md`'s publish step calls it to merge the `## Run state` section into the anchor
-body. `/superdev:publish-kb` runs the same `merge()` in process through `publish-kb.js`, and
+stdout, and writes nothing. `/superdev:publish-kb` runs the same `merge()` in process through `publish-kb.js`, and `scope.js publish`
+runs it on the `## Run state` section of an anchor body.
 `agents/doc-writer.md` stages the section and writes to no backend (ADR 0023). The merge lives
 in code rather than in the command's prose so that a reader-facing page is not edited by a model
 reading it. Its rules (`maskFencedLines`, `merge`, `headingKeyOf`) live in `plugin/lib/md-sections.js`, and `kb-patch.js` is their CLI.

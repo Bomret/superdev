@@ -1,7 +1,7 @@
 # Slice store plan writes: GitHub Issues
 
 The calls the planning step makes on GitHub Issues and no other step makes: creating a plan's issues,
-writing the anchor lines, and extending a feature. This document is filled in with the values of
+writing the anchor lines, extending a feature, and changing its plan. This document is filled in with the values of
 `docs/agents/issue-tracker.md`, whose calls (**Edit an issue's body**, **Read a slice**, **Create a missing
 label**) it uses.
 
@@ -122,6 +122,25 @@ The planning step can extend a feature that already has issues.
   `labels` read back. Each criterion copied from the lone slice's `acceptance` takes its `#<number>` as its tag.
 
 The `number` is the slice's `id`.
+
+## Plan revision
+
+The planning step can change the plan of a feature that is not submitted.
+
+Every body change goes through **Edit an issue's body**, and a new slice through **Create an issue**, **Link a slice to its
+epic**, and **Record a dependency** above. The sub-issue cap counts every child of the anchor: open, closed, abandoned, and new.
+
+- **Remove a dependency:** `DELETE
+  /repos/<owner>/<repo>/issues/<blocked-number>/dependencies/blocked_by/<the blocker's global id>` (GitHub REST API,
+  *Remove dependency an issue is blocked by*, checked 2026-12-30). Read the edge back through **Read a slice's blockers**: the blocker is gone from
+  the listing. A blocker the listing lacked before the call needs no removal.
+- **Change a title:** `PATCH /repos/<owner>/<repo>/issues/<number>` with `{ "title": "<title>" }`, and compare the `title`
+  of a **Read a slice** with it.
+- **Change the test-applicability label:** `DELETE /repos/<owner>/<repo>/issues/<number>/labels/<old>`, then `POST
+  /repos/<owner>/<repo>/issues/<number>/labels` with `{ "labels": ["<new>"] }`. Read `labels` back with **Read a slice**: it
+  carries the new one alone of `behavior`, `mechanical`, and `docs`, and every other label it had.
+- **Close a dropped slice:** **Remove a dependency** for each edge that names it, then **Close as abandoned**. Read it back
+  with **Read a slice**: `state` is `closed` and `state_reason` is `not_planned`. It keeps its parent link.
 
 ## When a skill says "write slices to the store"
 

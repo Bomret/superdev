@@ -12,6 +12,7 @@ const { localPathScrubber } = require('./local-paths.js');
 const { maskFencedLines } = require('./md-sections.js');
 const { visible } = require('./printable.js');
 const { parseAdf, isAdfDocument } = require('./adf-paragraph.js');
+const { checkVerdictWrite } = require('./run-state.js');
 
 // An anchor body (domain shape): `lines`, the texts of its `## Definition of Done` section, or of the whole body where it
 // has none; `judge(i, reading, label, note)`, which rewrites line `i`; and `print()`, the body as it then reads. Judge the
@@ -44,7 +45,8 @@ function adfBody(raw, scrub) {
 }
 
 // `dod-sync --root <run-root> [--component <name>] [--adf]`, the anchor body on stdin. Every argument is checked before stdin is
-// read, so a bad call is refused at once. Returns the sync itself, which takes the stdin text.
+// read, so a bad call is refused at once. Returns the sync itself, which takes the stdin text and refuses a run that lacks the
+// anchor's newest plan (`checkVerdictWrite`, ADR 0356).
 function prepareDodSync(args) {
   const root = takeRootOption(args);
   const component = takeOption(args, '--component');
@@ -61,6 +63,7 @@ function prepareDodSync(args) {
     if (!dod.length) fail(`dod-sync: ${file} holds no criterion line`);
     if (!stdinRaw.trim()) fail('dod-sync: the body on stdin is empty');
     if (!adf && isAdfDocument(stdinRaw)) fail('dod-sync: the body on stdin is an ADF document, so give --adf');
+    checkVerdictWrite('dod-sync', root, stdinRaw);
     const body = (adf ? adfBody : markdownBody)(stdinRaw, localPathScrubber(root));
     const anchor = body.lines.flatMap((line, i) => (DOD_LINE_RE.test(line) ? [read(line, i)] : []));
     if (!anchor.length) fail('dod-sync: the body on stdin holds no checklist line');

@@ -5,7 +5,8 @@
 //
 // The first line is the verdict. `current`: nothing newer is published. `behind`: the remote holds more, or the same branches
 // at a later published stage, and this machine has no work of its own. `diverged`: this machine has work the remote lacks
-// beside the news. `over`: the published run is `shipped` or `closed`. `unknown`: the remote, git, or the published state gave
+// beside the news. `over`: the published run is `shipped` or `closed`. `moved`: the state names another anchor than this ledger and
+// `--anchor`, the record the body was read from, so the caller reads that one. `unknown`: the remote, git, or the published state gave
 // no answer. The indented lines name the stages, the local work, and the remote's branches. An anchor with no published state
 // prints nothing. On a run published `shipped`, a local tip the remote base holds by content is no work of this machine, and a
 // signal-ended read of that base is `unknown`. The newest base commit that holds the tip must also hold the change each
@@ -15,10 +16,19 @@
 // earlier state of the branch. Every call on a run whose own stage is `shipped` removes its pending fetch, which nothing
 // else would end.
 //
+// The history of plan revisions decides before the stage (ADR 0356, `revision-history.js`): the side whose history goes on from the
+// other's is the later one. A published state that lacks a revision this machine holds is therefore the older one, and a revision
+// ends here only where the published history shows its end, or where the feature was submitted before it wrote to the store. Two
+// machines that each revised the plan are `diverged`, unless this one's revision wrote nothing to the store, which then gives way. A
+// standing revision the anchor lacks that wrote nothing makes no divergence: news is `behind`, and the switch leaves the revision
+// standing at every stage that takes one. A run whose finished revision, or whose written one, the anchor lacks is `diverged` beside
+// news, and a line says that the publish is what is missing. It is `diverged` too once the older plan was submitted or shipped elsewhere.
+//
 // `--apply` acts on `behind` and on `over shipped` and prints `followed <stage>` with the path the old ledger is kept at. It
-// prints `held` and changes nothing while another live session holds the run lock. The adopted ledger is written after the kept
-// copy, the consent withdrawal, and the verdicts, and before any branch moves: a call cut off before that write leaves the old
-// run, and one cut off after it leaves branches the remote is ahead of, which the next call reads as `behind`.
+// prints `held` and changes nothing while another live session holds the run lock. It takes each criterion's verdict from the anchor
+// and leaves the criteria of `dod.md` as the caller brought them (`references/run-state.md`'s **The switch**). The adopted ledger
+// is written after the kept copy, the consent withdrawal, and the verdicts, and before any branch moves: a call cut off before
+// that write leaves the old run, and one cut off after it leaves branches the remote is ahead of, which the next call reads as `behind`.
 
 const fs = require('fs');
 const path = require('path');
@@ -42,12 +52,16 @@ const { clearPending, isPending } = require('./fetch-pending.js');
 const { localSlices } = require('./slice-branches.js');
 const { knownTips, confirmedTips } = require('./push-record.js');
 const { hasRunState, readPublished, writeAdopted } = require('./run-state.js');
+const { historyOf, compareHistories, otherPlan, finishedCount, reopenedSince } = require('./revision-history.js');
+const { readRecord } = require('./revision-record.js');
+const { wroteNothing, takesRevision, carryStanding } = require('./revision.js');
 const { readLock, lockJudge } = require('./run-lock.js');
 const { checkRun } = require('./run-check.js');
 const { withRunLock, writeSealed } = require('./run-digest.js');
 const { appendTrace } = require('./trace-log.js');
 const { mergeDod } = require('./dod-merge.js');
 const { dodCriterionLines } = require('./dod-line.js');
+const { STORE_REF_RE } = require('./dod-tags.js');
 const { checkDodWritten } = require('./dod-gate.js');
 
 const STOP_EXIT = 3;
@@ -145,8 +159,19 @@ function compare(cwd, root, remote, ledger, published) {
   const heldHere = (name) => heldBy(cwd, tips.get(name), judged.has(name) ? [judged.get(name)] : [...judged.values()]);
   const news = wanted.filter((name) => !ownTip(name) && !heldHere(name));
   const stage = getHeader(ledger, 'Stage');
-  const later = stage !== published.stage && stageMoveAllowed(stage, published.stage);
-  if (!later && !news.length) return { word: 'current', details: [] };
+  const [mine, theirs] = [ledger, published.lines].map(historyOf);
+  const relation = compareHistories(mine, theirs);
+  // A revision, or a replacement of one, that wrote nothing to the store holds no news back: it gives way to the one another machine
+  // published first, and where the anchor shows no other, it moves along (`adoptPublished`).
+  const idle = ['apart', 'earlier'].includes(relation) && wroteNothing(root, ledger);
+  const before = idle ? compareHistories(mine.slice(0, -1), theirs) : relation;
+  // An abort that came after a replacement here ends nothing, so it is no news.
+  const revised = relation === 'earlier' && before === 'aborted' ? 'same' : before;
+  // The standing entry names what the stored plan opens again. Without a record, that plan is another machine's.
+  const replanned = revised === 'same' && getHeader(ledger, 'Revision') !== null && otherPlan(mine, theirs) && readRecord(root, ledger) === null;
+  const later = replanned || ['later', 'aborted'].includes(revised) || (revised === 'same' && stage !== published.stage && stageMoveAllowed(stage, published.stage));
+  const overtaken = revised === 'earlier' && ['submitted', 'shipped'].includes(published.stage);
+  if (!later && !overtaken && revised !== 'apart' && !news.length) return { word: 'current', details: [] };
 
   const shipped = published.stage === 'shipped';
   let base;
@@ -171,17 +196,24 @@ function compare(cwd, root, remote, ledger, published) {
   const work = [...own, ...trees.flatMap((t) => treeWork(t, pending ? tips.get(t.branch) : null))];
   const details = [
     ...(stage === published.stage ? [] : [`stage ${stage} here, ${published.stage} published`]),
+    ...(finishedCount(mine) === finishedCount(theirs) ? [] : [`revisions ${finishedCount(mine)} here, ${finishedCount(theirs)} published`]),
+    ...(revised === 'later' && getHeader(published.lines, 'Revision') !== null ? [`a plan revision was ${theirs.at(-1).startsWith('taken ') ? 'replaced' : 'begun'} elsewhere`] : []),
+    ...(replanned ? ['the plan of the standing revision changed elsewhere'] : []),
+    ...(revised === 'aborted' ? ['the plan revision was aborted elsewhere'] : []),
+    ...(revised === 'apart' ? ['this machine and another one each revised the plan'] : []),
+    ...(idle && revised !== 'apart' ? [`this machine's plan revision wrote nothing to the store and ${relation === 'earlier' && takesRevision(published.stage) ? 'stays unfinished' : 'ends'}`] : []),
+    ...(revised === 'earlier' && !overtaken ? ['the plan of this machine is the later one, and the anchor does not show it'] : []),
     ...work,
     ...news.map((name) => `remote ${name} ${tips.get(name)}`),
   ];
   // A later stage here is a record the remote lacks, as a commit of its own is.
-  const ownStage = stage !== published.stage && !later;
+  const ownStage = ['earlier', 'apart'].includes(revised) || (stage !== published.stage && !later);
   return { word: work.length || ownStage ? 'diverged' : shipped ? 'over' : 'behind', stage: published.stage, details, tips, judged };
 }
 
 // The verdict on the run as `{ word, stage?, details, tips?, judged?, published? }`. A published state that cannot be read, and every
-// answer the remote or git did not give, reads `unknown` (INV-0009).
-function judge(cwd, root, remote, ledger, body) {
+// answer the remote or git did not give, reads `unknown` (INV-0009). `anchor` is the record `body` was read from.
+function judge(cwd, root, remote, anchor, ledger, body) {
   const unknown = (reason) => ({ word: 'unknown', stage: reason, details: [] });
   let published;
   try {
@@ -196,6 +228,10 @@ function judge(cwd, root, remote, ledger, body) {
   if (published.stage === 'closed') return { word: 'over', stage: 'closed', details: [`stage ${stage} here, closed published`] };
   // A shipped run's branches are deleted or about to be, so they say nothing about it.
   if (stage === 'shipped') return { word: 'current', details: [] };
+  // The lone slice of a feature that gained an epic keeps the state that names it. The text is another person's to edit, so only a
+  // store reference is read back.
+  const [now, own] = [published.lines, ledger].map((l) => (getHeader(l, 'Anchor') || '').split(/\s+/)[0]);
+  if (STORE_REF_RE.test(now) && now !== own && now !== anchor) return { word: 'moved', stage: now, details: [] };
   try {
     return { ...compare(cwd, root, remote, ledger, published), published };
   } catch (e) {
@@ -210,11 +246,11 @@ function show({ word, stage, details }) {
   if (word !== 'current' && word !== 'unknown') process.exitCode = STOP_EXIT;
 }
 
-// The run lock another live session holds, or null. `session` names the calling session, whose own or conducted lock is none.
+// The run lock another live session holds, or null. `session` names the calling session, whose own, conducted, or revision lock is none.
 function otherHolder(root, session) {
   const held = readLock(path.join(root, 'run.lock'), 'follow');
   if (held === null || !lockJudge()(held).live) return null;
-  const own = session !== undefined && (held.session === session.toLowerCase() || held.first.toLowerCase() === `conducted ${session.toLowerCase()}`);
+  const own = session !== undefined && (held.session === session.toLowerCase() || [`conducted ${session.toLowerCase()}`, `revise ${session.toLowerCase()}`].includes(held.first.toLowerCase()));
   return own ? null : held;
 }
 
@@ -246,11 +282,18 @@ function adoptPublished(root, judged, { stage, lines }, body) {
     const kept = keepLedger(root, getHeader(judged, 'Stage'));
     // No approval given before the switch may merge what the other machine made (INV-0117).
     if (!appendTrace(root, { kind: 'consent', op: 'withdraw' })) fail('follow: the run trace cannot be written, so an earlier merge consent would stand; the run stays as it was');
+    // Nor may an unattended batch's consent, where the other machine revised the plan (INV-0281).
+    const [mine, theirs] = [judged, lines].map(historyOf);
+    if (!['same', 'aborted'].includes(compareHistories(mine, theirs)) && !appendTrace(root, { kind: 'revision', op: 'begin' })) fail('follow: the run trace cannot be written; the run stays as it was');
     // The documentation pass lists the documents it judged current here, for the state before the switch.
     fs.rmSync(path.join(root, 'docs-current'), { force: true });
     const dod = readPresent(path.join(root, 'dod.md'), 'utf8');
-    if (dod !== null) writeSealed(root, 'dod.md', 'dod', mergeDod(dod, dodCriterionLines(body, 'anchor body', 'read').join('\n')).text);
-    writeAdopted(root, lines, shipped);
+    // Where a revision this machine did not know opened a criterion again, a verdict the anchor lacks ends here too. Every other
+    // one stays, because it may not have reached the anchor yet. The criteria stay the file's, because the anchor can hold the
+    // lines of other repositories.
+    if (dod !== null) writeSealed(root, 'dod.md', 'dod', mergeDod(dod, dodCriterionLines(body, 'anchor body', 'read').join('\n'), { reopened: reopenedSince(mine, theirs) }).text);
+    // An older history that is followed at all lacks only a revision that stands here and wrote nothing. It stays unfinished.
+    writeAdopted(root, compareHistories(mine, theirs) === 'earlier' && takesRevision(stage) ? carryStanding(lines, judged) : lines, shipped);
     return kept;
   });
 }
@@ -321,6 +364,8 @@ function verbFollow(cwd, args, body) {
   const takeover = flag('--takeover');
   const session = takeOption(args, '--session', 'follow: ');
   if (session !== undefined && !SESSION_ID_RE.test(session)) fail(`follow: --session "${session}" is not a session id`);
+  const anchor = takeOption(args, '--anchor', 'follow: ');
+  if (anchor === undefined) fail('follow needs --anchor <reference>, the record the body was read from');
   const { root: given, remote, base } = parseArgs(args, 'follow', ['--root', '--remote']);
   if (base !== undefined) fail('follow: unrecognized argument "--base"');
   const root = path.resolve(cwd, given);
@@ -329,7 +374,7 @@ function verbFollow(cwd, args, body) {
   const ledger = readLines(root);
   if (getHeader(ledger, 'Stage') === 'shipped') clearPending(root);
   if (!hasRunState(body)) return;
-  const verdict = judge(cwd, root, remote, ledger, body);
+  const verdict = judge(cwd, root, remote, anchor, ledger, body);
   const { word, stage, tips, judged, published } = verdict;
   if (!apply || !(word === 'behind' || (word === 'over' && stage === 'shipped'))) return show(verdict);
 

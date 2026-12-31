@@ -9,9 +9,10 @@
 - `<tree>`: `<main>/.superdev/inline/<slug>`.
 - `<branch>`: `inline/<slug>`.
 - `<cut>`: the commit `<branch>` was cut from, `git -C <tree> rev-parse HEAD` right after the cut.
-- `<sources>`: the **Triage record**s and **Plain issue**s the work started from. They are the record the argument or a picked intent's source line names and every record the operator picked to absorb before the offer.
+- `<sources>`: the **Triage record**s and **Plain issue**s the work started from. They are the record the argument or a picked intent's source line names, each record of `## 2. The question`'s **A record named in passing**, and every record the operator picked to absorb before the offer.
+- `<claimed>`: each of `<sources>`, and each open **Intent record** the work started from. Such an intent record is one the plan was seeded from, one the whole argument names, or one **A record named in passing** adds.
 
-**The writes outside the worktree.** Applies to every section. The off-ramp writes to the slice store only what `## 7. The successful exit` lists, and it writes nothing to the code host (INV-0206).
+**The writes outside the worktree.** Applies to every section. The off-ramp writes to the slice store only the claim of `## 3. The worktree` and what `## 7. The successful exit` lists, and it writes nothing to the code host (INV-0206).
 
 ## 1. The criterion
 
@@ -28,7 +29,12 @@
 
 ## 2. The question
 
-**One question.** Applies once all four conditions hold, on an attended run. Ask one question per `question-form.md` with two options, "inline here" and "continue superdev". Its text names the expected change and the concrete reason the work is small.
+**A record named in passing.** Applies before each offer, to each store reference inside a longer argument whose record the request asks to work on. A record mentioned only for comparison or context is none, and a bare number is no reference. Tell each record's kind per `scope-mode.md`'s `## What a reference names`. An open triage record or plain issue joins `<sources>`, and an open intent record joins `<claimed>`. Make each read once per run.
+
+- **An open anchor absorbs it**, read as `${CLAUDE_PLUGIN_ROOT}/skills/plan/SKILL.md` §1's **Absorbed records** reads it → ask nothing about the off-ramp, and name the anchor in one line.
+- **A read of the record or of the anchors fails** → ask nothing about the off-ramp.
+
+**One question.** Applies once all four conditions hold, on an attended run. Ask one question per `question-form.md` with two options, "inline here" and "continue superdev". Its text names the expected change, the concrete reason the work is small, and each record of `<claimed>` that "inline here" assigns to the operator.
 
 - **A failed condition, or no concrete reason** → ask nothing and say nothing about the off-ramp. The calling skill goes on as without it.
 - **"continue superdev"** → the calling skill goes on as without the off-ramp, and offers it no second time in this run.
@@ -36,12 +42,24 @@
 
 ## 3. The worktree
 
-**Ignore `.superdev/`.** Applies first. Run the ignore check of `review-inline-fix.md`'s `## 1. The ignore check`, with its three outcomes.
+**Read the claim.** Applies first, to each of `<claimed>`. Resolve the operator and read the record's assignees with a fresh read, per `assignee.md`'s `## Claim`.
 
-**Cut the worktree.** Applies once the ignore check passed. Run `git -C <main> worktree add -b <branch> <tree> HEAD`, never `-B`.
+- **Claimed by someone else** → name the record and its assignees, and ask one question for all such records per `question-form.md`: do the work inline anyway? Its text says that a no goes on with the normal brainstorm or plan. Only an unambiguous yes takes them over (its **An acting question**). On any other answer the calling skill goes on as after "continue superdev".
+
+**Ignore `.superdev/`.** Applies once the claim is read. Run the ignore check of `review-inline-fix.md`'s `## 1. The ignore check`, with its three outcomes.
+
+**Read the claim again.** Applies once the ignore check passed, right before the cut, to each of `<claimed>`. Read its assignees with another fresh read.
+
+- **Someone else, in a set the operator did not judge** → ask the question of **Read the claim** again, with the same outcomes. After a yes, read every record of `<claimed>` again, until no read shows such a set.
+
+**Cut the worktree.** Applies once the claim is read again. Run `git -C <main> worktree add -b <branch> <tree> HEAD`, never `-B`.
 
 - **The command fails** (the branch exists, the directory exists, a worktree registration names the path, the ref name is invalid, or `HEAD` names no commit) → the off-ramp ends here. The calling skill removes, deletes, and writes nothing more, so every intent, record, draft, and design sketch stays as it was. Its closing message ends on its Next block with a `Blocked: <what git reported>` line, and the fence holds the calling skill's own command, `/superdev:brainstorm` or `/superdev:plan`.
 - **It succeeds** → tell the operator `<tree>` and `<branch>`. Say that uncommitted changes in the invoking checkout are not carried over.
+
+**Write the claim.** Applies right after a successful cut, to each of `<claimed>`. Run **Replace an issue's assignees** with the operator, per `assignee.md`'s `## Claim`.
+
+- **The operator among the assignees last read, or `"assignee": "none"` configured** → write nothing.
 
 ## 4. The work
 
@@ -100,7 +118,7 @@
 2. **`/superdev:brainstorm`'s intent file**, one this session created or a resumed draft → delete it.
 3. **`/superdev:plan`'s draft and slice draft** → delete them.
 4. **A kept design sketch** → remove its `<page>` and `<src>` (`design-sketch.md`'s `## The values`).
-5. **Each of `<sources>`** → post one comment through the store document's `## Triage record` **Comment on it** call. It says that the work was done directly on `<branch>` and is not merged yet, worded as `neutral-text.md`'s `## The rule` states. The record stays open and otherwise unchanged.
+5. **Each of `<claimed>` that item 1 did not settle** → post one comment through the store document's `## Triage record` **Comment on it** call. It says that the work was done directly on `<branch>` and is not merged yet, worded as `neutral-text.md`'s `## The rule` states. The record stays open and otherwise unchanged.
 
 - **A comment that fails, or a store document that describes no Comment on it call** → report it once and go on.
 
@@ -112,18 +130,19 @@
 - The closing run and its result, the reason a selector run was replaced, or the `not run: <reason>` record.
 - Each inherited failure.
 - What the disposal settled and deleted, and each record it commented on.
+- Each record the work claimed, and each assignee the claim displaced.
 - That committing, merging, `git -C <main> worktree remove <tree>`, and `git -C <main> branch -D <branch>` stay the operator's.
 - The offered review: after committing, run an ad-hoc `/superdev:review <cut>..<branch>`. A working-tree review from the main checkout sees the ignored worktree as empty.
 
 ## 8. The stopped exit
 
-**Keep everything.** Applies to every stop after the cut. `<tree>`, `<branch>`, the intent, the drafts, and the design sketch stay as they are. Post no comment to any record.
+**Keep everything.** Applies to every stop after the cut. `<tree>`, `<branch>`, the intent, the drafts, the design sketch, and each claim stay as they are. Post no comment to any record.
 
 - **A stop that began at `/superdev:brainstorm` §6** → set the intent file to `status: ready`, so `/superdev:plan` offers it.
 
 **The next command.** Applies to every stop after the cut. Name `/superdev:plan "<what the work is> (inline branch <branch> from <cut>)"`, with `<what the work is>` as one line that holds no double quote. `/superdev:plan` reads the branch, the worktree, and the commit the branch was cut from in that form.
 
-- **The run's own argument named a record of `<sources>`** → `<what the work is>` is that record's reference alone, which `/superdev:plan`'s **The named triage record** reads.
+- **The run's whole argument named a record of `<sources>`** → `<what the work is>` is that record's reference alone, which `/superdev:plan`'s **The named triage record** reads.
 
 **The report.** Applies to every stop after the cut. Close per `response-shapes.md`'s `## The stopped inline exit` with these items.
 
@@ -131,5 +150,5 @@
 - `<tree>` and `<branch>`, both always, and whether `<tree>` holds uncommitted changes.
 - `<cut>`.
 - Each inherited failure.
-- Each of `<sources>`, by reference.
+- Each of `<claimed>`, by reference, with whether the work claimed it and each assignee the claim displaced.
 - The intent, the drafts, and the design sketch that stay.

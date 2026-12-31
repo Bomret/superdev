@@ -581,6 +581,24 @@ test('#missing-scope-branch: a ledger branch this repository lacks reads missing
   assert.strictEqual(r.status, 5);
 });
 
+test('#option-shaped-branch: a ledger branch that begins with -- is read as a missing branch, never as an option, nothing is pushed, and no hand command names it.', () => {
+  const f = fixture({ branch: '--force' });
+  git(['branch', '-q', '-D', INTEGRATION], f.repo);
+  const before = git(['for-each-ref'], f.origin);
+  const r = handover(f);
+  assert.deepStrictEqual([r.status, r.lines], [3, ['missing --force']], r.out + r.err);
+  assert.doesNotMatch(r.out, /run by hand/, r.out);
+  assert.strictEqual(git(['for-each-ref'], f.origin), before, 'the remote is unchanged');
+});
+
+test('#missing-hint: a branch absent here gets no hand command, also where the remote is unusable, and a branch that exists keeps its own.', () => {
+  const f = fixture({ branch: '--force' });
+  const r = handover(f, { remote: 'upstream' });
+  assert.deepStrictEqual([r.status, r.lines], [3, ['unknown-remote --force', `unknown-remote ${INTEGRATION}`]], r.out + r.err);
+  const hints = r.out.split('\n').filter((l) => l.includes('run by hand'));
+  assert.deepStrictEqual(hints, [`  run by hand: git push -u <remote> ${INTEGRATION}`], r.out);
+});
+
 test('#tag-namesake: a tag spelled like the integration branch is no branch, so only the scope branch is pushed.', () => {
   const f = fixture();
   git(['branch', '-q', '-D', INTEGRATION], f.repo);

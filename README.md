@@ -21,6 +21,10 @@ docs to a knowledge base. It needs no other plugin.
   first link as an ordinary feature and hands each later link on as an intent record whose `**Predecessor:**` line
   names the link before it. A plan seeded from such a record says whether its predecessor is still open, and
   recommends waiting until it is.
+- You can change the plan of a feature until you submit it, also while it is being built. Run `/superdev:plan` and pick
+  **Revise**. You can edit slices that are not merged, add slices, drop slices that never started, and change the
+  Definition of Done. Plan shows every difference before it writes. Merged slices and the branch stay as they are, and each
+  earlier merge approval ends.
 - Every chain command after plan names a feature by its **scope anchor**'s store reference, such as `#12` on
   GitHub or `PROJ-12` on Jira, and plan's last line prints it: `/superdev:implement #12`. The anchor carries the
   feature's **Scope name**, such as `fix/lite-perf`, on a `**Scope:**` line. The Scope name names the scope branch
@@ -73,7 +77,7 @@ Full documentation: the [superdev wiki](https://github.com/Bomret/superdev/wiki)
 ```
 /superdev:setup        → configure backends in docs/agents/*.md (once per repo)
 /superdev:brainstorm   → (optional) turn a vague idea into a plan-ready intent
-/superdev:plan         → interview + slice a feature into the slice store
+/superdev:plan         → interview + slice a feature into the slice store, or revise its plan until it is submitted
 /superdev:implement    → drive the slices to merge onto the scope branch
 /superdev:review       → whole-scope review against the Definition of Done, with a fix loop
 /superdev:document     → reconcile in-repo docs + knowledge base with the code
@@ -152,6 +156,7 @@ Small work of any kind, a bug fix included, can leave the chain. Work is small w
 review covers it. It also needs no new ADR, invariant, or target-architecture change, and one revert undoes it. Brainstorm
 and a new plan offer to do such work inline before the interview starts, or later when only the interview shows it. The
 work runs in its own worktree on an `inline/<slug>` branch, with no slice store record, scope branch, or pull request.
+Work that starts from an existing issue assigns that issue to you, and asks first when somebody else holds it.
 An ad-hoc review offers to fix its findings inline, on a `review-fix/` branch, when the fix of each Critical and
 Important one is small work.
 
@@ -204,6 +209,8 @@ An approval counts only when it is clear. A question, a plan for later, pasted t
 check records nothing. superdev says so when it is in doubt, and the ship question then comes. The conditions superdev checks
 are a green review, a named CI check, and the full test suite where ship takes it. One message approves one run
 once.
+
+A plan revision ends every approval of that run, the one `/superdev:afk` gives included.
 
 To withdraw an approval, say so in your own words, for example `wait, do not merge yet`. The withdrawal ends every
 approval of that run, and a new approval counts again. The consent `/superdev:afk` gives stays, and superdev tells

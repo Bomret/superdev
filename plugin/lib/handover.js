@@ -7,7 +7,8 @@
 // `slice/<scope>/<id>` of a row not at `merged` that holds a commit of its own, and `push-record.js` says which remote tip its push may replace. One
 // branch's failure keeps no other from being pushed. It then deletes the remote branch of each slice whose merge a scope or
 // integration tip it pushed holds, as `slice-merge.js` judges it (INV-0204). The
-// verb prints `<outcome> <branch>` per branch, its details and hand command indented below it, or `nothing <reason>`.
+// verb prints `<outcome> <branch>` per branch, its details and, where the local branch exists, its hand command indented
+// below it, or `nothing <reason>`.
 // A branch the remote held and holds no more is not put back (`remote-gone`): another machine may have landed or deleted it.
 // Outcomes: pushed, overwritten, refused, remote-gone, missing, invalid-name, no-verdict, timed-out, not-attempted, no-remote-value,
 // config-unreadable, unknown-remote, unreachable, credential-rejected, remote-rejected, hook-refused, push-failed, and for a
@@ -318,8 +319,9 @@ function verbHandover(cwd, args) {
         held.push(target.local);
       }
     }
-    // Only a configured remote's name is shown: any other value may be a URL holding a token. An invalid name goes into no command.
-    else if (word !== 'invalid-name') console.log(visible(`  run by hand: git push -u ${remote ? shownRemote(remote) : '<remote>'} ${shellWord(target.name)}`));
+    // Only a configured remote's name is shown: any other value may be a URL holding a token. A name with no local tip goes into
+    // no command: there is nothing to push, and git would read a name such as `--force` as an option.
+    else if (target.local) console.log(visible(`  run by hand: git push -u ${remote ? shownRemote(remote) : '<remote>'} ${shellWord(target.name)}`));
   }
   for (const { outcome, name, details, away } of deleteLanded(cwd, network, remote, root, scope, ledger, held)) {
     report(outcome, name, details);
