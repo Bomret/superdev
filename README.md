@@ -51,11 +51,14 @@ docs to a knowledge base. It needs no other plugin.
   the checks are green.
   `/superdev:ship` takes the full-suite evidence for the head it merges.
   The evidence is every named CI check green. Where no checks are named, it is a local run of the full suite.
+  A scope that changed only Markdown needs no local run, unless a failed result stands against it.
   When that local run ends red, denied, or unfinished, ship asks whether to merge exactly that commit anyway.
   On such a result, an unattended ship asks nothing and merges nothing.
   A second wait covers a merge the host refuses while a reported check is still pending. With the same read
   script, ship then waits up to 60 minutes for the reported checks, separate from the named-check wait above,
   and retries the same merge once.
+  `/superdev:verify-ship` waits the same way where a criterion's evidence is a check that is still pending. It then
+  observes the criterion again, because the wait itself settles nothing.
   Document also starts the review again, once, when its pass breaks a criterion the review had met.
   Every other exit prints the next command for you to type.
 - Few rules sit in code, because a prompt alone cannot hold them. A scope's pull request reaches the base
