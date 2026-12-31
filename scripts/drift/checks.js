@@ -268,7 +268,7 @@ module.exports = [
   },
   {
     id: 'plugin-root-quoted',
-    ok: 'every shipped `node` call quotes the plugin-root path',
+    ok: 'every shipped interpreter call quotes the plugin-root path',
     run: scanPluginRootQuoted,
     format: contractGap,
   },

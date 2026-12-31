@@ -699,7 +699,7 @@ module.exports = ({ assert, path, fixture, found, realRoot }) => {
     'dod-box-rule: a fenced line-format example is masked',
   );
 
-  // --- plugin-root-quoted: every shipped `node` call keeps the plugin-root path one argument ---
+  // --- plugin-root-quoted: every shipped interpreter call keeps the plugin-root path one argument ---
 
   const rootQuoted = (files) => found(scanPluginRootQuoted(fixture(files)));
   for (const [text, label] of [
@@ -708,6 +708,10 @@ module.exports = ({ assert, path, fixture, found, realRoot }) => {
     ['Run `node`\n`${CLAUDE_PLUGIN_ROOT}/scripts/scope.js state`.\n', 'a line break between two backtick spans'],
     ['Run `node $CLAUDE_PLUGIN_ROOT/scripts/scope.js state`.\n', 'an unquoted $CLAUDE_PLUGIN_ROOT path'],
     ['```sh\nnode ${CLAUDE_PLUGIN_ROOT}/scripts/kb-patch.js a b\n```\n', 'a fenced command'],
+    ['Run `node --no-warnings ${CLAUDE_PLUGIN_ROOT}/scripts/scope.js state`.\n', 'one option before the path'],
+    ['Run `node --no-warnings\n--max-old-space-size=512 $CLAUDE_PLUGIN_ROOT/scripts/scope.js`.\n', 'several options across a line break'],
+    ...['bash', 'sh', 'zsh', 'bun', 'python', 'python3'].map((name) => [`Run \`${name} \${CLAUDE_PLUGIN_ROOT}/scripts/x\`.\n`, `a ${name} call`]),
+    ['Run `bash -e ${CLAUDE_PLUGIN_ROOT}/scripts/x.sh`.\n', 'an option of another interpreter'],
   ]) {
     assert.equal(rootQuoted({ 'references/run-state.md': text }).length, 1, `plugin-root-quoted: flags ${label}`);
   }
@@ -715,6 +719,7 @@ module.exports = ({ assert, path, fixture, found, realRoot }) => {
     rootQuoted({
       'references/run-state.md': 'Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" state`, then `node\n"${CLAUDE_PLUGIN_ROOT}/scripts/kb-patch.js"`.\n',
       'skills/plan/SKILL.md': 'The plugin root is `${CLAUDE_PLUGIN_ROOT}`, and Node runs every hook.\n',
+      'skills/ship/SKILL.md': 'Run `node --no-warnings "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js"`, then `bash "${CLAUDE_PLUGIN_ROOT}/scripts/x.sh"`.\n',
     }).length,
     0,
     'plugin-root-quoted: a quoted path and a bare mention pass',
