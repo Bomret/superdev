@@ -115,7 +115,7 @@ Then read the stage and the pull request number with one `node "${CLAUDE_PLUGIN_
 - `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s *Verify-ship's case* maps an observation, true or false, and each operator answer to its note.
 - **Cannot observe** → write nothing.
 
-**The commit's checks.** Applies to one commit the pending lines name. A commit this step already waited on, or one a handed question names as waited on, starts no wait: observe its lines once more, and set aside each one still pending for the third pass, a check still not reported included.
+**The commit's checks.** Applies to one commit the pending lines name. A commit this step already waited on, or one a handed question names as waited on, starts no wait: observe its lines once more, and set aside for the third pass each one still pending, and each one that rests on every check of the commit where the read of its check status is empty or failed.
 
 1. **Get the commit.** Where `git cat-file -e <commit>^{commit}` fails, run `git fetch <remote> refs/heads/<base>`, `<remote>` and `<base>` being the values `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` and `config base` print, an `absent` base reading as `main`. A `<base>` with a remote's prefix takes `${CLAUDE_PLUGIN_ROOT}/references/scope-branch.md`'s **A remote's prefix**. An `absent` remote fetches nothing. A commit still missing starts no wait: its lines go to the third pass with that reason.
 2. **Read the check status once.** Write **the read script** with `<sha>` replaced by the full commit to a file, run it with `sh` into a second file, and feed that file to `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" ci --sha <commit> --every` only when the read's exit status is 0.
