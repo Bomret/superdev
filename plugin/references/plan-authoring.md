@@ -8,9 +8,9 @@ lifecycle, and the scope anchor these rules write into.
 
 **A store document's own statement.** Applies to every rule this file states that a store document states too. The
 store document's statement overrides this file's for that store, so a document written before this file stated the
-rule keeps working unchanged. The override never reaches a rule an invariant states, one this file marks with its
-`INV-` number: that rule holds whatever a store document says (INV-0263). A store seed states its backend's calls,
-fields, and quirks, and leaves the rest to this file (INV-0261).
+rule keeps working unchanged. The override never reaches a rule marked `(binding)`: that rule holds
+whatever a store document says. A store seed states its backend's calls, fields, and quirks, and leaves the rest to
+this file.
 
 ## Writing a criterion
 
@@ -320,7 +320,7 @@ a parent relation, the former lone slice, open or closed, is linked under the ep
 - **The parent link** → on a store that links one, the lone slice gains the epic as its parent. Nothing else about
   the slice changes.
 - **The copied criteria** → every criterion copied from the lone slice's `acceptance` takes the lone slice's store
-  reference as its tag, so each unjudged line reaches the store with a tag `dod-line` reads (INV-0182).
+  reference as its tag, so each unjudged line reaches the store with a tag `dod-line` reads (binding).
 - Two open roots whose Scope names share a slug are **Ambiguous** per `plan-contract.md`'s `## Scope anchor`.
 
 ### An active run refuses
@@ -366,19 +366,19 @@ which adds to the plan before any slice ran. A run root at every stage from `imp
 ## Plan revision
 
 **Plan revision.** Applies to `/superdev:plan` changing the plan of a feature that is not submitted, a started run
-included (ADR 0356). `plan-revise.md` owns the steps, and the plan document's `## Plan revision` states the calls.
+included. `plan-revise.md` owns the steps, and the plan document's `## Plan revision` states the calls.
 
 ### What a revision may change
 
 **What a revision may change.** Applies to every record of the feature.
 
-- **A merged slice** → nothing: its title, body, labels, relations, and status stay as they are (INV-0280). The anchor
+- **A merged slice** → nothing: its title, body, labels, relations, and status stay as they are (binding). The anchor
   lines and labels a single-slice promotion moves are the exceptions of `### Merged slices are immutable`. So is the
   machine-owned `## Run state` section, which stays on a former lone slice and names the epic once the revision has ended.
   So is the close of a merged lone slice's issue once its feature has an epic (`plan-revise.md`'s **The epic's writes**).
 - **A started slice**, one with a branch, a pushed branch tip on record, a slicetree, a progress log, a commit at either tier, a status past `todo`, or a
   place on the ledger's `**Revised:**` line → every field may be edited, but it takes no new dependency on a slice that is
-  not merged. It is never dropped (INV-0280).
+  not merged. It is never dropped (binding).
 - **An unstarted slice** → every field may be edited, and it may be dropped as `### A dropped slice` states.
 - **A new slice** → added as an append adds one. Ids are never reused (`### Ids are never reused or renumbered`).
 - **The anchor** → its Definition of Done, its Non-goals, its Epic visuals, and its Structural line. The Scope name and
@@ -388,7 +388,7 @@ included (ADR 0356). `plan-revise.md` owns the steps, and the plan document's `#
 
 **An edit by section.** Applies to every existing body a revision changes, the anchor's included. Edit it through the store
 document's **Edit an issue's body** with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" body-section` as the producer. It
-replaces the named section alone, in Markdown and in a structured document (INV-0277), and keeps the section's anchor,
+replaces the named section alone, in Markdown and in a structured document (binding), and keeps the section's anchor,
 gate, dependency, and prototype lines.
 
 - **An older slice without the headings** of `plan-contract.md`'s `### The slice body` → the verb refuses. Tell the operator

@@ -33,6 +33,14 @@ const DOCUMENTS = [
   'agents/test-reviewer.md',
   'agents/verify-ship-step.md',
   'agents/wrap-up-step.md',
+  'references/assignee.md',
+  'references/plan-authoring.md',
+  'references/plan-chain.md',
+  'references/plan-contract.md',
+  'references/plan-extend.md',
+  'references/plan-repair.md',
+  'references/plan-revise.md',
+  'references/store-records.md',
 ];
 
 // `[document, the example with its surrounding text]`. Whitespace in the text matches any run of it.
