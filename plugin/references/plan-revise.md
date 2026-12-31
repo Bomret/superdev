@@ -136,8 +136,9 @@ to the store before it.
    every store write of `## 4. The writes` in its order, each `{"item": "<name>", …}` with a unique name, such as `create
    05`, `edge 05 02`, `section 03 ## Acceptance`, or `drop 04`. Each carries what the write needs: its target's reference, its new text, and,
    for a change, the text the operator saw as the old one. On a store that declares itself snapshot-less (`run-state.md`'s
-   **A snapshot-less store has nothing to write**), run it as `revise plan --snapshot-less`. Then go on at `## 4. The
-   writes`.
+   **A snapshot-less store has nothing to write**), run it as `revise plan --snapshot-less`. It prints that
+   the publish gate is off. On any other store that line names a wrong flag: store the plan again without it. Then go on at
+   `## 4. The writes`.
 
 **An abort.** Applies to a no at item 5 and to an operator who ends the revision at a second start. Run `revise abort`. It
 refuses once a store write has started, and the stored plan then stays the one to finish. It refuses on a replaced revision

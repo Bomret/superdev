@@ -27,6 +27,8 @@ const { readBack, visible } = require('./printable.js');
 // The stages a revision starts at. From `submitted` on the pull request is under review by people, so the plan stands.
 const REVISABLE = ['planned', 'implementing', 'merged', 'reviewed', 'documented-unreviewed', 'documented'];
 const REMEDY = 'plan a new feature that waits on this one instead';
+// What a call with `--snapshot-less` prints. No verb reads the store document, so the caller compares the line with it.
+const GATE_OFF = 'publish gate off: --snapshot-less says that this store carries no run state, so no anchor shows the revision to another machine';
 
 // Whether a revision stands in `lines` whose record is this machine's own and shows no store write.
 function wroteNothing(root, lines) {
@@ -143,7 +145,7 @@ function replace(root, args, body) {
     const record = { id: addEntry(lines, 'taken'), elsewhere: true, plan: null, states: {} };
     writeRecord(root, snapshotLess ? record : { ...record, replaces: last });
     if (snapshotLess) writeLines(root, lines);
-    return snapshotLess ? 'replaced\n' : publishInto(lines, body);
+    return snapshotLess ? `replaced\n${GATE_OFF}\n` : publishInto(lines, body);
   });
   process.stdout.write(out);
 }
@@ -176,7 +178,8 @@ function parsePlan(text) {
 // whose write has started. The standing entry names the criteria the plan opens again, so a machine that replaces the revision
 // later knows them, and a plan that opens others needs its own publish. The ledger is written first: a cut
 // before the record leaves the old plan, or none, never a plan the anchor is taken to show. `--snapshot-less` names a store that
-// carries no run state, where no publish precedes the writes.
+// carries no run state, where no publish precedes the writes. The call prints `GATE_OFF` then, and a later one without the flag
+// needs the publish again.
 function storePlan(root, args, stdin) {
   const snapshotLess = args[0] === '--snapshot-less';
   if (snapshotLess) args.shift();
@@ -189,8 +192,9 @@ function storePlan(root, args, stdin) {
     if (lost !== undefined) fail(`revise plan: the item "${visible(lost)}" has a started write, so the new plan must keep it`);
     const renamed = namePlanned(lines, plan.envelope.reopened);
     if (renamed) writeLines(root, lines);
-    writeRecord(root, { ...record, plan, snapshotLess, published: snapshotLess || (record.published === true && !renamed) });
+    writeRecord(root, { ...record, plan, snapshotLess, published: snapshotLess || (record.published === true && !record.snapshotLess && !renamed) });
   });
+  if (snapshotLess) console.log(GATE_OFF);
 }
 
 const stateOf = (record, item) => record.states[item] || { state: 'open' };

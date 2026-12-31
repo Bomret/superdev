@@ -238,6 +238,21 @@ test('No store write starts before the anchor shows the revision as its newest o
   ok(on(bare, ['revise', 'writing', 'edit 01']));
 });
 
+test('A call with --snapshot-less says that the publish gate is off, and a plan stored again without the flag puts the gate back.', () => {
+  const s = repo();
+  ok(begin(s));
+  assert.match(ok(on(s, ['revise', 'plan', '--snapshot-less'], PLAN)), /^publish gate off: /);
+  assert.strictEqual(ok(on(s, ['revise', 'plan'], PLAN)), '');
+  refusedUnchanged(s, () => on(s, ['revise', 'writing', 'edit 01']), /no store write starts/);
+  confirm(s);
+  ok(on(s, ['revise', 'writing', 'edit 01']));
+
+  const lost = repo();
+  ok(begin(lost));
+  fs.rmSync(path.join(lost.root, 'revision.json'));
+  assert.match(ok(on(lost, ['revise', 'replace', '--snapshot-less', '--session', SESSION])), /^replaced\npublish gate off: /);
+});
+
 test('The record names every write with its state and reference, a started one apart from a landed one.', () => {
   const s = repo();
   refused(on(s, ['revise', 'plan'], PLAN), /no plan revision/);
@@ -282,7 +297,7 @@ test('A replacement is refused with no revision, with the record at hand, for an
   const bare = repo();
   ok(begin(bare));
   fs.rmSync(path.join(bare.root, 'revision.json'));
-  assert.strictEqual(ok(on(bare, ['revise', 'replace', '--snapshot-less', '--session', SESSION])), 'replaced\n');
+  assert.match(ok(on(bare, ['revise', 'replace', '--snapshot-less', '--session', SESSION])), /^replaced$/m);
   assert.strictEqual(ok(begin(bare)), `resumed ${startedAt(bare)} replaced`);
   fs.writeFileSync(bare.ledger, read(bare).replace('**Stage:** implementing', '**Stage:** submitted'));
   refusedUnchanged(bare, () => replace(bare), /takes no plan revision/);
