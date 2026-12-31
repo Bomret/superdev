@@ -137,7 +137,7 @@ check**s (`CONTEXT.md`) that together run the full suite on every pull request, 
 **What it decides.** Applies to every reader of the section.
 
 - **Absent, `none`, or holding no name** → no named checks: `/superdev:ship` runs the full command locally on the head
-  it merges.
+  it merges, unless standing evidence covers that head or the scope is a **Markdown-only scope** (CONTEXT.md).
 - **Names present** → no full run happens locally during a scope, and `/superdev:ship` merges only when every named
   check reads green on the exact head it merges, running no local suite (INV-0191). A check not named counts for
   nothing, so a CI that runs part of the suite records `none`.
