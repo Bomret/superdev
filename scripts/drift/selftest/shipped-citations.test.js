@@ -110,6 +110,8 @@ module.exports = ({ assert, fixture, realRoot }) => {
   for (const [tree, file] of [['skills', 'plugin/skills/a/SKILL.md'], ['agents', 'plugin/agents/a.md'], ['references', 'plugin/references/a.md']]) {
     const { [file]: _, ...rest } = CLEAN;
     assert.deepEqual(scanShippedCitations(fixture(rest)), [{ source: tree, missing: true }], `shipped-citations: a missing tree is reported: ${tree}`);
+    const unread = fixture({ ...rest, [`plugin/${tree}/AGENTS.md`]: '# A\n' });
+    assert.deepEqual(scanShippedCitations(unread), [{ source: tree, missing: true }], `shipped-citations: a tree without a readable file is reported: ${tree}`);
   }
 
   assert.deepEqual(at(scanShippedCitations(realRoot)), [], 'shipped-citations: the installed instructions of this repository hold no removed form');
