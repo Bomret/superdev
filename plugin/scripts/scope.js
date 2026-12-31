@@ -541,7 +541,7 @@ function run(argv, cwd, stdinJson) {
     }
     // dod-merge reads the ledger's slice table, where one stands, and writes dod.md alone: no store call (references/dod-ticks.md, ADR 0206).
     case 'dod-merge':
-      libDodMerge().verbDodMerge(takeRoot(args), stdinJson);
+      libDodMerge().verbDodMerge(takeRoot(args), args, stdinJson);
       break;
     // dod-line writes no ledger and makes no store call: it edits one line of the body on stdin, or with --root of the run's dod.md (references/dod-ticks.md).
     case 'dod-line':

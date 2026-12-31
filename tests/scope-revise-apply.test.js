@@ -153,6 +153,8 @@ test('Each envelope that breaks a rule is refused by check and apply, naming the
   refused(g, /Reworded.*reopened/, {}, PLAIN.replace('Second', 'Reworded'));
   refused(g, /Nowhere/, { reopened: ['Nowhere'] });
   refused(g, /First.*#13/, {}, PLAIN.replace('First — #11', 'First — #11, #13'));
+  // Another machine can hold a verdict of the old owner.
+  refused(g, /Fourth.*#13/, {}, PLAIN.replace('Fourth — scope', 'Fourth — #13'));
 });
 
 test('Any sign of a start keeps a slice from being dropped, whatever its row and the tier say, and puts an edited one on the revised line.', () => {

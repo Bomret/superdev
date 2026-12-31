@@ -6,9 +6,11 @@
 const fs = require('fs');
 const path = require('path');
 const { ledgerPath, splitLines, splitRow, tableRowIndexes } = require('./ledger.js');
-const { parseDodLineReadings, renderJudgedLine, collapseWhitespace, DOD_LINE_RE } = require('./dod-line.js');
+const { parseDodLineReadings, renderJudgedLine, collapseWhitespace, readOptionFile, DOD_LINE_RE } = require('./dod-line.js');
 const { readCriterionLine, pairCriteria } = require('./dod-compare.js');
 const { fail, readPresent } = require('./refusal.js');
+const { takeOption } = require('./options.js');
+const { readPublished } = require('./run-state.js');
 const { withRunLock, writeSealed } = require('./run-digest.js');
 
 // `base` decides the criteria, their order, and their tags. A base checklist line pairs first with the one line of
@@ -55,18 +57,30 @@ function mergeDod(base, other, { reopened = () => false, handedOver = () => fals
   return { text: merged.join('\n'), kept };
 }
 
-// Whether a criterion tagged `now` has a slice as owner that its earlier tag `before` did not name and that the ledger of `root` does
-// not hold as merged. Its verdict was given under another owner and ends (ADR 0356). A slice id and the store reference of its ledger
-// row name one slice, and an untagged criterion of a run with one slice names that slice. An id no row resolves can be any reference,
-// so it decides nothing. A run root with no ledger resolves none, and an untagged criterion decides nothing there.
-function handedOverIn(root) {
+// The ledger lines the anchor `body` publishes for the run at `root`, none where no body is given or it holds no state an adopt or a
+// follow could read.
+function publishedLines(root, body) {
+  if (body === undefined) return [];
+  try {
+    return readPublished(root, body).lines || [];
+  } catch (e) {
+    if (!e.isRefusal) throw e;
+    return [];
+  }
+}
+
+// Whether a criterion tagged `now` has a slice as owner that its earlier tag `before` did not name and that neither the ledger of
+// `root` nor the state the anchor `body` publishes, where one is given, holds as merged. Its verdict was given under another owner and
+// ends (ADR 0356). A slice id and the store reference of its ledger row name one slice, and an untagged criterion of a run with one
+// slice names that slice. An id no row resolves can be any reference, so it decides nothing. A run root with no ledger resolves none,
+// and an untagged criterion decides nothing there.
+function handedOverIn(root, body) {
   const text = readPresent(ledgerPath(root), 'utf8');
-  const lines = text === null ? [] : splitLines(text);
-  const rows = tableRowIndexes(lines).map((i) => splitRow(lines[i]));
-  const issues = new Map(rows.map(([id, issue]) => [id, issue]));
-  const merged = new Set(rows.filter((cells) => cells[5] === 'merged').map(([, issue]) => issue));
+  const [rows, published] = [text === null ? [] : splitLines(text), publishedLines(root, body)].map((lines) => tableRowIndexes(lines).map((i) => splitRow(lines[i])));
+  const issues = new Map([...published, ...rows].map(([id, issue]) => [id, issue]));
+  const merged = new Set([...published, ...rows].filter((cells) => cells[5] === 'merged').map(([, issue]) => issue));
   const slicesOf = (tag) => {
-    if (tag === '-' && rows.length < 2) return [...issues.values()];
+    if (tag === '-' && rows.length < 2) return rows.map(([, issue]) => issue);
     return tag.split(/,\s*/).map((t) => issues.get(t) || t).filter((t) => /^#?\d+$|^[A-Z][A-Z0-9_]*-\d+$/.test(t));
   };
   return (now, before) => {
@@ -80,13 +94,17 @@ function handedOverIn(root) {
 // Writes the anchor's Definition of Done to `<run-root>/dod.md`, keeping each verdict an existing copy carries, except where the
 // anchor gave the criterion a new owner (`handedOverIn`). An absent `dod.md` is written from the anchor with no verdict kept; a `dod.md`
 // present but unreadable refuses (`readPresent`), so its verdicts are never overwritten. The read, the write, and the reseal of
-// `dod.md`'s digest run inside one hold of the run's lock (lib/run-digest.js).
-function verbDodMerge(root, anchorText) {
+// `dod.md`'s digest run inside one hold of the run's lock (lib/run-digest.js). `--anchor-body <path>` holds the anchor's whole body: a
+// switch hands it, because this machine does not know yet which slices merged elsewhere.
+function verbDodMerge(root, args, anchorText) {
+  const bodyFile = takeOption(args, '--anchor-body', 'dod-merge: ');
+  if (args.length) fail(`dod-merge: unrecognized argument "${args[0]}"`);
   if (!anchorText.trim()) fail('dod-merge needs the Definition of Done on stdin');
+  const body = bodyFile === undefined ? undefined : readOptionFile('--anchor-body', bodyFile);
   fs.mkdirSync(root, { recursive: true });
   const { kept } = withRunLock(root, () => {
     const local = readPresent(path.join(root, 'dod.md'), 'utf8');
-    const merged = local === null ? { text: anchorText, kept: 0 } : mergeDod(anchorText, local, { handedOver: handedOverIn(root) });
+    const merged = local === null ? { text: anchorText, kept: 0 } : mergeDod(anchorText, local, { handedOver: handedOverIn(root, body) });
     writeSealed(root, 'dod.md', 'dod', merged.text);
     return merged;
   });

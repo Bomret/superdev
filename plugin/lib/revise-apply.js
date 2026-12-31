@@ -162,8 +162,9 @@ function judgeDod(local, file, reopened, openedBefore, { droppedRefs, openRefs, 
     }
     if (!own) refuse(`the criterion "${shown(c.criterion)}" is new and "reopened" lacks it`);
     // An untagged criterion of a run with one slice belongs to that slice.
-    const owner = c.owners.find((o) => !own.owners.includes(o) && openRefs.has(o) && (own.owners.length || openRefs.get(o) !== lone));
-    if ((own.note || c.note) && owner) refuse(`the criterion "${shown(c.criterion)}" has the new owner ${visible(owner)}, which is not merged, and "reopened" lacks it`);
+    const owner = c.owners.find((o) => openRefs.has(o) && !own.owners.some((p) => openRefs.get(p) === openRefs.get(o)) && (own.owners.length || openRefs.get(o) !== lone));
+    // Also where no note stands here: a machine that follows can hold the old owner's verdict.
+    if (owner) refuse(`the criterion "${shown(c.criterion)}" has the new owner ${visible(owner)}, which is not merged, and "reopened" lacks it`);
     if (!c.note && openedBefore(c.criterion)) refuse(`the criterion "${shown(c.criterion)}" stands open in the --dod-file, an earlier plan of this revision opened it again, and "reopened" lacks it`);
     const judged = own.note ? own : c;
     lines[c.i] = judged.note ? renderJudgedLine(c.prefix, c.criterion.trimEnd(), c.tag, judged.verdict, judged.note) : blank;

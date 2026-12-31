@@ -897,13 +897,13 @@ test('A branch the remote holds under a base documented with another remote\'s p
 });
 
 // The machine `repo` revises the run: slice 02 is edited, and the criteria `reopened` of the new Definition of Done `dod` are open again.
-function reviseOn(repo, { finish = true, dod = DOD('[x] The first criterion — #2 — met: seen'), reopened = ['The second criterion'] } = {}) {
+function reviseOn(repo, { finish = true, dod = DOD('[x] The first criterion — #2 — met: seen'), reopened = ['The second criterion'], edited = ['02'], anchor = '#1 — move' } = {}) {
   run(repo, ['revise', 'begin', '--session', '11111111-2222-4333-8444-555555555555']);
   if (!finish) return;
   const file = path.join(rootOf(repo), 'new-dod.md');
   fs.writeFileSync(file, dod);
   const slices = ['01', '02'].map((id) => ({ id, issue: `#${Number(id) + 1}`, title: 't', type: 'behavior' }));
-  run(repo, ['revise', 'apply', '--dod-file', file], { input: JSON.stringify({ anchor: '#1 — move', slices, edited: ['02'], dropped: [], reopened }) });
+  run(repo, ['revise', 'apply', '--dod-file', file], { input: JSON.stringify({ anchor, slices, edited, dropped: [], reopened }) });
 }
 
 test('A machine at documented follows a revision finished elsewhere back to implementing, with the criteria the anchor holds.', () => {
@@ -1179,6 +1179,21 @@ for (const [name, write] of [['The sync', syncOn], ['A tick', tickOn]]) {
     written(f.b, before, 'a finished revision the anchor does not show yet');
   });
 }
+
+test('Following a revision keeps a verdict only this machine holds where the criterion went to a slice merged elsewhere.', () => {
+  const f = fixture();
+  fs.writeFileSync(dodFile(f.a), DOD(OLD_VERDICT));
+  land(f);
+  reviseOn(f.b, { dod: HANDED, reopened: [], edited: [] });
+  const file = path.join(f.copy, 'anchor.md');
+  fs.writeFileSync(file, publish(f.b, HANDED));
+  run(f.a, ['dod-merge', '--anchor-body', file], { input: HANDED });
+  assert.match(followOn(f.a, fs.readFileSync(file, 'utf8')), /^followed implementing$/m);
+  assert.strictEqual(fs.readFileSync(dodFile(f.a), 'utf8'), DOD('[x] The first criterion — #3 — met: seen'));
+  // A body with no readable state leaves this machine's own ledger to decide.
+  fs.writeFileSync(file, HANDED);
+  run(f.a, ['dod-merge', '--anchor-body', file], { input: HANDED });
+});
 
 test('A takeover opens each criterion the revision\'s plan opens again, and keeps every other verdict only its own machine holds.', () => {
   const f = fixture();
