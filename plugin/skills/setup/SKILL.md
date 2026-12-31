@@ -25,7 +25,7 @@ Applies to every start. You write the per-repo config documents the superdev ski
   | `verification.md` | the optional **test commands**: the full one, an optional **complete selector** with its own command, an optional **timing command**, which a test audit reads, the **prepare command**, which every test worktree runs first, and the **verify skill**'s path or `none` |
   | `deployment.md` | the repository's **deploy posture** (`none` / `manual` / `auto`) and its **deploy targets**, which `/superdev:ship` reads once a feature's pull request has merged |
 
-- **The operator file**: `.superdev/info.json`, the **operator configuration** (`CONTEXT.md`). It is no config document. It holds the slice store's assignee, display name, and sibling checkout paths under `issue-tracker`, a Forgejo knowledge base's tea login under `knowledge-base`, and the time bounds and test-slot count an operator sets (`assignee.md` → *Assignee* lists every key). It is git-ignored.
+- **The operator file**: `.superdev/info.json`, the **operator configuration**. It is no config document. It holds the slice store's assignee, display name, and sibling checkout paths under `issue-tracker`, a Forgejo knowledge base's tea login under `knowledge-base`, and the time bounds and test-slot count an operator sets (`assignee.md` → *Assignee* lists every key). It is git-ignored.
 - **An operator-file write**: merge into the operator file and keep each key already there. First ensure `.superdev/` is in `.gitignore`, adding it when absent.
 - **A remote backend**: a knowledge base on software (Confluence, a Forgejo, Gitea, or GitHub wiki, an "other" wiki). A local `docs/kb/` and none are not remote.
 - **A seed gap**, **an extra section**, and **`## Seed deviations`**: as §0's **Seed gaps** defines them.
@@ -81,7 +81,7 @@ Applies to every start. You write the per-repo config documents the superdev ski
 
 ### Seed gaps
 
-**The comparison.** Applies to each present document, beside its verdict. Compare it with its **seed** (CONTEXT.md) and list its **seed gaps**. The comparison reads the installed plugin's files and the document only.
+**The comparison.** Applies to each present document, beside its verdict. Compare it with its **seed**, the installed template this command fills in to write such a document, and list its **seed gaps**. The comparison reads the installed plugin's files and the document only.
 
 - **The seed** is the one for the backend the document records, read from `${CLAUDE_PLUGIN_ROOT}/references/`: `issue-tracker-<backend>.md`, `issue-tracker-<backend>-plan.md` for `issue-tracker-plan.md`, `code-management-<host>.md`, `documentation.md`, `knowledge-base-<backend>.md`, `deployment.md`.
 - **A knowledge-base document recording a Forgejo, Codeberg, Gitea, or GitHub wiki** maps to its own seed, whoever wrote it: `knowledge-base-forgejo.md` for the first three, `knowledge-base-github-wiki.md` for GitHub, never the other's.
@@ -99,16 +99,16 @@ Applies to every start. You write the per-repo config documents the superdev ski
 
 **A moved rule.** Applies to every present document with a seed, `issue-tracker-plan.md` against its `-plan` seed included. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" moved-rules <seed> <document>` with the seed's path and the document's. The verb writes nothing, so `check` runs it too.
 
-- **A `moved <key>` line** → a seed gap, listed by its **Moved rule name** (`CONTEXT.md`) with the document section it sits in: the document carries a rule under a name a generic contract claims, and the seed does not state it.
+- **A `moved <key>` line** → a seed gap, listed by its **Moved rule name** (`${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s `## Cited store rules`) with the document section it sits in: the document carries a rule under a name a generic contract claims, and the seed does not state it.
 - **A `recorded <key>` line** → listed as recorded, with the reason of the seed-deviation bullet that names it.
 - **`none`** → no moved rule.
 - **A refusal** → report it with the verb's message, naming the document, and compare the rest.
 - **A rule under a claimed name the seed does not state** → compared through this verb alone. The document's text is no contradicted rule.
 - A Jira store document whose `## Status workflow` table records transition ids, or whose **Perform a transition** posts a recorded id, contradicts the seed's status-name rule: offer the seed's status-name table, filled with the status names the document's table already carries, and its **Perform a transition**.
-- A GitHub or Jira store document whose configuration carries a **Feature label** bullet, or that defines a **Delete a feature label** call, contradicts the seed, which groups slices by parent under an anchor carrying one fixed **Type label** and keeps no per-feature label (ADR 0332). Offer the seed's **Type label** bullet, asking **Type-label prefix**, and the removal of the delete call. The seed's newer calls the document lacks, such as **List feature slices** by parent, are seed gaps under their seed names, and so are the plan document's type label and `**Scope:**` line on the anchor create.
+- A GitHub or Jira store document whose configuration carries a **Feature label** bullet, or that defines a **Delete a feature label** call, contradicts the seed, which groups slices by parent under an anchor carrying one fixed **Type label** and keeps no per-feature label. Offer the seed's **Type label** bullet, asking **Type-label prefix**, and the removal of the delete call. The seed's newer calls the document lacks, such as **List feature slices** by parent, are seed gaps under their seed names, and so are the plan document's type label and `**Scope:**` line on the anchor create.
 - A Jira store document carrying a `Repository component` bullet and no `Sibling repositories` sub-bullet lacks the seed's sibling record. Offer it through **Jira sibling repositories**. A store with no `Repository component` bullet is offered nothing.
-- A code-management `## Merge` refusal rule that relays the host's message at once, or forbids a retry, contradicts the ship step, which reads the check status once, waits on a pending reported check, and retries the pinned merge once (ADR 0296). Offer the removal of that rule.
-- A code-management document whose `## Merge` section holds no pinned-merge script (an `sh` fence) lacks the seed's script, which `scope.js merge` runs and without which it refuses (ADR 0334). Offer the seed's script, filled in with the document's host values. The verb reads the script only from the remote's base branch, so name the follow-up: the change lands there through the operator's own pull request, then `/superdev:ship <scope>` runs again.
+- A code-management `## Merge` refusal rule that relays the host's message at once, or forbids a retry, contradicts the ship step, which reads the check status once, waits on a pending reported check, and retries the pinned merge once. Offer the removal of that rule.
+- A code-management document whose `## Merge` section holds no pinned-merge script (an `sh` fence) lacks the seed's script, which `scope.js merge` runs and without which it refuses. Offer the seed's script, filled in with the document's host values. The verb reads the script only from the remote's base branch, so name the follow-up: the change lands there through the operator's own pull request, then `/superdev:ship <scope>` runs again.
 - A Forgejo, Codeberg, or Gitea knowledge-base `### find` that ends paging on a page holding fewer than 50 entries contradicts the seed's **Find an existing page** rule. Offer the seed's current `### find`, whatever placeholders the adopter filled in. A `### find` that reads the `X-Total-Count` header is no gap.
 
 **A tool-name difference.** Applies to each rule and sentence under `docs/agents/` that holds a **tool name**. `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s `## The rule` defines the term. Removing a tool name means dropping it or writing plain words in its place. Every other word, value, and fence stays as it was.
@@ -130,7 +130,7 @@ Applies to every start. You write the per-repo config documents the superdev ski
 
 - An "Other" host's `code-management.md`, which has no seed to compare, still gets this one gap where it lacks the literal `## Commit messages` heading. A commit rule it records under another heading is offered for the move, and a document with none gets the section through **The commit convention**.
 
-**An extra section.** Applies to each present document with a seed. List each **extra section** (CONTEXT.md), a `##` section of the document that matches no section of that seed by **Matching**. Here a renamed heading or a match in doubt is a match.
+**An extra section.** Applies to each present document with a seed. List each **extra section**, a `##` section of the document that matches no section of that seed by **Matching**. Here a renamed heading or a match in doubt is a match.
 
 - A `##` line inside a fence starts no section.
 
@@ -240,7 +240,7 @@ Applies to the full interview. Scan these before any decision:
 
 **The status map.** Applies to Jira and Other, whose statuses no seed fixes. Probe or ask for the available statuses and transitions. Agree a status map from superdev's lifecycle (`todo` → `in-progress` → `in-review` → `merged`/done, plus `blocked`) to the tracker's statuses, and on Other how to perform each move (a transition name or id, or a CLI verb). Record it in `issue-tracker.md`.
 
-- **Jira** → record one status name per lifecycle status and no transition id: the seed's **Perform a transition** resolves the transition per issue by its target status (ADR 0327).
+- **Jira** → record one status name per lifecycle status and no transition id: the seed's **Perform a transition** resolves the transition per issue by its target status.
 
 - A missing state (no separate `in-review` or `blocked`) maps to the nearest sensible status with the collapse noted.
 
@@ -255,13 +255,13 @@ Applies to the full interview. Scan these before any decision:
 
 - A failed or denied listing is reported with its HTTP status, and setup asks for the type by name or `none`.
 
-**Jira component.** Applies to Jira. Ask for the optional **repository component** (CONTEXT.md → *Repository component*). List `GET <base>/rest/api/3/project/<PROJ>/components`. Offer each component plus `none`, which writes no bullet and changes nothing.
+**Jira component.** Applies to Jira. Ask for the optional **repository component**, the Jira component that marks an issue as this repository's in a project several repositories share. List `GET <base>/rest/api/3/project/<PROJ>/components`. Offer each component plus `none`, which writes no bullet and changes nothing.
 
 - A failed or denied listing is reported with its HTTP status, and setup asks for the component by name or `none`.
 - A component name holding `,`, `(`, `)`, or ` — ` breaks the seed's name rule, because a shared anchor's Definition of Done names the component inside a `scope (<component>)` or `docs (<component>)` tag. Refuse to record it, naming the rule and the character it breaks it with, and ask again: the operator renames the component in Jira or answers `none`.
 - Before writing the `Repository component` bullet, list the repository's open superdev issues lacking it: open issues with `component is EMPTY` (the seed's JQL transport) that are scope anchors carrying the type label, slices whose parent is such an anchor, or triage records marked by the triage label or the `[triage] ` summary prefix, each of a type a role allows. Show them and offer to add the component to each (`{"update": {"components": [{"add": {"name": "<component>"}}]}}`, sent through the seed's transport rules). The operator chooses which.
 
-**Jira sibling repositories.** Applies to a Jira store whose document carries, or whose run just chose, a *Repository component*. Any other store asks nothing and records nothing. Ask which other repositories share this Jira project (CONTEXT.md → *Sibling repository*; ADR 0310). List the project's components as **Jira component** does (or reuse that listing when this run made it): offer every component but this repository's own, plus `none`.
+**Jira sibling repositories.** Applies to a Jira store whose document carries, or whose run just chose, a *Repository component*. Any other store asks nothing and records nothing. Ask which other repositories share this Jira project. List the project's components as **Jira component** does (or reuse that listing when this run made it): offer every component but this repository's own, plus `none`.
 
 - **`none`** records `- **Sibling repositories:** none` as a sub-bullet of the `Repository component` bullet, so `scope.js siblings` prints `none` and a re-run asks nothing.
 - **A failed or denied listing** is reported with its HTTP status. Setup records no sibling in that run and names the re-run as the remedy.
@@ -309,7 +309,7 @@ Applies to the full interview. Scan these before any decision:
 - An operator naming no bound gets no key.
 
 **The commit convention.** Applies to every code host, after posture and base. Propose the repository's **Commit
-convention** (`CONTEXT.md`) from **The convention evidence**: one prose rule, plus one example each for a commit, a
+convention** from **The convention evidence**: one prose rule, plus one example each for a commit, a
 merge commit, and a pull-request title. Write it as the `## Commit messages` section of `code-management.md`, which
 `references/commit-messages.md` reads, and write only the rule the operator confirms or edits.
 
@@ -466,7 +466,7 @@ Name each framework by its runner (`bats`, `vitest`, `pytest`, `go test`), the n
 - **`none`** runs nothing and is written on the operator's confirmation.
 - A re-run on a `verification.md` without the section asks once. One with the section asks nothing.
 
-**The test-slot count.** Applies once decision E leaves `verification.md` configuring a full command or a prepare command, a prepare command alone included. Ask once per setup run how many test runs of this repository may run at once on this machine, recommending 1. Say what the count limits: the `test` and `prepare` verbs of every checkout and worktree of this repository share that many **Test slots** (`CONTEXT.md`), and a run waits while none is free. Name the risk of more than one slot: runs again clash on fixed ports, databases, or containers they share. Write the answer as `verification.testSlots`, a whole number from 1 to 64, by an operator-file write (`assignee.md` → *Assignee*).
+**The test-slot count.** Applies once decision E leaves `verification.md` configuring a full command or a prepare command, a prepare command alone included. Ask once per setup run how many test runs of this repository may run at once on this machine, recommending 1. Say what the count limits: the `test` and `prepare` verbs of every checkout and worktree of this repository share that many **Test slots**, and a run waits while none is free. Name the risk of more than one slot: runs again clash on fixed ports, databases, or containers they share. Write the answer as `verification.testSlots`, a whole number from 1 to 64, by an operator-file write (`assignee.md` → *Assignee*).
 
 - A repository left with neither command gets no question.
 - A re-run asks only when the operator file lacks `verification.testSlots`. One holding the key asks nothing.
@@ -475,7 +475,7 @@ Name each framework by its runner (`bats`, `vitest`, `pytest`, `go test`), the n
 
 - **Workflow files found** → read the head commit of the most recent pull request on the code host decision B configured, and take `docs/agents/code-management.md`'s `## Check status` read for that commit, running its script with `<sha>` replaced by the commit. Propose the check names it reports, each once. With no pull request, a document with no `## Check status` section, or a read that fails, propose names derived from the workflow files (the jobs' names, or the workflow's own name where a job names none) and label them **unverified**: the code host reports a check under its own name, which only a read of a real commit confirms.
 - **No workflow file found** → ask whether CI covers the whole suite on every pull request. "No CI" writes `none`; names typed by hand are written as typed.
-- **A CI that runs only part of the suite** (one job, one platform's subset, a lint-only workflow) records `none`: the named checks together stand in for the full suite at ship (ADR 0255). A note on why goes outside the section, or carries no backtick span, because every span in it reads as a check name.
+- **A CI that runs only part of the suite** (one job, one platform's subset, a lint-only workflow) records `none`: the named checks together stand in for the full suite at ship. A note on why goes outside the section, or carries no backtick span, because every span in it reads as a check name.
 - **Write the section only on the operator's confirmation**, edits to the proposed names included. A declined proposal writes nothing, and ship takes its local path.
 - A check-status read is no test run: it reads what the code host already holds and starts, re-runs, or cancels nothing.
 
@@ -683,8 +683,8 @@ npx vitest related --passWithNoTests {paths}
 **A moved rule on re-run.** Applies to each `moved` line §0's **A moved rule** lists. Offer it on its own, showing the document's text of the rule beside the contract section that claims its name (`${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s **A cited store rule**), read with `scope.js section`, so a rule the operator customised is visible before it goes. The three choices hold:
 
 - **Apply** → set the key from a quoted heredoc (`k=$(cat <<'SUPERDEV_TEXT_EOF' … SUPERDEV_TEXT_EOF)`), run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" moved-rules <seed> <document> --apply "$k"` with its output redirected to a `mktemp` file, and move that file over the document only when the verb exited 0 and the file is non-empty. Any other outcome writes nothing and reports the rule with the verb's message.
-- **Record as a seed deviation** → the bullet names the rule by its **Moved rule name**. The document keeps the rule in full, and its own statement overrides the contract's, up to an invariant (INV-0263).
-- **A `recorded` line** → never offered for removal (INV-0107).
+- **Record as a seed deviation** → the bullet names the rule by its **Moved rule name**. The document keeps the rule in full, and its own statement overrides the contract's. The override never reaches a rule marked `(binding)`: that rule holds whatever a store document says.
+- **A `recorded` line** → never offered for removal.
 
 **A stale deviation on re-run.** Applies to each stale deviation (§0). Offer **Drop** the bullet or **Keep** it. A kept one is offered again on every later re-run.
 
@@ -730,7 +730,7 @@ npx vitest related --passWithNoTests {paths}
 **The push offer.** Applies at the end of every run where `git status --porcelain --untracked-files=all` lists at least one path setup wrote this run: a `docs/agents/*.md` document, the root file holding the `## Agent skills` block, each root file the block left or entered, the Claude file given the import line, `docs/architecture.md`, `.gitignore`, or the verify skill. Those listed paths are the **offer paths**. Ask per `question-form.md`, listing each offer path, and offer the choices below. A push choice acts only on an unambiguous pick of it (its **An acting question**), and any other reply is **Leave uncommitted**. `<remote>` is the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` prints. `absent` → offer only **Leave uncommitted** and say no remote is configured. A `<base>` with a remote's prefix takes `${CLAUDE_PLUGIN_ROOT}/references/scope-branch.md`'s **A remote's prefix**.
 
 - **Push to a new branch** `(Recommended)`. Run `git fetch <remote> refs/heads/<base>`, then cut `superdev-setup` from `refs/remotes/<remote>/<base>` in a temporary worktree outside the checkout: `git worktree add "$(mktemp -d)/wt" -b superdev-setup refs/remotes/<remote>/<base>`, with a numeric suffix on the branch when that name exists locally or on `<remote>`. Copy each offer path into the worktree, commit there, push with `-u <remote> <branch>`, then `git worktree remove` it once the commit stands. The invoking checkout is never switched, and the files stay in its working tree. Say that `/superdev:implement` reads the configuration from the remote base, so the branch lands there through the operator's usual route, such as a pull request, before the first run.
-- **Push to the current branch.** Offered only when `HEAD` is a branch. Commit in the invoking checkout and push with `-u <remote> <branch>`, the base branch included (INV-0001, ADR 0282). When that branch is not the base branch decision B confirmed, say the same as for a new branch.
+- **Push to the current branch.** Offered only when `HEAD` is a branch. Commit in the invoking checkout and push with `-u <remote> <branch>`, the base branch included. When that branch is not the base branch decision B confirmed, say the same as for a new branch.
 - **Leave uncommitted.** Write nothing more, and say the files stay in the working tree.
 
 **The commit.** Applies to both push choices. The commit holds the offer paths alone, and the operator file stays out of it. Its message follows the commit convention `references/commit-messages.md` reads from the `code-management.md` setup just wrote: the worktree's copy on a new branch, the checkout's on the current branch. Commit with the message file that reference states and an explicit pathspec, `git commit -F <file> -- <paths>`, so nothing the index already holds joins it.

@@ -55,7 +55,7 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 **Exits from the loop.** Applies to every review verdict in the loop, attended and unattended. A finding the loop leaves outside its fix list is a follow-up.
 
 - **Clean** → the loop ends.
-- **A returned finding** → the question of `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## A returned finding`, whose one fix follows the answer outside the three cycles (INV-0084).
+- **A returned finding** → the question of `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## A returned finding`, whose one fix follows the answer outside the three cycles.
 - **`full`, only Minor findings left, warranted cuts included** → the loop ends at once. The slice merges and its Minors join the Minor queue, which the scope review's closing batch fixes. `lite` runs no queue.
 
 **The RED test.** Applies to every fix. A fix for a finding that names failing behaviour opens with a RED test reproducing it. A fix for a finding that names none (style, naming, doc polish) takes no RED test, and the re-review verifies it by reading. The implementer's report names the rule it applied to each finding.
@@ -75,7 +75,7 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 
 **Recovery.** Applies after compaction. Trust the ledger and `git log` over memory. Re-dispatch no slice marked `merged`.
 
-**Integration.** Applies to every dispatch and integration. Only the controller merges and pushes. The merge runs through `scope.js merge` (ADR 0334), and the push is **The handover**.
+**Integration.** Applies to every dispatch and integration. Only the controller merges and pushes. The merge runs through `scope.js merge`, and the push is **The handover**.
 
 **A denied dispatch.** Applies when a dispatch is denied. It is a degraded pass: follow `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Degraded passes` section. Work inline, say so, and write the `**Degraded:**` entry.
 
@@ -116,7 +116,7 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 - **Reference unknown to the store** → say so and stop, creating no run root.
 - **An epic carrying no slices** → say so, point at **`/superdev:plan`**, and stop. Under `--unattended`, block.
 
-**Empty.** Applies to an empty argument. This command's **candidate set** (CONTEXT.md) is the features whose slices are ready, computed over the store's own calls. Hand it to `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an empty argument` cascade.
+**Empty.** Applies to an empty argument. This command's **candidate set** is the features whose slices are ready, computed over the store's own calls. Hand it to `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an empty argument` cascade.
 
 - **No candidate** → instead of the cascade's report-and-stop, call the Skill tool with `superdev:plan` and stop once plan ends. Under `--unattended`, block.
 
@@ -139,7 +139,7 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 
 - **Every wait satisfied, or none** → continue silently.
 - **An unsatisfied wait** → stop. Name each one: the line's blocker and why it waits, and each native outside blocker by its repository and number with its verdict, `open`, `abandoned`, or `unreadable`, an unreadable one naming the read that failed. For an abandoned one, tell the operator to remove the relation on the host. Ask whether to implement anyway.
-- **A yes** → start the run. It overrides the anchor waits alone, for this start, and records nothing. Every slice still waits on its own outside blockers (INV-0251).
+- **A yes** → start the run. It overrides the anchor waits alone, for this start, and records nothing. Every slice still waits on its own outside blockers.
 - **`--unattended`** → block, naming each wait.
 - **`--conducted`** → skip this check: the conductor weighed the shared anchor's waits before it started any participant.
 - **A single-slice feature** → its lone slice is the anchor, so this check is the one weighing of its native blockers, and the playbook's runnable set leaves them out.

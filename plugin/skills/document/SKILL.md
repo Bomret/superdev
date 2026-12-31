@@ -6,7 +6,7 @@ argument-hint: "[BASE..HEAD | area/path | anchor reference | audit [--chained] |
 
 # superdev document
 
-Bring the docs and the knowledge base into agreement with the code. Every start but `audit --chained` runs in the `superdev:document-step` agent, which the main loop dispatches per `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md` (ADR 0333). `${CLAUDE_PLUGIN_ROOT}/references/document-procedure.md` owns the procedure.
+Bring the docs and the knowledge base into agreement with the code. Every start but `audit --chained` runs in the `superdev:document-step` agent, which the main loop dispatches per `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`. `${CLAUDE_PLUGIN_ROOT}/references/document-procedure.md` owns the procedure.
 
 **Cited store rules.** Applies to every store rule cited by its bold name. Resolve it as `${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s `## Cited store rules` states.
 

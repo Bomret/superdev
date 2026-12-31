@@ -37,7 +37,7 @@ Review a change end to end. §1 decides the mode before any dispatch.
 
 - **`--unattended`** comes out first, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Unattended** section.
 - **`--conducted`** comes out beside it, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section, and is refused together with `--unattended` before any write, naming both. Every `--unattended` rule applies under it, and each block is a relayed stop. The session id is `${CLAUDE_SESSION_ID}`.
-- **`--chained`** comes out the same way. It marks a run `/superdev:sweep` dispatched as its code leg, in the **chained posture** (CONTEXT.md). The concepts below state what it changes.
+- **`--chained`** comes out the same way. It marks a run `/superdev:sweep` dispatched as its code leg, in the **chained posture**. The concepts below state what it changes.
 
 **The parse.** Applies after the flags. Parse `$ARGUMENTS` into a **range** and an optional trailing description of what the change should do.
 
@@ -173,7 +173,7 @@ Review a change end to end. §1 decides the mode before any dispatch.
 - **Nothing plausible to cut** (a diff that changes only human-facing docs, such as a README, an ADR, or a glossary, or a diff already lean) → skip `simplicity-reviewer`.
 - **`final-reviewer`** is never skipped.
 
-**The reviewers' integration limit.** Applies to every reviewer dispatch. Ask no reviewer to integrate: the base branch changes only through `scope.js merge` (ADR 0334), and each command below is the controller's.
+**The reviewers' integration limit.** Applies to every reviewer dispatch. Ask no reviewer to integrate: the base branch changes only through `scope.js merge`, and each command below is the controller's.
 
 - `git merge`, `git push`, `git rebase`, `git pull`, or `git subtree push`;
 - `scope.js push` or `scope.js handover`;
@@ -213,9 +213,9 @@ Reasoning: [1–2 sentences]
 Unread: [none | <path>, … | not reported | not run — <reason>]
 ```
 
-**The grades.** Applies to every finding of the report, a review you make inline included. `${CLAUDE_PLUGIN_ROOT}/references/review-checklist.md`'s `## The effect rule` alone grades it (INV-0284). Relay a reviewer's grade as it gave it.
+**The grades.** Applies to every finding of the report, a review you make inline included. `${CLAUDE_PLUGIN_ROOT}/references/review-checklist.md`'s `## The effect rule` alone grades it. Relay a reviewer's grade as it gave it.
 
-**The Unread line.** Applies to §3's consolidated report, ad-hoc, `--chained`, and scope mode alike. The inline fix's report relays no Unread line (`review-inline-fix.md`). End it with one merged `Unread:` line (`CONTEXT.md` → **Unread line**), whatever the finding list holds.
+**The Unread line.** Applies to §3's consolidated report, ad-hoc, `--chained`, and scope mode alike. The inline fix's report relays no Unread line (`review-inline-fix.md`). End it with one merged `Unread:` line, whatever the finding list holds.
 
 - **The merge.** The line names the unread paths of `final-reviewer`, and of `test-reviewer` where one ran, then the paths you left unread yourself: the untracked files a `--chained` run keeps outside its range. It reads `none` only when every part is empty.
 - **An inline review** after a denied dispatch states its own line over the subject's changed files, the same way.

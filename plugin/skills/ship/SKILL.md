@@ -8,7 +8,7 @@ argument-hint: "[<anchor reference> | <scope>  (empty = the only run in this rep
 
 ## Role and terms
 
-Applies to every start. This command runs as the `superdev:ship-step` agent (ADR 0333). You are the main loop: you resolve the scope, dispatch the agent through `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md` with `step` `ship`, and act on its step marker. The agent's own body states the step: its consent check, its gates, its merge through `scope.js merge`, and its waits. Read no part of it here. The consent decides every merge, so a start with no recorded consent merges nothing.
+Applies to every start. This command runs as the `superdev:ship-step` agent. You are the main loop: you resolve the scope, dispatch the agent through `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md` with `step` `ship`, and act on its step marker. The agent's own body states the step: its consent check, its gates, its merge through `scope.js merge`, and its waits. Read no part of it here. The consent decides every merge, so a start with no recorded consent merges nothing.
 
 **Cited store rules.** Applies to every store rule cited by its bold name. Resolve it as `${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s `## Cited store rules` states.
 
@@ -25,7 +25,7 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 **The run root.** Applies to every start. Resolve `$ARGUMENTS` to one scope, a **run root**, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## A live scope run` section.
 
 - **An anchor reference or a scope slug given** → resolve it per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an anchor reference`, whose refusal here names `/superdev:ship <anchor reference>`. No run root by that name → say so and stop.
-- **Empty** → this command's **candidate set** (CONTEXT.md) is every run root whose stage is `submitted`, plus every run root at `shipped` that `${CLAUDE_PLUGIN_ROOT}/agents/ship-step.md`'s **A resumable run** names. Run `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an empty argument` cascade over that set.
+- **Empty** → this command's **candidate set** is every run root whose stage is `submitted`, plus every run root at `shipped` that `${CLAUDE_PLUGIN_ROOT}/agents/ship-step.md`'s **A resumable run** names. Run `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an empty argument` cascade over that set.
 
 ## 2. Dispatch
 
