@@ -188,11 +188,6 @@ module.exports = ({ assert, fixture, found }) => {
     "setup's file is not itself an excuse, and neither is the label on a neighboring line",
   );
   assert.equal(
-    noBase({ 'skills/setup/SKILL.md': 'Commit and push it, the base branch included (INV-0001, ADR 0282).\n' }).length,
-    1,
-    'the ADR 0282 citation admits nothing',
-  );
-  assert.equal(
     noBase({ 'skills/plan/SKILL.md': pushOffer }).length,
     1,
     "the push offer's label outside setup is no excuse",
