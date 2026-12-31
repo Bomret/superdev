@@ -63,6 +63,7 @@ const {
   scanNoRetiredTrace,
   scanNoToolNamedStoreText,
   scanNoToolNamedTemplate,
+  scanShippedCitations,
 } = require('./scanners');
 const {
   ADR_STATUSES,
@@ -425,5 +426,12 @@ module.exports = [
       if (g.noFence) return `${g.source} holds no fenced line — the \`no-tool-named-template\` check would read no template there`;
       return `${g.source}:${g.line} names \`${g.name}\` in a document template — write the tool-neutral text \`references/neutral-text.md\` states (INV-0269)`;
     },
+  },
+  {
+    id: 'shipped-citations',
+    ok: "no listed installed instruction points to superdev's own glossary for a term or cites a superdev ADR, invariant, or known issue (INV-0286)",
+    // `runChecks` passes the root alone; the scanner reads its own list of documents.
+    run: (root) => scanShippedCitations(root),
+    format: (g) => `${g.source}:${g.line} cites a document an install lacks: ${g.text} — state the rule, or name the installed file and section that defines the term (INV-0286)`,
   },
 ];
