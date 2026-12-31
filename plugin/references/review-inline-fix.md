@@ -8,7 +8,7 @@
 - `<short>`: `git rev-parse --short=12 <tip>`.
 - `<branch>`: `review-fix/<short>`.
 - `<main>`: the main working tree, resolved as `lib/main-work-tree.js` resolves it. Take the parent of `git rev-parse --path-format=absolute --git-common-dir`, or the `core.worktree` that git directory's own config names (a submodule). Normalize the path before you compose with it.
-- `<tree>`: `<main>/.superdev/review-fixes/<short>`, the **Fix worktree** (CONTEXT.md).
+- `<tree>`: `<main>/.superdev/review-fixes/<short>`, the **Fix worktree**, the one the inline fix works in.
 - `<list>`: every finding of the review, whatever its severity, and every warranted cut, each as quoted data.
 
 **The borrowed sections.** Applies to each `inline-offramp.md` concept a step below names. Read it with this file's `<main>`, `<tree>`, and `<branch>`, and with `<tip>` as its `<cut>`.

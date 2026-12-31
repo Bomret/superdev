@@ -2,7 +2,7 @@
 
 Applies to every writer of a commit, a merge commit, or a pull-request title superdev makes in a repository: an agent
 body, a skill, or a reference that commits, merges, or titles a pull request cites this file and states only its own
-stop. The **Commit convention** (`CONTEXT.md`) is the repository's rule for that text (ADR 0284).
+stop. The **Commit convention** is the repository's rule for that text.
 
 ## Reading the rule
 
@@ -93,7 +93,7 @@ Completed slice: slice/<scope>/<id> from <start commit>
 
 **The landed slice's readers.** Applies to every reader that asks which slices landed. This line and the slice line of
 `## A slice merge's body` alone show one, and `scope.js interfaces` reads both and prints each slice's range. It reads
-them over the run's own commits, because base can hold the lines of an earlier run of the same scope name (ADR 0354).
+them over the run's own commits, because base can hold the lines of an earlier run of the same scope name.
 
 ## A work-in-progress commit
 

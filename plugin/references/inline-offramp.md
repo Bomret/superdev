@@ -12,11 +12,11 @@
 - `<sources>`: the **Triage record**s and **Plain issue**s the work started from. They are the record the argument or a picked intent's source line names, each record of `## 2. The question`'s **A record named in passing**, and every record the operator picked to absorb before the offer.
 - `<claimed>`: each of `<sources>`, and each open **Intent record** the work started from. Such an intent record is one the plan was seeded from, one the whole argument names, or one **A record named in passing** adds.
 
-**The writes outside the worktree.** Applies to every section. The off-ramp writes to the slice store only the claim of `## 3. The worktree` and what `## 7. The successful exit` lists, and it writes nothing to the code host (INV-0206).
+**The writes outside the worktree.** Applies to every section. The off-ramp writes to the slice store only the claim of `## 3. The worktree` and what `## 7. The successful exit` lists, and it writes nothing to the code host.
 
 ## 1. The criterion
 
-**The four conditions.** Applies to every judgment of whether work is **Small work** (CONTEXT.md, INV-0272). Work is small only when all four hold. Its kind never decides.
+**The four conditions.** Applies to every judgment of whether work is **Small work**. Work is small only when all four hold. Its kind never decides.
 
 - **Clear.** What to do is clear, with no design decision open.
 - **One review.** It fits one session and one diff the operator can review in one go.

@@ -86,5 +86,5 @@ code-today pattern, or a divergence row removed by a slice its Migrate-by cell d
 target draws no target finding.
 
 - **A removed row whose Migrate-by cell was empty** → no finding where the row was false or the code no longer diverges
-  there (INV-0246).
+  there.
 - **A seam with one adapter** → the **Single-adapter seam** smell's one finding, never a second one here.

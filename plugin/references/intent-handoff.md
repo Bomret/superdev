@@ -22,7 +22,7 @@ and never reach this step.
 ## Finding ids
 
 **The ids.** Applies to every finding `/superdev:sweep` or an unchained `/superdev:review-tests` writes into its intent
-file. It carries a **Finding id** (`CONTEXT.md`): `F1`, `F2`, … in one sequence per intent, with no gap and no
+file. It carries a **Finding id**: `F1`, `F2`, … in one sequence per intent, with no gap and no
 repeat, written at the start of that finding's line. Every fact, every surviving judgment, every `unconfirmed`
 finding, every `disputed` finding, every `unanswered` finding, and every observation a sweep carries takes the next
 number.

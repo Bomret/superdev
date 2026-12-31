@@ -120,7 +120,7 @@ checkable, to `<run-root>/dod.md` through a quoted heredoc (`<<'SUPERDEV_TEXT_EO
 alike, and to the `--dod-file` of `revise check` and `revise apply` (`plan-revise.md`'s **The run's own criteria**, which
 states where the trim goes and what a stop does there), when `docs/agents/issue-tracker.md` configures a Repository
 component. A shared anchor holds slices of several
-repositories, and a run owns only its own repository's lines (`plan-contract.md` → *A shared anchor*, ADR 0285).
+repositories, and a run owns only its own repository's lines (`plan-contract.md` → *A shared anchor*).
 
 - **No every-repository call.** The store document's `## Scope anchor` section carries no **List an anchor's slices
   in every repository** call → write `dod.md` as above, and name `/superdev:setup` once in the run's report, whose
@@ -131,7 +131,7 @@ repositories, and a run owns only its own repository's lines (`plan-contract.md`
 - **The rendering.** Render the anchor's Definition of Done as `dod-own` reads it: a `## Definition of Done` heading,
   then one `- [ ] …` or `- [x] …` line per anchor checklist line, its text as the store reads it. A structured body is
   read through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adf to-md`, whose lines hold the text the tick producer
-  matches (INV-0278).
+  matches.
 - **The trim.** Pipe the rendering through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-own --component
   <component> --slices-file <file>`, and pipe its stdout to `dod-merge` as above. On an anchor that is not shared
   `dod-own` prints the section unchanged.

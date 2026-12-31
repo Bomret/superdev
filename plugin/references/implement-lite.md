@@ -44,15 +44,15 @@ built.
 
 **A sibling blocker.** Applies to a slice that carries one (`skills/implement/SKILL.md`'s **The slices**). The slice
 starts only once its sibling blocker reads closed through the store document's **A sibling blocker** rule, a blocker closed as abandoned staying open, read afresh each time
-the loop weighs the slice. A failed read counts as open. The slice also starts only once `plan-contract.md`'s **Read a slice's gates**, over the text the store document's call of that name reads, prints `satisfied` for it, read afresh each time the loop weighs the slice, in a run started by hand as in a conducted one. A failed read, a refusal, or any other output counts as open, and a gate's blocker is satisfied by that read alone, never by Done (INV-0222). When every remaining slice waits, directly or through its `depends-on`, on an open sibling blocker, an open gate, an unsatisfied outside blocker (**An outside blocker** below), or any mix of them, stop: run
+the loop weighs the slice. A failed read counts as open. The slice also starts only once `plan-contract.md`'s **Read a slice's gates**, over the text the store document's call of that name reads, prints `satisfied` for it, read afresh each time the loop weighs the slice, in a run started by hand as in a conducted one. A failed read, a refusal, or any other output counts as open, and a gate's blocker is satisfied by that read alone, never by Done. When every remaining slice waits, directly or through its `depends-on`, on an open sibling blocker, an open gate, an unsatisfied outside blocker (**An outside blocker** below), or any mix of them, stop: run
 `scope.js step block --root <run-root>`, name each open sibling blocker and gate with its repository, and name each unsatisfied outside blocker by its repository and number with why it waits: open, abandoned, or unreadable. For an abandoned one, tell the operator to remove the relation on the host. A later
 `/superdev:implement` reads them again. **`--unattended` → block** the same way, per `scope-mode.md`'s
-`## Unattended` (INV-0038). **`--conducted`** → the same `step block`, no blocked status and no block comment, and
+`## Unattended`. **`--conducted`** → the same `step block`, no blocked status and no block comment, and
 `conducted: waiting` as the last line, per `scope-mode.md`'s `## Conducted`.
 
 **An outside blocker.** Applies to a slice that carries one (`skills/implement/SKILL.md`'s **The slices**). The slice
 starts only once the store document's **Weigh an outside blocker** reads it `satisfied`, read afresh each time the loop
-weighs the slice. `open`, `abandoned`, `unreadable`, and a failed read count as unsatisfied (INV-0251). A single-slice feature's lone slice carries none here: it is the anchor, and
+weighs the slice. `open`, `abandoned`, `unreadable`, and a failed read count as unsatisfied. A single-slice feature's lone slice carries none here: it is the anchor, and
 `skills/implement/SKILL.md`'s **The anchor waits** weighs its native blockers on every start.
 
 **The change type.** Applies to a feature whose change type is `fix`, the prefix of the ledger's `**Branch:**` line
@@ -77,10 +77,9 @@ implementer subagent carries, because no agent body is loaded on this tier:
 - **The target architecture.** Where `docs/architecture.md` carries the marker
   `${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s **The marker** states, read it, and take the vocabulary
   from that reference. Code the slice adds or changes follows the target, inside a divergence too. Escalate where the
-  target would force a contradiction, as for an ADR, per **Escalation** below (INV-0246).
+  target would force a contradiction, as for an ADR, per **Escalation** below.
 - **A divergence's migration.** Migrate a divergence as a whole, and remove its row from the target, only in a slice
-  whose `spec` names that migration (INV-0246, INV-0247). Apply a target amendment the `spec` carries, and write
-  nothing else in the target (INV-0247).
+  whose `spec` names that migration. Apply a target amendment the `spec` carries, and write nothing else in the target.
 - **A repository document the slice edits.** Word it as `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s
   `## The rule` states.
 - **A `mechanical` or `docs` slice** needs no new test: the existing suite is its net.
@@ -172,7 +171,7 @@ scopetree, while the scope is in your context. The `full` tier runs no inline pa
 
 **Write the judged-current list.** Applies once the pass's last commit is in, or once the pass found nothing to commit.
 Write `<run-root>/docs-current` with `Write`, overwriting any earlier list, so a list from an earlier or interrupted
-pass never vouches for this one (ADR 0301). One repository-relative path per line, no blank line, LF line ends:
+pass never vouches for this one. One repository-relative path per line, no blank line, LF line ends:
 
 - every doc the pass changed, every doc the scope's own commits changed, every doc the pass judged current, and every
   non-Markdown file whose comments it rewrote, each judged by `doc-pass.md`'s own lens and named as its **Name every

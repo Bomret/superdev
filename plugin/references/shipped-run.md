@@ -33,7 +33,7 @@ states what it does with the result.
 **The route call.** Applies to every command that decides where a `shipped` run whose anchor is still open goes next:
 `/superdev:ship`'s final hand-off, `/superdev:status`, `/superdev:document`, run init's shipped-run stops
 (`run-init.md`), `/superdev:verify-ship`'s end, and `/superdev:wrap-up`'s hand-off from a closed repair to its
-original. Ask `scope.js route`; compute no route yourself (ADR 0263, INV-0116). Each caller states what it does with
+original. Ask `scope.js route`; compute no route yourself. Each caller states what it does with
 the route, and what it does when the anchor cannot be read.
 
 ```sh
@@ -46,7 +46,7 @@ gets as `## Reading the posture at the merge commit` step 2 states. It makes no 
 changes no branch, tag, tracking ref, or working file. Hand it what you read from the store, as data:
 
 1. **The anchor's Definition of Done** on stdin, read through the store document's anchor read, a structured body
-   through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adf to-md` (INV-0278): the checklist
+   through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adf to-md`: the checklist
    `dod-merge` takes. The verb pairs its lines with `dod.md`'s per `dod-ticks.md`'s `## Pairing dod.md with the
    anchor`. On a shared anchor, the checklist reaches the verb through `scope.js dod-own` first, rendered and
    trimmed as `run-init.md`'s `#### A shared anchor` states, so the route pairs and counts only this repository's

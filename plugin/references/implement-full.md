@@ -113,9 +113,9 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
 1. **Compute the runnable set**: the slices whose `depends-on` are all `merged` and which are still `todo`. Roots have
    empty `depends-on`. A slice carrying a sibling blocker (`skills/implement/SKILL.md`'s **The slices**) is runnable
    only once that blocker reads closed through the store document's **A sibling blocker** rule, a blocker closed as abandoned staying open, read afresh each time the loop
-   weighs the slice; a failed read counts as open. A slice carrying a sibling blocker is also runnable only once `plan-contract.md`'s **Read a slice's gates**, over the text the store document's call of that name reads, prints `satisfied` for it, read afresh each time the loop weighs the slice, in a run started by hand as in a conducted one; a failed read, a refusal, or any other output counts as open, and a gate's blocker is satisfied by that read alone, never by Done (INV-0222). A slice carrying an outside blocker (`skills/implement/SKILL.md`'s **The slices**) is runnable only once the store document's **Weigh an outside blocker** reads it `satisfied`, read afresh each time the loop weighs the slice; `open`, `abandoned`, `unreadable`, and a failed read count as unsatisfied (INV-0251). A single-slice feature's lone slice carries none here: it is the anchor, and `skills/implement/SKILL.md`'s **The anchor waits** weighs its native blockers on every start. When every remaining slice waits, directly or through its `depends-on`, on an open sibling blocker, an open gate, an unsatisfied outside blocker, or any mix of them, stop:
+   weighs the slice; a failed read counts as open. A slice carrying a sibling blocker is also runnable only once `plan-contract.md`'s **Read a slice's gates**, over the text the store document's call of that name reads, prints `satisfied` for it, read afresh each time the loop weighs the slice, in a run started by hand as in a conducted one; a failed read, a refusal, or any other output counts as open, and a gate's blocker is satisfied by that read alone, never by Done. A slice carrying an outside blocker (`skills/implement/SKILL.md`'s **The slices**) is runnable only once the store document's **Weigh an outside blocker** reads it `satisfied`, read afresh each time the loop weighs the slice; `open`, `abandoned`, `unreadable`, and a failed read count as unsatisfied. A single-slice feature's lone slice carries none here: it is the anchor, and `skills/implement/SKILL.md`'s **The anchor waits** weighs its native blockers on every start. When every remaining slice waits, directly or through its `depends-on`, on an open sibling blocker, an open gate, an unsatisfied outside blocker, or any mix of them, stop:
    run `scope.js step block --root <run-root>`, name each open sibling blocker and gate with its repository, and name each unsatisfied outside blocker by its repository and number with why it waits: open, abandoned, or unreadable. For an abandoned one, tell the operator to remove the relation on the host. A later `/superdev:implement` reads them again.
-   **`--unattended` → block** the same way, per `scope-mode.md`'s `## Unattended` (INV-0038). **`--conducted`** → the
+   **`--unattended` → block** the same way, per `scope-mode.md`'s `## Unattended`. **`--conducted`** → the
    same `step block`, no blocked status and no block comment, and
    `conducted: waiting` as the last line, per `scope-mode.md`'s `## Conducted`.
 2. **Dispatch implementers in parallel, capped.**
@@ -229,7 +229,7 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
      ends.
    - **A finding whose remedy may add a capability the `spec` and the Definition of Done never named** → read that
      file's `## Deferring a finding` before you act. Only a finding that states an enhancement defers; one that states
-     a defect stays on the fix list (INV-0250). A deferred finding joins neither the fix list nor the Minor queue.
+     a defect stays on the fix list. A deferred finding joins neither the fix list nor the Minor queue.
 
    **Warranted cuts.** Applies to the cuts a first review lists under `### Simplicity`. Warrant each recommended cut by
    `${CLAUDE_PLUGIN_ROOT}/skills/review/SKILL.md` §2's warranted-cut concept, and name each cut you decline in the
@@ -279,7 +279,7 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    3. Move the slice → `merged`/done in the store, and run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" slice <id>
       merged --range <base>..<tip> --root <run-root>`, whatever the slice's type, both full commits: `<base>` the
       commit its slice branch was cut from, `<tip>` the tip from item 1. The slice's remote branch is deleted only by
-      this range (INV-0204).
+      this range.
 
    **Tick after the merge.** Applies once the merge lands, never before. Tick from the implementer's report, or a tiny
    slice's report you wrote yourself, per `dod-ticks.md`: apply the mapping gate to each line the report carried, and

@@ -1,7 +1,6 @@
 # Review in scope mode: the closing batch
 
-Applies to a scope-mode `/superdev:review`. `${CLAUDE_PLUGIN_ROOT}/references/review-scope-mode.md` sends it here at entry when an earlier step left harmless findings, and once no blocking finding is open. `<run-root>`, `<branch>`, and `<range-base>` are the values `review-scope-mode.md` names, and a `§` number names that file's step. ADR 0361, INV-0094, and INV-0171 hold the decision.
-
+Applies to a scope-mode `/superdev:review`. `${CLAUDE_PLUGIN_ROOT}/references/review-scope-mode.md` sends it here at entry when an earlier step left harmless findings, and once no blocking finding is open. `<run-root>`, `<branch>`, and `<range-base>` are the values `review-scope-mode.md` names, and a `§` number names that file's step.
 ## The slices' findings
 
 **The copy.** Applies at entry, before the first reviewer dispatch, when `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" get minors --root <run-root>` names a slice. For each named slice, read the last `Open Minors` entry of `<run-root>/reports/<id>/progress.md`, as the later entries of that log leave it. Add each finding with `scope.js findings add harmless --source <id> --root <run-root>`, its text with its `file:line` and remedy on stdin through a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`). The verb returns the id of a finding the log already holds, so a second copy adds none twice.

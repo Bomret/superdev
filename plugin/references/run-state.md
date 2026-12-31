@@ -24,7 +24,7 @@ reports a change made any other way with one warning on stderr naming the file, 
 then goes on.
 
 **The review log.** Applies to `<run-root>/findings.json`, the scope review's findings, fix cycles, and closing-batch
-state (CONTEXT.md, ADR 0359). `scope.js findings` is its only read and write path, and `findings --help` prints each
+state. `scope.js findings` is its only read and write path, and `findings --help` prints each
 form. The digest seals the log too.
 
 - `findings add` reads the finding's text on stdin, through a quoted heredoc, and prints the finding's id. The same
@@ -37,8 +37,8 @@ form. The digest seals the log too.
   `sweep.md` aside, so each run starts without them. The publish carries none of them.
 
 **An adopted run.** Applies to a run root whose ledger `adopt` or `follow --apply` wrote. The verb records that in
-`digest.json`, which no snapshot carries. `docs restart` then prints `spent` (INV-0229), and no pass the run trace recorded before the adopt
-backs `suite reusable`, the red evidence, or a reused pass of `scope.js test` (ADR 0353).
+`digest.json`, which no snapshot carries. `docs restart` then prints `spent`, and no pass the run trace recorded before the adopt
+backs `suite reusable`, the red evidence, or a reused pass of `scope.js test`.
 
 - The verb also writes the empty file `<run-root>/fetch-pending`. A `fetch-run` that exits 0 removes it, and so does
   `init` over the run's `closed` ledger. While it stands, the run's branches are not yet known to be on this machine
@@ -53,7 +53,7 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
 - **`**Stage:**`** — how far the scope has moved through the chain. Read with `get stage`, written with `stage set
   <value>`. `scope-mode.md`'s `## The stage never moves backwards` owns the value set, which `scope.js` enforces in
   code.
-- **`**Revision:** <started at>`** — a plan revision that has begun and is not finished (ADR 0356). `revise begin` writes it,
+- **`**Revision:** <started at>`** — a plan revision that has begun and is not finished. `revise begin` writes it,
   and `revise apply` and `revise abort` remove it. A line this machine took from the anchor ends through `follow`, once the
   anchor shows the revision finished or aborted. Read with `get revision`. `scope-mode.md`'s `## The stage never moves
   backwards` states what it holds back.
@@ -79,7 +79,7 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
 - **`**Related:**`** — the run's related defects awaiting the scope review, per `scope-findings.md`'s `## Related
   defects`. Written with `related add`, removed bullet by bullet with `related resolve`, and read with `get related`.
   While one bullet stands, `stage set` refuses `reviewed`, `documented-unreviewed`, `documented`, and `submitted`,
-  naming `/superdev:review` (INV-0249).
+  naming `/superdev:review`.
 - **`**Minors:**`** — the run's Minor queue. Its rules are in **The Minor queue**.
 - **`**Prototypes:**`** — the prototype branches this run pushed, one bullet `- prototype/<scope>/<slug> <commit>` per
   branch, keyed by branch. `prototype push` writes it, `init` over a `planned` ledger keeps it, and `prototype push
@@ -89,26 +89,25 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
   `docs set` enforces. The `lite` inline pass writes `inline@<sha>`, `<sha>` the scope branch tip after its last doc commit.
   `docs fresh --branch <branch> --base <base-ref>` judges that record read-only, with no trace record, no digest seal,
   and no run lock: `fresh` and the run root's judged-current list `docs-current`, one path per line or its one `none:
-  <reason>` line, or `stale <reason>` (ADR 0301, INV-0050).
+  <reason>` line, or `stale <reason>`.
 - **`**PR:** #<n>`** — the scope branch's pull request, which `/superdev:submit-pr` opened or took over. Read with `get pr`,
   written with `pr set <n>` (a bare number, `#` optional) the moment the step knows it, and removed with `pr clear`. The
   stage says how far it is: below `submitted` the pull request is still in review and nothing merges it, and from
-  `submitted` on it awaits the merge (INV-0285).
+  `submitted` on it awaits the merge.
 - **`**Deploy:** <target> <state>[ exit <n>][, …]`** — one entry per deploy target (`docs/agents/deployment.md`'s
   targets table), in the order each target was first recorded. Its rules are in **The deploy record**.
-- **`**Suite:** <result> @ <sha>`** — the **suite record** (CONTEXT.md). Its rules are in **The suite
-  record**.
+- **`**Suite:** <result> @ <sha>`** — the **suite record**. Its rules are in **The suite record**.
 - **`**Rerun:** <test-file> @ <sha> <triage-ref>`** — the one recorded rerun of a failed full run at `<sha>`
   (`test-selection.md`'s `## The recorded rerun`). Its rules are in **The suite record**.
 - **`**Failed:** <test-file>... @ <sha>`** — the test files a failed full run at `<sha>` failed in
   (`test-selection.md`'s `## The recorded rerun`, step 1). Its rules are in **The suite record**.
-- **`**Waived:** ship <commit>, review <commit>`** — the run's **Suite waiver**s (CONTEXT.md), each kind present only
-  where the operator gave it. Its rules are in **The waiver line**.
+- **`**Waived:** ship <commit>, review <commit>`** — the run's **Suite waiver**s, each kind present only where the
+  operator gave it. Its rules are in **The waiver line**.
 - **`**Base:** <sha>`** — the remote base tip the base step last merged into the scope branch (`scope-branch.md`'s
   `## Bringing the scope branch to base`), as a full commit. Written with `base set <sha>`, which refuses a sha that
   does not resolve to a commit. Read only through `base resolve` (`scope-mode.md`'s `## The scope's range base`). A
   ledger with no such line has no merged tip on record.
-- **`**Reviewed:** <sha> <digest> [open <log id>]`** — the **reviewed tip** (CONTEXT.md): the scope tip the last scope
+- **`**Reviewed:** <sha> <digest> [open <log id>]`** — the **reviewed tip**: the scope tip the last scope
   review judged, as a full commit, beside a SHA-256 digest of `dod.md`'s criterion texts and tags in file order. `open`
   stands where the review log held a blocking finding still open, a closing batch in state `open`, or a harmless finding
   still open before the batch state read `done`, and names that log. A record without it had nothing open. Written with `reviewed
@@ -116,13 +115,13 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
   of the branch tip, and computes the digest itself. It refuses, writing nothing, when `dod.md` is missing, unreadable,
   or holds no criterion. A tick, an untick, a note, and the line endings leave the digest unchanged. Read with `get reviewed`, which prints
   the record or `absent`. `reviewed check --branch <branch> --base <base-ref>` reads it without writing and prints one
-  verdict (ADR 0273, ADR 0359, INV-0201):
+  verdict:
   - `delta <sha> <old range base>`: commits stand after the record.
   - `unchanged <sha>`, or `unchanged <sha> open` for a record with `open`: the tip has not moved.
   - Either ends in ` criteria-changed` where `dod.md`'s criteria differ from the digest.
   - `whole <reason>`: the record cannot be continued. `no-record` names a ledger without the line, `log-missing` an
     `open` record whose log is gone or is another one, and `log-damaged` one whose log is damaged.
-- **`**Covered:** <sha>`** — the **covered tip** (CONTEXT.md): the scope tip the chain's gates last covered, as a full
+- **`**Covered:** <sha>`** — the **covered tip**: the scope tip the chain's gates last covered, as a full
   commit. Written with `covered set --branch <branch> [--tip <sha>]`, which records `--tip` or the branch tip and
   refuses a `--tip` that is no ancestor of the branch tip, and with `covered advance --start <sha> --branch <branch>
   --base <base-ref>`, the doc pass's write, which records the branch tip only when `<sha>` reads covered and is an
@@ -132,7 +131,7 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
   without writing and exits 0 on every verdict: `covered <recorded sha>`, or `uncovered <reason>` followed by one
   `<sha> <subject>` line per first-parent commit that broke coverage. `<base-ref>` is the ref the caller judges base by,
   and no verb fetches it. `adopt` drops the line from a snapshot, so an adopted run reads `uncovered no-record`. The
-  covered tip and the reviewed tip leave each other unchanged (ADR 0299, INV-0215).
+  covered tip and the reviewed tip leave each other unchanged.
 
 **The step line.** Applies to every write and read of `**Step:**`. Write it with `step set <name>` as the step starts,
 and read it with `get step`, which prints `none` when the line is absent. `scope.js` refuses any other name and leaves
@@ -142,7 +141,7 @@ the ledger and the trace unchanged.
   that step.
 - Every chain step's `step set` passes `--session ${CLAUDE_SESSION_ID}`. Once `claude agents --json` lists that session,
   the run lock carries `command=<step>`, `step=<step>`, and `session=<id>` after its first line, so the run reads live
-  while the session runs, however old the lock's mtime (INV-0244). Any other `step set`, a listing that cannot be read,
+  while the session runs, however old the lock's mtime. Any other `step set`, a listing that cannot be read,
   and the step's closer leave the lock its first line alone, read by its mtime. A run root with no `run.lock` gets none.
 - An `init` with entry stage `planned` that overwrites a `planned` ledger keeps the line. An `init` with entry stage
   `implementing` writes none.
@@ -179,7 +178,7 @@ root, derived from the id and never written into the bullet.
 `/superdev:review` clears it when a fix cycle lands commits. `/superdev:document` reads it through `docs fresh` to skip
 its writer: on a live run that is no test-only scope, a `fresh` verdict with no `docs` line open dispatches no
 doc-writer, and every other run dispatches it. Either way the doc-reader gets the scope's own commits as its commit
-range. A scope that changes only test paths gets no doc pass (ADR 0252, ADR 0301).
+range. A scope that changes only test paths gets no doc pass.
 
 **The PR record's reader.** Applies to `/superdev:ship` finding the pull request. Ship reads `**PR:**` back rather than
 looking the pull request up by head branch. The head-branch lookup stays only as a fallback for a `submitted` ledger
@@ -205,7 +204,7 @@ stopped.
 - **Reuse.** A later step reuses a green record `scope.js suite reusable` calls reusable against the scope branch's
   current tip, instead of running the suite again: an exact match, or a record on an ancestor of the tip that takes a
   rung of `test-selection.md`'s `## Complete selector`. `--whole` is no option of `suite`.
-- **A Markdown-only scope.** `suite reusable --base <base-ref>` also accepts one (ADR 0364), as `test-selection.md`'s
+- **A Markdown-only scope.** `suite reusable --base <base-ref>` also accepts one, as `test-selection.md`'s
   **A Markdown-only scope** states, and writes no suite record.
 - **`**Rerun:**`.** `suite rerun <test-file> <triage-ref>` writes it at the tip. It refuses a tip that already carries
   a record, and replaces a record for another tip. `suite reusable` accepts a red record at that tip once the
@@ -215,7 +214,8 @@ stopped.
   failed` prints `<test-file>... @ <sha>`, or nothing on a ledger with no record. Review's red evidence reads it
   (`review-scope-mode.md`'s `### 4.2 Red evidence`).
 
-**The waiver line.** Applies to `**Waived:**` (ADR 0349, INV-0274).
+**The waiver line.** Applies to `**Waived:**`. A **Suite waiver** is the operator's recorded answer that one commit goes
+on without a green local full-suite result. It never covers a named check (`test-selection.md`'s `## CI`).
 
 - **Writing it.** `suite waive <ship|review> <commit> --ending red|denied|unfinished [--failed <test-file>]... --root
   <run-root>` writes it, with the operator's words on stdin through a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`), or
@@ -238,7 +238,7 @@ stopped.
 
 **The check.** Applies to every start of a step on a run root that holds a `ledger.md`, at the place the step's own
 procedure names, and to a plan revision before its first publish (`plan-revise.md`'s **The publish before the writes**). It
-says whether another machine moved this run on (ADR 0354). Read the anchor's body with the store's
+says whether another machine moved this run on. Read the anchor's body with the store's
 own `## Run state` read call, decoded straight to a `mktemp` file, `<anchor-body-file>`. Then run the call below with
 the Bash tool's `timeout` set to 600000, and act on its first line:
 
@@ -351,7 +351,7 @@ command made.
    empty output.
 
 **A publish over a newer plan.** Applies where `publish` refuses because the anchor shows a plan revision, or a step of
-one, that this run does not hold (ADR 0356). Another machine revised the plan while this command ran, and the anchor stays
+one, that this run does not hold. Another machine revised the plan while this command ran, and the anchor stays
 as that machine wrote it. The command itself goes on and ends as **Best-effort** states. The next start of a step follows
 the anchor (`## Following a run another machine moved on`). The anchor sync and each anchor tick refuse on the same
 comparison (`dod-ticks.md`'s **An older plan**).

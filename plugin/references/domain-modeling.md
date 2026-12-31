@@ -175,7 +175,15 @@ line where that decision lives, and never leave the store holding two contradict
   stands unchanged, its `Considered options` included.
 - **A qualified ADR is amended, never edited.** Write the amending ADR, which carries the qualification and names what
   it amends. Leave the amended one's `**Status:**` at `Accepted`. Add an `**Amended by:**` pointer with the bolded key
-  opening its own line, off the status line. The amended ADR's own text stands unchanged; the live example,
-  `docs/adr/0004-plan-append-semantics.md`, wraps its pointer across three lines.
+  opening its own line, off the status line. The amended ADR's own text stands unchanged. A long pointer wraps:
+
+  ```markdown
+  **Status:** Accepted
+
+  **Amended by:** [ADR NNNN](NNNN-<slug>.md), which limits the
+  retry rule to idempotent requests. Every other request fails
+  on its first error.
+  ```
+
 - **A deferred non-goal a later plan of the same feature builds is revised in place.** Rewrite or remove its line in
   the epic's non-goals, so the epic never holds a non-goal contradicting its own criteria.

@@ -19,8 +19,8 @@ at the tip (`git show <tip>:docs/agents/verification.md`) and decide:
   --root <run-root>` first. `<base-ref>` is `refs/remotes/<remote>/<base>`, or the local `refs/heads/<base>` where
   `scope.js config remote` prints `absent`, the ref ship passes. `<base>` is the value `scope.js config base` prints,
   `absent` reading as `main`, and one with a remote's prefix takes `scope-branch.md`'s **A remote's prefix**.
-  - **Exit 0 on `no full run needed: only Markdown changed`** → a **Markdown-only scope** (CONTEXT.md): run no test and
-    write no record.
+  - **Exit 0 on `no full run needed: only Markdown changed`** → a **Markdown-only scope** (`test-selection.md`'s
+    **A Markdown-only scope**): run no test and write no record.
   - **Exit 0 on any other line** → run no test. The report names the evidence the verb accepted.
   - **Exit 1** → take **The one run**.
 - **The one run** → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test full` once in the scopetree on the tip,
@@ -28,7 +28,7 @@ at the tip (`git show <tip>:docs/agents/verification.md`) and decide:
   `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" suite set <green|red> <tip> --root <run-root>`. On red, where the run's
   own output ran to its end and names test files and no failure outside them (`test-selection.md`'s `## The recorded
   rerun` step 1), also write `scope.js suite failed <file>... --root <run-root>` from the scopetree.
-- **A run a signal ended, or one that never started** → it carries no verdict (INV-0009): write no record and name
+- **A run a signal ended, or one that never started** → it carries no verdict: write no record and name
   the stop in the report.
 
 A red result never blocks this handoff: the scope review reads it as red evidence, and its fix loop closes it unless

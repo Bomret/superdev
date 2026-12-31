@@ -55,14 +55,13 @@ next, and the block carries that answer.
 most one successor, from the list below. Its own skill names the exit that starts.
 
 - implement starts review, review starts document, and document starts submit-pr.
-- document starts review once per run, on its untick exit, when a doc commit of its own broke a line a scope review had met or it recorded a related defect (INV-0229, INV-0249). At `submitted` that review start takes precedence over the ship start.
+- document starts review once per run, on its untick exit, when a doc commit of its own broke a line a scope review had met or it recorded a related defect. At `submitted` that review start takes precedence over the ship start.
 - submit-pr and a document pass at `submitted` start ship on the yes to their ship question, or with no question where `scope.js consent` reads `quoted` on an attended run, and submit-pr also starts it with `--unattended` where `scope.js afk consent` covers its scope.
 - ship starts verify-ship or wrap-up on those routes, and verify-ship starts wrap-up at its settled exit.
 
 **The repair loop at `submitted`.** Applies to a scope at `submitted`, after a ship refusal. Each start of ship there
 asks `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root>` first, and starts only on `carried`, `typed`, `quoted`, or `yes` in
-an attended run. Under `--conducted` the loop starts no ship and relays the ship question as a relayed stop instead
-(INV-0221).
+an attended run. Under `--conducted` the loop starts no ship and relays the ship question as a relayed stop instead.
 
 - **Review** → starts document when it unticked the `docs` line, and ship otherwise.
 - **Document** → starts ship when this pass unticked no line and left no unresolved entry and no related defect.
@@ -80,7 +79,7 @@ exit prints its Next block and starts nothing.
 **A typed command.** Applies to a chain command the operator typed on a live scope. It chains on from there, exactly
 as one its predecessor started.
 
-**A start by dispatch.** Applies to every start: each successor runs as a step agent (`step-dispatch.md`, ADR 0333).
+**A start by dispatch.** Applies to every start: each successor runs as a step agent (`step-dispatch.md`).
 The start is the main loop's foreground dispatch of `superdev:<step>-step`, with the arguments the starter's marker
 or Next block carries and the failure rules `step-dispatch.md`'s `## The marker` states, and it calls no Skill tool.
 

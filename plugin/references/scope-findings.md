@@ -29,7 +29,7 @@ is never a stage value and never a failure of the code. Two shapes occur:
   denial, with no cap.
 - `block implementer` → an unattended denied authoring dispatch blocks.
 - `block unknown-tier`, `block authored`, `block second-denial` → an unattended denied verification dispatch blocks, per
-  `scope-mode.md`'s `## Unattended`: the tier is unknown (INV-0056), the controller authored what the pass verifies (a
+  `scope-mode.md`'s `## Unattended`: the tier is unknown, the controller authored what the pass verifies (a
   lite run, or a full run with a `docs` or `mechanical` row; never a `slice-reviewer`, which verifies a slice a
   dispatched implementer built), or the run's second denial since the last reset arrived, which for
   `final-reviewer` and `test-reviewer` is the second of that kind.
@@ -78,15 +78,15 @@ already on the line is recorded once:
 - A run with nothing to report carries no such line.
 - An ad-hoc run, with no run root, reports the degraded pass in its own output and writes nothing.
 
-**A suite waiver's bullet.** Applies to every **Suite waiver** (CONTEXT.md) the operator gives. `scope.js suite waive`
-writes one `**Degraded:**` bullet beside the waiver line (`run-state.md`'s **The waiver line**), and no gate reads it.
+**A suite waiver's bullet.** Applies to every **Suite waiver** the operator gives (`run-state.md`'s **The waiver line**).
+`scope.js suite waive` writes one `**Degraded:**` bullet beside the waiver line, and no gate reads it.
 You hand the verb how the run ended, each failed test file you know, and the operator's words as they typed them, after
 you replace each name `neutral-text.md`'s **The wording** rules out in a quoted text. The bullet never
 counts as a refused dispatch.
 
 ## The after-step check
 
-**The pair.** Applies to every `superdev:implementer` dispatch the main loop or a step agent makes on a live run, at either tier, and to every resume message that continues one: a slice dispatch, a slice fix dispatch, and a scope review's fix or closing batch dispatch (INV-0256, ADR 0334). It applies as well to every step agent dispatch the main loop makes (`step-dispatch.md`'s `## The dispatch`), whose id is `<step>-step`. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" check baseline --dispatch <id> --session <main session> --root <run-root>` before the dispatch, and `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" check after --dispatch <id> --session <main session> --root <run-root>` once the agent has returned. `<main session>` is the term `step-dispatch.md` defines, and a step agent passes the one its dispatch carries. `<id>` is unique to the dispatch, such as `<slice id>-build`, `<slice id>-fix-<n>`, `review-fix-<n>`, `batch-<n>`, or `<step>-step`, with `-<n>` after it on the `n`th resumed dispatch of that step. Parallel dispatches each take a pair of their own.
+**The pair.** Applies to every `superdev:implementer` dispatch the main loop or a step agent makes on a live run, at either tier, and to every resume message that continues one: a slice dispatch, a slice fix dispatch, and a scope review's fix or closing batch dispatch. It applies as well to every step agent dispatch the main loop makes (`step-dispatch.md`'s `## The dispatch`), whose id is `<step>-step`. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" check baseline --dispatch <id> --session <main session> --root <run-root>` before the dispatch, and `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" check after --dispatch <id> --session <main session> --root <run-root>` once the agent has returned. `<main session>` is the term `step-dispatch.md` defines, and a step agent passes the one its dispatch carries. `<id>` is unique to the dispatch, such as `<slice id>-build`, `<slice id>-fix-<n>`, `review-fix-<n>`, `batch-<n>`, or `<step>-step`, with `-<n>` after it on the `n`th resumed dispatch of that step. Parallel dispatches each take a pair of their own.
 
 - Each change to the main checkout, its git configuration or hooks, its refs, or its worktree list that no live run made becomes one `**Degraded:**` bullet that reads as observed during the dispatch. The bullet names every other live Claude Code session working in a worktree of the repository at the baseline or at the check, or whose listing row has no working directory, or states that none was live, or names the moment whose session list could not be read, stating that none was live at the readable moment that named nobody. A tag added since the baseline is no change. The verb writes the bullet and exits 0, and the chain goes on. The line it prints gives the exact path and session name where the bullet words them (`neutral-text.md`'s `## The rule`).
 - A `not checked <reason>` line also becomes a bullet. It is no clean verdict.
@@ -126,9 +126,9 @@ Clearing is wholesale, never per bullet. On a ledger with no such line it succee
 
 **What defers.** Applies to a review finding at the scope review's fix loop or the full tier's per-slice loop. A
 finding that states an enhancement (`## Related defects`'s **A defect or an enhancement**) whose remedy adds a
-capability the Definition of Done never named is a **deferred finding** (INV-0250).
+capability the Definition of Done never named is a **deferred finding**.
 
-- It holds no stage, starts no fix loop, and gets no triage record (ADR 0361). Its bullet carries it into the pull
+- It holds no stage, starts no fix loop, and gets no triage record. Its bullet carries it into the pull
   request and the run's report.
 - A verdict whose only remaining findings are deferred counts as clean.
 
@@ -268,7 +268,7 @@ the answer alone:
 
 **The relation test.** Applies to every real defect a run meets that no slice of it covers, whoever meets it: an
 implementer's report, a reviewer's, a doc pass, a merge, or your own loop. The defect is a **related defect** when any
-of these holds (ADR 0325):
+of these holds:
 
 1. it sits in code the scope's diff changes;
 2. it sits on a path the feature's changed code calls or is called by;
@@ -284,16 +284,15 @@ of these holds (ADR 0325):
 **A defect or an enhancement.** Applies to every finding a run weighs. A **defect** breaks a rule the repository, the
 intent, or the feature's contract already states: a wrong result, a crash, a broken guard, a stale contract. An
 **enhancement** is a capability no stated rule demands. A finding you cannot place counts as a defect. Only an
-enhancement defers (`## Deferred findings`, INV-0250).
+enhancement defers (`## Deferred findings`).
 
 **The grade.** Applies to every related defect, the moment you meet it, attended, unattended, or conducted alike. Grade
-it by `review-checklist.md`'s `## The effect rule` (INV-0249).
+it by `review-checklist.md`'s `## The effect rule`.
 
 - **Blocking** → **Capture a blocking related defect at once**.
 - **Harmless** → **A harmless related defect**.
 
-**Text the doc pass weighs.** Applies to what a doc pass meets under `doc-pass.md`'s **Descriptive text only** (ADR
-0347).
+**Text the doc pass weighs.** Applies to what a doc pass meets under `doc-pass.md`'s **Descriptive text only**.
 
 - **A stale text the pass corrects** → no related defect and no observation. Capture nothing.
 - **Prescriptive text the code contradicts** → the pass's report names it with `/superdev:plan`. Alone it is no related
@@ -325,10 +324,10 @@ conducted alike. Do both steps the moment you meet it, never at a handoff.
 **What the bullet does.** Applies to every `**Related:**` bullet. The scope review fixes it as a blocking finding, and
 resolves it once a re-review confirms the fix (`review-scope-mode.md`). While one stands, `scope.js stage set` holds
 `reviewed`, `documented-unreviewed`, `documented`, and `submitted`, and `/superdev:submit-pr` and `/superdev:ship`
-refuse, each naming `/superdev:review` (INV-0249). A related defect is never closed out by its triage record alone.
+refuse, each naming `/superdev:review`. A related defect is never closed out by its triage record alone.
 
 **A harmless related defect.** Applies to every related defect the effect rule grades harmless. It gets no triage record
-and no `**Related:**` bullet, holds no stage, and restarts no review (ADR 0361). Read the `batch` line of `node
+and no `**Related:**` bullet, holds no stage, and restarts no review. Read the `batch` line of `node
 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" findings list --root <run-root>`.
 
 - **`batch absent` or `batch open`** → log it: pipe one line that names the defect and where it stands through a quoted
@@ -376,8 +375,8 @@ dispatched agent reports what it met, and the controller decides.
 
 - The controller's own observations are in scope too, from the merges it runs and the reports it reads.
 - A failing test in red evidence the scope review reads is that review's blocking finding and joins its fix list, even
-  when the scope did not cause it. A red suite record the operator set aside with a review **Suite waiver** (CONTEXT.md)
-  raises no finding. Neither is an observation.
+  when the scope did not cause it. A red suite record the operator set aside with a review **Suite waiver**
+  (`run-state.md`'s **The waiver line**) raises no finding. Neither is an observation.
 
 **`/superdev:plan` writes one too.** Applies to a defect plan's interview finds that the relation test finds unrelated
 to this scope, whose fix goes **later** (`skills/plan/SKILL.md` §1). The same coverage test holds, and every capture
