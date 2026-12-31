@@ -983,6 +983,24 @@ test('A published abort ends the revision on the machine that began it and on on
   }
 });
 
+const MAIN = '11111111-2222-4333-8444-555555555555';
+const PLAN = JSON.stringify({ envelope: {}, dod: 'x', writes: [{ item: 'create 03' }, { item: 'edit 02' }] });
+// What `follow --apply` prints on the machine `repo`, whatever its verdict.
+const followOn = (repo, body) => cli(repo, ['follow', '--root', rootOf(repo), '--remote', 'origin', '--apply'], { input: body }).stdout;
+const held = (repo) => cli(repo, ['step', 'set', 'review', '--root', rootOf(repo)]).status !== 0;
+
+test('A state published from before a revision began ends that revision on no machine, its record lost or not.', () => {
+  const f = fixture();
+  const older = publish(f.b);
+  reviseOn(f.b, { finish: false });
+  assert.match(followOn(f.a, publish(f.b)), /^followed implementing$/m);
+  assert.strictEqual(followOn(f.a, older), 'current\n', 'the machine that followed the revision');
+  assert.ok(held(f.a));
+  fs.rmSync(path.join(rootOf(f.b), 'revision.json'));
+  assert.strictEqual(followOn(f.b, older), 'current\n', 'the machine that began it and lost its record');
+  assert.ok(held(f.b));
+});
+
 test('A base documented as origin/upstream/main is the branch upstream/main of origin, which holds the work landed on it.', () => {
   const f = fixture();
   const sha = commit(f.scopetree, 'own.md');

@@ -223,7 +223,8 @@ test('An abort ends a revision that wrote nothing, lets the next step start, and
   ok(begin(s));
   ok(on(s, ['revise', 'plan'], PLAN));
   assert.strictEqual(ok(on(s, ['revise', 'abort'])), 'aborted');
-  assert.doesNotMatch(read(s), /Revision/);
+  assert.doesNotMatch(read(s), /^\*\*Revision:/m);
+  assert.match(ok(on(s, ['get', 'revisions'])), /^begun ([0-9a-f]{8}), aborted \1$/);
   assert.match(ok(on(s, ['lock'])), /^proceed/);
   step(s, 'set', 'implement');
   refused(on(s, ['revise', 'abort']), /no plan revision/);

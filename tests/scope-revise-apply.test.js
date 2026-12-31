@@ -329,14 +329,15 @@ test('A write cut off before the ledger leaves the revision unfinished, and the 
   fs.writeFileSync(ledger, old);
   assert.strictEqual(f2(cut, ['step', 'set', 'implement']), false, 'the revision still stands');
   apply(cut, envelope);
-  const plain = (f) => fs.readFileSync(path.join(f.root, 'ledger.md'), 'utf8').replaceAll(f.range, 'R');
+  // Each run's revision has an id of its own.
+  const plain = (f) => fs.readFileSync(path.join(f.root, 'ledger.md'), 'utf8').replaceAll(f.range, 'R').replace(/(begun|finished) [0-9a-f]{8}/g, '$1 ID');
   assert.strictEqual(plain(cut), plain(whole));
   assert.strictEqual(dodOf(cut), dodOf(whole));
   assert.strictEqual(fs.readFileSync(path.join(cut.root, 'reports', '02', 'progress.md'), 'utf8'), `dispatch: a\ndispatch: plan revision ${started}\n`);
 });
 const f2 = (f, argv) => f.on(argv).ok;
 
-test('The revision count and the revised line are published and adopted, and a damaged one is refused.', () => {
+test('The history of revisions and the revised line are published and adopted, and a damaged one is refused.', () => {
   const f = run();
   ok(f.on(['slice', '02', 'in-progress']));
   begin(f);
@@ -349,8 +350,10 @@ test('The revision count and the revised line are published and adopted, and a d
   };
   const [other, r] = adopt(body);
   ok(r);
-  assert.deepStrictEqual([get(other, 'revisions'), get(other, 'revised')], ['1', '02']);
-  assert.strictEqual(adopt(body.replace('**Revisions:** 1', '**Revisions:** many'))[1].ok, false);
+  assert.deepStrictEqual([get(other, 'revisions'), get(other, 'revised')], [get(f, 'revisions'), '02']);
+  assert.match(get(other, 'revisions'), /^begun ([0-9a-f]{8}), finished \1/);
+  assert.match(adopt(body.replace('**Revisions:** begun', '**Revisions:** many'))[1].err, /\*\*Revisions:\*\*/);
+  assert.match(adopt(body.replace(/, finished .*/, ''))[1].err, /disagree/, 'a standing revision needs its line');
   assert.strictEqual(adopt(body.replace('**Revised:** 02', '**Revised:** ../x'))[1].ok, false);
 });
 

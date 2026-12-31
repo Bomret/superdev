@@ -15,10 +15,10 @@
 // earlier state of the branch. Every call on a run whose own stage is `shipped` removes its pending fetch, which nothing
 // else would end.
 //
-// The count of finished plan revisions decides before the stage (ADR 0356): the side with the higher `**Revisions:**` count is
-// the later one, and at equal counts the side with a standing `**Revision:**` line. A local line with no record in `revision.json`
-// came from the anchor, so a published state at the same count without it is the later one: the revision was aborted. A run this
-// machine revised is `diverged` once the older plan was submitted or shipped elsewhere.
+// The history of plan revisions decides before the stage (ADR 0356, `revision-history.js`): the side whose history goes on from the
+// other's is the later one. A published state that lacks a revision this machine holds is therefore the older one, and a revision
+// ends here only where the published history shows its end. Two machines that each revised the plan are `diverged`, and so is a
+// run this machine revised once the older plan was submitted or shipped elsewhere.
 //
 // `--apply` acts on `behind` and on `over shipped` and prints `followed <stage>` with the path the old ledger is kept at. It
 // prints `held` and changes nothing while another live session holds the run lock. It takes each criterion's verdict from the anchor
@@ -48,7 +48,7 @@ const { clearPending, isPending } = require('./fetch-pending.js');
 const { localSlices } = require('./slice-branches.js');
 const { knownTips, confirmedTips } = require('./push-record.js');
 const { hasRunState, readPublished, writeAdopted } = require('./run-state.js');
-const { readRecord } = require('./revision.js');
+const { historyOf, compareHistories, finishedCount } = require('./revision-history.js');
 const { readLock, lockJudge } = require('./run-lock.js');
 const { checkRun } = require('./run-check.js');
 const { withRunLock, writeSealed } = require('./run-digest.js');
@@ -58,10 +58,6 @@ const { dodCriterionLines } = require('./dod-line.js');
 const { checkDodWritten } = require('./dod-gate.js');
 
 const STOP_EXIT = 3;
-
-// How many plan revisions the ledger `lines` counts as finished, and a half more while one stands.
-const revisionsOf = (lines) => Number(getHeader(lines, 'Revisions') || 0);
-const revisionRank = (lines) => revisionsOf(lines) + (getHeader(lines, 'Revision') === null ? 0 : 0.5);
 
 const rowIds = (lines) => tableRowIndexes(lines).map((i) => splitRow(lines[i])[0]);
 
@@ -156,14 +152,11 @@ function compare(cwd, root, remote, ledger, published) {
   const heldHere = (name) => heldBy(cwd, tips.get(name), judged.has(name) ? [judged.get(name)] : [...judged.values()]);
   const news = wanted.filter((name) => !ownTip(name) && !heldHere(name));
   const stage = getHeader(ledger, 'Stage');
-  // A line this machine only followed, with no record of its own, ended in an abort once the published state lacks it.
-  const standing = getHeader(ledger, 'Revision');
-  const aborted = standing !== null && getHeader(published.lines, 'Revision') === null
-    && revisionsOf(ledger) === revisionsOf(published.lines) && readRecord(root, standing) === null;
-  const revised = aborted ? 1 : Math.sign(revisionRank(published.lines) - revisionRank(ledger));
-  const later = revised > 0 || (revised === 0 && stage !== published.stage && stageMoveAllowed(stage, published.stage));
-  const overtaken = revised < 0 && ['submitted', 'shipped'].includes(published.stage);
-  if (!later && !overtaken && !news.length) return { word: 'current', details: [] };
+  const [mine, theirs] = [ledger, published.lines].map(historyOf);
+  const revised = compareHistories(mine, theirs);
+  const later = ['later', 'aborted'].includes(revised) || (revised === 'same' && stage !== published.stage && stageMoveAllowed(stage, published.stage));
+  const overtaken = revised === 'earlier' && ['submitted', 'shipped'].includes(published.stage);
+  if (!later && !overtaken && revised !== 'apart' && !news.length) return { word: 'current', details: [] };
 
   const shipped = published.stage === 'shipped';
   let base;
@@ -188,14 +181,15 @@ function compare(cwd, root, remote, ledger, published) {
   const work = [...own, ...trees.flatMap((t) => treeWork(t, pending ? tips.get(t.branch) : null))];
   const details = [
     ...(stage === published.stage ? [] : [`stage ${stage} here, ${published.stage} published`]),
-    ...(revisionsOf(ledger) === revisionsOf(published.lines) ? [] : [`revisions ${revisionsOf(ledger)} here, ${revisionsOf(published.lines)} published`]),
-    ...(revised > 0 && getHeader(published.lines, 'Revision') !== null ? ['a plan revision was begun elsewhere'] : []),
-    ...(aborted ? ['the plan revision was aborted elsewhere'] : []),
+    ...(finishedCount(mine) === finishedCount(theirs) ? [] : [`revisions ${finishedCount(mine)} here, ${finishedCount(theirs)} published`]),
+    ...(revised === 'later' && getHeader(published.lines, 'Revision') !== null ? ['a plan revision was begun elsewhere'] : []),
+    ...(revised === 'aborted' ? ['the plan revision was aborted elsewhere'] : []),
+    ...(revised === 'apart' ? ['this machine and another one each revised the plan'] : []),
     ...work,
     ...news.map((name) => `remote ${name} ${tips.get(name)}`),
   ];
   // A later stage here is a record the remote lacks, as a commit of its own is.
-  const ownStage = revised < 0 || (stage !== published.stage && !later);
+  const ownStage = ['earlier', 'apart'].includes(revised) || (stage !== published.stage && !later);
   return { word: work.length || ownStage ? 'diverged' : shipped ? 'over' : 'behind', stage: published.stage, details, tips, judged };
 }
 
@@ -267,13 +261,14 @@ function adoptPublished(root, judged, { stage, lines }, body) {
     // No approval given before the switch may merge what the other machine made (INV-0117).
     if (!appendTrace(root, { kind: 'consent', op: 'withdraw' })) fail('follow: the run trace cannot be written, so an earlier merge consent would stand; the run stays as it was');
     // Nor may an unattended batch's consent, where the other machine revised the plan (INV-0281).
-    if (revisionRank(lines) > revisionRank(judged) && !appendTrace(root, { kind: 'revision', op: 'begin' })) fail('follow: the run trace cannot be written; the run stays as it was');
+    const [mine, theirs] = [judged, lines].map(historyOf);
+    if (compareHistories(mine, theirs) === 'later' && !appendTrace(root, { kind: 'revision', op: 'begin' })) fail('follow: the run trace cannot be written; the run stays as it was');
     // The documentation pass lists the documents it judged current here, for the state before the switch.
     fs.rmSync(path.join(root, 'docs-current'), { force: true });
     const dod = readPresent(path.join(root, 'dod.md'), 'utf8');
     // A finished revision opened criteria again, so a verdict the anchor lacks ends here too. The criteria stay the file's,
     // because the anchor can hold the lines of other repositories.
-    if (dod !== null) writeSealed(root, 'dod.md', 'dod', mergeDod(dod, dodCriterionLines(body, 'anchor body', 'read').join('\n'), { reopen: revisionsOf(lines) > revisionsOf(judged) }).text);
+    if (dod !== null) writeSealed(root, 'dod.md', 'dod', mergeDod(dod, dodCriterionLines(body, 'anchor body', 'read').join('\n'), { reopen: finishedCount(theirs) > finishedCount(mine) }).text);
     writeAdopted(root, lines, shipped);
     return kept;
   });

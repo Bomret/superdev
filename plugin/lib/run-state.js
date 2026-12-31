@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { fail } = require('./refusal.js');
 const { checkSliceId, SLICE_STATUSES, STAGES, APPENDED_HEADERS, headerRe, ledgerPath, readLines, splitLines, writeLines, getHeader, readBullets, tableRowIndexes, splitRow } = require('./ledger.js');
+const { historyOf } = require('./revision-history.js');
 const { maskFencedLines } = require('./md-sections.js');
 const { validateLabel, STEPS } = require('./ledger-lifecycle.js');
 const { checkDocsValue, checkPrValue, checkDeployValue } = require('./ledger-records.js');
@@ -128,7 +129,7 @@ function adoptLines(root, body, shipped = false) {
   }
   const raw = (name) => { const m = payload.map((l) => l.match(headerRe(name))).find(Boolean); return m ? m[1].trim() : null; };
   if (raw('Revision') && Number.isNaN(Date.parse(raw('Revision')))) fail('run-state payload\'s **Revision:** line holds no time');
-  if (raw('Revisions') && !/^\d{1,9}$/.test(raw('Revisions'))) fail('run-state payload\'s **Revisions:** line holds no count');
+  historyOf(payload);
   if (raw('Revised') && raw('Revised').split(', ').some((id) => !sliceIds.includes(id))) fail('run-state payload\'s **Revised:** line names an id its slice table does not hold');
   if (raw('PR')) checkPrValue(raw('PR'));
   if (raw('Docs')) checkDocsValue(raw('Docs'));

@@ -4,11 +4,10 @@
 // `revise check` and `revise apply` are in `revise-apply.js`.
 //
 // A revision stands while the ledger holds `**Revision:** <started at, UTC>`. Its local record, `<run-root>/revision.json`, is
-// `{ started, elsewhere?, plan, states }`: `started` the value of that line, `elsewhere` true where the revision began on another
-// machine, `plan` the approved plan or null, and `states` each write's `{ state, ref? }` by its item, an absent one being open.
-// `begin` writes the record and the published run state carries the line alone, so a line with no record of its start came
-// from another machine or lost its record, and what it wrote to the store is unknown. `follow` reads the record too, to end a line
-// another machine aborted.
+// `{ id, elsewhere?, plan, states }`: `id` the one of the last entry of the revision history (`revision-history.js`), `elsewhere` true
+// where the revision began on another machine, `plan` the approved plan or null, and `states` each write's `{ state, ref? }` by its
+// item, an absent one being open. `begin` writes the record and the published run state carries the ledger's lines alone, so a
+// revision with no record of its id came from another machine or lost its record, and what it wrote to the store is unknown.
 
 const fs = require('fs');
 const path = require('path');
@@ -16,6 +15,7 @@ const { fail, readPresent } = require('./refusal.js');
 const { takeOption } = require('./options.js');
 const { SESSION_ID_RE } = require('./session-transcript.js');
 const { headerRe, getHeader, insertHeader, readLines, writeLines } = require('./ledger.js');
+const { lastId, addEntry } = require('./revision-history.js');
 const { appendTrace, readRunTrace } = require('./trace-log.js');
 const { withRunLock } = require('./run-digest.js');
 const { writeFileAtomic } = require('./atomic-write.js');
@@ -30,8 +30,8 @@ const RECORD = 'revision.json';
 const REVISABLE = ['planned', 'implementing', 'merged', 'reviewed', 'documented-unreviewed', 'documented'];
 const REMEDY = 'plan a new feature that waits on this one instead';
 
-// The local record of the revision that began at `started`, or null.
-function readRecord(root, started) {
+// The local record of the revision that stands in the ledger `lines`, or null.
+function readRecord(root, lines) {
   const text = readPresent(path.join(root, RECORD), 'utf8');
   if (text === null) return null;
   let record;
@@ -40,15 +40,15 @@ function readRecord(root, started) {
   } catch {
     fail(`revise: ${path.join(root, RECORD)} is damaged (not JSON); the writes it recorded are unknown`);
   }
-  return record && record.started === started ? record : null;
+  return record && record.id === lastId(lines) ? record : null;
 }
 const writeRecord = (root, record) => writeFileAtomic(path.join(root, RECORD), JSON.stringify(record, null, 2) + '\n');
 
-// The start of the standing revision, or a refusal.
+// The ledger's lines while a revision stands, or a refusal.
 function standing(root, verb) {
-  const started = getHeader(readLines(root), 'Revision');
-  if (started === null) fail(`revise ${verb}: no plan revision stands on this run`);
-  return started;
+  const lines = readLines(root);
+  if (getHeader(lines, 'Revision') === null) fail(`revise ${verb}: no plan revision stands on this run`);
+  return lines;
 }
 
 // Why the lock `held` stops `session`, or null. A run whose last step record is a block has stopped, and a fresh lock with neither a
@@ -98,7 +98,7 @@ function begin(cwd, root, args) {
     const started = getHeader(lines, 'Revision');
     if (started !== null) {
       takeLock(root, judge, session);
-      return [`resumed ${started}${readRecord(root, started) ? '' : ' no-record'}`];
+      return [`resumed ${started}${readRecord(root, lines) ? '' : ' no-record'}`];
     }
     const records = readRunTrace(root);
     const kinds = [...standingKinds(records), ...(activePending(records) ? ['waiting'] : [])];
@@ -107,7 +107,7 @@ function begin(cwd, root, args) {
     if (!appendTrace(root, { kind: 'consent', op: 'withdraw' }) || !appendTrace(root, { kind: 'revision', op: 'begin' })) {
       fail('revise begin: the run trace cannot be written, so an earlier merge consent would stand; no revision began');
     }
-    writeRecord(root, { started: now, plan: null, states: {} });
+    writeRecord(root, { id: addEntry(lines, 'begun'), plan: null, states: {} });
     writeLines(root, insertHeader(lines, 'Revision', now));
     takeLock(root, judge, session);
     return ['begun', ...(kinds.length ? [`ended ${kinds.join(', ')} consent`] : []), ...(batch ? ['ended the unattended batch consent for this run'] : [])];
@@ -143,8 +143,8 @@ function parsePlan(text) {
 function storePlan(root, stdin) {
   const plan = parsePlan(stdin);
   withRunLock(root, () => {
-    const started = standing(root, 'plan');
-    const record = readRecord(root, started) || { started, elsewhere: true, states: {} };
+    const lines = standing(root, 'plan');
+    const record = readRecord(root, lines) || { id: lastId(lines), elsewhere: true, states: {} };
     const lost = Object.keys(record.states).find((item) => !plan.writes.some((w) => w.item === item));
     if (lost !== undefined) fail(`revise plan: the item "${visible(lost)}" has a started write, so the new plan must keep it`);
     writeRecord(root, { ...record, plan });
@@ -194,13 +194,14 @@ function clearLocal(root) {
 // `revise abort`: ends a revision that wrote nothing to the store.
 function abort(root) {
   withRunLock(root, () => {
-    const started = standing(root, 'abort');
-    const record = readRecord(root, started);
+    const lines = standing(root, 'abort');
+    const record = readRecord(root, lines);
     if (record === null) fail('revise abort: this machine holds no record of the revision, so what it wrote to the store is unknown; finish it with /superdev:plan and Revise');
     if (record.elsewhere) fail('revise abort: the revision began on another machine, so what it wrote to the store is unknown; finish it with /superdev:plan and Revise');
     const touched = Object.entries(record.states).map(([item, { state }]) => `${visible(item)} (${state})`);
     if (touched.length) fail(`revise abort: the revision has written to the store: ${touched.join(', ')}; finish it with /superdev:plan and Revise`);
-    writeLines(root, readLines(root).filter((l) => !headerRe('Revision').test(l)));
+    addEntry(lines, 'aborted');
+    writeLines(root, lines.filter((l) => !headerRe('Revision').test(l)));
     clearLocal(root);
   });
   console.log('aborted');
@@ -218,4 +219,4 @@ function verbRevise(cwd, root, args, stdin) {
   return sub === 'writes' ? writes(root) : abort(root);
 }
 
-module.exports = { verbRevise, clearLocal, readRecord };
+module.exports = { verbRevise, clearLocal };

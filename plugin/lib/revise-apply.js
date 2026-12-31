@@ -20,6 +20,7 @@ const { parseDodLineReadings, renderJudgedLine, collapseWhitespace, dodSectionRa
 const { withRunLock, writeSealed } = require('./run-digest.js');
 const { appendTrace } = require('./trace-log.js');
 const { clearLocal } = require('./revision.js');
+const { addEntry } = require('./revision-history.js');
 const { readBack, visible } = require('./printable.js');
 
 // What a revision ends: each says that work was judged against the old plan. `Revised` is written anew.
@@ -174,12 +175,10 @@ function newLedger(lines, envelope, { table, revised }) {
   const at = rows.length ? rows[0] : lines.findLastIndex((l) => l.trim().startsWith('|')) + 1;
   const kept = lines.filter((_, i) => !rows.includes(i));
   kept.splice(at, 0, ...table.map(sliceRow));
+  addEntry(kept, 'finished');
   const next = kept.filter((l) => !ENDED.some((name) => headerRe(name).test(l)));
   if (getHeader(next, 'Stage') !== 'planned') setHeader(next, 'Stage', 'implementing');
   setHeader(next, 'Anchor', anchorLine(envelope.anchor));
-  const count = String(Number(getHeader(next, 'Revisions') || 0) + 1);
-  if (getHeader(next, 'Revisions') === null) insertHeader(next, 'Revisions', count);
-  else setHeader(next, 'Revisions', count);
   if (revised.length) insertHeader(next, 'Revised', revised.join(', '));
   return next;
 }
