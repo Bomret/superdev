@@ -164,6 +164,7 @@ test('Any sign of a start keeps a slice from being dropped, whatever its row and
     'a slicetree': (f) => fs.mkdirSync(path.join(f.root, 'slicetrees', '03'), { recursive: true }),
     'a progress log': (f) => { fs.mkdirSync(path.join(f.root, 'reports', '03'), { recursive: true }); fs.writeFileSync(path.join(f.root, 'reports', '03', 'progress.md'), 'x\n'); },
     'a commit on the scope branch': (f) => commit(f, 'three.txt', 'feat(alpha): start three (#13)'),
+    'a pushed tip on record': (f) => fs.writeFileSync(path.join(f.root, 'pushed-tips.json'), JSON.stringify({ 'slice/alpha/03': [git(f.top, 'rev-parse', 'HEAD')] })),
     'a blocked row': (f) => ok(f.on(['slice', '03', 'blocked'])),
   };
   for (const [name, sign] of Object.entries(signs)) {
