@@ -181,6 +181,7 @@ cases.conduct = [[['conduct', 'classify', '--exit', '0'], conducted, () => asser
 const reviseRoot = path.join(tmp, 'revise-root');
 fs.mkdirSync(reviseRoot);
 fs.writeFileSync(path.join(reviseRoot, 'ledger.md'), '# Ledger\n\n**Stage:** implementing\n**Branch:** feat/r1\n**Revision:** 2026-01-01T00:00:00.000Z\n**Revisions:** begun 0a1b2c3d\n');
+fs.writeFileSync(path.join(reviseRoot, 'revision.json'), JSON.stringify({ id: '0a1b2c3d', plan: null, states: {} }));
 cases.revise = [[['revise', 'plan', '--root', reviseRoot], JSON.stringify({ envelope: {}, dod: '- [ ] x', writes: [{ item: 'a piped item' }] }),
   () => assert.match(cli(['revise', 'writes', '--root', reviseRoot]).stdout, /^open\ta piped item\t-$/m, 'revise plan stored the piped plan')],
 // revise published records that the piped anchor body shows that revision, which lets a write start.
