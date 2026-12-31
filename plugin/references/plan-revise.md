@@ -40,7 +40,9 @@ the store, and names its remedy.
    - **It holds a `ledger.md`** → take `run-state.md`'s `## Following a run another machine moved on`. Its stop, where both
      machines have moved the run, stops here too. So does a failed anchor read, and so does `unknown <reason>`: another
      machine can have replaced the revision or merged a slice since. Name the reason. The remedy is to start again once the
-     read or the remote answers.
+     read or the remote answers. Run `scope.js get revision` before and after. A time before and none after → the switch showed
+     that the revision that stood here has ended. Say so, and end the entry on `/superdev:implement <anchor reference>`. Another
+     revision needs a new start.
    - **None, and the anchor publishes a stage** → bring the run here first: `run-init.md`'s **Write the DoD** and **The
      adopt**, with its **The fetch**.
    - **None, no published stage, and every slice `todo` in the store** → a planned feature with no run here. Run §2's
