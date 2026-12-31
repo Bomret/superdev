@@ -139,15 +139,18 @@ function parsePlan(text) {
 }
 
 // `revise plan`: stores the approved plan. A second call replaces the texts and keeps each item's state, so it may leave out no item
-// whose write has started.
+// whose write has started. A machine with no record of the revision takes it over: the history gets a new entry, so the record of the
+// machine that began it matches no more once that machine follows.
 function storePlan(root, stdin) {
   const plan = parsePlan(stdin);
   withRunLock(root, () => {
     const lines = standing(root, 'plan');
-    const record = readRecord(root, lines) || { id: lastId(lines), elsewhere: true, states: {} };
+    const own = readRecord(root, lines);
+    const record = own || { id: addEntry(lines, 'taken'), elsewhere: true, states: {} };
     const lost = Object.keys(record.states).find((item) => !plan.writes.some((w) => w.item === item));
     if (lost !== undefined) fail(`revise plan: the item "${visible(lost)}" has a started write, so the new plan must keep it`);
     writeRecord(root, { ...record, plan });
+    if (own === null) writeLines(root, lines);
   });
 }
 

@@ -182,7 +182,7 @@ function compare(cwd, root, remote, ledger, published) {
   const details = [
     ...(stage === published.stage ? [] : [`stage ${stage} here, ${published.stage} published`]),
     ...(finishedCount(mine) === finishedCount(theirs) ? [] : [`revisions ${finishedCount(mine)} here, ${finishedCount(theirs)} published`]),
-    ...(revised === 'later' && getHeader(published.lines, 'Revision') !== null ? ['a plan revision was begun elsewhere'] : []),
+    ...(revised === 'later' && getHeader(published.lines, 'Revision') !== null ? [`a plan revision was ${theirs.at(-1).startsWith('taken ') ? 'taken over' : 'begun'} elsewhere`] : []),
     ...(revised === 'aborted' ? ['the plan revision was aborted elsewhere'] : []),
     ...(revised === 'apart' ? ['this machine and another one each revised the plan'] : []),
     ...work,

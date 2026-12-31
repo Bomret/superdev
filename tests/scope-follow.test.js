@@ -980,6 +980,9 @@ test('A published abort ends the revision on the machine that began it and on on
     if (takenOver) assert.deepStrictEqual(r.lines, ['current'], 'the plan stored here stands');
     else assert.match(r.out, /^followed implementing$/m);
     assert.strictEqual(step(f.a) === 0, !takenOver);
+    if (!takenOver) continue;
+    assert.match(ok(f.b, [...anchorOf(f), '--apply'], { input: publish(f.a) }), /^followed implementing$/m, 'the machine that aborted follows the takeover');
+    assert.notStrictEqual(step(f.b), 0);
   }
 });
 
@@ -999,6 +1002,24 @@ test('A state published from before a revision began ends that revision on no ma
   fs.rmSync(path.join(rootOf(f.b), 'revision.json'));
   assert.strictEqual(followOn(f.b, older), 'current\n', 'the machine that began it and lost its record');
   assert.ok(held(f.b));
+});
+
+test('A revision another machine took over is ended or finished by no record of the machine that began it.', () => {
+  const f = fixture();
+  const revise = (repo, args, opts) => cli(repo, ['revise', ...args, '--root', rootOf(repo)], opts);
+  reviseOn(f.b, { finish: false });
+  assert.strictEqual(revise(f.b, ['plan'], { input: PLAN }).status, 0);
+  assert.match(followOn(f.a, publish(f.b)), /^followed implementing$/m);
+  assert.strictEqual(revise(f.a, ['plan'], { input: PLAN }).status, 0);
+  for (const mark of ['writing', 'wrote']) assert.strictEqual(revise(f.a, [mark, 'create 03']).status, 0);
+  const body = publish(f.a);
+  assert.match(followOn(f.b, body), /^followed implementing$/m, 'the takeover is news to the first machine');
+  assert.match(revise(f.b, ['abort']).stderr, /holds no record of the revision/);
+  assert.match(revise(f.b, ['begin', '--session', MAIN]).stdout, /^resumed \S+ no-record$/m, 'a second start reads the store first');
+  assert.notStrictEqual(revise(f.b, ['writes']).status, 0);
+  assert.ok(held(f.b));
+  assert.strictEqual(followOn(f.a, body), 'current\n', 'the machine that took it over goes on');
+  assert.match(revise(f.a, ['writes']).stdout, /^landed\tcreate 03\t-$/m);
 });
 
 test('A base documented as origin/upstream/main is the branch upstream/main of origin, which holds the work landed on it.', () => {

@@ -4,18 +4,19 @@
 //
 // The line holds one entry per event, the oldest first, joined by `, `:
 //   `begun <id>`      a revision began.
+//   `taken <id>`      a machine with no local record of the standing revision took it over.
 //   `finished <id>`   it was applied.
-//   `aborted <id>`    it ended with nothing written to the store.
+//   `aborted <id>`    the machine that began it ended it with nothing written to the store.
 // An id is random, so two machines never write the same entry, and no comparison reads a clock. `finished` and `aborted` repeat the
-// id of the entry they follow. A revision stands exactly while the last entry is a `begun` one.
+// id of the entry they end. A revision stands exactly while the last entry is a `begun` or a `taken` one.
 
 const crypto = require('crypto');
 const { fail } = require('./refusal.js');
 const { getHeader, setHeader, insertHeader } = require('./ledger.js');
 
-const ENTRY_RE = /^(?:begun|finished|aborted) [0-9a-f]{8}$/;
+const ENTRY_RE = /^(?:begun|taken|finished|aborted) [0-9a-f]{8}$/;
 const idOf = (entry) => entry.split(' ')[1];
-const isStanding = (entry) => /^begun /.test(entry || '');
+const isStanding = (entry) => /^(?:begun|taken) /.test(entry || '');
 
 // The entries of the ledger `lines`, or a refusal where the line is damaged.
 function historyOf(lines) {
@@ -40,8 +41,12 @@ function addEntry(lines, kind) {
   return id;
 }
 
-// The ids of the revisions that ended with nothing changed, as either history shows.
-const abortedIds = (...histories) => new Set(histories.flat().filter((e) => e.startsWith('aborted ')).map(idOf));
+// The ids of the revisions that ended with nothing changed, as either history shows. A revision another machine took over goes on
+// there, so an abort on the machine that began it ends nothing.
+function abortedIds(...histories) {
+  const goesOn = (id) => histories.some((h) => h.some((e, i) => e === `begun ${id}` && i + 1 < h.length && h[i + 1] !== `aborted ${id}`));
+  return new Set(histories.flat().filter((e) => e.startsWith('aborted ')).map(idOf).filter((id) => !goesOn(id)));
+}
 
 // How the history `theirs` stands to `mine`. An aborted revision changed nothing, so it counts on neither side.
 //   `same`      both hold the same revisions.
@@ -51,7 +56,7 @@ const abortedIds = (...histories) => new Set(histories.flat().filter((e) => e.st
 //   `apart`     each holds a revision the other lacks.
 function compareHistories(mine, theirs) {
   const aborted = abortedIds(mine, theirs);
-  const [own, other] = [mine, theirs].map((entries) => entries.filter((e) => !aborted.has(idOf(e))));
+  const [own, other] = [mine, theirs].map((entries) => entries.filter((e) => !e.startsWith('aborted ') && !aborted.has(idOf(e))));
   if (own.some((e, i) => i < other.length && e !== other[i])) return 'apart';
   if (own.length !== other.length) return own.length < other.length ? 'later' : 'earlier';
   if (isStanding(mine.at(-1)) && aborted.has(idOf(mine.at(-1)))) return 'aborted';
