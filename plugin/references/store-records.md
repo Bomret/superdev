@@ -176,8 +176,8 @@ section owns the label a record carries or the directory it lives in, and the me
 ### What becomes one
 
 **What becomes one.** Applies to a ready **Intent** that `/superdev:brainstorm`, `/superdev:sweep`, or
-`/superdev:review-tests` hands off, and to a later **Chain link** `/superdev:plan` hands off. It becomes an **intent record** in the slice store. A draft intent
-never becomes one.
+`/superdev:review-tests` hands off, and to a later **Chain link** `/superdev:plan` hands off, one feature of a large plan cut into several
+(`plan-chain.md`). It becomes an **intent record** in the slice store. A draft intent never becomes one.
 
 - `/superdev:plan` offers it on any checkout and seeds its interview from it. It closes the record, or keeps it open
   while part of the intent is still unplanned.

@@ -12,8 +12,8 @@ record`), and what stays local when it cannot.
 - **`/superdev:brainstorm`** runs it when it sets `status: ready` in the intent file's frontmatter.
 - **`/superdev:sweep`** and an unchained **`/superdev:review-tests`** run it at their own handoff, once the intent file
   is written.
-- **`/superdev:plan`** runs it for each later **Chain link** of a cut it accepted, once the link's local file is
-  written (`references/plan-chain.md`'s `## The link records`).
+- **`/superdev:plan`** runs it for each later **Chain link** of a cut it accepted, one feature of that cut, once the
+  link's local file is written (`references/plan-chain.md`'s `## The link records`).
 
 **A draft never reaches the store.** Applies to an intent that is not ready. A brainstorm that stops while its file
 reads `status: draft` writes no record. A `--chained` review-tests run and every sweep leg write no intent anywhere,

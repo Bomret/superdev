@@ -1,8 +1,8 @@
 # Plan: chain
 
 The **chain** procedure of `/superdev:plan`: cut a large plan into a **Chain** of features at the breakdown, each with a
-pull request of its own. Plan the first feature, the first **Chain link**, as an ordinary scope, and hand every later
-link on as an intent record carrying a **Predecessor line** (`## The link records`). `skills/plan/SKILL.md` §5 reads this only when it proposes a cut, and §1 reads its last section only for a picked link.
+pull request of its own. A **Chain link** is one feature of a **Chain**. Plan the first link as an ordinary scope, and
+hand every later link on as an intent record carrying a **Predecessor line** (`## The link records`). `skills/plan/SKILL.md` §5 reads this only when it proposes a cut, and §1 reads its last section only for a picked link.
 No later command reads a chain: each link is an ordinary feature once a plan files its scope.
 
 ## The cut
