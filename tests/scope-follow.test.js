@@ -919,6 +919,27 @@ test('A machine at documented follows a revision finished elsewhere back to impl
   assert.deepStrictEqual(follow(f, body).lines, ['current']);
 });
 
+for (const [name, sibling, map] of [
+  ['one repository', '', '#2 API\n#3 API\n'],
+  ['several repositories', '- [x] Web shows it — #9 — met: there\n', '#2 API\n#3 API\n#9 Web\n'],
+]) {
+  test(`Following a finished revision on an anchor of ${name} takes the changed criteria of this repository, each with the published verdict, and no other line.`, () => {
+    const f = fixture();
+    const common = '- [ ] Reachable: it answers — scope (API)\n- [ ] Release risk: none — scope (API)\n';
+    const file = path.join(f.root, 'dod.md');
+    fs.writeFileSync(file, `## Definition of Done\n\n- [x] Kept — #2 — met: old\n- [x] Open again — #3 — met: old\n- [x] Moved — #2 — met: old\n- [x] Old words — #3 — met: old\n- [x] Gone — #3 — met: old\n${common}`);
+    reviseOn(f.b);
+    const own = `- [x] Kept — #2 — met: seen\n- [ ] Open again — #3\n- [ ] Moved — #3\n- [ ] New words — #3\n- [ ] Added — #3\n${common}`;
+    const body = publish(f.b, `## Definition of Done\n\n${sibling}${own}`);
+    // The switch brings the criteria first, as run init does.
+    const slices = path.join(f.copy, 'map.txt');
+    fs.writeFileSync(slices, map);
+    run(f.a, ['dod-merge'], { input: ok(f.a, ['dod-own', '--component', 'API', '--slices-file', slices], { input: body }) });
+    assert.match(follow(f, body, ['--apply']).out, /^followed implementing$/m);
+    assert.strictEqual(fs.readFileSync(file, 'utf8').trimEnd(), `## Definition of Done\n\n${own}`.trimEnd());
+  });
+}
+
 test('A machine that revised without a publish keeps its own state, and is diverged once the older plan was submitted elsewhere.', () => {
   const f = fixture();
   for (const s of ['merged', 'documented']) for (const repo of [f.a, f.b]) run(repo, ['stage', 'set', s]);

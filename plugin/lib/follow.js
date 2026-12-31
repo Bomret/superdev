@@ -20,7 +20,8 @@
 // the older plan was submitted or shipped elsewhere.
 //
 // `--apply` acts on `behind` and on `over shipped` and prints `followed <stage>` with the path the old ledger is kept at. It
-// prints `held` and changes nothing while another live session holds the run lock. The adopted ledger is written after the kept
+// prints `held` and changes nothing while another live session holds the run lock. It takes each criterion's verdict from the anchor
+// and leaves the criteria of `dod.md` as the caller brought them (`references/run-state.md`'s **The switch**). The adopted ledger is written after the kept
 // copy, the consent withdrawal, and the verdicts, and before any branch moves: a call cut off before that write leaves the old
 // run, and one cut off after it leaves branches the remote is ahead of, which the next call reads as `behind`.
 
@@ -263,9 +264,9 @@ function adoptPublished(root, judged, { stage, lines }, body) {
     // The documentation pass lists the documents it judged current here, for the state before the switch.
     fs.rmSync(path.join(root, 'docs-current'), { force: true });
     const dod = readPresent(path.join(root, 'dod.md'), 'utf8');
-    const anchor = dodCriterionLines(body, 'anchor body', 'read').join('\n');
-    // A finished revision changed the criteria and opened some again, so the anchor's stand as they are.
-    if (dod !== null) writeSealed(root, 'dod.md', 'dod', revisionsOf(lines) > revisionsOf(judged) && anchor ? `${anchor}\n` : mergeDod(dod, anchor).text);
+    // A finished revision opened criteria again, so a verdict the anchor lacks ends here too. The criteria stay the file's,
+    // because the anchor can hold the lines of other repositories.
+    if (dod !== null) writeSealed(root, 'dod.md', 'dod', mergeDod(dod, dodCriterionLines(body, 'anchor body', 'read').join('\n'), { reopen: revisionsOf(lines) > revisionsOf(judged) }).text);
     writeAdopted(root, lines, shipped);
     return kept;
   });

@@ -15,9 +15,10 @@ const { withRunLock, writeSealed } = require('./run-digest.js');
 // `other` holding its criterion and tag as written, whitespace runs aside. The lines left pair through `pairCriteria`
 // (lib/dod-compare.js), every tag as written, and across differing tags only for a text that one line on each side
 // carries before the first pass. A base line takes its partner's verdict and note when the partner carries a note.
+// With `reopen`, a partner with no note opens the base line again: an empty box and no note.
 // Every other base line stays.
 // Returns the merged text and how many base lines that changed.
-function mergeDod(base, other) {
+function mergeDod(base, other, { reopen = false } = {}) {
   const read = (line) => {
     if (!DOD_LINE_RE.test(line)) return [];
     const [{ criterion, tag }] = parseDodLineReadings(line);
@@ -41,10 +42,11 @@ function mergeDod(base, other) {
   let kept = 0;
   const merged = lines.map((line, i) => {
     const theirs = partner.get(own[i][0]);
-    if (!theirs || theirs.verdict === 'none') return line;
+    const open = theirs?.verdict === 'none';
+    if (!theirs || (open && !reopen)) return line;
     const [{ prefix, criterion, tag }] = parseDodLineReadings(line);
     const [{ verdict, note }] = parseDodLineReadings(theirs.line);
-    const judged = renderJudgedLine(prefix, criterion, tag, verdict, note);
+    const judged = open ? `${prefix}[ ] ${criterion}${tag ? ` — ${tag}` : ''}` : renderJudgedLine(prefix, criterion, tag, verdict, note);
     if (judged !== line) kept += 1;
     return judged;
   });

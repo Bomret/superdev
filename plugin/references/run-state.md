@@ -252,9 +252,11 @@ fetch** before the step goes on. Where that fetch stops, for example because the
 start** with the lines `fetch-run` printed.
 
 **The switch.** Applies to a `behind` or `over shipped` line. First bring the anchor's criteria into `<run-root>/dod.md`
-as `run-init.md`'s **Write the DoD** states. Then repeat the call with `--apply --session <main session>`, the main
-conversation's session id, and the same body file. The published verdicts replace the local ones. A merge consent, a covered tip,
-a waiver, and a passed test from before the switch count for nothing after it.
+as `run-init.md`'s **Write the DoD** and its **A shared anchor** state. That write alone brings the criteria a plan revision
+added, reworded, or removed, so where it stops, take **A stopped start**. Then repeat the call with `--apply --session <main
+session>`, the main conversation's session id, and the same body file. The published verdicts replace the local ones, and
+after a finished plan revision a criterion the anchor leaves open is open here too. A merge consent, a covered tip, a waiver,
+and a passed test from before the switch count for nothing after it.
 
 - **`followed <stage>`, exit 0** → say in one line that this machine followed the run, and name the `kept` path of the
   old ledger. Read the stage and every other field of the run again, and continue from them.
