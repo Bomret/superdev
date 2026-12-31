@@ -1,3 +1,10 @@
+## [0.153.1](https://github.com/Bomret/superdev/compare/v0.153.0...v0.153.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **shipped-prose-citations:** define terms in shipped prose and drop unshipped citations ([a11b6ac](https://github.com/Bomret/superdev/commit/a11b6accd439a226246cbcf227e3be9b6288cef6)), closes [#1235](https://github.com/Bomret/superdev/issues/1235) [#1236](https://github.com/Bomret/superdev/issues/1236) [#1238](https://github.com/Bomret/superdev/issues/1238) [#1239](https://github.com/Bomret/superdev/issues/1239) [#1237](https://github.com/Bomret/superdev/issues/1237) [#1235](https://github.com/Bomret/superdev/issues/1235)
+
 # [0.153.0](https://github.com/Bomret/superdev/compare/v0.152.0...v0.153.0) (2026-12-31)
 
 
