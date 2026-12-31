@@ -377,7 +377,8 @@ included (ADR 0356). `plan-revise.md` owns the steps, and the plan document's `#
   machine-owned `## Run state` section, which stays on a former lone slice and names the epic once the revision has ended.
   So is the close of a merged lone slice's issue once its feature has an epic (`plan-revise.md`'s **The epic's writes**).
 - **A started slice**, one with a branch, a slicetree, a progress log, a commit at either tier, a status past `todo`, or a
-  place on the ledger's `**Revised:**` line → every field may be edited. It is never dropped (INV-0280).
+  place on the ledger's `**Revised:**` line → every field may be edited, but it takes no new dependency on a slice that is
+  not merged. It is never dropped (INV-0280).
 - **An unstarted slice** → every field may be edited, and it may be dropped as `### A dropped slice` states.
 - **A new slice** → added as an append adds one. Ids are never reused (`### Ids are never reused or renumbered`).
 - **The anchor** → its Definition of Done, its Non-goals, its Epic visuals, and its Structural line. The Scope name and

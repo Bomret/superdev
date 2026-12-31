@@ -81,7 +81,7 @@ the run disagreed while the run went on building.
   that act on one revision at once reach the same count. The time lost because the clocks of two machines differ.
 - *A best-effort publish before the store writes, as every other publish is.* A revision then needs no working anchor
   write. It lost because the machine that began the revision could abort it after another machine had written to the
-  store, and the next step passed over a half-revised plan.
+  store. The next step then passed over a half-revised plan.
 - *A sync that writes every verdict but those of a reopened criterion.* The other verdicts then reach the anchor at once.
   It lost because the anchor names the reopened criteria only when the revision has finished.
 
@@ -93,8 +93,8 @@ the run disagreed while the run went on building.
 - *A replacement that opens every criterion its own copy alone notes.* It needs no digest in a standing entry. It lost because
   it ends verdicts of criteria the revision never touched.
 
-**Consequences.** The stage of a run can fall, so a reader takes a stage as the current state and never as proof that a
-later step has not run before. From `submitted` on, a new feature that waits on this one stays the remedy.
+**Consequences.** The stage of a run can fall. A reader therefore takes a stage as the current state, and never as proof
+that a later step has not run before. From `submitted` on, a new feature that waits on this one stays the remedy.
 
 A revision stops while the git remote does not answer, unlike every other step, which goes on with the local run. The
 step cannot tell then whether another machine replaced the revision or merged a slice.

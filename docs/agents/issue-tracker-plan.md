@@ -133,7 +133,7 @@ The issue number is server-assigned, unique, and stable, so append names no cont
 
 `/superdev:plan` can change the plan of a feature that is not submitted.
 
-Every body change goes through **Edit an issue's body**, and a new slice through **Create an issue**, **Link a slice to its
+Every body change goes through **Edit an issue's body**. A new slice goes through **Create an issue**, **Link a slice to its
 epic**, and **Record a dependency** above. The sub-issue cap counts every child of the anchor: open, closed, abandoned, and new.
 
 - **Remove a dependency:** `gh issue edit <blocked> --repo Bomret/superdev --remove-blocked-by <blocker>` (`gh issue edit

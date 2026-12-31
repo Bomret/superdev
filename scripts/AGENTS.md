@@ -242,7 +242,8 @@ cases, and `tests/printable-sites.test.js` the print sites no other suite reache
 `appendTrace(runRoot, record)` in `trace-log.js` is the single writer of `trace.jsonl` (ADR 0328). Only the step verbs, `open`, and a `stage set` that
 closes a step (`step` records), `scope.js test` (`start` and `run` records), `docs restart` (its `docs-restart` record), and the consent
 verbs and `merge` (`consent` records) append. `revise begin` appends a `consent` and a `revision` record, and `revise apply` a `step` record where it ends a
-step. `follow --apply` appends a `consent` record, and a `revision` record where another machine revised the plan. No verb takes a caller-chosen record, except `consent withdraw` (INV-0117). Every
+step. `follow --apply` appends a `consent` record, and a `revision` record in two cases: another machine
+revised the plan, or a revision of this machine stands that wrote nothing to the store. No verb takes a caller-chosen record, except `consent withdraw` (INV-0117). Every
 other ledger write appends none. Each record `appendTrace` writes also sets the run root's `run.lock` mtime to now when the lock is a regular file, so a
 working run stays live (ADR 0220, INV-0186). It creates no lock, changes no content, follows no symlink, and a failed
 refresh leaves the append's result as it was.
@@ -1123,8 +1124,8 @@ their cases.
 `body-section --heading <text> --text-file <path> --checkout <path> [--add-after <heading>] [--diff]` reads an issue body
 on stdin and prints it with the content of one section replaced by the file's Markdown, in `plugin/lib/body-section.js`
 (ADR 0356). Input that parses as a JSON object or array is an ADF document or is refused. Any other input is Markdown.
-`<text>` is the whole heading line. A section runs to the next heading of the same or a higher level, and in an ADF
-document only a heading that is a direct child of the root counts. Everything outside the section stays: byte for byte in
+`<text>` is the whole heading line. A section runs to the next heading of the same or a higher level. In an ADF
+document, only a heading that is a direct child of the root counts. Everything outside the section stays: byte for byte in
 Markdown, node for node in ADF. New ADF nodes come from `adf from-md`. The new text goes through the local-path
 placeholders (INV-0276).
 
@@ -1142,7 +1143,7 @@ The verb refuses with one line and an empty stdout, exit 1:
 `tests/scope-body-section.test.js` holds its cases.
 
 `revise` changes the plan of a run that is not submitted. `references/plan-revise.md` states the order of its calls, and
-every subcommand takes `--root <run-root>`. The code is in four modules (ADR 0356, INV-0280, INV-0281):
+every subcommand takes `--root <run-root>`. The code is in these modules (ADR 0356, INV-0280, INV-0281):
 
 - `plugin/lib/revision.js`: `begin`, `replace`, `plan`, `published`, `writing`, `wrote`, `writes`, and `abort`
 - `plugin/lib/revise-apply.js`: `check` and `apply`
@@ -1154,9 +1155,10 @@ record holds the approved plan and the state of each store write. The machine th
 record. Every other machine is refused until it replaces the revision, so it neither finishes nor aborts it.
 
 - **`revise begin --session <id>`** starts a revision at a stage before `submitted`. In one hold of the digest lock it
-  withdraws every merge consent, writes the `revision` trace record and the ledger line, and takes the run lock for the
-  session. An afk record older than that trace record gives the run no consent. It prints `begun` and one line for each
-  consent it ended.
+  withdraws every merge consent and writes the `revision` trace record and the ledger line. In the same hold it takes the run
+  lock for the session. An afk record older than that trace record gives the run no consent. The verb prints `begun`. One line
+  `ended <kind>, <kind> consent` follows where it ended consents of the run. A line of its own names the consent of an
+  unattended batch it ended.
 - **A second `revise begin`** prints `resumed <started at>`, with `replaced` behind it where the revision replaced a lost one.
   The revision then needs a new `revise published` before its next store write, unless its plan was stored with
   `--snapshot-less`. `revise apply` does not check that publish. `plan-revise.md` states it as a step.
@@ -1208,8 +1210,8 @@ one sign counts, so a disagreement protects the slice. The signs of a start are 
 
 A row that reads `merged`, or a landed commit of the run, shows a merged slice.
 
-While the `**Revision:**` line stands, `refuseUnderRevision` of `ledger.js` refuses `init`, `open`, `merge`, `dod-sync`, every
-stage move, and `step set` for each step that builds on the plan. It also refuses `dod-line` on a Markdown body that publishes this
+While the `**Revision:**` line stands, `refuseUnderRevision` of `ledger.js` refuses `init`, `open`, `merge`, `dod-sync`, and
+every stage move. It refuses `step set` for each step that builds on the plan. It also refuses `dod-line` on a Markdown body that publishes this
 run. `publish` and `adopt` carry the line. `tests/scope-revise.test.js` holds the cases of `revision.js`, and
 `tests/scope-revise-apply.test.js` those of `revise-apply.js`.
 
@@ -1288,7 +1290,8 @@ With `--adf` the body is an ADF document, printed as JSON, with the same pairing
 The lines are those of the paragraphs in the `## Definition of Done` section, or of the whole document where it has
 none. Each is edited as `dod-line --adf` edits its one line (`judgeAdfLine` in `plugin/lib/dod-line.js`). Every other
 node stays as it was. It needs no `--checkout`. An input that is no ADF document is refused. No verb reads the run state of an ADF
-body, so `dod-sync --adf` refuses over the run's own standing revision alone, and `dod-line --adf` makes no revision check.
+body. `dod-sync --adf` therefore refuses over the run's own standing revision alone, and `dod-line --adf` makes no revision
+check.
 `tests/scope-dod-sync.test.js` holds its cases.
 
 `ci` judges a commit's check status against its **Named check**s (ADR 0255, INV-0191), in `plugin/lib/ci.js`.

@@ -297,6 +297,9 @@ that fits:
   operator has settled the `local` work, the next start takes the remote's news, and `/superdev:plan <anchor reference>` with
   **Revise** finishes the revision. `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" revise abort --root <run-root>` ends it
   at once, except where the revision replaced a lost one: the operator then finishes it.
+- **This machine's plan revision wrote nothing to the store and ends** → it is no reason for the stop. Another machine revised
+  the plan, or the feature was submitted. Once the operator has settled the `local` work, the next start takes the remote's
+  news, and this machine's revision ends with it.
 - **The plan of this machine is the later one, and the anchor does not show it** → its publish is missing. Attended: ask
   whether to publish it now, per `question-form.md`'s **An acting question**. An unambiguous yes publishes this machine's run
   state (`## Publishing run state`), and the check starts again. It is the one publish a stopped start makes.
@@ -313,7 +316,7 @@ block**, per `scope-mode.md`'s `## Unattended`, without **Blocking** step 4. **`
 **A command publishes once, at its end.** Applies to every command that made one of these ledger writes: `init`'s
 first write of `**Stage:**`, `stage set`, `degraded add`, `degraded add-denial`, `degraded reset-denials`,
 `unresolved add`, `unresolved clear`, `deferred add`, `deferred resolve`, `related add`, `related resolve`, `minors add`, `minors clear`, `docs set`,
-`docs clear`, `pr set`, `pr clear`, `reviewed set`, `suite set`, `suite waive`, every `suite reusable` that exits 0, `deploy set`, `revise begin`, `revise apply`, `revise abort`, and every `prototype push` that records a branch. It publishes the snapshot once, as the last act of
+`docs clear`, `pr set`, `pr clear`, `reviewed set`, `suite set`, `suite waive`, every `suite reusable` that exits 0, `deploy set`, `revise begin`, `revise plan`, `revise apply`, `revise abort`, and every `prototype push` that records a branch. It publishes the snapshot once, as the last act of
 the exit that ends it: after the exit's closer (`## The ledger`'s **The step closer**) and after any ledger write the
 exit makes past that closer. A write site records its write and goes on, and the one publish carries every write the
 command made.

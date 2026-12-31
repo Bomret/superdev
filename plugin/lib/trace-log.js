@@ -32,13 +32,14 @@ const { readBytes, stateOf, sameState, readSide, writeSide, withRunLock } = requ
 //                 `[name, command]` pairs, `deploy`, `checks`; lib/consent-terms.js). Written only by `scope.js consent pending` and `scope.js consent
 //                 record` (lib/consent-record.js), which writes it only from what the `consent` hook handed it (ADR 0334), and by `scope.js
 //                 consent quote` (lib/consent-quote.js, ADR 0345). `void`, with `entry`, cancels the earlier `quoted` record of that entry, written only by
-//                 `consent quote` where it refuses a record it already appended. `withdraw` ends every consent before it, written only by `scope.js consent withdraw`
-//                 (lib/consent-withdraw.js), the one event its caller chooses (INV-0117), by `follow --apply`, and by `revise begin`. `merging`, a merge script's start, and `unmerged`, its
+//                 `consent quote` where it refuses a record it already appended. `withdraw` ends every consent before it. It is written only by `scope.js consent
+//                 withdraw` (lib/consent-withdraw.js), `follow --apply`, and `revise begin`. The first is the one event its caller chooses (INV-0117). `merging`, a merge script's start, and `unmerged`, its
 //                 end where it surely merged nothing, are written only by `scope.js merge` (lib/merge.js). `withdraw`, `merging`, and `unmerged` have no further field.
 //   docs-restart  no further field: the run's one doc-pass review restart claim (INV-0229). Written only by `docs restart`.
 //   revision      `op` (begin): a plan revision began, so an afk record older than it gives this run no consent (ADR 0356, INV-0281).
 //                 Written by `scope.js revise begin` (lib/revision.js), and by
-//                 `scope.js follow --apply` where the run it takes over was revised on another machine.
+//                 `scope.js follow --apply` where another machine revised the plan, or where a revision of this machine stands that
+//                 wrote nothing to the store.
 // A line that does not parse to an object of one of these kinds is skipped by every reader. No CLI verb takes a
 // caller-chosen record; `trace` only reads.
 const TRACE_KINDS = ['run', 'start', 'step', 'docs-restart', 'consent', 'revision'];
