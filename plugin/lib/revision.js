@@ -16,7 +16,7 @@ const { fail, readPresent } = require('./refusal.js');
 const { takeOption } = require('./options.js');
 const { SESSION_ID_RE } = require('./session-transcript.js');
 const { headerRe, getHeader, insertHeader, readLines, writeLines } = require('./ledger.js');
-const { historyOf, lastId, addEntry } = require('./revision-history.js');
+const { historyOf, lastId, addEntry, namePlanned } = require('./revision-history.js');
 const { publishedHistory } = require('./run-state.js');
 const { appendTrace, readRunTrace } = require('./trace-log.js');
 const { withRunLock } = require('./run-digest.js');
@@ -133,6 +133,7 @@ function parsePlan(text) {
   }
   const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
   if (!isObject(plan) || !isObject(plan.envelope)) bad('holds no "envelope" object');
+  if (!Array.isArray(plan.envelope.reopened) || plan.envelope.reopened.some((v) => typeof v !== 'string')) bad('holds an "envelope" with no "reopened", an array of strings');
   if (typeof plan.dod !== 'string' || !plan.dod.trim()) bad('holds no "dod" text');
   if (!Array.isArray(plan.writes)) bad('holds no "writes" array');
   const seen = new Set();
@@ -147,8 +148,10 @@ function parsePlan(text) {
 
 // `revise plan`: stores the approved plan. A second call replaces the texts and keeps each item's state, so it may leave out no item
 // whose write has started. A machine with no record of the revision takes it over: the history gets a new entry, so the record of the
-// machine that began it matches no more once that machine follows. `--snapshot-less` names a store that carries no run state, where
-// no publish precedes the writes.
+// machine that began it matches no more once that machine follows. The standing entry names the criteria the plan opens again, so a
+// machine that takes over later knows them, and a plan that opens others needs its own publish. The ledger is written first: a cut
+// before the record leaves the old plan, or none, never a plan the anchor is taken to show. `--snapshot-less` names a store that
+// carries no run state, where no publish precedes the writes.
 function storePlan(root, args, stdin) {
   const snapshotLess = args[0] === '--snapshot-less';
   if (snapshotLess) args.shift();
@@ -160,8 +163,9 @@ function storePlan(root, args, stdin) {
     const record = own || { id: addEntry(lines, 'taken'), elsewhere: true, states: {} };
     const lost = Object.keys(record.states).find((item) => !plan.writes.some((w) => w.item === item));
     if (lost !== undefined) fail(`revise plan: the item "${visible(lost)}" has a started write, so the new plan must keep it`);
-    writeRecord(root, { ...record, plan, ...(snapshotLess ? { published: true } : {}) });
-    if (own === null) writeLines(root, lines);
+    const renamed = namePlanned(lines, plan.envelope.reopened);
+    if (own === null || renamed) writeLines(root, lines);
+    writeRecord(root, { ...record, plan, published: snapshotLess || (record.published === true && !renamed) });
   });
 }
 

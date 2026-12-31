@@ -50,7 +50,7 @@ const { localSlices } = require('./slice-branches.js');
 const { knownTips, confirmedTips } = require('./push-record.js');
 const { hasRunState, readPublished, writeAdopted } = require('./run-state.js');
 const { historyOf, compareHistories, finishedCount, reopenedSince } = require('./revision-history.js');
-const { wroteNothing } = require('./revision.js');
+const { wroteNothing, readRecord } = require('./revision.js');
 const { readLock, lockJudge } = require('./run-lock.js');
 const { checkRun } = require('./run-check.js');
 const { withRunLock, writeSealed } = require('./run-digest.js');
@@ -158,7 +158,9 @@ function compare(cwd, root, remote, ledger, published) {
   const relation = compareHistories(mine, theirs);
   // A revision, or a takeover of one, that wrote nothing to the store gives way to the one another machine published first.
   const revised = relation === 'apart' && wroteNothing(root, ledger) ? compareHistories(mine.slice(0, -1), theirs) : relation;
-  const later = ['later', 'aborted'].includes(revised) || (revised === 'same' && stage !== published.stage && stageMoveAllowed(stage, published.stage));
+  // The standing entry names what the stored plan opens again. Without a record, that plan is another machine's.
+  const replanned = revised === 'same' && getHeader(ledger, 'Revision') !== null && mine.at(-1) !== theirs.at(-1) && readRecord(root, ledger) === null;
+  const later = replanned || ['later', 'aborted'].includes(revised) || (revised === 'same' && stage !== published.stage && stageMoveAllowed(stage, published.stage));
   const overtaken = revised === 'earlier' && ['submitted', 'shipped'].includes(published.stage);
   if (!later && !overtaken && revised !== 'apart' && !news.length) return { word: 'current', details: [] };
 
@@ -187,6 +189,7 @@ function compare(cwd, root, remote, ledger, published) {
     ...(stage === published.stage ? [] : [`stage ${stage} here, ${published.stage} published`]),
     ...(finishedCount(mine) === finishedCount(theirs) ? [] : [`revisions ${finishedCount(mine)} here, ${finishedCount(theirs)} published`]),
     ...(revised === 'later' && getHeader(published.lines, 'Revision') !== null ? [`a plan revision was ${theirs.at(-1).startsWith('taken ') ? 'taken over' : 'begun'} elsewhere`] : []),
+    ...(replanned ? ['the plan of the standing revision changed elsewhere'] : []),
     ...(revised === 'aborted' ? ['the plan revision was aborted elsewhere'] : []),
     ...(revised === 'apart' ? ['this machine and another one each revised the plan'] : []),
     ...work,

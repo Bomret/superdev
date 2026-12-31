@@ -49,7 +49,7 @@ const refusedUnchanged = (s, act, ...reasons) => {
   refused(act(), ...reasons);
   assert.deepStrictEqual(snapshot(s), before);
 };
-const PLAN = JSON.stringify({ envelope: { slices: [] }, dod: '- [ ] a criterion', writes: [{ item: 'edit 01', text: 'new' }, { item: 'create new-1', text: 'x' }] });
+const PLAN = JSON.stringify({ envelope: { slices: [], reopened: [] }, dod: '- [ ] a criterion', writes: [{ item: 'edit 01', text: 'new' }, { item: 'create new-1', text: 'x' }] });
 
 test('A revision begins at each stage before the pull request is submitted, a recorded draft pull request included.', () => {
   for (const stage of ['planned', 'implementing', 'merged', 'reviewed', 'documented-unreviewed', 'documented']) {
@@ -219,6 +219,11 @@ test('No store write starts before the anchor shows the revision as its newest o
   ok(on(s, ['revise', 'writing', 'edit 01']));
   ok(on(s, ['revise', 'plan'], PLAN));
   ok(on(s, ['revise', 'writing', 'edit 01']));
+  // A plan that opens other criteria again needs its own publish.
+  ok(on(s, ['revise', 'plan'], PLAN.replace('"reopened":[]', '"reopened":["a criterion"]')));
+  blocked();
+  confirm(s);
+  ok(on(s, ['revise', 'writing', 'edit 01']));
 
   const bare = repo();
   ok(begin(bare));
@@ -232,7 +237,8 @@ test('The record names every write with its state and reference, a started one a
   refused(on(s, ['revise', 'plan'], PLAN), /no plan revision/);
   ok(begin(s));
   refused(on(s, ['revise', 'writing', 'edit 01']), /edit 01/);
-  for (const bad of ['', '{', '{}', '{"envelope":{},"dod":"","writes":[]}', '{"envelope":{},"dod":"x","writes":[{"item":"a"},{"item":"a"}]}', '{"envelope":{},"dod":"x","writes":[{"item":"a\\nb"}]}']) {
+  for (const bad of ['', '{', '{}', '{"envelope":{"reopened":[]},"dod":"","writes":[]}', '{"envelope":{"reopened":[]},"dod":"x","writes":[{"item":"a"},{"item":"a"}]}', '{"envelope":{"reopened":[]},"dod":"x","writes":[{"item":"a\\nb"}]}',
+    '{"envelope":{},"dod":"x","writes":[]}', '{"envelope":{"reopened":[1]},"dod":"x","writes":[]}']) {
     refusedUnchanged(s, () => on(s, ['revise', 'plan'], bad), /revise plan/);
   }
   ok(on(s, ['revise', 'plan'], PLAN));

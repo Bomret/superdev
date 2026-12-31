@@ -972,7 +972,7 @@ test('A published abort ends the revision on the machine that began it and on on
     const f = fixture();
     reviseOn(f.b, { finish: false });
     assert.match(follow(f, publish(f.b), ['--apply']).out, /^followed implementing$/m);
-    if (takenOver) run(f.a, ['revise', 'plan'], { input: JSON.stringify({ envelope: {}, dod: 'x', writes: [{ item: 'edit 02' }] }) });
+    if (takenOver) run(f.a, ['revise', 'plan'], { input: JSON.stringify({ envelope: { reopened: [] }, dod: 'x', writes: [{ item: 'edit 02' }] }) });
     run(f.b, ['revise', 'abort']);
     const body = publish(f.b);
     assert.strictEqual(ok(f.b, anchorOf(f), { input: body }), 'current\n');
@@ -988,7 +988,7 @@ test('A published abort ends the revision on the machine that began it and on on
 });
 
 const MAIN = '11111111-2222-4333-8444-555555555555';
-const PLAN = JSON.stringify({ envelope: {}, dod: 'x', writes: [{ item: 'create 03' }, { item: 'edit 02' }] });
+const PLAN = JSON.stringify({ envelope: { reopened: [] }, dod: 'x', writes: [{ item: 'create 03' }, { item: 'edit 02' }] });
 // What `follow --apply` prints in the session `MAIN` on the machine `repo`, whatever its verdict.
 const followOn = (repo, body) => cli(repo, ['follow', '--root', rootOf(repo), '--remote', 'origin', '--apply', '--session', MAIN], { input: body }).stdout;
 const held = (repo) => cli(repo, ['step', 'set', 'review', '--root', rootOf(repo)]).status !== 0;
@@ -1179,6 +1179,34 @@ for (const [name, write] of [['The sync', syncOn], ['A tick', tickOn]]) {
     written(f.b, before, 'a finished revision the anchor does not show yet');
   });
 }
+
+test('A takeover opens each criterion the revision\'s plan opens again, and keeps every other verdict only its own machine holds.', () => {
+  const f = fixture();
+  const two = 'The second criterion';
+  const open = DOD('[ ] The first criterion — #3');
+  fs.writeFileSync(dodFile(f.a), DOD('[x] The first criterion — #3 — met: only here', '[x] The second criterion — #3 — met: old'));
+  const revise = (repo, args, input = '') => cli(repo, ['revise', ...args, '--root', rootOf(repo)], { input });
+  const plan = (repo, ...reopened) => assert.strictEqual(revise(repo, ['plan'], JSON.stringify({ envelope: { reopened }, dod: 'x', writes: [{ item: 'anchor' }] })).status, 0);
+  reviseOn(f.b, { finish: false });
+  plan(f.b);
+  assert.match(followOn(f.a, publish(f.b)), /^followed implementing$/m);
+  // The operator changes the plan after the first publish.
+  plan(f.b, two);
+  const body = publish(f.b, open);
+  assert.strictEqual(followOn(f.b, publish(f.a)), 'current\n', 'the plan stored here stands');
+  assert.strictEqual(revise(f.b, ['published'], body).status, 0);
+  run(f.b, ['revise', 'writing', 'anchor']);
+  run(f.a, ['dod-merge'], { input: open });
+  assert.match(followOn(f.a, body), /^followed implementing$/m);
+  const file = path.join(f.root, 'new-dod.md');
+  fs.writeFileSync(file, open);
+  const slices = ['01', '02'].map((id) => ({ id, issue: `#${Number(id) + 1}`, title: 't', type: 'behavior' }));
+  const check = revise(f.a, ['check', '--dod-file', file], JSON.stringify({ anchor: '#1 — move', slices, edited: ['02'], dropped: [], reopened: [] }));
+  assert.match(check.stderr, /The second criterion.*"reopened" lacks it/);
+  plan(f.a, two);
+  reviseOn(f.a, { dod: open, reopened: [two] });
+  assert.strictEqual(fs.readFileSync(dodFile(f.a), 'utf8'), DOD('[x] The first criterion — #3 — met: only here'));
+});
 
 test('A machine that takes over a revision broken off after its anchor write leaves the handed-over criterion open, and its own unsynced verdicts reach the anchor.', () => {
   const f = fixture();

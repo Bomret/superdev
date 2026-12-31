@@ -259,22 +259,27 @@ test('The criteria follow the file: an untouched one keeps the run\'s verdict, e
   assert.match(dodOf(g), /^- \[ \] First — #13$/m, 'a new owner that is not merged opens it again');
 });
 
-test('A revision with no record of this machine\'s own must reopen each criterion that stands open and is noted here, where its slice is not merged.', () => {
-  const noted = PLAIN.replace('- [ ] Second — #12', '- [ ] Second — #12 — accepted: later');
+test('A revision with no record of this machine\'s own must reopen each criterion an earlier plan of it opened again and that stands open, and no other one.', () => {
+  const plan = (f, ...reopened) => ok(f.on(['revise', 'plan'], JSON.stringify({ envelope: { reopened }, dod: 'x', writes: [] })));
+  const lose = (f) => fs.rmSync(path.join(f.root, 'revision.json'));
   for (const stored of [false, true]) {
     const f = run();
+    // A finished revision asks nothing of a later one.
     begin(f);
-    fs.rmSync(path.join(f.root, 'revision.json'));
-    if (stored) ok(f.on(['revise', 'plan'], JSON.stringify({ envelope: {}, dod: 'x', writes: [] })));
-    refused(f, /Second.*"reopened" lacks it/, { reopened: ['Third'] });
-    refused(f, /Third.*"reopened" lacks it/, {}, noted);
-    apply(f, { reopened: ['Third'] }, noted);
+    apply(f, { reopened: ['First'] });
+    fs.writeFileSync(path.join(f.root, 'dod.md'), DOD);
+    begin(f);
+    plan(f, 'Third');
+    lose(f);
+    plan(f, 'Fourth');
+    lose(f);
+    // This machine's own plan asks nothing of its next one.
+    if (stored) plan(f, 'Second');
+    refused(f, /Third.*"reopened" lacks it/, { reopened: ['Fourth'] });
+    refused(f, /Fourth.*"reopened" lacks it/, { reopened: ['Third'] });
+    apply(f, { reopened: ['Third', 'Fourth'] });
     assert.strictEqual(dodOf(f), '- [x] First — #11 — met: seen\n- [ ] Second — #12 — accepted: later\n- [ ] Third — #12, #13\n- [ ] Fourth — scope\n');
   }
-  const lone = run('planned', [slice('01')], '- [ ] First — not met: half\n');
-  begin(lone);
-  fs.rmSync(path.join(lone.root, 'revision.json'));
-  refused(lone, /First.*"reopened" lacks it/, { slices: [slice('01')] }, '- [ ] First\n');
 });
 
 test('A run at documented goes back to implementing without its review, documentation, coverage, and suite records, and keeps every other line.', () => {
