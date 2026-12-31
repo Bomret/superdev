@@ -3,7 +3,7 @@
 // Suite for plugin/scripts/scope.js's checkout-relative verbs: `root` (the run-root path resolver, anchored to the
 // main working tree, ADR 0080), `init`, `status`, and `staging` from a linked worktree, and `base` (the scope's
 // range base, `references/scope-mode.md` `## The scope's range base`). Each case builds its own git repository,
-// so the suite needs only `run` from tests/scope-setup.js.
+// so the suite needs only `run` and `call` from tests/scope-setup.js.
 
 const { test, after } = require('node:test');
 const assert = require('node:assert');
@@ -11,7 +11,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { run, scopePath } = require('./scope-setup');
+const { run, call, scopePath } = require('./scope-setup');
 const { spawnDecided } = require('./spawn-verdict');
 const { fakeGit } = require('./fake-git');
 
@@ -303,7 +303,7 @@ test('base: the scope\'s range base — the recorded merged base tip and the rul
 
   // publish carries the Base line and adopt reconstructs it.
   assert.ok(callIn(['base', 'set', T, ...RT], repo).ok, 'base set for publish');
-  const published = callIn(['publish', ...RT], repo).out;
+  const published = call(['publish', ...RT], '', repo).out;
   assert.ok(published.includes(`**Base:** ${T}`), 'publish carries the Base line');
   const adoptRoot = path.join(repo, 'adopt-check', 'base-demo');
   assert.ok(callIn(['adopt', '--root', adoptRoot], repo, `# Anchor\n\n${published}\n`).ok, 'adopt parses a Base-bearing snapshot');

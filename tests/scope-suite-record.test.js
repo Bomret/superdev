@@ -11,7 +11,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { scopePath, run, cli } = require('./scope-setup');
+const { scopePath, run, call, cli } = require('./scope-setup');
 
 const made = [];
 after(() => {
@@ -108,8 +108,8 @@ test('suite: the suite record, the last full-suite run\'s result and the commit 
   // A ledger carrying the Suite line still parses for every existing verb.
   assert.strictEqual(callIn(['get', 'stage', ...SR], suiteRepo).out, 'planned', 'get stage still parses');
   assert.ok(callIn(['slice', '01', 'merged', ...SR], suiteRepo).ok, 'slice still parses');
-  assert.ok(callIn(['publish', ...SR], suiteRepo).out.includes('**Suite:** red'), 'publish still parses, and carries the Suite line');
-  const publishedSuite = callIn(['publish', ...SR], suiteRepo).out;
+  assert.ok(call(['publish', ...SR], '', suiteRepo).out.includes('**Suite:** red'), 'publish still parses, and carries the Suite line');
+  const publishedSuite = call(['publish', ...SR], '', suiteRepo).out;
   // adopt matches its run-root basename against the payload's branch slug (ADR 0042), which is
   // still "suite-demo" — parked outside .superdev/scopes/ so it never collides with suiteRoot above.
   const adoptRoot = path.join(suiteRepo, 'adopt-check', 'suite-demo');

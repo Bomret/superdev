@@ -989,8 +989,8 @@ test('A published abort ends the revision on the machine that began it and on on
 
 const MAIN = '11111111-2222-4333-8444-555555555555';
 const PLAN = JSON.stringify({ envelope: {}, dod: 'x', writes: [{ item: 'create 03' }, { item: 'edit 02' }] });
-// What `follow --apply` prints on the machine `repo`, whatever its verdict.
-const followOn = (repo, body) => cli(repo, ['follow', '--root', rootOf(repo), '--remote', 'origin', '--apply'], { input: body }).stdout;
+// What `follow --apply` prints in the session `MAIN` on the machine `repo`, whatever its verdict.
+const followOn = (repo, body) => cli(repo, ['follow', '--root', rootOf(repo), '--remote', 'origin', '--apply', '--session', MAIN], { input: body }).stdout;
 const held = (repo) => cli(repo, ['step', 'set', 'review', '--root', rootOf(repo)]).status !== 0;
 
 test('A state published from before a revision began ends that revision on no machine, its record lost or not.', () => {

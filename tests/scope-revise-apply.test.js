@@ -104,7 +104,7 @@ test('An added, an edited, and a dropped slice and a changed dependency give the
     ['04', '#14', 'Slice 04', 'docs', '01, 03', 'todo', '—'],
   ]);
   assert.strictEqual(get(f, 'revised'), 'absent', 'slice 03 had not started');
-  assert.strictEqual(get(f, 'revisions'), '1');
+  assert.match(get(f, 'revisions'), /^begun ([0-9a-f]{8}), finished \1 [0-9a-f]{12}$/);
   assert.strictEqual(get(f, 'revision'), 'absent');
   assert.match(ok(f.on(['lock'])), /^proceed/);
   assert.ok(!fs.existsSync(path.join(f.root, 'revision.json')));
