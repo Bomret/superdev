@@ -79,7 +79,8 @@ to the store before it.
 2. **The checks.** Write the anchor's whole new Definition of Done to a `mktemp` file, tags as the anchor holds them and an
    added slice by its `id`. Run `revise check --dod-file <file>` with the envelope on stdin, the file as **The run's own
    criteria** below states. Then run §6's **The anchor check** over the drafted anchor body, and on a shared anchor §6's **A
-   shared-anchor plan**. Fix the draft until each passes.
+   shared-anchor plan**. A slice of another repository whose edge there waits on a dropped slice refuses the drop
+   (`plan-authoring.md`'s **A dropped slice**). Fix the draft until each passes.
 3. **The differences.** Write each new section text to a file. For every existing issue the plan changes, read its body, and
    run `scope.js body-section --heading <heading> --text-file <file> --checkout <scopetree> --diff` on it. A refusal over a
    missing heading → `plan-authoring.md`'s **An edit by section**.
@@ -129,7 +130,8 @@ revision`, `## Creating issues`, `## Anchor lines`, and `## Append mode` state t
 3. **Edges**, the added ones and the removed ones, but no edge a dropped slice has.
 4. **Edited slices**: title, test-applicability label, then each changed section through **Edit an issue's body** with
    `body-section` as the producer.
-5. **Dropped slices**, each through **Close a dropped slice**, which removes its edges first.
+5. **Dropped slices**, each through **Close a dropped slice**, which removes its edges first. An edge of another repository's
+   slice that appeared since the breakdown stops this write as **A failed write** does.
 6. **The anchor**, in one body edit: the Definition of Done, the Non-goals, and the Epic visuals, each through
    `body-section` in one producer chain, `--add-after` for a section the body lacks. New tags are the store references.
    A verdict the anchor holds on a criterion that stays goes into the new text with it.

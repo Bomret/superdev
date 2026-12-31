@@ -376,7 +376,7 @@ included (ADR 0356). `plan-revise.md` owns the steps, and the plan document's `#
   lines and labels a single-slice promotion moves are the exceptions of `### Merged slices are immutable`.
 - **A started slice**, one with a branch, a slicetree, a progress log, a commit at either tier, a status past `todo`, or a
   place on the ledger's `**Revised:**` line → every field may be edited. It is never dropped (INV-0280).
-- **An unstarted slice** → every field may be edited, and it may be dropped.
+- **An unstarted slice** → every field may be edited, and it may be dropped as `### A dropped slice` states.
 - **A new slice** → added as an append adds one. Ids are never reused (`### Ids are never reused or renumbered`).
 - **The anchor** → its Definition of Done, its Non-goals, its Epic visuals, and its Structural line. The Scope name and
   every other anchor line stay.
@@ -398,6 +398,10 @@ gate, dependency, and prototype lines.
 each dependent's, and read each removal back. Then close it through **Close as abandoned**
 (`plan-contract.md`'s `### Closing as abandoned`). A closed slice is no slice of the feature
 (`plan-contract.md`'s `### An abandoned child`), so an edge left behind would hold its dependent for good.
+
+- **A dependent of another repository** → `### A revision on a shared anchor` comes first: that repository's slice stays as
+  it is, so the slice it waits on is not dropped. Refuse the drop at the breakdown, and name each open slice that waits on
+  it and its repository. The slice can go once a revision in that repository has removed the dependency.
 
 ### A removed criterion
 
