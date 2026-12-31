@@ -69,7 +69,7 @@ test('A revision is refused at every later stage and on an unreadable ledger, an
   }
   const s = repo();
   fs.rmSync(s.ledger);
-  refused(begin(s), /no ledger/, /new feature that waits on this one/);
+  refusedUnchanged(s, () => begin(s), /no ledger/, /new feature that waits on this one/);
   refused(on(repo(), ['revise', 'begin']), /--session/);
 });
 
