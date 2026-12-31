@@ -286,6 +286,8 @@ writes the ones that still stand.
 - **`dod-line` finds the run** by the branch the section names, in the repository of its working directory. Run it from a
   checkout of that repository.
 - **A body with no such section** → it shows no revision. `dod-line` then makes no check.
+- **A body handed with `--adf`** → no verb reads its section. `dod-sync --adf` refuses only while a plan revision stands in
+  this run, and `dod-line --adf` makes no check.
 
 **An unpaired line.** Applies to a `dod.md` line that pairs with no anchor line, an ambiguous one included. It is never
 counted as a verdict disagreement and never retried by the anchor sync. It needs a hand-sync of the anchor's criterion

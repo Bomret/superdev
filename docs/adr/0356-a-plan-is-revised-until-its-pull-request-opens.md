@@ -51,7 +51,9 @@ the run disagreed while the run went on building.
 11. A run writes no verdict onto the anchor while the anchor's history holds an entry its ledger lacks, or while a
     revision stands in that run. `dod-sync`, and `dod-line` on an anchor body, refuse. The verdicts stay in `dod.md` and
     reach the anchor once the machine has followed the revision. `dod-line` finds the run by the branch the anchor
-    publishes, because the store documents' tick call names no run.
+    publishes, because the store documents' tick call names no run. An Atlassian Document Format body is an exception,
+    because no verb reads the history in it: `dod-sync --adf` refuses only while a revision stands in the run, and
+    `dod-line --adf` makes no check.
 12. A criterion that the anchor gives to another slice takes no verdict of its old owner when a machine merges the
     anchor's criteria into `dod.md`, unless the ledger there reads the new owner as merged. A machine that follows a
     revision also counts a slice the published run state reads as merged. A tag rewritten from a slice id to its store
