@@ -285,7 +285,7 @@ record's own commit.
 
 **Who takes it.** Applies to every gate whose `scope.js suite reusable` call refuses the tip: ship's local suite gate
 (§3), and ship's moved-base gate and push gate (§4), each on ship's local path. Run the steps below in order before
-the gate runs the full command or refuses. Ship's CI path takes no carry, and implement runs no full suite.
+the gate runs the full command or refuses. Ship's CI path takes no carry. The run handoff takes none either: where its own `suite reusable` call refuses the tip, it takes `run-handoff.md`'s **The one run**.
 
 1. **Check the preconditions.** One `scope.js state --root <run-root>` call prints the `suite` field. The
    preconditions are all of these, and any one missing goes to step 5:
