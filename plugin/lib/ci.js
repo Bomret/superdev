@@ -50,6 +50,7 @@ function verbCi(cwd, args, input) {
   const root = takeRootOption(args, 'ci: ');
   const every = takeEvery(args);
   if (!sha) fail('ci needs --sha <sha>');
+  if (args.includes('--grace')) fail('ci: --grace needs --wait');
   if (args.includes('--read')) fail('ci: --read needs --wait');
   if (args.length) fail(`ci: unrecognized argument "${args[0]}"`);
   const repo = root ? path.resolve(cwd, root) : cwd;
@@ -65,7 +66,7 @@ function printJudgment(judged) {
   for (const s of judged.standing) console.log([s.kind, s.name, s.state, ...(s.link ? [s.link] : [])].map(visible).join('\t'));
 }
 
-// The exit status of a wait whose reads failed three times in a row, and of a wait a signal stopped.
+// The exit status of a wait that ended on failed reads, and of a wait a signal stopped.
 const READ_FAILED_EXIT = 5;
 const STOPPED_EXIT = 6;
 const INTERVAL_MS = 30000;
@@ -105,17 +106,21 @@ function runRead(script, cwd, boundMs) {
   return { promise, stop };
 }
 
-// `ci --sha <sha> [--every] --wait --read <script> [--timeout <s>] [--root <path>]`: re-runs the read script every 30 s
+// `ci --sha <sha> [--every] --wait --read <script> [--timeout <s>] [--grace <s>] [--root <path>]`: re-runs the read script every 30 s
 // and judges each read like the plain verb, ending at the first green, failed, or cannot-judge verdict, as soon as no
 // named check is pending or missing, or with one final read at the deadline (default 3600 s). Under `--every` it ends
 // only once no reported check is pending, a failed check beside a pending one included. Three failed reads in a row exit 5 on a
 // `ci: read-failed <sha>` line with that read's stderr; SIGTERM, SIGINT, or SIGHUP ends the running read's process
 // group, prints `ci: stopped <sha>`, and exits 6. Reads no stdin.
+// `--grace <s>`, under `--every` alone, runs from the start of the wait inside the deadline: a successful read started
+// before it is over does not end the wait for having nothing pending, except the final read (ADR 0366). With it, a failed
+// final read exits 5 on the `ci: read-failed <sha>` line, unless the last successful read held a pending check.
 async function verbCiWait(cwd, args) {
   const sha = takeOption(args, '--sha', 'ci: ', (v) => v === '--root');
   const root = takeRootOption(args, 'ci: ');
   const readPath = takeOption(args, '--read', 'ci: ');
   const timeoutText = takeOption(args, '--timeout', 'ci: ');
+  const graceText = takeOption(args, '--grace', 'ci: ');
   const every = takeEvery(args);
   const wi = args.indexOf('--wait');
   if (wi >= 0) args.splice(wi, 1);
@@ -123,6 +128,8 @@ async function verbCiWait(cwd, args) {
   if (!readPath) fail('ci: --wait needs --read <script>');
   if (args.length) fail(`ci: unrecognized argument "${args[0]}"`);
   if (timeoutText !== undefined && !/^[1-9][0-9]*$/.test(timeoutText)) fail(`ci: --timeout needs a positive whole number of seconds, not "${timeoutText}"`);
+  if (graceText !== undefined && !every) fail('ci: --grace needs --every');
+  if (graceText !== undefined && !/^[1-9][0-9]*$/.test(graceText)) fail(`ci: --grace needs a positive whole number of seconds, not "${graceText}"`);
   let scriptText;
   try { scriptText = fs.readFileSync(path.resolve(cwd, drivePath(readPath)), 'utf8'); } catch (e) { fail(`ci: --read "${readPath}" cannot be read (${e.code || e.message})`); }
   const repo = root ? path.resolve(cwd, root) : cwd;
@@ -145,13 +152,16 @@ async function verbCiWait(cwd, args) {
   const SIGNALS = ['SIGTERM', 'SIGINT', 'SIGHUP'];
   for (const s of SIGNALS) process.on(s, onSignal);
   try {
-    const deadline = Date.now() + Number(timeoutText || 3600) * 1000;
+    const start = Date.now();
+    const deadline = start + Number(timeoutText || 3600) * 1000;
+    const graceEnd = start + Number(graceText || 0) * 1000;
     let failedInRow = 0;
     let lastJudged = null;
     let final = false;
     for (;;) {
       const left = deadline - Date.now();
       if (left <= 0) final = true;
+      const inGrace = Date.now() < graceEnd;
       const bound = Math.min(READ_MAX_MS, Math.max(READ_MIN_MS, left));
       const running = runRead(script, repo, bound);
       stopRead = running.stop;
@@ -163,11 +173,12 @@ async function verbCiWait(cwd, args) {
         const judged = ciJudgment(repo, commit, read.out, every);
         lastJudged = judged;
         const pending = judged.standing.some((s) => s.kind === 'pending');
-        const settled = every ? !pending : judged.kind !== 'not-green' || !pending;
+        const settled = every ? !pending && !inGrace : judged.kind !== 'not-green' || !pending;
         if (settled || final) return printJudgment(judged);
       } else {
         failedInRow += 1;
-        if (failedInRow >= FAILED_READS_CAP) {
+        const sawPending = lastJudged && lastJudged.standing.some((s) => s.kind === 'pending');
+        if (failedInRow >= FAILED_READS_CAP || (final && graceText && !sawPending)) {
           console.log(`ci: read-failed ${commit}`);
           if (read.err.trim()) console.log(printableLines(read.err).trimEnd());
           process.exitCode = READ_FAILED_EXIT;

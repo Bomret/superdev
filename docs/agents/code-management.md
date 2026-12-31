@@ -118,8 +118,9 @@ esac
 `/superdev:ship`, `/superdev:verify-ship`, `/superdev:review`, and `/superdev:setup` read the latest check status of
 one commit through the read script below. `scope.js ci` judges it against the named checks the `## CI` section of
 `docs/agents/verification.md` lists (ADR 0255). With `--every` it judges every check the read reports. Ship passes
-`--every` after the host refuses its merge (ADR 0296). Verify-ship passes it for a commit whose pending check is the
-evidence of an open criterion (ADR 0363). The script prints one `name<TAB>state<TAB>link` line per latest check
+`--every` after the host refuses its merge (ADR 0296). Verify-ship passes it for a commit whose checks are the
+evidence of an open criterion (ADR 0363). It waits where such a check is pending. It waits with `--grace 300` where the
+read is empty or lacks such a check, or where a criterion rests on every check of the commit (ADR 0366). The script prints one `name<TAB>state<TAB>link` line per latest check
 run and per latest commit-status context, across every page. It writes every line to a temporary file first and prints
 the file only once both reads succeeded, so a failed `gh api` call exits non-zero and prints no line. `<sha>` stays in
 the script: whoever runs it fills it with the commit.

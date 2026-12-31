@@ -57,8 +57,10 @@ docs to a knowledge base. It needs no other plugin.
   A second wait covers a merge the host refuses while a reported check is still pending. With the same read
   script, ship then waits up to 60 minutes for the reported checks, separate from the named-check wait above,
   and retries the same merge once.
-  `/superdev:verify-ship` waits the same way where a criterion's evidence is a check that is still pending. It then
-  observes the criterion again, because the wait itself settles nothing.
+  `/superdev:verify-ship` waits the same way where a criterion's evidence is a check that is still pending. It also
+  waits where that check is not reported yet, or where the criterion rests on every check of the commit. That wait
+  gives a late check five minutes to register, inside the same 60 minutes. Verify-ship then
+  observes the criterion again, because the wait itself settles nothing. A check still missing never counts as passed.
   Document also starts the review again, once, when its pass breaks a criterion the review had met.
   Every other exit prints the next command for you to type.
 - Few rules sit in code, because a prompt alone cannot hold them. A scope's pull request reaches the base

@@ -22,7 +22,7 @@ You are the **step agent** (CONTEXT.md) of `/superdev:verify-ship`: you settle t
 - **Settled line**: a line that same rule calls settled.
 - **Repair citation**: the ending of a `not met:` note, as `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Routing a shipped run` defines it.
 - **Equivalent read**: an HTTP GET, a DNS lookup, an ssh read, or a status command.
-- **Pending line**: an open line whose evidence is a check on a known commit, while that check has not finished.
+- **Pending line**: an open line whose evidence is a check on a known commit, while that check has not finished or is not reported yet. An open line that rests on every check of a known commit is one too, until this step has waited on that commit.
 - **The read script**: the one fenced block of `docs/agents/code-management.md`'s `## Check status` section. A section holding none, or two or more, carries none.
 
 **Cited store rules.** Applies to every store rule cited by its bold name. Resolve it as `${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s `## Cited store rules` states.
@@ -115,22 +115,37 @@ Then read the stage and the pull request number with one `node "${CLAUDE_PLUGIN_
 - `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s *Verify-ship's case* maps an observation, true or false, and each operator answer to its note.
 - **Cannot observe** → write nothing.
 
-**The commit's checks.** Applies to one commit the pending lines name. A commit this step already waited on, or one a handed question names as waited on, starts no wait: observe its lines once more, and set aside each one still pending for the third pass.
+**The commit's checks.** Applies to one commit the pending lines name. A commit this step already waited on, or one a handed question names as waited on, starts no wait: observe its lines once more, and set aside each one still pending for the third pass, a check still not reported included.
 
 1. **Get the commit.** Where `git cat-file -e <commit>^{commit}` fails, run `git fetch <remote> refs/heads/<base>`, `<remote>` and `<base>` being the values `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` and `config base` print, an `absent` base reading as `main`. A `<base>` with a remote's prefix takes `${CLAUDE_PLUGIN_ROOT}/references/scope-branch.md`'s **A remote's prefix**. An `absent` remote fetches nothing. A commit still missing starts no wait: its lines go to the third pass with that reason.
 2. **Read the check status once.** Write **the read script** with `<sha>` replaced by the full commit to a file, run it with `sh` into a second file, and feed that file to `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" ci --sha <commit> --every` only when the read's exit status is 0.
    - **A failed read, a verb that cannot judge, or no read script** → start no wait: the lines go to the third pass with that reason. For a missing script, the report names `/superdev:setup`, whose re-run offers it.
-   - **`(no check report read)`** → no check reports on the commit. Start no wait, write no `met:`, and send its lines to the third pass with that reason.
-   - **No `pending` line** → observe each line of the commit through **The observation**.
-   - **A `pending` line** → take **The wait**.
+   - **A read the verb judged** → take the first fitting row of **The wait choice**.
 
-**The wait.** Applies to a commit whose first status read shows a `pending` line. `scope.js ci --wait` is the only wait (INV-0192).
+**The wait choice.** Applies to a commit whose first status read the verb judged. Decide once for all open lines of the commit together. Take the reported check names from the read's own output, because the verb prints no line for a green check. Judge which reported name is the check a line rests on.
 
-1. Print the commit and each pending check, and say that verify-ship waits up to 60 minutes for them.
-2. Write the read script, `<sha>` left in place, to a file named with `mktemp`. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" ci --sha <commit> --every --wait --read <file>` in the background, its output file outside the working tree, and wait for its `exit=` line with Bash calls that each end within 170 s, as `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s **The background wait** states. End no turn and start no second copy while it runs.
+- **A match you cannot settle** → the check counts as not reported.
+
+| Status read of the commit | Act |
+|---|---|
+| empty, or a relied-on check is not reported, or a line rests on every check of the commit | **The wait** with the grace, also beside a pending check |
+| none of the above, and a relied-on check is pending | **The wait** without the grace |
+| none of the above, and every relied-on check has finished | no wait: observe each line of the commit through **The observation**, also beside an unrelated pending check |
+
+**The wait.** Applies to a commit **The wait choice** sends here. `scope.js ci --wait` is the only wait (INV-0192). The grace is the option `--grace 300`, for a check the host registers late (ADR 0366).
+
+1. Print the commit, each pending check, and each missing one, or that no check is reported yet. Say that verify-ship waits up to 60 minutes in all, and with the grace also that it gives a check 5 minutes to register.
+2. Write the read script, `<sha>` left in place, to a file named with `mktemp`. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" ci --sha <commit> --every --wait [--grace 300] --read <file>` in the background, its output file outside the working tree, and wait for its `exit=` line with Bash calls that each end within 170 s, as `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s **The background wait** states. End no turn and start no second copy while it runs.
 3. Remove the read-script file, and act on the verb's exit status:
-   - **0, 3, or 4** → observe each line of the commit again through **The observation**, and write only what you observe. The verdict itself settles no line. A `pending` line in the verb's output, never the exit status alone, says that a check is still pending: set aside each line that rests on it.
+   - **0, 3, or 4** → take **After the wait**.
    - **5** → the status could not be read. **6** → the wait was stopped. **Any other status**, a crash of the verb included → the wait gave no answer. Set the commit's lines aside with that reason and the verb's own error.
+
+**After the wait.** Applies to a wait that ended with a verdict. Run the read script once more for the reported check names. Then observe each line of the commit again through **The observation**, and write only what you observe.
+
+- **The verdict** settles no line, exit 0 included.
+- **A `pending` line in the verb's output**, never the exit status alone, says that a check is still pending. Set aside each line that rests on it.
+- **A relied-on check still not reported, or an empty read** → write no `met:`. Set the line aside with the reason that the check was not reported within the wait.
+- **A failed read** → set the commit's lines aside with that reason.
 
 **The unobserved line.** Applies in the third pass, once the last wait has ended. The line's note stands as it is until an answer changes it. Ask the operator, one question per reply, naming the line and why it cannot be observed, a reason the second pass gave included. Offer *verified*, *false*, *accept as unverifiable*, and *later*.
 

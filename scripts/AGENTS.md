@@ -1320,7 +1320,7 @@ It exits 0 (green), 3 (not yet green), 4 (failed), or 2 (cannot judge: an unreso
 commit, or a malformed section), and 1 on a usage refusal. It writes no ledger line, no trace line, and no suite
 record. `tests/scope-ci.test.js` holds its cases.
 
-`ci --sha <sha> --wait --read <script> [--timeout <s>] [--root <path>]` is the one wait on named checks (INV-0192,
+`ci --sha <sha> --wait --read <script> [--timeout <s>] [--grace <s>] [--root <path>]` is the one wait on named checks (INV-0192,
 ADR 0280). It reads no stdin. Each read runs the script text through `sh -c`, every `<sha>` replaced by the full hex
 commit the SHA resolves to. The read leads its own process group. Its bound is 120 s, or the time left to the
 deadline where that is under 120 s, and never under 10 s. A read that exits non-zero or is ended at its bound
@@ -1343,6 +1343,16 @@ pending: a failed check beside a pending one keeps it reading. Without `--every`
 wait bound stays as described above. A caller reads "still pending" from a `pending` line, never from exit 3 or 4
 alone. `/superdev:ship` runs it after the host refuses its pinned merge. `/superdev:verify-ship` runs it on the
 commit it verifies, plain and with `--wait`.
+
+`--grace <s>` belongs to the `--every` wait (ADR 0366). It covers a check the host registers late. The grace runs from
+the start of the wait, and the deadline bounds it. A successful read that started inside the grace does not end the
+wait for having nothing pending, whether it is empty or holds finished checks. A read started after the grace takes the
+`--every` rule above. The final read at the deadline is judged as without the option, also inside the grace. A failed
+final read exits 5 on the `ci: read-failed <sha>` line with that read's stderr where the last successful read had
+nothing pending, or where no read succeeded. Three failed reads in a row, a signal, and an unresolvable SHA end the
+wait as they do without the option. `--grace` without `--wait` or without `--every`, and a value that is no positive
+whole number, each refuse with exit 1. `/superdev:verify-ship` passes `--grace 300` where the commit's check status is
+empty or lacks a check an open criterion rests on, or where a criterion rests on every check of the commit.
 
 `init` writes a fresh ledger at the stage its caller names, `planned` or `implementing` (ADR 0079). `planned` is the one stage that
 precedes the four-command chain rather than naming a step within it. It ranks below `implementing`, so `stage set implementing` (or any
