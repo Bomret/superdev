@@ -97,7 +97,7 @@ Applies to every dispatch past §1. Find the scope checkout.
 
 **An unattended stage.** Applies under `--unattended` or `--conducted` to any other stage except `documented`. Refuse before any step is recorded. Name what is missing (`/superdev:review`, `/superdev:document`, or both), open no pull request, and stop.
 
-**The step.** Applies to every other run at any other stage. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set submit --root <run-root> --session <main session>` before any other ledger or store write. Every exit after it ends in one call from the list below, and a blocked stop, a refusal, and a `First:` wait each run `step block` first.
+**The step.** Applies to every other run at any other stage. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set submit --root <run-root> --session <main session>` before any other ledger or store write. A refusal that names a plan revision ends the step as `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **A standing revision** states, with no closer. Every exit after it ends in one call from the list below, and a blocked stop, a refusal, and a `First:` wait each run `step block` first.
 
 - `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step clear --root <run-root>`
 - a stage write

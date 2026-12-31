@@ -28,8 +28,8 @@ step makes, creating issues and writing anchor lines, live in `docs/agents/issue
 ## Field mapping (slice → GitHub)
 
 - `id` ↔ the issue **`number`** (`#<n>`). The run ledger records the slice-id ↔ `#<n>` mapping.
-- `title` ↔ issue title. `spec` ↔ issue body ("What to build"). `acceptance` ↔ a `- [ ]` checklist in the
-  body.
+- `title` ↔ issue title. `spec` ↔ the issue body's `## What to build` section. `acceptance` ↔ the `- [ ]`
+  checklist of its `## Acceptance` section.
 - `test-applicability` ↔ a label: `behavior` | `mechanical` | `docs`.
 - `depends-on` ↔ a native **`blocked_by` dependency**, one per blocker. Sub-issues model the epic
   relation, a different relation from blocking.
@@ -64,6 +64,7 @@ step makes, creating issues and writing anchor lines, live in `docs/agents/issue
     and is no slice.
   - **A lone anchor.** An anchor with no child that carries a `test-applicability` label is its own lone
     slice: read it with **Read a slice**.
+  - **An abandoned child.** A child whose `state_reason` is `not_planned` (**Close as abandoned**) is no slice.
   - **The sub-issue cap.** GitHub holds at most 100 sub-issues under one parent, so a feature holds at most
     100 slices (`docs/agents/issue-tracker-plan.md`'s plan calls refuse more before any create).
 - **Read a slice:** `GET /repos/<owner>/<repo>/issues/<number>`. A record's parent anchor is the answer of

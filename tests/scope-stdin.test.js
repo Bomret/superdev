@@ -81,6 +81,7 @@ const cases = {
     [['related', 'add', '-', '--root', root], 'piped related text\n', () => assert.match(ledger(), /- piped related text/)],
     [['related', 'resolve', '-', '--root', root], dated('piped related text') + '\n', () => assert.doesNotMatch(ledger(), /piped related text/)],
   ],
+  publish: [[['publish', '--root', root], 'A piped anchor.\n\n## Run state\n\nold\n', () => assert.match(pipedOut, /^A piped anchor\.\n\n## Run state\n<!-- scope-run-state -->\n(?![^]*old)/, 'publish replaced the section of the piped body')]],
   adopt: [], // filled below from publish's own output
   'dod-merge': [[['dod-merge', '--root', root], '- [ ] a piped criterion\n', () => assert.match(fs.readFileSync(path.join(root, 'dod.md'), 'utf8'), /a piped criterion/)]],
   'dod-line': [],
@@ -160,6 +161,12 @@ fs.mkdirSync(syncRoot);
 fs.writeFileSync(path.join(syncRoot, 'dod.md'), '- [x] a piped criterion — met: piped\n');
 cases['dod-sync'] = [[['dod-sync', '--root', syncRoot], '- [ ] a piped criterion\n', () => assert.strictEqual(pipedOut, '- [x] a piped criterion — met: piped\n', 'dod-sync rewrote the piped body')]];
 
+// body-section replaces one section of the piped body.
+const sectionText = path.join(tmp, 'section-text.md');
+fs.writeFileSync(sectionText, 'new');
+cases['body-section'] = [[['body-section', '--heading', '## A', '--text-file', sectionText, '--checkout', path.join(__dirname, '..')], '## A\nold\n',
+  () => assert.strictEqual(pipedOut, '## A\nnew\n', 'body-section rewrote the piped section')]];
+
 // adf converts the piped text in both directions.
 cases.adf = [
   [['adf', 'from-md'], 'a piped line\n', () => assert.match(pipedOut, /a piped line/, 'adf from-md read the piped Markdown')],
@@ -169,6 +176,17 @@ cases.adf = [
 // conduct classify reads one headless result on stdin and prints the verdict for its last line.
 const conducted = JSON.stringify({ subtype: 'success', is_error: false, session_id: 'abc', result: 'conducted: waiting' });
 cases.conduct = [[['conduct', 'classify', '--exit', '0'], conducted, () => assert.match(pipedOut, /^waiting\nsession abc/, 'conduct classify read the piped result')]];
+
+// revise plan stores the piped plan in the record of the revision that stands.
+const reviseRoot = path.join(tmp, 'revise-root');
+fs.mkdirSync(reviseRoot);
+fs.writeFileSync(path.join(reviseRoot, 'ledger.md'), '# Ledger\n\n**Stage:** implementing\n**Branch:** feat/r1\n**Revision:** 2026-01-01T00:00:00.000Z\n**Revisions:** begun 0a1b2c3d\n');
+fs.writeFileSync(path.join(reviseRoot, 'revision.json'), JSON.stringify({ id: '0a1b2c3d', plan: null, states: {} }));
+cases.revise = [[['revise', 'plan', '--root', reviseRoot], JSON.stringify({ envelope: { reopened: [] }, dod: '- [ ] x', writes: [{ item: 'a piped item' }] }),
+  () => assert.match(cli(['revise', 'writes', '--root', reviseRoot]).stdout, /^open\ta piped item\t-$/m, 'revise plan stored the piped plan')],
+// revise published records that the piped anchor body shows that revision, which lets a write start.
+[['revise', 'published', '--root', reviseRoot], '## Run state\n<!-- scope-run-state -->\n**Stage:** implementing\n**Branch:** feat/r1\n**Revision:** 2026-01-01T00:00:00.000Z\n**Revisions:** begun 0a1b2c3d\n<!-- /scope-run-state -->\n',
+  () => assert.strictEqual(cli(['revise', 'writing', 'a piped item', '--root', reviseRoot]).status, 0, 'revise published read the piped body')]];
 
 // gate check reads one slice body on stdin.
 cases.gate = [[['gate', 'check', '--blocker', '#5=API'], '**Gate:** base #5\n', () => assert.strictEqual(pipedOut, 'open base #5\nunsatisfied\n', 'gate check read the piped body')]];
@@ -192,7 +210,7 @@ const followRoot = path.join(tmp, 'follow', 'f1');
 const followLedger = (stage) => `\n**Stage:** ${stage}\n**Branch:** feat/f1\n`;
 fs.mkdirSync(followRoot, { recursive: true });
 fs.writeFileSync(path.join(followRoot, 'ledger.md'), `# Ledger${followLedger('closed')}`);
-cases.follow = [[['follow', '--root', followRoot, '--remote', 'origin'], `<!-- scope-run-state -->${followLedger('implementing')}<!-- /scope-run-state -->\n`,
+cases.follow = [[['follow', '--root', followRoot, '--remote', 'origin', '--anchor', '#1'], `<!-- scope-run-state -->${followLedger('implementing')}<!-- /scope-run-state -->\n`,
   () => assert.strictEqual(pipedOut, 'current\n', 'follow judged the piped published state')]];
 
 // wip commit reads the paths to commit on stdin and commits them in the run's scopetree.
@@ -220,7 +238,7 @@ test('Every stdin verb, run through the CLI with piped input, reads it: init fir
   const order = ['init', ...stdinVerbs.filter((v) => v !== 'init' && v !== 'adopt'), 'adopt'];
   for (const verb of order) {
     if (verb === 'adopt') {
-      const published = cli(['publish', '--root', root]);
+      const published = cli(['publish', '--root', root], '');
       assert.strictEqual(published.status, 0, 'publish: ' + published.stderr);
       const adoptRoot = path.join(tmp, 'elsewhere', 'demo');
       writeDod(adoptRoot);

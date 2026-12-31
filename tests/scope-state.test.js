@@ -17,8 +17,9 @@ after(() => {
   for (const d of made) fs.rmSync(d, { recursive: true, force: true });
 });
 
-const FIELDS = ['stage', 'step', 'branch', 'anchor', 'docs', 'pr', 'reviewed', 'covered', 'slices', 'unresolved', 'degraded', 'deferred', 'related', 'minors', 'denials', 'suite', 'failed', 'waived'];
-const LISTS = ['slices', 'unresolved', 'degraded', 'deferred', 'related', 'minors', 'failed'];
+const FIELDS = ['stage', 'step', 'branch', 'anchor', 'docs', 'pr', 'reviewed', 'covered', 'slices', 'unresolved', 'degraded', 'deferred', 'related', 'minors', 'denials', 'suite', 'failed', 'waived', 'revision', 'revisions', 'revised'];
+const RECORDS = '**Suite:** green @ abc123 whole\n**Failed:** a.test.js b.test.js @ abc123\n**Waived:** ship abc123\n**Revision:** 2026-08-06T10:00:00.000Z\n**Revisions:** begun 0a1b2c3d\n**Revised:** 01\n';
+const LISTS =['slices', 'unresolved', 'degraded', 'deferred', 'related', 'minors', 'failed'];
 
 const spawnState = (args, env) => {
   const res = spawnDecided(process.execPath, [scopePath, 'state', ...args], { cwd: tmp, encoding: 'utf8', env }, 'state ' + args.join(' '));
@@ -48,11 +49,11 @@ test('A run fixture carrying every ledger field initialises', () => {
     const [verb, ...rest] = a;
     assert.ok(call([verb, ...(verb === 'step' ? [...R, ...rest] : [...rest, ...R])]).ok, a.join(' '));
   }
-  // `suite set`, `suite failed`, and `suite waive` need a git repository, so the three header lines are written into the fixture ledger.
+  // `suite set`, `suite failed`, and `suite waive` need a git repository, and only a plan revision writes its three lines, so these header lines are written into the fixture ledger.
   ledger = path.join(root, 'ledger.md');
   text = fs.readFileSync(ledger, 'utf8');
   at = text.indexOf('**Stage:**');
-  fs.writeFileSync(ledger, text.slice(0, at) + '**Suite:** green @ abc123 whole\n**Failed:** a.test.js b.test.js @ abc123\n**Waived:** ship abc123\n' + text.slice(at));
+  fs.writeFileSync(ledger, text.slice(0, at) + RECORDS +text.slice(at));
 });
 
 let get;
@@ -61,6 +62,7 @@ test('get reads every field on the full fixture, including its suite and failed 
   for (const f of FIELDS) assert.ok(get(f).ok, `get ${f} reads on the full fixture`);
   assert.strictEqual(get('suite').out, 'green abc123 whole', 'the fixture carries a suite record');
   assert.strictEqual(get('failed').out, 'a.test.js b.test.js @ abc123', 'the fixture carries a failed record');
+  assert.deepStrictEqual(['revision', 'revisions', 'revised'].map((f) => get(f).out), ['2026-08-06T10:00:00.000Z', 'begun 0a1b2c3d', '01'], 'the fixture carries a standing revision');
 });
 
 const lines = (f) => (get(f).out === '' ? [] : get(f).out.split('\n'));
@@ -119,7 +121,7 @@ test('A malformed slice row is named; every other field and row still prints.', 
   assert.deepStrictEqual(broken.unresolved, [dated('first, with a comma'), dated('second')]);
   assert.match(call(['state', ...R]).out, /malformed slice row: \| 02 \| #189 \| broken row \|/, 'text names the bad row');
   assert.ok(!get('slices').ok, 'get slices still refuses the same ledger');
-  fs.writeFileSync(ledger, text.slice(0, at) + '**Suite:** green @ abc123 whole\n**Failed:** a.test.js b.test.js @ abc123\n**Waived:** ship abc123\n' + text.slice(at));
+  fs.writeFileSync(ledger, text.slice(0, at) + RECORDS +text.slice(at));
 });
 
 test('get slices refuses a malformed row with no control or invisible character.', () => {

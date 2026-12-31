@@ -19,6 +19,10 @@ and reads the lock as `scope-mode.md`'s `## Conducted` states.
 continue. Take `run-state.md`'s `## Following a run another machine moved on` before step 2 reads the stage. A run it
 switched is a `resumed` run.
 
+**An unfinished plan revision.** Applies to a run root that holds a `ledger.md`, right after **Another machine's
+progress**. Take `scope-mode.md`'s **A standing revision**. An adopt that reads a `**Revision:**` line in step 7 takes it
+too, before any slice row changes.
+
 ### 2. The shipped-route stop
 
 **A run wrap-up has not closed.** Applies before every step that writes. Read the stage: a local
@@ -103,7 +107,8 @@ checkable, to `<run-root>/dod.md` through a quoted heredoc (`<<'SUPERDEV_TEXT_EO
 `acceptance` verbatim.
 
 - On a resumed run the verb keeps each verdict the existing `dod.md` carries, over the epic's own note on that line. A
-  line the local copy leaves without a note takes the epic's.
+  line the local copy leaves without a note takes the epic's. A criterion with a new owner keeps the epic's line
+  (`dod-ticks.md`'s **A new owner**).
 - A controller ticks `dod.md` while the run works, per `dod-ticks.md`, and `/superdev:review` reviews against it.
 - Every entry to the `implementing` stage (`init … implementing`, `stage set implementing` on a `planned` run, and
   `adopt` of an `implementing`-or-later snapshot) refuses until `<run-root>/dod.md` is a regular file holding a
@@ -111,8 +116,10 @@ checkable, to `<run-root>/dod.md` through a quoted heredoc (`<<'SUPERDEV_TEXT_EO
 
 #### A shared anchor
 
-**A shared anchor.** Applies to every `dod.md` write, a first run's, a resume's, an adopt's, and a re-init's alike,
-when `docs/agents/issue-tracker.md` configures a Repository component. A shared anchor holds slices of several
+**A shared anchor.** Applies to every `dod.md` write, a first run's, a resume's, an adopt's, a switch's, and a re-init's
+alike, and to the `--dod-file` of `revise check` and `revise apply` (`plan-revise.md`'s **The run's own criteria**, which
+states where the trim goes and what a stop does there), when `docs/agents/issue-tracker.md` configures a Repository
+component. A shared anchor holds slices of several
 repositories, and a run owns only its own repository's lines (`plan-contract.md` → *A shared anchor*, ADR 0285).
 
 - **No every-repository call.** The store document's `## Scope anchor` section carries no **List an anchor's slices

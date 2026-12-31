@@ -131,6 +131,40 @@ test('#exact-twice: one local line against two identical anchor lines gives both
   keeps('- [x] works — 01 — met: a\n', '- [ ] works — 01\n- [ ] works — 01\n', '- [x] works — 01 — met: a\n- [x] works — 01 — met: a\n', 2);
 });
 
+test('#handed-over: a criterion the anchor gives an owner the local line lacks takes no verdict from it, unless that owner is merged or is the same slice in another spelling.', () => {
+  const row = (id, issue, status = 'todo') => `| ${id} | ${issue} | t | behavior | — | ${status} | — |\n`;
+  const several = row('01', '#11', 'merged') + row('02', '#12', 'in-progress') + row('03', '#13');
+  for (const [rows, local, anchor, kept] of [
+    [several, '#11', '#12', false],
+    [several, '#11', '#11, #12', false],
+    [several, '#11', '#14', false],
+    [several, '01', '#12', false],
+    [several, 'scope', '#12', false],
+    [several, '', '#12', false],
+    [several, '01', '#11', true],
+    [several, '02, 03', '#12, #13', true],
+    [several, '#12', '#11', true],
+    [several, '#12, #13', '#13', true],
+    [several, '#12', 'scope', true],
+    [row('01', '#11'), '', '#11', true],
+    [row('01', '#11'), '', '#12', false],
+    // With no ledger, a slice id can be any store reference.
+    [null, 'PROJ-1', 'PROJ-2', false],
+    [null, '01', '#12', true],
+    [null, '', '#12', true],
+  ]) {
+    const own = path.join(tmp, '.superdev', 'scopes', 'handed-scope');
+    fs.rmSync(own, { recursive: true, force: true });
+    fs.mkdirSync(own, { recursive: true });
+    if (rows) fs.writeFileSync(path.join(own, 'ledger.md'), `# Ledger — handed-scope\n\n| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n${rows}`);
+    const line = (box, tag) => `- [${box}] works${tag && ` — ${tag}`}`;
+    fs.writeFileSync(path.join(own, 'dod.md'), `${line('x', local)} — met: a\n`);
+    const r = call(['dod-merge', '--root', own], `${line(' ', anchor)}\n`);
+    assert.ok(r.ok, r.err);
+    assert.strictEqual(fs.readFileSync(path.join(own, 'dod.md'), 'utf8'), kept ? `${line('x', anchor)} — met: a\n` : `${line(' ', anchor)}\n`, `${rows ? rows.split('\n').length - 1 : 'no'} rows: ${local} to ${anchor}`);
+  }
+});
+
 test('#other-tag: the first pass leaves one line of a repeated text; it takes no verdict from another tag.', () => {
   const local = '- [x] works — 01 — met: a\n- [x] works — 03 — met: c\n';
   keeps(local, '- [ ] works — 01\n- [ ] works — 02\n', '- [x] works — 01 — met: a\n- [ ] works — 02\n', 1);

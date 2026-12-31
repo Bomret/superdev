@@ -361,7 +361,8 @@ in-progress --root <run-root>`, and the store status with it. Then the playbook'
 `issue` column. Where that reference is also the scope anchor's, as in a single-slice feature, leave out each commit
 that changes only the design documents: `CONTEXT.md`, `docs/adr/`, `docs/invariants.md`, and `docs/architecture.md`. The
 plan, run init, and a renumber commit those under the anchor's reference. A commit with the marker line of
-`commit-messages.md`'s `## A work-in-progress commit` stays the slice's, whatever it changes.
+`commit-messages.md`'s `## A work-in-progress commit` stays the slice's, whatever it changes. A commit a slice merge
+brought belongs to the merged slice alone, whatever other reference it names.
 
 **The check.** Applies to every `merged` row of `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" state --root <run-root>`.
 A ledger can record a slice as `merged` while the branch here lacks its commits. Take the first case that fits the row.

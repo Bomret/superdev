@@ -20,8 +20,8 @@ const SLICE_STATUSES = ['todo', 'in-progress', 'in-review', 'blocked', 'merged']
 // records a repository with no test command configured; `denied` a run the permission classifier
 // denied a verification dispatch for.
 const SUITE_RESULTS = ['green', 'red', 'denied', 'none'];
-// references/scope-mode.md `## The stage never moves backwards`: a write is allowed exactly when
-// it does not lower the stage's rank. `reviewed` and `documented-unreviewed` share a rank — the
+// references/scope-mode.md `## The stage never moves backwards`: a `stage set` is allowed exactly when
+// it does not lower the stage's rank. `revise apply` makes the one backward move, to `implementing`, past this rule (ADR 0356). `reviewed` and `documented-unreviewed` share a rank — the
 // chain can do either doc pass first — so a same-rank move between them needs its own allowlist;
 // every other same-rank move (e.g. reviewed → documented-unreviewed) refuses, and `closed` is
 // terminal in the way rank already gives it: nothing outranks `closed`.
@@ -172,7 +172,7 @@ function lastHeaderLineIndex(lines, names) {
 
 // The ledger's header lines. An absent one is inserted after the last present entry of this list
 // (`insertHeader`), so placement does not depend on which verb writes the header.
-const APPENDED_HEADERS = ['Stage', 'Step', 'Branch', 'Anchor', 'Docs', 'PR', 'Suite', 'Rerun', 'Failed', 'Base', 'Deploy', 'Reviewed', 'Covered', 'Waived'];
+const APPENDED_HEADERS = ['Stage', 'Revision', 'Revisions', 'Revised', 'Step', 'Branch', 'Anchor', 'Docs', 'PR', 'Suite', 'Rerun', 'Failed', 'Base', 'Deploy', 'Reviewed', 'Covered', 'Waived'];
 
 // The bullet list under a header line, if any: `**Degraded:**` (scope-findings `## Degraded passes`) and
 // `**Unresolved:**` (scope-findings `## Unresolved defects`) carry one each, in the same shape. Read by both status
@@ -211,6 +211,12 @@ function setHeader(lines, name, value) {
   const at = lines.findIndex((l) => l.startsWith('# '));
   lines.splice(at >= 0 ? at + 1 : 0, 0, '', `**${name}:** ${value}`);
   return lines;
+}
+
+// Refuses `what` while a plan revision stands (`lib/revision.js`, ADR 0356): the slices and criteria may be half written.
+function refuseUnderRevision(lines, what, options) {
+  const started = getHeader(lines, 'Revision');
+  if (started !== null) fail(`${what} is refused: the plan revision begun ${visible(started)} is not finished. Run /superdev:plan and choose Revise to finish it`, options);
 }
 
 // Table rows are `| … |` lines minus the header row and its `|---|` separator.
@@ -252,5 +258,5 @@ function checkSliceId(id) {
 module.exports = {
   checkSliceId, CHANGE_TYPES, SLUG_RE, DRAFT_PREFIX, SLICE_STATUSES, SUITE_RESULTS, STAGES, stageMoveAllowed,
   ledgerPath, readLines, splitLines, writeLines, headerRe, getHeader, readLedgerHeader, inProgressSlices,
-  APPENDED_HEADERS, readBullets, insertHeader, setHeader, tableRowIndexes, sanitizeCell, splitRow,
+  APPENDED_HEADERS, readBullets, insertHeader, setHeader, refuseUnderRevision, tableRowIndexes, sanitizeCell, splitRow,
 };

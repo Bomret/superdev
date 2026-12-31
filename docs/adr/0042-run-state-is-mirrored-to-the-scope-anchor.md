@@ -12,6 +12,9 @@ the snapshot's ledger.
 **Amended by:** [ADR 0343](0343-store-and-pull-request-text-names-no-tool.md), which renames the markers to
 `<!-- scope-run-state -->` and `<!-- /scope-run-state -->`.
 
+**Amended by:** [ADR 0356](0356-a-plan-is-revised-until-its-pull-request-opens.md), under which `publish` reads the anchor
+body, merges its section into it, and refuses over a plan revision the ledger lacks.
+
 ## Context
 
 A run's state lives only in the invoking checkout. The run root is git-ignored, and

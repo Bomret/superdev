@@ -178,7 +178,8 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    - **DONE** → go on.
    - **DONE_WITH_CONCERNS** → address real concerns first.
    - **NEEDS_CONTEXT** → provide it and re-dispatch.
-   - **BLOCKED** → assess: more context, a larger size, a split slice, or escalation to the human. Move the slice
+   - **BLOCKED** → assess: more context, a larger size, a split slice, or escalation, to the human or, where
+     the slice itself is wrong, to a plan revision (`scope-mode.md`'s **A plan that needs a revision**). Move the slice
      → `blocked` while it is stuck. **`--unattended` → block** once the cheap remedies are spent, per `scope-mode.md`'s
      `## Unattended`; **`--conducted` → relayed stop** then, per its `## Conducted`.
 

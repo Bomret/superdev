@@ -39,10 +39,10 @@ Paths: plugin/lib/containment.js, plugin/lib/git-spawn.js, plugin/hooks/scope-pr
 
 Class: architecture
 Concepts: Definition of Done (DoD), Append mode, Scope anchor
-Statement: A Definition of Done is a claim verified at one moment against one change. A ticked criterion is always readable against the change it was verified against, and is never pooled in one record with criteria from another run.
+Statement: A Definition of Done is a claim verified at one moment against one change. A ticked criterion is always readable against the change it was verified against, and is never pooled in one record with criteria from another run. A plan revision opens a reworded criterion, and one whose new owner is not merged, without its verdict and note. A machine that follows the revision opens the same criteria and keeps every other verdict it holds. A machine that replaces the revision opens each criterion that an earlier plan of that revision opened again and that stands open on the anchor, whatever note its own copy holds, and keeps every other verdict it holds. No run writes a verdict onto the anchor while it lacks the anchor's newest revision or holds an unfinished one, with one exception: on an Atlassian Document Format body, `dod-sync --adf` checks the unfinished one alone, and `dod-line --adf` checks neither (ADR 0356).
 Breaks: silently
-Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/skills/plan/**, plugin/references/run-init.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/plan-extend.md
+Check: tests/scope-revise-apply.test.js — the verdicts a revision and a replacement keep and end; tests/scope-follow.test.js — the verdicts a machine that follows it keeps and ends, and each refused write onto the anchor; tests/scope-dod-merge.test.js — a criterion with a new owner; final-reviewer's invariant compliance judges the rest
+Paths: plugin/lib/revise-apply.js, plugin/lib/revision-history.js, plugin/lib/follow.js, plugin/lib/dod-merge.js, plugin/lib/dod-sync.js, plugin/lib/dod-line.js, plugin/lib/run-state.js, plugin/references/dod-ticks.md, plugin/skills/plan/**, plugin/references/run-init.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/plan-extend.md
 
 ### INV-0005
 
@@ -128,10 +128,10 @@ Paths: plugin/references/scope-mode.md, plugin/references/run-init.md, plugin/re
 
 Class: process
 Concepts: Definition of Done (DoD), Tick
-Statement: Every judged Definition-of-Done line carries a note. A ticked criterion names its evidence; an unticked one names why it is not met, that only a deploy can verify it, or that an attended operator accepted it as unmet, with any partial evidence. A bare tick is invalid, and a line nobody has judged yet carries no note.
+Statement: Every judged Definition-of-Done line carries a note. A ticked criterion names its evidence; an unticked one names why it is not met, that only a deploy can verify it, or that an attended operator accepted it as unmet, with any partial evidence. A bare tick is invalid, and a line nobody has judged yet carries no note. A criterion a plan revision opens again carries none either.
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/references/**, plugin/references/review-scope-*.md, plugin/skills/implement/**, plugin/skills/review/**, plugin/skills/document/**
+Paths: plugin/lib/revise-apply.js, plugin/references/**, plugin/references/review-scope-*.md, plugin/skills/implement/**, plugin/skills/review/**, plugin/skills/document/**
 
 ### INV-0015
 
@@ -479,19 +479,19 @@ Paths: plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugi
 
 Class: architecture
 Concepts: Tier, Ledger, Execution playbook
-Statement: The tier is never stored. Every reader derives it from the loaded slice set by one threshold on its `behavior` slices: 3 or fewer is lite, more is full, and `mechanical` and `docs` slices never count. An underivable tier resolves to the blocking answer.
+Statement: The tier is never stored. A plan revision that changes it prints both values and stores neither. Every reader derives it from the loaded slice set by one threshold on its `behavior` slices: 3 or fewer is lite, more is full, and `mechanical` and `docs` slices never count. An underivable tier resolves to the blocking answer.
 Breaks: silently
 Check: none — no agreement pin across the derivation sites
-Paths: plugin/skills/implement/SKILL.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/scope-mode.md, plugin/references/scope-findings.md, plugin/scripts/scope.js, plugin/lib/suite-base-get.js
+Paths: plugin/lib/tier.js, plugin/lib/revise-apply.js, plugin/skills/implement/SKILL.md, plugin/references/implement-lite.md, plugin/references/implement-full-resume.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/scope-mode.md, plugin/references/scope-findings.md, plugin/scripts/scope.js, plugin/lib/suite-base-get.js
 
 ### INV-0058
 
 Class: process
 Concepts: Published snapshot, Adopt, Ledger, Scope anchor, Run kind
-Statement: The ledger drives control flow, and the anchor's snapshot only mirrors it. A command that makes a ledger write the snapshot shows publishes once, at the end of the exit that ends it, and a failed publish changes nothing in the run. Run init adopts only where no local ledger exists and the snapshot's stage is not `shipped`, and reports that run as `resumed`. A local ledger gives way to the snapshot through `scope.js follow --apply` alone. That verb replaces it only where all of these conditions hold: the remote or the snapshot is newer, the machine has no work of its own, and no other live session holds the run lock. The operator's yes, passed as `--takeover`, lifts the last condition alone. The verb keeps the old ledger (ADR 0354). An answer git or the remote did not give replaces nothing. A store that declares itself snapshot-less publishes and adopts nothing.
+Statement: The ledger drives control flow, and the anchor's snapshot only mirrors it. A command that makes a ledger write the snapshot shows publishes once, at the end of the exit that ends it, and a failed publish changes nothing in the run. A plan revision is the exception: on a store that carries the run state, none of its store writes starts until its publish has landed and the anchor read back shows the ledger's newest history entry. An epic that a revision creates carries the snapshot from its creation, and until the revision has ended the former lone slice carries it too. Run init adopts only where no local ledger exists and the snapshot's stage is not `shipped`, and reports that run as `resumed`. A local ledger gives way to the snapshot through `scope.js follow --apply` alone. That verb replaces it only where all of these conditions hold: the remote or the snapshot is newer, the machine has no work of its own, and no other live session holds the run lock. The operator's yes, passed as `--takeover`, lifts the last condition alone. The verb keeps the old ledger (ADR 0354). Between two states of a run that differ in their history of plan revisions, that history alone decides which is newer. A plan revision ends on a machine only through an entry of that history, or, where it wrote nothing to the store, through a snapshot whose feature was submitted. A publish refuses over a snapshot whose history holds an entry the ledger lacks, an aborted revision aside (ADR 0356). An answer git or the remote did not give replaces nothing. A store that declares itself snapshot-less publishes and adopts nothing.
 Breaks: silently
-Check: tests/scope-follow.test.js — the verdicts, a held lock, the kept ledger, the evidence that ends with the switch, and a switch cut off; final-reviewer's invariant compliance judges the rest
-Paths: plugin/lib/follow.js, plugin/references/scope-mode.md, plugin/references/run-state.md, plugin/references/run-init.md, plugin/skills/**, plugin/references/implement-full.md, plugin/references/run-handoff.md, plugin/references/step-dispatch.md
+Check: tests/scope-follow.test.js — the verdicts, a held lock, the kept ledger, the evidence that ends with the switch, a switch cut off, and a revision begun, replaced, aborted, and finished elsewhere with the publish each one refuses; tests/scope-revise.test.js — no store write before the publish has landed; final-reviewer's invariant compliance judges the rest
+Paths: plugin/lib/follow.js, plugin/lib/run-state.js, plugin/lib/revision-history.js, plugin/lib/revision-record.js, plugin/lib/revision.js, plugin/references/scope-mode.md, plugin/references/run-state.md, plugin/references/run-init.md, plugin/skills/**, plugin/references/implement-full.md, plugin/references/run-handoff.md, plugin/references/step-dispatch.md
 
 ### INV-0059
 
@@ -938,10 +938,10 @@ Paths: plugin/skills/ship/SKILL.md, plugin/skills/status/SKILL.md, plugin/skills
 
 Class: process
 Concepts: Run trace
-Statement: Only `scope.js` writes a run trace, `<run-root>/trace.jsonl`, and no hook writes to it. `scope.js` detects any other write after the fact. A sidecar in the run root, `digest.json`, holds the digest of the trace, of the ledger, of `dod.md`, and of the review log, `findings.json`. Every `scope.js` verb that writes to a run compares these files with it first, and a rewrite, a foreign append, or a deletion of any of them is reported once on stderr, after which the verb goes on. The digest then seals what is on disk for the trace, the ledger, and `dod.md`. For these three, a missing sidecar or a missing digest is sealed on the first check and reports nothing. A review log that differs from its digest, or that stands with none, is never sealed again: the sidecar marks it as edited, and it reads as damaged until `findings reset`, `init` over a closed ledger, an adopt, or a switch moves it aside (INV-0201). Every write of `dod.md` by `scope.js` (`dod-merge`, `dod-line --root`, and `follow --apply`) reseals it in the same hold of the digest lock. No `scope.js` verb appends an event its caller chooses, except a consent withdrawal, which only takes a merge consent away (ADR 0345): `scope.js test` appends only the outcome of a command it ran itself. A `step` record states what the controller declares and is no evidence event. Every run record a reviewer reads is one the agent under review did not author, unless that agent rewrote both the trace and its digest, which the check does not see; an outside edit a later check sealed again is no longer read as edited (ADR 0117, ADR 0127, ADR 0227, ADR 0328, ADR 0359).
+Statement: Only `scope.js` writes a run trace, `<run-root>/trace.jsonl`, and no hook writes to it. `scope.js` detects any other write after the fact. A sidecar in the run root, `digest.json`, holds the digest of the trace, of the ledger, of `dod.md`, and of the review log, `findings.json`. Every `scope.js` verb that writes to a run compares these files with it first, and a rewrite, a foreign append, or a deletion of any of them is reported once on stderr, after which the verb goes on. The digest then seals what is on disk for the trace, the ledger, and `dod.md`. For these three, a missing sidecar or a missing digest is sealed on the first check and reports nothing. A review log that differs from its digest, or that stands with none, is never sealed again: the sidecar marks it as edited, and it reads as damaged until `findings reset`, `init` over a closed ledger, an adopt, or a switch moves it aside (INV-0201). Every write of `dod.md` by `scope.js` (`dod-merge`, `dod-line --root`, `follow --apply`, and `revise apply`) reseals it in the same hold of the digest lock. No `scope.js` verb appends an event its caller chooses, except a consent withdrawal and the start of a plan revision, which only take a merge consent away (ADR 0345, ADR 0356): `scope.js test` appends only the outcome of a command it ran itself. A `step` record states what the controller declares and is no evidence event. Every run record a reviewer reads is one the agent under review did not author, unless that agent rewrote both the trace and its digest, which the check does not see; an outside edit a later check sealed again is no longer read as edited (ADR 0117, ADR 0127, ADR 0227, ADR 0328, ADR 0359).
 Breaks: silently
 Check: tests/scope-digest.test.js — a trace rewrite, `sed -i`, `echo >>` append, and deletion are each reported once on stderr by the next writing verb, which completes and writes no record of the report, `open` over an edited planned ledger among them; eight parallel appenders, a killed holder's lock, a live holder's lock that is waited for without a budget and never broken, a broken holder that removes only its own lock, `init`'s rotation, `discard`, and an adopt with and without a local trace report nothing; a run with no sidecar, and a sidecar with no `trace.jsonl` digest, is sealed silently; a rewrite and a deletion of `dod.md` are each reported once, a `dod.md` present but unreadable refuses the verb, and `dod-merge` and `dod-line --root` report nothing; tests/scope-findings.test.js — a review log changed outside the verb reads as damaged through other writes until the reset; tests/scope-consent-withdraw.test.js — the withdrawal ends consent and grants none
-Paths: plugin/scripts/scope.js, plugin/lib/trace-log.js, plugin/lib/run-digest.js, plugin/lib/run-check.js, plugin/lib/review-log.js, plugin/lib/dod-line.js, plugin/lib/dod-merge.js, plugin/lib/follow.js, plugin/lib/consent-withdraw.js, plugin/hooks/hooks.json
+Paths: plugin/scripts/scope.js, plugin/lib/trace-log.js, plugin/lib/run-digest.js, plugin/lib/run-check.js, plugin/lib/review-log.js, plugin/lib/dod-line.js, plugin/lib/dod-merge.js, plugin/lib/follow.js, plugin/lib/consent-withdraw.js, plugin/lib/revision.js, plugin/lib/revise-apply.js, plugin/hooks/hooks.json
 
 ### INV-0120
 
@@ -1158,7 +1158,7 @@ Concepts: Derived criteria, Definition of Done (DoD), Intent
 Statement: `/superdev:plan`'s derive dispatch carries no line of the plan's Definition of Done, by path or by text, and `final-reviewer` in derive mode reads no Definition of Done by any route, on every plan kind (ADR 0158).
 Breaks: silently
 Check: scripts/drift-check.js `derive-no-dod` — plan's derive dispatch bullet hands no Definition of Done, and final-reviewer's derive mode reads none
-Paths: plugin/skills/plan/SKILL.md, plugin/agents/final-reviewer.md
+Paths: plugin/skills/plan/SKILL.md, plugin/references/plan-revise.md, plugin/agents/final-reviewer.md
 
 ### INV-0159
 
@@ -1472,10 +1472,10 @@ Paths: plugin/hooks/scope-prune.js, plugin/lib/containment.js
 
 Class: safety
 Concepts: Reviewed tip, Delta review, Ledger
-Statement: A scope review records a reviewed tip at every tip it judged, a finding open or not, together with the open findings, the fix cycles spent, and the state of the closing batch. No exit clears the record while the scope branch still holds the tip. A later review reads the whole range only when there is no record, the record is unreadable, its open findings are missing or altered, the recorded tip is no first-parent ancestor of the scope branch tip, or git cannot show what changed. A changed Definition of Done leads to a delta review that judges every criterion again (ADR 0273, ADR 0359).
+Statement: A scope review records a reviewed tip at every tip it judged, a finding open or not, together with the open findings, the fix cycles spent, and the state of the closing batch. No exit clears the record while the scope branch still holds the tip. A plan revision ends it, so the next review reads the whole range (ADR 0356). A later review reads the whole range only when there is no record, the record is unreadable, its open findings are missing or altered, the recorded tip is no first-parent ancestor of the scope branch tip, or git cannot show what changed. A changed Definition of Done leads to a delta review that judges every criterion again (ADR 0273, ADR 0359).
 Breaks: silently
 Check: the suite of `scope.js reviewed` — each whole-range fallback, the delta and unchanged cases, a record with findings open, a changed criterion, a digest unmoved by ticks and notes, and a ledger without the header
-Paths: plugin/scripts/scope.js, plugin/lib/reviewed-tip.js, plugin/lib/ledger.js, plugin/references/review-scope-*.md
+Paths: plugin/scripts/scope.js, plugin/lib/reviewed-tip.js, plugin/lib/revise-apply.js, plugin/lib/ledger.js, plugin/references/review-scope-*.md
 
 ### INV-0202
 
@@ -1590,10 +1590,10 @@ Paths: plugin/lib/config.js, plugin/lib/config-doc.js, plugin/lib/deployment-doc
 
 Class: safety
 Concepts: Covered tip, Reviewed tip, Ledger, Carried consent
-Statement: `/superdev:ship` merges an open pull request only when the scope tip is the covered tip, or every first-parent commit past the covered tip is a clean merge of base. A clean merge has a merged-in parent that is an ancestor of base and an empty remerge-diff. A merge that cannot be judged and a ledger with no covered-tip record read as uncovered. `scope.js merge` judges the tip the same way and merges nothing on an uncovered one (ADR 0354). A scope review writes the covered tip at every exit that judged the tip and wrote or left the review stage; a doc pass writes its ending tip only when its starting tip was covered; no other step writes it (ADR 0299).
+Statement: `/superdev:ship` merges an open pull request only when the scope tip is the covered tip, or every first-parent commit past the covered tip is a clean merge of base. A clean merge has a merged-in parent that is an ancestor of base and an empty remerge-diff. A merge that cannot be judged and a ledger with no covered-tip record read as uncovered. `scope.js merge` judges the tip the same way and merges nothing on an uncovered one (ADR 0354). A scope review writes the covered tip at every exit that judged the tip and wrote or left the review stage; a doc pass writes its ending tip only when its starting tip was covered; no other step writes it (ADR 0299). A plan revision ends it (ADR 0356).
 Breaks: silently
 Check: tests/scope-covered-tip.test.js — equal tip, a clean base merge on top, a base merge with a conflict resolution, a merge of a non-base branch, a hand commit on top, no record, and a doc pass from an uncovered start; tests/scope-merge.test.js — the merge verb's refusal of an uncovered tip and of one it cannot judge, under every consent kind, and the clean base merges it lets through
-Paths: plugin/scripts/scope.js, plugin/lib/covered-tip.js, plugin/lib/merge.js, plugin/lib/ledger.js, plugin/lib/run-state.js, plugin/skills/ship/SKILL.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/references/review-scope-*.md, plugin/agents/ship-step.md
+Paths: plugin/scripts/scope.js, plugin/lib/covered-tip.js, plugin/lib/revise-apply.js, plugin/lib/merge.js, plugin/lib/ledger.js, plugin/lib/run-state.js, plugin/skills/ship/SKILL.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/references/review-scope-*.md, plugin/agents/ship-step.md
 
 ### INV-0216
 
@@ -1824,11 +1824,11 @@ Paths: plugin/references/issue-tracker-*.md, plugin/skills/status/SKILL.md, plug
 
 Class: correctness
 Concepts: Run lock, Lock holder, Pre-run lock
-Statement: A lock that names a holder is live exactly while `claude agents --json` lists the holder's session id, and a lock that names none is live while its mtime is under an hour old. A listing that fails, times out, cannot be read, or names no session (`[]`), or a missing `claude`, reads a lock by its mtime and never as gone. Every reader of a lock's liveness takes its verdict from this one rule, so no two of them disagree on one lock. A lock whose holder is the caller's own session, named by `--session`, is no other session's: `scope.js open`, `abandon`, and `follow` pass it like a matching nonce. Every chain step's `step set` names the caller's session as the run lock's holder, and its `step clear`, `step block`, or stage write strips it, so a step whose session lives reads live however long ago its last trace record was written (ADR 0329).
+Statement: A lock that names a holder is live exactly while `claude agents --json` lists the holder's session id, and a lock that names none is live while its mtime is under an hour old. A listing that fails, times out, cannot be read, or names no session (`[]`), or a missing `claude`, reads a lock by its mtime and never as gone. Every reader of a lock's liveness takes its verdict from this one rule, so no two of them disagree on one lock. A lock whose holder is the caller's own session, named by `--session`, is no other session's: `scope.js open`, `abandon`, `follow`, and `revise begin` pass it like a matching nonce. Every chain step's `step set` names the caller's session as the run lock's holder, and its `step clear`, `step block`, or stage write strips it, so a step whose session lives reads live however long ago its last trace record was written (ADR 0329).
 Breaks: silently
 Check: tests/scope-lock.test.js — a plan lock past the hour whose holder a fake listing names reads live, a second `open` on it stops `locked`, and the same lock reads by its mtime when the listing fails or is unreadable; tests/scope-lock.test.js — `step set review --session` with a listed id holds a two-hour-old lock live for `lock`, `prerun list`, `open`, and `abandon`, and `step clear`, a `step set` without a listed session id, and a failing or empty listing leave it read by its mtime; tests/scope-prerun.test.js — `open` and `abandon` given the holder's own `--session` pass its lock and another session's stay refused
 Symbols: readLock, verbLock, lockJudge
-Paths: plugin/lib/run-lock.js, plugin/lib/plan-open.js, plugin/lib/abandon.js, plugin/lib/follow.js
+Paths: plugin/lib/run-lock.js, plugin/lib/plan-open.js, plugin/lib/abandon.js, plugin/lib/follow.js, plugin/lib/revision.js
 
 ### INV-0245
 
@@ -1898,10 +1898,10 @@ Paths: plugin/references/issue-tracker-*.md, plugin/references/plan-contract.md,
 
 Class: architecture
 Concepts: Target architecture, Structural line
-Statement: Only a new plan writes a repository's first target architecture. An append and a repair never ask the bootstrap question and never write a first target, so a running scope keeps the target it was planned against (ADR 0331).
+Statement: Only a new plan writes a repository's first target architecture. An append, a plan revision, and a repair never ask the bootstrap question and never write a first target, so a running scope keeps the target it was planned against (ADR 0331).
 Breaks: silently
 Check: none — plan is prose an agent follows at runtime; final-reviewer's invariant compliance judges it
-Paths: plugin/skills/plan/**, plugin/references/plan-extend.md, plugin/references/plan-repair.md
+Paths: plugin/skills/plan/**, plugin/references/plan-extend.md, plugin/references/plan-revise.md, plugin/references/plan-repair.md
 
 ### INV-0253
 
@@ -1916,10 +1916,10 @@ Paths: plugin/references/issue-tracker-github.md, plugin/references/issue-tracke
 
 Class: safety
 Concepts: Recorded consent, Carried consent, Afk consent, Step marker
-Statement: A scope's pull request merges into the base branch only through `scope.js merge`, which in the same call reads a recorded consent for that scope (a typed `/superdev:ship`, a recorded yes to its ship question, quoted consent, carried consent, or afk consent) and, finding none, refuses and merges nothing. The merge runs the code-host document's pinned-merge script, and no skill, agent, or reference names a host merge call outside that script. No step marker and no step agent's report is a consent (ADR 0334, ADR 0345).
+Statement: A scope's pull request merges into the base branch only through `scope.js merge`, which in the same call reads a recorded consent for that scope (a typed `/superdev:ship`, a recorded yes to its ship question, quoted consent, carried consent, or afk consent) and, finding none, refuses and merges nothing. It refuses while a plan revision stands (ADR 0356). The merge runs the code-host document's pinned-merge script, and no skill, agent, or reference names a host merge call outside that script. No step marker and no step agent's report is a consent (ADR 0334, ADR 0345).
 Breaks: silently
 Check: tests/scope-merge.test.js — the merge verb's suite: consent refusal, the base branch's script, the title as data, a stop, a missing script, each exit, and a merge that meets a withdrawal; final-reviewer's invariant compliance judges that no skill, agent, or reference names a host merge call outside the script
-Paths: plugin/scripts/scope.js, plugin/skills/ship/SKILL.md, plugin/references/code-management-github.md, plugin/references/code-management-forgejo.md, plugin/agents/ship-step.md, plugin/lib/merge.js
+Paths: plugin/lib/ledger.js, plugin/scripts/scope.js, plugin/skills/ship/SKILL.md, plugin/references/code-management-github.md, plugin/references/code-management-forgejo.md, plugin/agents/ship-step.md, plugin/lib/merge.js
 
 ### INV-0255
 
@@ -2069,10 +2069,10 @@ Paths: plugin/references/scope-mode.md, plugin/references/implement-lite.md, plu
 
 Class: safety
 Concepts: Quoted consent, Recorded consent, Run trace
-Statement: `scope.js` records a quoted consent only where the operator's own text in the named session's transcript equals the whole message the main loop hands it. That text is a typed message or an own-words card answer. These record nothing: a message from another agent, a notification, a picked card option, any other tool result, and app-injected text. A message already used for a consent records nothing, a recorded yes included. So does a message older than the last event that withdrew consent. No message records anything for a run under a conducted lock. The yes label records nothing where it was typed in that session while a ship question stood on a run that is neither shipped nor closed. The consent hook records that one. A quote the verb refuses never counts, a record it already appended included. The record holds the entry's id and time. It holds neither the operator's text nor a hash of it. A withdrawal needs no proof. It ends every typed, card, quoted, and carried consent of the run, in every ship state. It leaves afk consent standing and says so, and it is refused on a run a conductor holds (ADR 0345).
+Statement: `scope.js` records a quoted consent only where the operator's own text in the named session's transcript equals the whole message the main loop hands it. That text is a typed message or an own-words card answer. These record nothing: a message from another agent, a notification, a picked card option, any other tool result, and app-injected text. A message already used for a consent records nothing, a recorded yes included. So does a message older than the last event that withdrew consent. No message records anything for a run under a conducted lock. The yes label records nothing where it was typed in that session while a ship question stood on a run that is neither shipped nor closed. The consent hook records that one. A quote the verb refuses never counts, a record it already appended included. The record holds the entry's id and time. It holds neither the operator's text nor a hash of it. A withdrawal needs no proof. It ends every typed, card, quoted, and carried consent of the run, in every ship state. It leaves afk consent standing and says so, and it is refused on a run a conductor holds (ADR 0345). The start of a plan revision ends the same consents and the afk consent for the run (INV-0281).
 Breaks: silently
 Check: tests/scope-consent-quote.test.js — the quote verb's suite: each accepted and refused transcript entry, a used message, an older message, a conducted lock, and the record's fields; tests/scope-consent-terms.test.js — the terms a quote records, and each change `consent terms` prints; tests/scope-consent-withdraw.test.js — the withdraw verb's suite: each kind in each ship state, a later block, an older message, a late hook record, and a failed write; tests/scope-merge.test.js — a merge on a quoted consent, and its refusal unattended and under a conducted lock; final-reviewer's invariant compliance judges how the main loop reads a message as an approval
-Paths: plugin/lib/consent*.js, plugin/lib/merge.js, plugin/references/merge-approval.md
+Paths: plugin/lib/consent*.js, plugin/lib/revision.js, plugin/lib/merge.js, plugin/references/merge-approval.md
 
 ### INV-0272
 
@@ -2114,19 +2114,19 @@ Paths: plugin/skills/setup/SKILL.md
 
 Class: security
 Concepts: Run trace, Output tail, Run root, Scope anchor
-Statement: A run's trace, its reports, and its Output tails stay in the local run root. No superdev command sends one to a remote, to the slice store, or to a pull request, since they quote command output, which can hold secrets and local paths. Every ledger note and Definition-of-Done note `scope.js` writes holds a placeholder in place of the checkout's path and the home directory, because the scope anchor and the pull request copy those notes. Text an agent composes for the slice store, a pull request, or a commit message names neither path (ADR 0353).
+Statement: A run's trace, its reports, and its Output tails stay in the local run root. No superdev command sends one to a remote, to the slice store, or to a pull request, since they quote command output, which can hold secrets and local paths. Every ledger note, Definition-of-Done note, and issue-body section `scope.js` writes holds a placeholder in place of the checkout's path and the home directory, because the scope anchor and the pull request copy those notes. Text an agent composes for the slice store, a pull request, or a commit message names neither path (ADR 0353).
 Breaks: silently
 Check: the scope.js suites assert that a step end leaves no ref on the remote, and that a note written with a local path is stored with the placeholder; final-reviewer's invariant compliance judges text an agent composes
-Paths: plugin/scripts/scope.js, plugin/lib/ledger-records.js, plugin/lib/dod-line.js, plugin/lib/dod-sync.js, plugin/lib/local-paths.js, plugin/lib/suite-base-get.js, plugin/lib/run-state.js, plugin/references/run-state.md, plugin/references/neutral-text.md, plugin/references/commit-messages.md
+Paths: plugin/scripts/scope.js, plugin/lib/ledger-records.js, plugin/lib/body-section.js, plugin/lib/dod-line.js, plugin/lib/dod-sync.js, plugin/lib/local-paths.js, plugin/lib/suite-base-get.js, plugin/lib/run-state.js, plugin/references/run-state.md, plugin/references/neutral-text.md, plugin/references/commit-messages.md
 
 ### INV-0277
 
 Class: architecture
 Concepts: Slice store, Scope anchor, Definition of Done (DoD), Tick
-Statement: An edit of an existing Jira description changes only the paragraphs it targets. Every other node, a mention, a panel, or an attachment included, stays as the store returned it. No edit converts a description to Markdown and back (ADR 0355).
+Statement: An edit of an existing Jira description changes only the paragraphs, or the one section, it targets. Every other node, a mention, a panel, or an attachment included, stays as the store returned it. No edit converts a description to Markdown and back (ADR 0355).
 Breaks: silently
 Check: the suites of the ADF verbs compare every untargeted node before and after an edit
-Paths: plugin/lib/dod-line.js, plugin/lib/dod-sync.js, plugin/lib/dod-tags.js, plugin/lib/adf-paragraph.js, plugin/references/dod-ticks.md, plugin/references/plan-extend.md, plugin/scripts/scope.js, plugin/references/issue-tracker-jira.md, plugin/references/issue-tracker-jira-plan.md, plugin/references/plan-contract.md
+Paths: plugin/lib/body-section.js, plugin/lib/dod-line.js, plugin/lib/dod-sync.js, plugin/lib/dod-tags.js, plugin/lib/adf-paragraph.js, plugin/references/dod-ticks.md, plugin/references/plan-extend.md, plugin/scripts/scope.js, plugin/references/issue-tracker-jira.md, plugin/references/issue-tracker-jira-plan.md, plugin/references/plan-contract.md
 
 ### INV-0278
 
@@ -2145,6 +2145,24 @@ Statement: A store call writes no file into the repository's working tree. Its t
 Breaks: silently
 Check: none — the store documents are prose an agent follows; final-reviewer's invariant compliance judges them
 Paths: plugin/references/plan-contract.md, plugin/references/issue-tracker-jira.md, plugin/references/issue-tracker-jira-plan.md
+
+### INV-0280
+
+Class: safety
+Concepts: Plan revision, Slice, Ledger
+Statement: A plan revision never edits, drops, or closes a merged slice's record, and never drops a slice that has started. A merged lone slice whose feature gains an epic is the one exception: its anchor lines and labels move to the epic, its parent link is set, its `## Run state` section stays current, and its issue is closed, because it is no anchor any more. Every slice row that stays keeps its commit range, and every merged row keeps its status (ADR 0356).
+Breaks: silently
+Check: tests/scope-revise-apply.test.js — each refusal, each sign of a start, and the rows a revision keeps; final-reviewer's invariant compliance judges the store writes
+Paths: plugin/skills/plan/**, plugin/references/plan-authoring.md, plugin/references/plan-revise.md, plugin/lib/ledger-lifecycle.js, plugin/lib/revise-apply.js, plugin/lib/slice-start.js
+
+### INV-0281
+
+Class: safety
+Concepts: Plan revision, Quoted consent, Recorded consent
+Statement: No merge consent given before a plan revision opens the merge after it (ADR 0356).
+Breaks: silently
+Check: tests/scope-revise.test.js — a begin ends a typed, a quoted, a waiting, and an earlier afk consent, and none counts after the revision; tests/scope-follow.test.js — a machine that follows a revision ends its own
+Paths: plugin/skills/plan/**, plugin/references/plan-revise.md, plugin/lib/consent*.js, plugin/lib/revision.js, plugin/lib/afk-record.js, plugin/lib/follow.js, plugin/lib/ledger-lifecycle.js
 
 ### INV-0282
 

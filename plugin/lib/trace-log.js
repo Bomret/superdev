@@ -23,7 +23,8 @@ const { readBytes, stateOf, sameState, readSide, writeSide, withRunLock } = requ
 //                 whole milliseconds), and optionally `procStart` (the verb's start time in epoch milliseconds from `ps`). Written
 //                 only by `scope.js test` inside a run tree, once it holds the test slot and before its command starts; no field is
 //                 caller-chosen (ADR 0316). `run-starts.js` reads it as running, ended, or ended unrecorded.
-//   step          `op` (set|clear|block) and, for `set` and `block`, `name` (the step). Written only by the step verbs.
+//   step          `op` (set|clear|block) and, for `set` and `block`, `name` (the step). Written only by the step verbs, `open`, a `stage set` that closes a
+//                 step, and `revise apply` where it ends one.
 //   consent       `op` (pending|record|void|withdraw|merging|unmerged) and, for `pending`, `question` (the ship question's exact text), `yes` (its yes label), and
 //                 `session` (the lowercased id of the session the question is asked in; a record an earlier release wrote has none);
 //                 for `record`, `source` (typed|yes|quoted), and for `quoted` also `entry` and `at`, the id and time of the transcript
@@ -31,13 +32,17 @@ const { readBytes, stateOf, sameState, readSide, writeSide, withRunLock } = requ
 //                 `[name, command]` pairs, `deploy`, `checks`; lib/consent-terms.js). Written only by `scope.js consent pending` and `scope.js consent
 //                 record` (lib/consent-record.js), which writes it only from what the `consent` hook handed it (ADR 0334), and by `scope.js
 //                 consent quote` (lib/consent-quote.js, ADR 0345). `void`, with `entry`, cancels the earlier `quoted` record of that entry, written only by
-//                 `consent quote` where it refuses a record it already appended. `withdraw` ends every consent before it, written only by `scope.js consent withdraw`
-//                 (lib/consent-withdraw.js), the one event its caller chooses (INV-0117). `merging`, a merge script's start, and `unmerged`, its
+//                 `consent quote` where it refuses a record it already appended. `withdraw` ends every consent before it. It is written only by `scope.js consent
+//                 withdraw` (lib/consent-withdraw.js), `follow --apply`, and `revise begin`. The first and the last are the two verbs whose caller chooses the event (INV-0117). `merging`, a merge script's start, and `unmerged`, its
 //                 end where it surely merged nothing, are written only by `scope.js merge` (lib/merge.js). `withdraw`, `merging`, and `unmerged` have no further field.
 //   docs-restart  no further field: the run's one doc-pass review restart claim (INV-0229). Written only by `docs restart`.
+//   revision      `op` (begin): a plan revision began, so an afk record older than it gives this run no consent (ADR 0356, INV-0281).
+//                 Written by `scope.js revise begin` (lib/revision.js), and by
+//                 `scope.js follow --apply` where the anchor shows a revision, or a step of one, that the ledger lacks, an aborted one
+//                 aside, or where a revision of this machine stands that wrote nothing to the store and that the anchor does not show.
 // A line that does not parse to an object of one of these kinds is skipped by every reader. No CLI verb takes a
-// caller-chosen record; `trace` only reads.
-const TRACE_KINDS = ['run', 'start', 'step', 'docs-restart', 'consent'];
+// caller-chosen record, except `consent withdraw` and `revise begin`; `trace` only reads.
+const TRACE_KINDS = ['run', 'start', 'step', 'docs-restart', 'consent', 'revision'];
 
 // The trace file's name. Its digest is the run sidecar's `journal` key (`run-digest.js`).
 const TRACE_FILE = 'trace.jsonl';

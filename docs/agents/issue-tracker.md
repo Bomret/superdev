@@ -77,6 +77,7 @@ every command makes. The calls only `/superdev:plan` makes live in `docs/agents/
     from the store's responses, is reported, naming its repository and number, and is no slice.
   - **A lone anchor.** An anchor with no child that carries a `test-applicability` label is its own lone
     slice: read it with **Read a slice**.
+  - **An abandoned child.** A child whose `state_reason` is `not_planned` (**Close as abandoned**) is no slice.
   - **The sub-issue cap.** GitHub holds at most 100 sub-issues under one parent, so a feature holds at most
     100 slices (`docs/agents/issue-tracker-plan.md`'s plan calls refuse more before any create).
 - **Read a slice:** `gh issue view <n> --repo Bomret/superdev --json

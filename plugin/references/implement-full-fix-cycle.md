@@ -52,7 +52,7 @@ own count, apart from the scope review's:
 **Exits from the loop** state.
 
 - A remaining Critical or Important finding no exit lets through → a wrong cut: move the slice → `blocked` and
-  escalate. **`--unattended` → block**; **`--conducted` → relayed stop**, per `scope-mode.md`'s `## Conducted`.
+  escalate, naming a plan revision (`scope-mode.md`'s **A plan that needs a revision**). **`--unattended` → block**; **`--conducted` → relayed stop**, per `scope-mode.md`'s `## Conducted`.
 
 **A defect no slice covers.** Applies to a defect a fix report surfaces that no slice of this scope covers. Apply
 `scope-findings.md`'s `## Related defects` relation test to it. It never joins this slice's fix list: capture it per

@@ -57,5 +57,22 @@ compaction, or an interruption mid-loop. Reconcile state with the steps below, t
      it, and seed the log.
    - **The fix-cycle count.** The missing log counts as no cycle recorded. Each log seeded here holds the line
      `fix-cycle count lost`, which keeps the loss for the run's report (`run-handoff.md`'s **Report**).
+   **A revised slice.** Applies to every unmerged slice `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" get revised --root
+   <run-root>` names, before the list above and whatever its row reads, `in-progress` after `scope-branch.md`'s **A started
+   slice** included. A plan revision changed its text after its work had started, and its log's
+   `dispatch: plan revision <started at>` line ends every entry above it. Resume its slicetree, or the branch **An
+   unfinished slice with no log** finds, with its commits intact.
+   - **The dispatch** → hand the implementer the slice's current `spec` and `acceptance` from the store. Tell it to
+     compare every existing commit with them, criterion by criterion, before any edit, to take out work the text no longer
+     asks for, and to build what is missing.
+   - **The review** → the slice's per-slice review runs from the start, as a first review of the whole `<base>..<tip>`. An
+     earlier verdict, a queued merge, and an earlier fix-cycle count hold for nothing.
+   - **The `merged` write** takes the slice off the list.
+
+   **A slice the lite tier started.** Applies to an unmerged slice with commits of its own on `<branch>`
+   (`scope-branch.md`'s **A lite slice's commits**), once a revision or a changed slice set brought the run to this tier.
+   The commits stay where they are and count as the slice's. Commit the scopetree's uncommitted work of the slice first, as
+   `commit-messages.md`'s `## A work-in-progress commit` states. Cut the slice's branch from `<branch>`, and take the first
+   parent of the slice's oldest commit as `<base>`, for its dispatch, its review, and its recorded range.
 4. **Rebuild the runnable set** from reconciled state (`implement-full.md`'s DAG loop step 1) and continue. Where every slice is
    `merged`, go to run handoff.

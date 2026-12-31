@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const { fail } = require('./refusal.js');
 const { takeOption } = require('./options.js');
-const { readLines, getHeader, ledgerPath } = require('./ledger.js');
+const { readLines, getHeader, refuseUnderRevision, ledgerPath } = require('./ledger.js');
 const { gitSpawn, refResolves, listWorktrees } = require('./git-spawn.js');
 const { judgeContainment, refetchMark, unreadMark } = require('./containment.js');
 const { resolveRemote } = require('./remote.js');
@@ -167,6 +167,7 @@ function verbOpen(cwd, args) {
     } catch (e) {
       fail(`open: cannot read the ledger ${ledgerPath(root)}: ${e.code || e.message}`);
     }
+    refuseUnderRevision(lines, 'open');
     stage = getHeader(lines, 'Stage');
     step = getHeader(lines, 'Step');
     if (stage === 'planned') {
