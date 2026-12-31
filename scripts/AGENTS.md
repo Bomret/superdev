@@ -1345,14 +1345,17 @@ alone. `/superdev:ship` runs it after the host refuses its pinned merge. `/super
 commit it verifies, plain and with `--wait`.
 
 `--grace <s>` belongs to the `--every` wait (ADR 0366). It covers a check the host registers late. The grace runs from
-the start of the wait, and the deadline bounds it. A successful read that started inside the grace does not end the
-wait for having nothing pending, whether it is empty or holds finished checks. A read started after the grace takes the
-`--every` rule above. The final read at the deadline is judged as without the option, also inside the grace. A failed
-final read exits 5 on the `ci: read-failed <sha>` line with that read's stderr where the last successful read had
-nothing pending, or where no read succeeded. Three failed reads in a row, a signal, and an unresolvable SHA end the
-wait as they do without the option. `--grace` without `--wait` or without `--every`, and a value that is no positive
-whole number, each refuse with exit 1. `/superdev:verify-ship` passes `--grace 300` where the commit's check status is
-empty or lacks a check an open criterion rests on, or where a criterion rests on every check of the commit.
+the start of the wait, and the deadline bounds the grace.
+
+A successful read that started inside the grace does not end the wait for having nothing pending, whether it is empty or
+holds finished checks. A read started after the grace takes the `--every` rule above. The final read at the deadline is
+judged as without the option, also inside the grace. A failed final read exits 5 where the last successful read had
+nothing pending, or where no read succeeded. The wait then prints the `ci: read-failed <sha>` line with that read's
+stderr. Three failed reads in a row, a signal, and an unresolvable SHA end the wait as they do without the option.
+
+`--grace` without `--wait` or without `--every`, and a value that is no positive whole number, each refuse with exit 1.
+`/superdev:verify-ship` passes `--grace 300` where the commit's check status is empty or lacks a check that an open
+criterion rests on. It also passes the option where a criterion rests on every check of the commit.
 
 `init` writes a fresh ledger at the stage its caller names, `planned` or `implementing` (ADR 0079). `planned` is the one stage that
 precedes the four-command chain rather than naming a step within it. It ranks below `implementing`, so `stage set implementing` (or any
