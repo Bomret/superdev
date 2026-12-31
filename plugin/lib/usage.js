@@ -319,7 +319,7 @@ function usage() {
     '                                     component) only the lines <name> owns; refuses, printing nothing, naming each line',
     '                                     whose owner it cannot tell, and when the owned lines hold no Reachable: or no',
     '                                     Release risk: line; --plan (plan time) reads a draft slice id as a <store-ref> too',
-    '  dod compare--root <run-root> --component <name> --slices-file <path>',
+    '  dod compare --root <run-root> --component <name> --slices-file <path>',
     '                                     stdin: an anchor body; trims it as dod-own does (refusing as it does, exit 1) and compares its',
     '                                     owned criterion lines with <run-root>/dod.md by criterion text (code marks, dash forms, emphasis',
     '                                     marks, and whitespace runs ignored) and tag (scope (<name>) pairs with scope, docs (<name>) with docs), and',

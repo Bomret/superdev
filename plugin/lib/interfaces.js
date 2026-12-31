@@ -94,7 +94,7 @@ function landedSlices(cwd, root, base) {
     if (!slice) continue;
     const { id, range } = slice;
     if (commit.unclosed) unclosed.push(id);
-    slices.set(id, { range, byMerge: commit.parents.length > 1, block:commit.block.length ? commit.block : slices.get(id)?.block || [] });
+    slices.set(id, { range, byMerge: commit.parents.length > 1, block: commit.block.length ? commit.block : slices.get(id)?.block || [] });
   }
   return { slices, unclosed };
 }
