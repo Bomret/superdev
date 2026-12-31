@@ -101,8 +101,7 @@ function markdownBody(raw, heading) {
   };
 }
 
-const docOf = (content) => ({ type: 'doc', version: 1, content });
-const asMarkdown = (nodes) => (nodes.length ? adfToMarkdown(JSON.stringify(docOf(nodes))) : '');
+const asMarkdown = (content) => (content.length ? adfToMarkdown(JSON.stringify({ type: 'doc', version: 1, content })) : '');
 // Whether `node` holds a protected line as its text or its Markdown form reads. The second finds a gate marker in bold, which
 // `gate check` refuses and so must still see.
 function holdsProtected(node) {
