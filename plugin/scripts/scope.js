@@ -6,7 +6,7 @@
 // publish, adopt, trace, collisions, citations, source-set, push, handover, fetch-run, follow, slice-branches, wip (the read-only `wip` and the committing `wip commit`), prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, adf (`adf from-md` and `adf to-md`), dod-merge, interfaces, body-section, dod-line, dod-tags, dod-sync, dod-check, dod-own, dod (`dod compare`), ci, section, moved-rules, tier, dod-open, contained, red-evidence, review-files, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent` and `consent terms` are read-only; `consent pending`, `consent record`, `consent quote`, and `consent withdraw` write trace records), candidates, siblings, config, prerun, conduct, afk, gate, design, merge; `main()` also runs test, prepare, and child. Exit
 // nonzero with a stderr reason of one or more lines on any refusal. Every verb that writes to a run first checks the run's
 // digest sidecar and reports an outside edit of its ledger, trace, or dod.md once (lib/run-check.js, ADR 0328).
-// `root` and `dod-line` touch no ledger: `root` resolves a run root's absolute
+// `root` and `dod-line` write no ledger: `root` resolves a run root's absolute
 // path, anchored to the repository's main working tree regardless of which checkout invoked it (ADR
 // 0080); `dod-line` edits one Definition-of-Done checklist line of a body handed to it on stdin, markdown or with
 // `--adf` an ADF document, on behalf of a store seed's own fetch/write pair, or with `--root` the run's own dod.md
@@ -539,11 +539,11 @@ function run(argv, cwd, stdinJson) {
       libInterfaces().verbInterfaces(cwd, root, base);
       break;
     }
-    // dod-merge writes dod.md alone: no ledger, no store call (references/dod-ticks.md, ADR 0206).
+    // dod-merge reads the ledger's slice table, where one stands, and writes dod.md alone: no store call (references/dod-ticks.md, ADR 0206).
     case 'dod-merge':
       libDodMerge().verbDodMerge(takeRoot(args), stdinJson);
       break;
-    // dod-line touches no ledger and makes no store call: it edits one line of the body on stdin, or with --root of the run's dod.md (references/dod-ticks.md).
+    // dod-line writes no ledger and makes no store call: it edits one line of the body on stdin, or with --root of the run's dod.md (references/dod-ticks.md).
     case 'dod-line':
       libDodLine().prepareDodLine(args, cwd)(stdinJson);
       break;

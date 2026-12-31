@@ -273,7 +273,7 @@ function adoptPublished(root, judged, { stage, lines }, body) {
     // Where a revision this machine did not know opened a criterion again, a verdict the anchor lacks ends here too. Every other
     // one stays, because it may not have reached the anchor yet. The criteria stay the file's, because the anchor can hold the
     // lines of other repositories.
-    if (dod !== null) writeSealed(root, 'dod.md', 'dod', mergeDod(dod, dodCriterionLines(body, 'anchor body', 'read').join('\n'), reopenedSince(mine, theirs)).text);
+    if (dod !== null) writeSealed(root, 'dod.md', 'dod', mergeDod(dod, dodCriterionLines(body, 'anchor body', 'read').join('\n'), { reopened: reopenedSince(mine, theirs) }).text);
     writeAdopted(root, lines, shipped);
     return kept;
   });
