@@ -201,7 +201,6 @@ rebuilt as `<type>/<scope>`). Continue an `in-progress` slice first, then pick u
 slice in `depends-on` order.
 
 - A `blocked` row is open: take it up as an `in-progress` one, once what blocked it is gone.
-- Every slice `get revised` names takes **A revised slice** below, whatever its row reads.
 - No open slice left → run the documentation pass and go on to run handoff, which settles the open criteria. A run whose
   revision left every slice `merged` starts there.
 - `scope-branch.md`'s `## Merged slices the branch lacks` ran before this step. It brought the row of each landed and
