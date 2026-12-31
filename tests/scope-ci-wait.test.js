@@ -2,7 +2,7 @@
 
 // Suite for plugin/scripts/scope.js's `ci --wait`: the one bounded wait on a commit's named checks, or under `--every` on
 // every reported check, which re-runs a read script and judges each read like the plain `ci` verb (INV-0192, ADR 0280,
-// ADR 0296). Every case runs the real CLI as a child
+// ADR 0296), and its `--grace` for a check registered late (ADR 0366). Every case runs the real CLI as a child
 // process against one repository, built once; a read script is a fixture `sh` file that counts its calls in a temp
 // file and answers by call number. Every case asserts on read counts and verdicts, never on elapsed time (ADR 0086).
 
@@ -41,7 +41,8 @@ const noConfig = commitWith(null);
 
 let caseNo = 0;
 // A read script answering call n (1-based) with `answers[n - 1]`, the last answer repeating: `{ out, exit, hang }`. It
-// appends each call's `<sha>` substitution to `shas`, and counts calls in `count`.
+// appends each call's `<sha>` substitution to `shas`, and counts calls in `count`. `delay` is the seconds a call sleeps
+// before it answers, and `pid` writes the call's shell pid to the file `pid`.
 function readScript(answers) {
   const d = path.join(dir, `..`, path.basename(dir) + `-case-${++caseNo}`);
   fs.mkdirSync(d);
@@ -50,6 +51,8 @@ function readScript(answers) {
   const arms = answers.map((a, i) => {
     const n = i === answers.length - 1 ? '*' : String(i + 1);
     const body = [
+      a.delay ? `sleep ${a.delay}` : ':',
+      a.pid ? `echo $$ > '${d}/pid'` : ':',
       a.out ? `printf '%s' '${a.out.replace(/'/g, "'\\''")}'` : ':',
       a.err ? `printf '%s\\n' '${a.err}' >&2` : ':',
       a.hang ? `sleep 1000 & echo $! > '${d}/child'; wait` : ':',
@@ -183,6 +186,111 @@ describe('scope.js ci --wait', { concurrency: true }, () => {
     assert.equal(s.reads(), 0);
   });
 
+  test('`--grace`: an empty read inside the grace does not end the wait; the check the next read reports decides it, exit 0.', async () => {
+    const s = readScript([{ out: '' }, { out: lines(['full-suite', 'success']) }]);
+    const r = await wait(['--sha', noConfig, '--every', '--wait', '--grace', '1', '--read', s.file, '--timeout', '61']);
+    assert.equal(r.code, 0, JSON.stringify(r));
+    assert.match(r.out, new RegExp(`^ci: green ${noConfig}$`, 'm'));
+    assert.equal(s.reads(), 2);
+  });
+
+  const graced = (s, grace, timeout) => wait(['--sha', noConfig, '--every', '--wait', '--grace', grace, '--read', s.file, '--timeout', timeout]);
+
+  for (const state of ['success', 'failure']) {
+    test(`\`--grace\`: a read whose checks all finished does not end the wait inside the grace; a check registered later decides it. (${state})`, async () => {
+      const s = readScript([
+        { out: lines(['lint', state]) },
+        { out: lines(['lint', 'success'], ['full-suite', 'in_progress']) },
+        { out: lines(['lint', 'success'], ['full-suite', 'failure', 'https://ci/8']) },
+      ]);
+      const r = await graced(s, '1', '61');
+      assert.equal(r.code, 4, JSON.stringify(r));
+      assert.match(r.out, /^failed\tfull-suite\tfailure\thttps:\/\/ci\/8$/m);
+      assert.equal(s.reads(), 3);
+    });
+  }
+
+  test('`--grace`: a read started inside the grace does not end the wait, though it ends after the grace.', async () => {
+    const s = readScript([{ out: '', delay: 6 }, { out: lines(['full-suite', 'success']) }]);
+    const r = await graced(s, '5', '61');
+    assert.equal(r.code, 0, JSON.stringify(r));
+    assert.match(r.out, new RegExp(`^ci: green ${noConfig}$`, 'm'));
+    assert.equal(s.reads(), 2);
+  });
+
+  // The second read starts about 30 s in and the third about 60 s in: the 45 s grace holds 15 s from each.
+  test('`--grace` counts seconds from the start of the wait: an empty read 30 s in is still inside a 45 s grace.', async () => {
+    const s = readScript([{ out: '' }, { out: '' }, { out: lines(['full-suite', 'success']) }]);
+    const r = await graced(s, '45', '121');
+    assert.equal(r.code, 0, JSON.stringify(r));
+    assert.match(r.out, new RegExp(`^ci: green ${noConfig}$`, 'm'));
+    assert.equal(s.reads(), 3);
+  });
+
+  test('`--grace` longer than the timeout: the final read at the deadline is judged as without it, green on an empty read.', async () => {
+    const s = readScript([{ out: '' }]);
+    const r = await graced(s, '100', '1');
+    assert.equal(r.code, 0, JSON.stringify(r));
+    assert.match(r.out, new RegExp(`^ci: green ${noConfig} \\(no check report read\\)$`, 'm'));
+    assert.equal(s.reads(), 2);
+  });
+
+  for (const [label, first] of [
+    ['an empty read before it', { out: '' }],
+    ['a finished check before it', { out: lines(['lint', 'success']) }],
+    ['no successful read', { err: 'boom first', exit: 1 }],
+  ]) {
+    test(`\`--grace\`: a failed final read never ends green, exit 5 with that read's stderr. (${label})`, async () => {
+      const s = readScript([first, { err: 'boom final', exit: 1 }]);
+      const r = await graced(s, '100', '1');
+      assert.equal(r.code, 5, JSON.stringify(r));
+      assert.match(r.out, new RegExp(`^ci: read-failed ${noConfig}$`, 'm'));
+      assert.match(r.out, /boom final/);
+      assert.doesNotMatch(r.out, /^ci: green/m);
+      assert.equal(s.reads(), 2);
+    });
+  }
+
+  test('`--grace`: a failed final read after a pending one prints the pending judgment, exit 3.', async () => {
+    const s = readScript([{ out: lines(['deploy', 'queued']) }, { exit: 1 }]);
+    const r = await graced(s, '100', '1');
+    assert.equal(r.code, 3, JSON.stringify(r));
+    assert.match(r.out, /^pending\tdeploy\tqueued$/m);
+    assert.equal(s.reads(), 2);
+  });
+
+  // The second read starts about 30 s in, short of the deadline, and the third is the final one at 45 s.
+  test('`--grace`: a failed final read is judged by the last successful read alone, not an earlier pending one: exit 5.', async () => {
+    const s = readScript([{ out: lines(['deploy', 'queued']) }, { out: lines(['deploy', 'success']) }, { exit: 1 }]);
+    const r = await graced(s, '100', '45');
+    assert.equal(r.code, 5, JSON.stringify(r));
+    assert.match(r.out, new RegExp(`^ci: read-failed ${noConfig}$`, 'm'));
+    assert.equal(s.reads(), 3);
+  });
+
+  test('`--every` without `--grace`: a failed final read with no successful read stays green, exit 0.', async () => {
+    const s = readScript([{ err: 'boom', exit: 1 }]);
+    const r = await wait(['--sha', noConfig, '--every', '--wait', '--read', s.file, '--timeout', '1']);
+    assert.equal(r.code, 0, JSON.stringify(r));
+    assert.match(r.out, /\(no check report read\)/);
+    assert.equal(s.reads(), 2);
+  });
+
+  test('`--grace`: three failed reads in a row inside the grace exit 5.', async () => {
+    const s = readScript([{ err: 'boom', exit: 1 }]);
+    const r = await graced(s, '3000', '3000');
+    assert.equal(r.code, 5, JSON.stringify(r));
+    assert.match(r.out, new RegExp(`^ci: read-failed ${noConfig}$`, 'm'));
+    assert.equal(s.reads(), 3);
+  });
+
+  test('`--grace` with an unresolvable sha refuses as cannot-judge, exit 2, before any read.', async () => {
+    const s = readScript([{ out: GREEN }]);
+    const r = await wait(['--sha', 'deadbeef'.repeat(5), '--every', '--wait', '--grace', '100', '--read', s.file, '--timeout', '61']);
+    assert.equal(r.code, 2, JSON.stringify(r));
+    assert.equal(s.reads(), 0);
+  });
+
   const noneSha = commitWith(CI('`none`'));
   const malformed = commitWith(CI('none\n\n- `lint`'));
   for (const [label, sha] of [['none', noneSha], ['malformed', malformed], ['unresolvable', 'deadbeef'.repeat(5)]]) {
@@ -281,8 +389,8 @@ describe('scope.js ci --wait', { concurrency: true }, () => {
     assert.deepEqual(s.shas(), [named]);
   });
 
-  for (const sig of ['SIGTERM', 'SIGHUP']) {
-    test(`SIGTERM or SIGHUP ends the running read and its children, prints \`ci: stopped <sha>\`, and exits 6. (${sig})`, async () => {
+  for (const [label, sig] of [['SIGTERM', 'SIGTERM'], ['SIGHUP', 'SIGHUP']]) {
+    test(`SIGTERM or SIGHUP ends the running read and its children, prints \`ci: stopped <sha>\`, and exits 6. (${label})`, async () => {
       const s = readScript([{ hang: true }]);
       const childFile = path.join(s.d, 'child');
       const r = await wait(['--sha', named, '--wait', '--read', s.file, '--timeout', '61'], {
@@ -305,6 +413,30 @@ describe('scope.js ci --wait', { concurrency: true }, () => {
     });
   }
 
+  // The read's shell writes its pid and exits. Once that pid is gone the verb has reaped it and is in the 30 s pause.
+  test('SIGTERM in the pause after a completed empty read inside the grace prints `ci: stopped <sha>` and exits 6, with no further read.', async () => {
+    const s = readScript([{ out: '', pid: true }]);
+    const pidFile = path.join(s.d, 'pid');
+    let gone;
+    const r = await wait(['--sha', noConfig, '--every', '--wait', '--grace', '100', '--read', s.file, '--timeout', '61'], {
+      onStart: (child) => {
+        const poll = setInterval(async () => {
+          if (fs.existsSync(pidFile) && fs.readFileSync(pidFile, 'utf8').endsWith('\n')) {
+            clearInterval(poll);
+            gone = await waitGone(pidFile);
+            child.kill('SIGTERM');
+          }
+        }, 50);
+        child.on('exit', () => clearInterval(poll));
+      },
+    });
+    assert.equal(gone, null, gone);
+    assert.equal(r.code, 6, JSON.stringify(r));
+    assert.match(r.out, new RegExp(`^ci: stopped ${noConfig}$`, 'm'));
+    assert.doesNotMatch(r.out, /^ci: (green|not-green|failed|cannot-judge)/m);
+    assert.equal(s.reads(), 1);
+  });
+
   test('Started with stdin left open, `--wait` still runs and exits.', async () => {
     const s = readScript([{ out: GREEN }]);
     const r = await wait(['--sha', named, '--wait', '--read', s.file, '--timeout', '1'], { stdinOpen: true, killAfterMs: SPAWN_CEILING_MS });
@@ -319,6 +451,11 @@ describe('scope.js ci --wait', { concurrency: true }, () => {
     ['missing read file', ['--sha', named, '--wait', '--read', path.join(dir, 'nope.sh')], /cannot be read/],
     ['timeout zero', ['--sha', named, '--wait', '--read', s.file, '--timeout', '0'], /--timeout/],
     ['timeout text', ['--sha', named, '--wait', '--read', s.file, '--timeout', '1.5'], /--timeout/],
+    ['grace zero', ['--sha', named, '--every', '--wait', '--read', s.file, '--grace', '0'], /--grace needs a positive whole number/],
+    ['grace text', ['--sha', named, '--every', '--wait', '--read', s.file, '--grace', '1.5'], /--grace needs a positive whole number/],
+    ['grace without every', ['--sha', named, '--wait', '--read', s.file, '--grace', '5'], /--grace needs --every/],
+    ['grace without wait', ['--sha', named, '--every', '--grace', '5'], /--grace needs --wait/],
+    ['grace swallowing help', ['--sha', named, '--every', '--wait', '--read', s.file, '--grace', '--help'], /--grace needs a value/],
   ]) {
     test(`Each usage refusal exits 1 and names the problem. (${label})`, async () => {
       const r = await wait(args, { stdinOpen: true, onStart: (c) => c.stdin.end() });

@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0366](0366-verify-ship-gives-an-unregistered-check-a-grace.md), under which an empty
+check status, or one without the needed check, starts a wait too.
+
 **Amends:** [ADR 0280](0280-ship-waits-for-the-named-checks-through-one-bounded-verb.md) and
 [ADR 0296](0296-ship-waits-on-pending-checks-after-a-refused-merge.md), under which ship alone waits on CI.
 

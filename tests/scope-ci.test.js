@@ -242,12 +242,13 @@ test('`--every --read` without `--wait` is a usage refusal.', () => {
   assert.match(r.err, /--wait/);
 });
 
-test('`scope.js ci --help` shows `--every` in both forms.', () => {
+test('`scope.js ci --help` shows `--every` in both forms, and `--grace`.', () => {
   const res = spawnDecided(process.execPath, [scopePath, 'ci', '--help'], { encoding: 'utf8' }, 'ci --help');
   assert.equal(res.status, 0, res.stderr);
   assert.match(res.stdout, /ci --sha <sha> \[--every\] \[--root <path>\]/);
   assert.match(res.stdout, /ci --sha <sha> \[--every\] --wait --read <script>/);
   assert.match(res.stdout, /never from exit 3 or 4 alone/);
+  assert.match(res.stdout, /\[--grace <s>\]/);
 });
 
 test('A check line prints no control or invisible character from the host\'s name, state, or link.', () => {
