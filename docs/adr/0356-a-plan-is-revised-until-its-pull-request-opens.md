@@ -40,7 +40,8 @@ the run disagreed while the run went on building.
    refuses where the anchor shows another plan of the standing revision.
 9. A finished revision's entry names each criterion the revision opened again, as a digest of its text. A machine that
    follows opens those criteria and keeps every other verdict. The entry of a standing revision names the criteria its
-   stored plan opens again. Two entries are the same where event and id agree, so a changed plan stays one revision.
+   stored plan opens again. A switch takes the anchor's text of that entry, so a start stores its plan again before the
+   publish. Two entries are the same where event and id agree, so a changed plan stays one revision.
 10. No store write of a revision starts until its publish has landed. The anchor, read back, must show the ledger's newest
     history entry as its own newest one. `revise published` checks this, and `revise writing` refuses until it has passed. Every
     second start needs a new check, because another machine can have replaced the revision since the last one. The

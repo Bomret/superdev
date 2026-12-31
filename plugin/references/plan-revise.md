@@ -198,19 +198,22 @@ other criteria again than the one before it. On a snapshot-less store the mark s
 
 1. **Follow once more**, where this start held the interview, because another machine can have moved the run on during it.
    Take `run-state.md`'s **The check**. `current`, or no output → item 2. `behind` → its **The switch**, then `revise check`
-   with the stored envelope and `dod`, as `## 5. A second start` states. A refusal because this machine holds no record of the
-   revision → item 4: another machine's revision came first and stands here since the switch. Any other refusal → **A changed
-   mind**. A switch that left no `**Revision:**` line ended the revision: end as entry check 4 states for one that has ended.
-   Any other outcome of the check, `unknown` and a failed anchor read included → item 4.
-2. **Publish** the run state, per `run-state.md`'s `## Publishing run state`. Where the lone slice of a single-slice feature
-   is the ledger's anchor and its epic exists already, publish onto the epic first and onto the lone slice second. Item 3 then
-   reads the lone slice. A failed publish onto either is item 4.
-3. **Read it back.** Read the anchor's body with the store's own `## Run state` read call, decoded straight to a `mktemp`
+   with the stored envelope and `dod`, as `## 5. A second start` states, and item 2 once it passes. A refusal because this
+   machine holds no record of the revision → item 5: another machine's revision came first and stands here since the switch.
+   Any other refusal → **A changed mind**. A switch that left no `**Revision:**` line ended the revision: end as entry check 4 states for one that has ended.
+   Any other outcome of the check, `unknown` and a failed anchor read included → item 5.
+2. **Store the plan again.** Pipe the `plan` value of `<run-root>/revision.json` to `revise plan`. A switch, this start's or an
+   earlier one's, can have dropped the criteria the plan opens again from the run's history. The call names them there again,
+   keeps the state of every write, and changes nothing where they stand. A refusal → item 5.
+3. **Publish** the run state, per `run-state.md`'s `## Publishing run state`. Where the lone slice of a single-slice feature
+   is the ledger's anchor and its epic exists already, publish onto the epic first and onto the lone slice second. Item 4 then
+   reads the lone slice. A failed publish onto either is item 5.
+4. **Read it back.** Read the anchor's body with the store's own `## Run state` read call, decoded straight to a `mktemp`
    file, and run `revise published < <file>`. Exit 0 lets the writes start. `revise writing` refuses before it.
-4. **A failed or refused step** → make no store write. Say that the revision is unfinished and why its publish did not land,
+5. **A failed or refused step** → make no store write. Say that the revision is unfinished and why its publish did not land,
    and end on `/superdev:plan <anchor reference>` with **Revise**, as **A failed write** does. Where `publish` refused over a
-   newer plan (`run-state.md`'s **A publish over a newer plan**), or item 1 found another machine's revision, say that another machine has begun or replaced a revision,
-   and that the next start follows it first.
+   newer plan (`run-state.md`'s **A publish over a newer plan**), or item 1 found another machine's
+   revision, say that another machine has begun or replaced a revision, and that the next start follows it first.
 
 **The writes in their order.** Applies once the publish has landed. `revise writing` refuses a write while an earlier one of
 the plan has not landed.

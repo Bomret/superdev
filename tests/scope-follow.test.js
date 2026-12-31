@@ -1145,6 +1145,34 @@ test('A replacement is refused where the anchor shows another revision than the 
   assert.match(replaceOn(f.a, replanned), /begun [0-9a-f]{8} [0-9a-f]{12}, taken [0-9a-f]{8}$/m);
 });
 
+test('A switch drops the reopened criteria a plan named and no anchor shows, and the same plan stored again names them and keeps each write.', () => {
+  const f = fixture();
+  reviseOn(f.b, { finish: false });
+  const begun = publish(f.b);
+  assert.match(followOn(f.a, begun), /^followed implementing$/m);
+  const taken = replaceOn(f.a, begun);
+  const planned = PLAN.replace('"reopened":[]', '"reopened":["The second criterion"]');
+  const done = (args, input) => assert.strictEqual(revise(f.a, args, input).status, 0, args.join(' '));
+  done(['plan'], PLAN);
+  done(['published'], taken);
+  done(['writing', 'create 03']);
+  done(['wrote', 'create 03', '--ref', '#4']);
+  done(['plan'], planned);
+  const named = /taken [0-9a-f]{8} [0-9a-f]{12}$/m;
+  assert.match(ledger(f), named);
+  // Another machine follows the replacement and hands a slice branch over, and the anchor shows the entry without the criterion.
+  assert.match(cli(f.b, ['follow', '--root', rootOf(f.b), '--remote', 'origin', '--anchor', '#1', '--apply', '--session', MAIN], { input: taken }).stdout, /^followed implementing$/m);
+  const { body } = pushNews(f);
+  assert.match(followOn(f.a, body), /^followed implementing$/m);
+  assert.doesNotMatch(ledger(f), named);
+  done(['plan'], JSON.stringify(JSON.parse(fs.readFileSync(path.join(f.root, 'revision.json'), 'utf8')).plan));
+  assert.match(ledger(f), named);
+  assert.match(revise(f.a, ['writes']).stdout, /^landed\tcreate 03\t#4\nopen\tedit 02\t-$/m);
+  assert.match(revise(f.a, ['writing', 'edit 02']).stderr, /revise published/);
+  assert.strictEqual(revise(f.a, ['published'], body).status, 1, 'an anchor without the criterion confirms nothing');
+  done(['published'], publishInto(f.a, body));
+});
+
 // The anchor body after the machine `repo` publishes into `body`, or null where the publish is refused.
 function publishInto(repo, body) {
   const r = cli(repo, ['publish', '--root', rootOf(repo)], { input: body });
