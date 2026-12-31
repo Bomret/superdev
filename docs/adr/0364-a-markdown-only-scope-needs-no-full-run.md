@@ -9,11 +9,11 @@ takes a full-suite result on the local path for every scope.
 command once for every scope where `## CI` names no check.
 
 **Context.** Where `## CI` names no check, a scope that changed only Markdown still paid for a full run at implement's
-run handoff, and for a second one at ship when no green record stood. Such runs went red for reasons outside the scope,
-such as a tool missing from PATH (#540). A Markdown-only delta already needs no run once a green record exists.
+run handoff. It paid for a second one at ship when no green record stood. Such runs went red for reasons outside the
+scope, such as a tool missing from PATH (#540). A Markdown-only delta already needs no run once a green record exists.
 
 **Decision.** A **Markdown-only scope** needs no full run, at the run handoff or at ship. `scope.js suite reusable`
-judges it over the whole range from the scope's range base to the tip, and prints an answer of its own, so no step
+judges it over the whole range from the scope's range base to the tip. It prints an answer of its own, so no step
 reads it as a green suite. The range holds at least one changed path. Every path is a `.md` file and no test path, and
 the run configuration and the named checks are the same at both ends. A red, denied, or invalidated suite record, a
 failed or unknown run at the tip, and anything git cannot answer refuse it. A repository that names CI checks waits for

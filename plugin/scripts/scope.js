@@ -619,7 +619,7 @@ function run(argv, cwd, stdinJson) {
       break;
     }
     // Reads `dod.md`, the ledger, git, and the anchor's Definition of Done on stdin: a shipped run's route (ADR 0263, INV-0196). It writes no
-    // run state. A merge commit the repository does not hold is fetched first.
+    // run state. The verb first fetches a merge commit the repository does not hold.
     case 'route': {
       const root = path.resolve(cwd, takeRoot(args));
       if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) fail(`route: --root "${root}" is not a directory`);

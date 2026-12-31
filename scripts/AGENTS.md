@@ -1341,7 +1341,8 @@ no check is missing. An input with no line that holds a name and a state is gree
 `(no check report read)`. An unresolvable SHA still exits 2. The `--every` wait ends only once no reported check is
 pending: a failed check beside a pending one keeps it reading. Without `--every`, every verdict, exit status, and
 wait bound stays as described above. A caller reads "still pending" from a `pending` line, never from exit 3 or 4
-alone. `/superdev:ship` runs it after the host refuses its pinned merge.
+alone. `/superdev:ship` runs it after the host refuses its pinned merge. `/superdev:verify-ship` runs it on the
+commit it verifies, plain and with `--wait`.
 
 `init` writes a fresh ledger at the stage its caller names, `planned` or `implementing` (ADR 0079). `planned` is the one stage that
 precedes the four-command chain rather than naming a step within it. It ranks below `implementing`, so `stage set implementing` (or any
