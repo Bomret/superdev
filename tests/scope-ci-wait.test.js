@@ -42,7 +42,7 @@ const noConfig = commitWith(null);
 let caseNo = 0;
 // A read script answering call n (1-based) with `answers[n - 1]`, the last answer repeating: `{ out, exit, hang }`. It
 // appends each call's `<sha>` substitution to `shas`, and counts calls in `count`. `delay` is the seconds a call sleeps
-// before it answers.
+// before it answers, and `pid` writes the call's shell pid to the file `pid`.
 function readScript(answers) {
   const d = path.join(dir, `..`, path.basename(dir) + `-case-${++caseNo}`);
   fs.mkdirSync(d);
@@ -52,6 +52,7 @@ function readScript(answers) {
     const n = i === answers.length - 1 ? '*' : String(i + 1);
     const body = [
       a.delay ? `sleep ${a.delay}` : ':',
+      a.pid ? `echo $$ > '${d}/pid'` : ':',
       a.out ? `printf '%s' '${a.out.replace(/'/g, "'\\''")}'` : ':',
       a.err ? `printf '%s\\n' '${a.err}' >&2` : ':',
       a.hang ? `sleep 1000 & echo $! > '${d}/child'; wait` : ':',
@@ -388,11 +389,11 @@ describe('scope.js ci --wait', { concurrency: true }, () => {
     assert.deepEqual(s.shas(), [named]);
   });
 
-  for (const [label, sig, extra] of [['SIGTERM', 'SIGTERM', []], ['SIGHUP', 'SIGHUP', []], ['SIGTERM inside a grace', 'SIGTERM', ['--every', '--grace', '100']]]) {
+  for (const [label, sig] of [['SIGTERM', 'SIGTERM'], ['SIGHUP', 'SIGHUP']]) {
     test(`SIGTERM or SIGHUP ends the running read and its children, prints \`ci: stopped <sha>\`, and exits 6. (${label})`, async () => {
       const s = readScript([{ hang: true }]);
       const childFile = path.join(s.d, 'child');
-      const r = await wait(['--sha', named, '--wait', '--read', s.file, '--timeout', '61', ...extra], {
+      const r = await wait(['--sha', named, '--wait', '--read', s.file, '--timeout', '61'], {
         onStart: (child) => {
           const poll = setInterval(() => {
             if (fs.existsSync(childFile) && fs.readFileSync(childFile, 'utf8').trim()) {
@@ -411,6 +412,30 @@ describe('scope.js ci --wait', { concurrency: true }, () => {
       assert.equal(gone, null, gone);
     });
   }
+
+  // The read's shell writes its pid and exits. Once that pid is gone the verb has reaped it and is in the 30 s pause.
+  test('SIGTERM in the pause after a completed empty read inside the grace prints `ci: stopped <sha>` and exits 6, with no further read.', async () => {
+    const s = readScript([{ out: '', pid: true }]);
+    const pidFile = path.join(s.d, 'pid');
+    let gone;
+    const r = await wait(['--sha', noConfig, '--every', '--wait', '--grace', '100', '--read', s.file, '--timeout', '61'], {
+      onStart: (child) => {
+        const poll = setInterval(async () => {
+          if (fs.existsSync(pidFile) && fs.readFileSync(pidFile, 'utf8').endsWith('\n')) {
+            clearInterval(poll);
+            gone = await waitGone(pidFile);
+            child.kill('SIGTERM');
+          }
+        }, 50);
+        child.on('exit', () => clearInterval(poll));
+      },
+    });
+    assert.equal(gone, null, gone);
+    assert.equal(r.code, 6, JSON.stringify(r));
+    assert.match(r.out, new RegExp(`^ci: stopped ${noConfig}$`, 'm'));
+    assert.doesNotMatch(r.out, /^ci: (green|not-green|failed|cannot-judge)/m);
+    assert.equal(s.reads(), 1);
+  });
 
   test('Started with stdin left open, `--wait` still runs and exits.', async () => {
     const s = readScript([{ out: GREEN }]);
