@@ -11,9 +11,9 @@ const { walkFiles, NEVER_NEGATION_WINDOW } = require('./walkers');
 // INV-0001 (docs/invariants.md): no shipped prose instructs a commit, a push, or a merge to the base
 // branch, whether it names the target by the words "base branch" or "default branch" or by the base's own configured name
 // (e.g. `main`, read from docs/agents/code-management.md's own `**Base branch:**` bullet). `/superdev:ship`'s
-// own merge onto base runs only through `scope.js merge` (ADR 0096, ADR 0334, INV-0092), the one site this
-// scanner admits — SHIP_MERGE_ADMIT_FILE plus the SHIP_MERGE_ADMIT_PATTERN wording below, so the
-// admission is narrow: a literal git merge or push to base written anywhere else, ship's own file
+// own merge onto base runs only through `scope.js merge` (ADR 0096, ADR 0334, INV-0092), and `/superdev:setup`'s push
+// offer commits onto it (ADR 0282). These are the two sites this scanner admits, each by its file plus its own wording
+// below, so the admission is narrow: a literal git merge or push to base written anywhere else, those two files
 // included, still fails. The verb and the target have to sit close together, or a legitimate "never
 // commit … onto the base branch" caution — `references/prototype.md` carries exactly that shape — would
 // itself read as an instruction to do the thing it forbids. A `never` excuses the match only when it
@@ -28,7 +28,7 @@ const { walkFiles, NEVER_NEGATION_WINDOW } = require('./walkers');
 // bound below, in step) if that shape turns up for real.
 const BASE_BRANCH_COMMIT_WINDOW = 4;
 const BASE_BRANCH_VERB = '\\b(?:commit(?:s|ted|ting)?|push(?:es|ed|ing)?|merge(?:s|d|ing)?)\\b(?!-)';
-// The one admitted site: `/superdev:ship`'s own squash-merge onto base, through `scope.js merge` —
+// The first admitted site: `/superdev:ship`'s own squash-merge onto base, through `scope.js merge` —
 // admitted by file AND by this wording sitting within reach forward of the match's own position, never
 // by file alone, so a second, unrelated base-branch instruction ship's own file might one day carry
 // still fails.
