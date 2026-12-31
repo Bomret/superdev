@@ -1,3 +1,18 @@
+# [0.152.0](https://github.com/Bomret/superdev/compare/v0.151.0...v0.152.0) (2026-12-31)
+
+
+### Bug Fixes
+
+* **agents:** keep each agent's temporary files apart ([#1216](https://github.com/Bomret/superdev/issues/1216)) ([19cf54d](https://github.com/Bomret/superdev/commit/19cf54d0dce6693ac6e5b83b10a3d6a64cbfbfc9)), closes [#1194](https://github.com/Bomret/superdev/issues/1194)
+* **base-prefix:** read a base with a remote's prefix the same way everywhere ([#1217](https://github.com/Bomret/superdev/issues/1217)) ([ad000ff](https://github.com/Bomret/superdev/commit/ad000ff240c04078a6732a8f2be34121bfecef98)), closes [#1191](https://github.com/Bomret/superdev/issues/1191)
+* **handover:** print no push command for a branch that does not exist ([#1221](https://github.com/Bomret/superdev/issues/1221)) ([c968dc2](https://github.com/Bomret/superdev/commit/c968dc2ad429298847816b9fec5d0e770aa14cc2)), closes [#1218](https://github.com/Bomret/superdev/issues/1218)
+* **references:** state the after-step pair and unresolved defects in full ([#1220](https://github.com/Bomret/superdev/issues/1220)) ([98edf2e](https://github.com/Bomret/superdev/commit/98edf2e7b08d71fe69094ea507ecfabdc5b8d9d6))
+
+
+### Features
+
+* **inline:** claim the issue inline work starts from ([#1219](https://github.com/Bomret/superdev/issues/1219)) ([010621f](https://github.com/Bomret/superdev/commit/010621f6f17ddcc52c598762d008d6fbb2e6b721))
+
 # [0.151.0](https://github.com/Bomret/superdev/compare/v0.150.0...v0.151.0) (2026-12-30)
 
 
