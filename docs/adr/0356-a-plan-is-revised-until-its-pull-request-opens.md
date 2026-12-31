@@ -3,7 +3,8 @@
 **Status:** Accepted
 
 **Amends:** [ADR 0004](0004-plan-append-semantics.md), whose append refuses every feature past `planned` and creates
-new records alone.
+new records alone. [ADR 0042](0042-run-state-is-mirrored-to-the-scope-anchor.md), whose `publish` prints the run-state
+section alone and leaves the merge into the anchor body to `kb-patch.js`.
 
 **Context.** A run meets evidence that contradicts its plan, such as a wrong specification or a missing slice. No step
 can change the plan of a started run, on any slice store. Operators therefore edited issues by hand, and the store and
@@ -21,6 +22,16 @@ the run disagreed while the run went on building.
 4. An existing record is edited by section. Everything outside the named sections stays as it was, in Markdown and in
    Atlassian Document Format.
 5. A revision withdraws every standing merge consent, because the operator approved different content.
+6. The ledger holds the history of the run's plan revisions: one entry for each begin, takeover, abort, and finish. Each
+   begin and each takeover has a random id. The published run state carries the history. Of two states of one run, the one
+   whose history goes on from the other's is the newer one. An aborted revision counts on neither side, unless another
+   machine took it over.
+7. A machine without the local record of a standing revision takes it over before it writes to the store. The record of the
+   machine that began it then counts no more.
+8. `scope.js publish` reads the anchor body and prints the new one. It refuses where the anchor's history holds an entry
+   the ledger lacks, because the step that publishes then began before the revision.
+9. A finished revision's entry names each criterion the revision opened again, as a digest of its text. A machine that
+   follows opens those criteria and keeps every other verdict.
 
 **Considered options.**
 
@@ -32,6 +43,11 @@ the run disagreed while the run went on building.
   attachments a person added, which ADR 0355 forbids.
 - *Keeping a merge consent through a revision.* It saves the operator a second approval. It lost because the recorded
   terms hold no feature content, so nothing would notice the change.
+- *A count of revisions, or the start time, to order two states.* It needs no history. A count lost because two machines
+  that act on one revision at once reach the same count. The time lost because the clocks of two machines differ.
 
 **Consequences.** The stage of a run can fall, so a reader takes a stage as the current state and never as proof that a
 later step has not run before. From `submitted` on, a new feature that waits on this one stays the remedy.
+
+Two machines can still revise one plan at once, because no store offers a conditional write. The one that publishes first
+goes on. The other gives way while it wrote nothing to the store, and an operator decides where it did.

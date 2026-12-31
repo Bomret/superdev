@@ -175,7 +175,7 @@ function newLedger(lines, envelope, { table, revised }) {
   const at = rows.length ? rows[0] : lines.findLastIndex((l) => l.trim().startsWith('|')) + 1;
   const kept = lines.filter((_, i) => !rows.includes(i));
   kept.splice(at, 0, ...table.map(sliceRow));
-  addEntry(kept, 'finished');
+  addEntry(kept, 'finished', envelope.reopened);
   const next = kept.filter((l) => !ENDED.some((name) => headerRe(name).test(l)));
   if (getHeader(next, 'Stage') !== 'planned') setHeader(next, 'Stage', 'implementing');
   setHeader(next, 'Anchor', anchorLine(envelope.anchor));

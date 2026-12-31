@@ -62,8 +62,8 @@ evidence showed, and what the plan says instead. Show the operator each slice wi
 - **The structural verdict** → restated. **The bootstrap question** is asked only on a new plan (INV-0252).
 - **A capture** → held in the conversation. **The capture commit** writes it, so a no leaves no trace in the scopetree.
 
-**No local record.** Applies where `revise begin` printed `no-record`. The revision began on another machine, or its record
-is lost, so what it wrote is unknown. Say so. Read every child of the anchor, open and closed, and compare them with the
+**No local record.** Applies where `revise begin` printed `no-record`. The revision began on another machine, another machine
+took it over, or its record is lost, so what it wrote is unknown. Say so. Read every child of the anchor, open and closed, and compare them with the
 run's slice table: name each child the table lacks, each slice whose title, type, or dependencies differ, and each one
 closed as abandoned. Interview again from the store as it stands. An unlisted child joins the plan as an added slice that
 has its issue already, or is dropped, as the operator decides.
@@ -96,7 +96,9 @@ to the store before it.
    every store write of `## 4. The writes` in its order, each `{"item": "<name>", …}` with a unique name, such as `create
    05`, `edge 05 02`, `section 03 ## Acceptance`, or `drop 04`. Each carries what the write needs: its target's reference, its new text, and,
    for a change, the text the operator saw as the old one. Then publish the run state (`run-state.md`'s `## Publishing run
-   state`), so another machine reads the revision as begun.
+   state`), so another machine reads the revision as begun. **`publish` refuses** (`run-state.md`'s **A publish over a newer
+   plan**) → another machine has begun or taken over a revision since entry check 4. Make no store write, say so, and end on
+   `/superdev:plan <anchor reference>` with **Revise**, which follows that revision first.
 
 **An abort.** Applies to a no at item 5 and to an operator who ends the revision at a second start. Run `revise abort`. It
 refuses once a store write has started, and the stored plan then stays the one to finish. After an abort, take these two in
@@ -104,8 +106,9 @@ this order.
 
 - **The step** → `scope.js step clear` where entry check 4 opened the run.
 - **The publish** → where a plan was stored, publish the run state (`run-state.md`'s `## Publishing run state`). Until that
-  publish the anchor shows the revision as begun, and the next step of the run follows it and stops. A failed publish → say
-  so, and that `/superdev:plan <anchor reference>` with **Revise** then finishes that revision.
+  publish the anchor shows the revision as begun, and every other machine of the run stops on it. A failed publish → say
+  so, and that the next publish of the run from this machine ends the revision there. `publish` refuses → another machine
+  took the revision over. Say that it goes on there, and that the next step here follows it and stops.
 
 **The run's own criteria.** Applies to the `--dod-file` of `revise check` and of `revise apply`, where
 `docs/agents/issue-tracker.md` configures a Repository component. `dod.md` holds this repository's criteria alone, so the

@@ -49,7 +49,7 @@ const { clearPending, isPending } = require('./fetch-pending.js');
 const { localSlices } = require('./slice-branches.js');
 const { knownTips, confirmedTips } = require('./push-record.js');
 const { hasRunState, readPublished, writeAdopted } = require('./run-state.js');
-const { historyOf, compareHistories, finishedCount } = require('./revision-history.js');
+const { historyOf, compareHistories, finishedCount, reopenedSince } = require('./revision-history.js');
 const { wroteNothing } = require('./revision.js');
 const { readLock, lockJudge } = require('./run-lock.js');
 const { checkRun } = require('./run-check.js');
@@ -270,9 +270,10 @@ function adoptPublished(root, judged, { stage, lines }, body) {
     // The documentation pass lists the documents it judged current here, for the state before the switch.
     fs.rmSync(path.join(root, 'docs-current'), { force: true });
     const dod = readPresent(path.join(root, 'dod.md'), 'utf8');
-    // A finished revision opened criteria again, so a verdict the anchor lacks ends here too. The criteria stay the file's,
-    // because the anchor can hold the lines of other repositories.
-    if (dod !== null) writeSealed(root, 'dod.md', 'dod', mergeDod(dod, dodCriterionLines(body, 'anchor body', 'read').join('\n'), { reopen: finishedCount(theirs) > finishedCount(mine) }).text);
+    // Where a revision this machine did not know opened a criterion again, a verdict the anchor lacks ends here too. Every other
+    // one stays, because it may not have reached the anchor yet. The criteria stay the file's, because the anchor can hold the
+    // lines of other repositories.
+    if (dod !== null) writeSealed(root, 'dod.md', 'dod', mergeDod(dod, dodCriterionLines(body, 'anchor body', 'read').join('\n'), reopenedSince(mine, theirs)).text);
     writeAdopted(root, lines, shipped);
     return kept;
   });

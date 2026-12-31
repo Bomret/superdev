@@ -896,14 +896,14 @@ test('A branch the remote holds under a base documented with another remote\'s p
   assert.deepStrictEqual([r.status, r.lines[0]], [3, 'diverged shipped'], r.out + r.err);
 });
 
-// B revises the run at `stage` and publishes it: slice 02 is edited and the second criterion is open again.
-function reviseOn(repo, { finish = true } = {}) {
+// The machine `repo` revises the run: slice 02 is edited, and the criteria `reopened` of the new Definition of Done `dod` are open again.
+function reviseOn(repo, { finish = true, dod = DOD('[x] The first criterion — #2 — met: seen'), reopened = ['The second criterion'] } = {}) {
   run(repo, ['revise', 'begin', '--session', '11111111-2222-4333-8444-555555555555']);
   if (!finish) return;
   const file = path.join(rootOf(repo), 'new-dod.md');
-  fs.writeFileSync(file, DOD('[x] The first criterion — #2 — met: seen'));
+  fs.writeFileSync(file, dod);
   const slices = ['01', '02'].map((id) => ({ id, issue: `#${Number(id) + 1}`, title: 't', type: 'behavior' }));
-  run(repo, ['revise', 'apply', '--dod-file', file], { input: JSON.stringify({ anchor: '#1 — move', slices, edited: ['02'], dropped: [], reopened: ['The second criterion'] }) });
+  run(repo, ['revise', 'apply', '--dod-file', file], { input: JSON.stringify({ anchor: '#1 — move', slices, edited: ['02'], dropped: [], reopened }) });
 }
 
 test('A machine at documented follows a revision finished elsewhere back to implementing, with the criteria the anchor holds.', () => {
@@ -928,8 +928,9 @@ for (const [name, sibling, map] of [
     const common = '- [ ] Reachable: it answers — scope (API)\n- [ ] Release risk: none — scope (API)\n';
     const file = path.join(f.root, 'dod.md');
     fs.writeFileSync(file, `## Definition of Done\n\n- [x] Kept — #2 — met: old\n- [x] Open again — #3 — met: old\n- [x] Moved — #2 — met: old\n- [x] Old words — #3 — met: old\n- [x] Gone — #3 — met: old\n${common}`);
-    reviseOn(f.b);
+    fs.copyFileSync(file, path.join(rootOf(f.b), 'dod.md'));
     const own = `- [x] Kept — #2 — met: seen\n- [ ] Open again — #3\n- [ ] Moved — #3\n- [ ] New words — #3\n- [ ] Added — #3\n${common}`;
+    reviseOn(f.b, { dod: own, reopened: ['Open again', 'Moved', 'New words', 'Added'] });
     const body = publish(f.b, `## Definition of Done\n\n${sibling}${own}`);
     // The switch brings the criteria first, as run init does.
     const slices = path.join(f.copy, 'map.txt');
@@ -1093,6 +1094,24 @@ test('Of two revisions begun or taken over at once, the one published first stan
   assert.match(followOn(f.a, body), /^diverged implementing\n {2}this machine and another one each revised the plan$/m);
   run(f.b, ['revise', 'writing', 'create 03']);
   assert.match(followOn(f.b, publish(f.a)), /^diverged implementing$/m);
+});
+
+test('Following finished revisions opens the criteria each of them opened again, and keeps every other verdict only this machine holds.', () => {
+  const f = fixture();
+  const dod = (one, two, three) => `## Definition of Done\n\n- ${one}\n- ${two}\n- ${three}\n`;
+  const open = dod('[ ] One — #2', '[ ] Two  words — #3', '[ ] Three — #3');
+  const file = path.join(f.root, 'dod.md');
+  fs.writeFileSync(file, dod('[x] One — #2 — met: only here', '[x] Two  words — #3 — met: old', '[ ] Three — #3 — not met: old'));
+  fs.writeFileSync(path.join(rootOf(f.b), 'dod.md'), open);
+  // This machine saw neither of the two.
+  for (const reopened of [['Two words'], ['Three']]) reviseOn(f.b, { dod: open, reopened });
+  assert.match(followOn(f.a, publish(f.b, open)), /^followed implementing$/m);
+  assert.strictEqual(fs.readFileSync(file, 'utf8'), dod('[x] One — #2 — met: only here', '[ ] Two  words — #3', '[ ] Three — #3'));
+  // A revision it followed already opens nothing again.
+  fs.writeFileSync(file, dod('[x] One — #2 — met: only here', '[x] Two  words — #3 — met: seen again', '[x] Three — #3 — met: seen again'));
+  reviseOn(f.b, { dod: open, reopened: ['Three'] });
+  assert.match(followOn(f.a, publish(f.b, open)), /^followed implementing$/m);
+  assert.strictEqual(fs.readFileSync(file, 'utf8'), dod('[x] One — #2 — met: only here', '[x] Two  words — #3 — met: seen again', '[ ] Three — #3'));
 });
 
 test('A base documented as origin/upstream/main is the branch upstream/main of origin, which holds the work landed on it.', () => {

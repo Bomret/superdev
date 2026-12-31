@@ -39,10 +39,10 @@ Paths: plugin/lib/containment.js, plugin/lib/git-spawn.js, plugin/hooks/scope-pr
 
 Class: architecture
 Concepts: Definition of Done (DoD), Append mode, Scope anchor
-Statement: A Definition of Done is a claim verified at one moment against one change. A ticked criterion is always readable against the change it was verified against, and is never pooled in one record with criteria from another run. A plan revision opens a reworded criterion, and one whose new owner is not merged, without its verdict and note (ADR 0356).
+Statement: A Definition of Done is a claim verified at one moment against one change. A ticked criterion is always readable against the change it was verified against, and is never pooled in one record with criteria from another run. A plan revision opens a reworded criterion, and one whose new owner is not merged, without its verdict and note. A machine that follows the revision opens the same criteria and keeps every other verdict it holds (ADR 0356).
 Breaks: silently
-Check: tests/scope-revise-apply.test.js — the verdicts a revision keeps and ends; final-reviewer's invariant compliance judges the rest
-Paths: plugin/lib/revise-apply.js, plugin/skills/plan/**, plugin/references/run-init.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/plan-extend.md
+Check: tests/scope-revise-apply.test.js — the verdicts a revision keeps and ends; tests/scope-follow.test.js — the verdicts a machine that follows it keeps and ends; final-reviewer's invariant compliance judges the rest
+Paths: plugin/lib/revise-apply.js, plugin/lib/revision-history.js, plugin/lib/follow.js, plugin/lib/dod-merge.js, plugin/skills/plan/**, plugin/references/run-init.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/plan-extend.md
 
 ### INV-0005
 
@@ -488,10 +488,10 @@ Paths: plugin/lib/tier.js, plugin/lib/revise-apply.js, plugin/skills/implement/S
 
 Class: process
 Concepts: Published snapshot, Adopt, Ledger, Scope anchor, Run kind
-Statement: The ledger drives control flow, and the anchor's snapshot only mirrors it. A command that makes a ledger write the snapshot shows publishes once, at the end of the exit that ends it, and a failed publish changes nothing in the run. Run init adopts only where no local ledger exists and the snapshot's stage is not `shipped`, and reports that run as `resumed`. A local ledger gives way to the snapshot through `scope.js follow --apply` alone. That verb replaces it only where all of these conditions hold: the remote or the snapshot is newer, the machine has no work of its own, and no other live session holds the run lock. The operator's yes, passed as `--takeover`, lifts the last condition alone. The verb keeps the old ledger (ADR 0354). An answer git or the remote did not give replaces nothing. A store that declares itself snapshot-less publishes and adopts nothing.
+Statement: The ledger drives control flow, and the anchor's snapshot only mirrors it. A command that makes a ledger write the snapshot shows publishes once, at the end of the exit that ends it, and a failed publish changes nothing in the run. Run init adopts only where no local ledger exists and the snapshot's stage is not `shipped`, and reports that run as `resumed`. A local ledger gives way to the snapshot through `scope.js follow --apply` alone. That verb replaces it only where all of these conditions hold: the remote or the snapshot is newer, the machine has no work of its own, and no other live session holds the run lock. The operator's yes, passed as `--takeover`, lifts the last condition alone. The verb keeps the old ledger (ADR 0354). Between two states of a run that differ in their history of plan revisions, that history alone decides which is newer. A plan revision ends on a machine only through an entry of that history. A publish refuses over a snapshot whose history holds an entry the ledger lacks, an aborted revision aside (ADR 0356). An answer git or the remote did not give replaces nothing. A store that declares itself snapshot-less publishes and adopts nothing.
 Breaks: silently
-Check: tests/scope-follow.test.js — the verdicts, a held lock, the kept ledger, the evidence that ends with the switch, and a switch cut off; final-reviewer's invariant compliance judges the rest
-Paths: plugin/lib/follow.js, plugin/references/scope-mode.md, plugin/references/run-state.md, plugin/references/run-init.md, plugin/skills/**, plugin/references/implement-full.md, plugin/references/run-handoff.md, plugin/references/step-dispatch.md
+Check: tests/scope-follow.test.js — the verdicts, a held lock, the kept ledger, the evidence that ends with the switch, a switch cut off, and a revision begun, taken over, aborted, and finished elsewhere with the publish each one refuses; final-reviewer's invariant compliance judges the rest
+Paths: plugin/lib/follow.js, plugin/lib/run-state.js, plugin/lib/revision-history.js, plugin/references/scope-mode.md, plugin/references/run-state.md, plugin/references/run-init.md, plugin/skills/**, plugin/references/implement-full.md, plugin/references/run-handoff.md, plugin/references/step-dispatch.md
 
 ### INV-0059
 
