@@ -184,9 +184,9 @@ function push(cwd, remote, ref, flags, word, byHand) {
 }
 
 // The outcome of a fetch that failed with a status of its own, of the branch or of base: a rejected
-// credential when git's stderr says so, an unreachable remote otherwise.
+// credential when git's own stderr lines say so, an unreachable remote otherwise.
 function failedFetchWord(result) {
-  return CREDENTIAL_RE.test(result.stderr || '') ? 'credential-rejected' : 'unreachable';
+  return CREDENTIAL_RE.test(gitOwnText(result.stderr)) ? 'credential-rejected' : 'unreachable';
 }
 
 // One word of a hand command: git allows shell syntax such as `;` or `$` in a branch name, so any word with such a character is quoted.
