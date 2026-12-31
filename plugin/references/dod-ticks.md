@@ -119,8 +119,7 @@ note, whatever box each shows.
 - **Observed false** → `not met: <the observation>`, ending in the repair citation (`shipped-run.md`'s `## Routing a
   shipped run`).
 - **Not observable yet, because a check on a known commit is still pending** → wait for it first, as
-  `agents/verify-ship-step.md`'s **The commit's checks** states, and observe again. The wait's own result settles no line
-  (ADR 0363).
+  `agents/verify-ship-step.md`'s **The commit's checks** states, and observe again.
 - **Not observable** → ask the attended operator, per `question-form.md`. *verified* writes `met:` with the answer as the evidence, *false*
   writes `not met: <the answer>` ending in the repair citation, *accept as unverifiable* writes `accepted: <the
   operator's reason>`, and *later* leaves the line unchanged.
