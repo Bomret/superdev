@@ -41,7 +41,8 @@ const noConfig = commitWith(null);
 
 let caseNo = 0;
 // A read script answering call n (1-based) with `answers[n - 1]`, the last answer repeating: `{ out, exit, hang }`. It
-// appends each call's `<sha>` substitution to `shas`, and counts calls in `count`.
+// appends each call's `<sha>` substitution to `shas`, and counts calls in `count`. `delay` is the seconds a call sleeps
+// before it answers.
 function readScript(answers) {
   const d = path.join(dir, `..`, path.basename(dir) + `-case-${++caseNo}`);
   fs.mkdirSync(d);
@@ -50,6 +51,7 @@ function readScript(answers) {
   const arms = answers.map((a, i) => {
     const n = i === answers.length - 1 ? '*' : String(i + 1);
     const body = [
+      a.delay ? `sleep ${a.delay}` : ':',
       a.out ? `printf '%s' '${a.out.replace(/'/g, "'\\''")}'` : ':',
       a.err ? `printf '%s\\n' '${a.err}' >&2` : ':',
       a.hang ? `sleep 1000 & echo $! > '${d}/child'; wait` : ':',
@@ -206,6 +208,14 @@ describe('scope.js ci --wait', { concurrency: true }, () => {
       assert.equal(s.reads(), 3);
     });
   }
+
+  test('`--grace`: a read started inside the grace does not end the wait, though it ends after the grace.', async () => {
+    const s = readScript([{ out: '', delay: 6 }, { out: lines(['full-suite', 'success']) }]);
+    const r = await graced(s, '5', '61');
+    assert.equal(r.code, 0, JSON.stringify(r));
+    assert.match(r.out, new RegExp(`^ci: green ${noConfig}$`, 'm'));
+    assert.equal(s.reads(), 2);
+  });
 
   // The second read starts about 30 s in and the third about 60 s in: the 45 s grace holds 15 s from each.
   test('`--grace` counts seconds from the start of the wait: an empty read 30 s in is still inside a 45 s grace.', async () => {
