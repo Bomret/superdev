@@ -37,7 +37,7 @@ const SHIP_MERGE_ADMIT_PATTERN = /scope\.js"? merge\b/;
 // The second admitted site: `/superdev:setup`'s push offer, which commits its own configuration files to the
 // current branch on the operator's choice, the base branch included (ADR 0282). Admitted by file AND by the offer's
 // own label opening the line the match starts on, so the label excuses no other line.
-const SETUP_PUSH_ADMIT_FILE = path.join('skills', 'setup', 'SKILL.md');
+const SETUP_PUSH_ADMIT_FILE = path.join('skills', 'setup', 'SKILL.md').split(path.sep).join('/');
 const SETUP_PUSH_ADMIT_PATTERN = /^- \*\*Push to the current branch\.\*\*/;
 const CODE_MANAGEMENT_DOC = path.join('docs', 'agents', 'code-management.md');
 // Sticky (`y`): the scan sets `lastIndex` to each verb position in turn and matches there, so every verb
