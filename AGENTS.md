@@ -220,6 +220,13 @@ end of this document names the files that own each subtree's contracts.
   **Prompt-prose form** lens.
 - **Prompt prose follows the prompt-architecture rules.** They govern `skills/`, `agents/`, and
   `references/` prose:
+  - **Installed instructions cite no document an install lacks** (ADR 0367, INV-0286). An install copies `plugin/`
+    alone, so the Markdown under `skills/`, `agents/`, and `references/`, `AGENTS.md` files excepted, cites no superdev
+    glossary entry, ADR, invariant, or known issue. State the rule itself. Define a term where it is used, or name the
+    shipped file and section that owns it, and edit a changed term in [`CONTEXT.md`](CONTEXT.md) and at each such site.
+    Mark a rule a store document cannot override `(binding)`. A mention of the consumer repository's own glossary,
+    ADRs, or register stays, and so does an example that shows an id's format. The `shipped-citations` drift check
+    (`scripts/AGENTS.md`) refuses the forms it can scan.
   - **Prompt the positive.** Steering by prohibition drags the forbidden behaviour into context and makes
     it more available. Phrase the wanted behaviour, and reserve `never` for real contracts.
   - **Completion criteria demand.** "Every modified model accounted for" forces thorough work where
