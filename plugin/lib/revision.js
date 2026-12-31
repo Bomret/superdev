@@ -16,7 +16,7 @@ const { fail, readPresent } = require('./refusal.js');
 const { takeOption } = require('./options.js');
 const { SESSION_ID_RE } = require('./session-transcript.js');
 const { headerRe, getHeader, insertHeader, readLines, writeLines } = require('./ledger.js');
-const { historyOf, lastId, addEntry, namePlanned } = require('./revision-history.js');
+const { historyOf, lastId, addEntry, namePlanned, writeHistory, carryAborted } = require('./revision-history.js');
 const { publishedHistory } = require('./run-state.js');
 const { appendTrace, readRunTrace } = require('./trace-log.js');
 const { withRunLock } = require('./run-digest.js');
@@ -48,6 +48,16 @@ function readRecord(root, lines) {
 function wroteNothing(root, lines) {
   const record = getHeader(lines, 'Revision') === null ? null : readRecord(root, lines);
   return record !== null && !Object.keys(record.states).length;
+}
+const takesRevision = (stage) => REVISABLE.includes(stage);
+// The ledger `published` with the revision that stands in `lines`, whose history goes on from its own. The record names the last entry,
+// so it stays this revision's own.
+function carryStanding(published, lines) {
+  const shown = historyOf(published);
+  const next = [...published];
+  if (getHeader(next, 'Revision') === null) insertHeader(next, 'Revision', getHeader(lines, 'Revision'));
+  writeHistory(next, historyOf(lines));
+  return carryAborted(next, shown);
 }
 const writeRecord = (root, record) => writeFileAtomic(path.join(root, RECORD), JSON.stringify(record, null, 2) + '\n');
 
@@ -96,7 +106,7 @@ function begin(cwd, root, args) {
       fail(`revise begin: the run's state cannot be read (${e.isRefusal ? e.message : e.code || e.message}); ${REMEDY}`);
     }
     const stage = getHeader(lines, 'Stage');
-    if (!REVISABLE.includes(stage)) fail(`revise begin: the run is at stage "${stage || 'none'}", which takes no plan revision; ${REMEDY}`);
+    if (!takesRevision(stage)) fail(`revise begin: the run is at stage "${stage || 'none'}", which takes no plan revision; ${REMEDY}`);
     if (conductorHolds(root)) fail('revise begin: a conductor holds this run, and only an attended run is revised; stop the conductor first');
     const held = readLock(path.join(root, 'run.lock'), 'revise begin');
     const blocked = heldElsewhere(root, held, judge, session, getHeader(lines, 'Step'));
@@ -252,4 +262,4 @@ function verbRevise(cwd, root, args, stdin) {
   return sub === 'writes' ? writes(root) : abort(root);
 }
 
-module.exports = { verbRevise, clearLocal, readRecord, wroteNothing };
+module.exports = { verbRevise, clearLocal, readRecord, wroteNothing, takesRevision, carryStanding };

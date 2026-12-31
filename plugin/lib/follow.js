@@ -17,9 +17,11 @@
 //
 // The history of plan revisions decides before the stage (ADR 0356, `revision-history.js`): the side whose history goes on from the
 // other's is the later one. A published state that lacks a revision this machine holds is therefore the older one, and a revision
-// ends here only where the published history shows its end. Two machines that each revised the plan are `diverged`, unless this
-// one's revision wrote nothing to the store, which then gives way. A run this machine revised is `diverged` once the older plan was
-// submitted or shipped elsewhere.
+// ends here only where the published history shows its end, or where the feature was submitted before it wrote to the store. Two
+// machines that each revised the plan are `diverged`, unless this one's revision wrote nothing to the store, which then gives way. A
+// standing revision the anchor lacks that wrote nothing makes no divergence: news is `behind`, and the switch leaves the revision
+// standing at every stage that takes one. A run whose finished revision, or whose written one, the anchor lacks is `diverged` beside
+// news, and a line says that the publish is what is missing. It is `diverged` too once the older plan was submitted or shipped elsewhere.
 //
 // `--apply` acts on `behind` and on `over shipped` and prints `followed <stage>` with the path the old ledger is kept at. It
 // prints `held` and changes nothing while another live session holds the run lock. It takes each criterion's verdict from the anchor
@@ -50,7 +52,7 @@ const { localSlices } = require('./slice-branches.js');
 const { knownTips, confirmedTips } = require('./push-record.js');
 const { hasRunState, readPublished, writeAdopted } = require('./run-state.js');
 const { historyOf, compareHistories, finishedCount, reopenedSince } = require('./revision-history.js');
-const { wroteNothing, readRecord } = require('./revision.js');
+const { wroteNothing, readRecord, takesRevision, carryStanding } = require('./revision.js');
 const { readLock, lockJudge } = require('./run-lock.js');
 const { checkRun } = require('./run-check.js');
 const { withRunLock, writeSealed } = require('./run-digest.js');
@@ -156,8 +158,10 @@ function compare(cwd, root, remote, ledger, published) {
   const stage = getHeader(ledger, 'Stage');
   const [mine, theirs] = [ledger, published.lines].map(historyOf);
   const relation = compareHistories(mine, theirs);
-  // A revision, or a takeover of one, that wrote nothing to the store gives way to the one another machine published first.
-  const revised = relation === 'apart' && wroteNothing(root, ledger) ? compareHistories(mine.slice(0, -1), theirs) : relation;
+  // A revision, or a takeover of one, that wrote nothing to the store holds no news back: it gives way to the one another machine
+  // published first, and where the anchor shows no other, it moves along (`adoptPublished`).
+  const idle = ['apart', 'earlier'].includes(relation) && wroteNothing(root, ledger);
+  const revised = idle ? compareHistories(mine.slice(0, -1), theirs) : relation;
   // The standing entry names what the stored plan opens again. Without a record, that plan is another machine's.
   const replanned = revised === 'same' && getHeader(ledger, 'Revision') !== null && mine.at(-1) !== theirs.at(-1) && readRecord(root, ledger) === null;
   const later = replanned || ['later', 'aborted'].includes(revised) || (revised === 'same' && stage !== published.stage && stageMoveAllowed(stage, published.stage));
@@ -192,6 +196,8 @@ function compare(cwd, root, remote, ledger, published) {
     ...(replanned ? ['the plan of the standing revision changed elsewhere'] : []),
     ...(revised === 'aborted' ? ['the plan revision was aborted elsewhere'] : []),
     ...(revised === 'apart' ? ['this machine and another one each revised the plan'] : []),
+    ...(idle && revised !== 'apart' ? [`this machine's plan revision wrote nothing to the store and ${relation === 'earlier' && takesRevision(published.stage) ? 'stays unfinished' : 'ends'}`] : []),
+    ...(revised === 'earlier' && !overtaken ? ['the plan of this machine is the later one, and the anchor does not show it'] : []),
     ...work,
     ...news.map((name) => `remote ${name} ${tips.get(name)}`),
   ];
@@ -277,7 +283,8 @@ function adoptPublished(root, judged, { stage, lines }, body) {
     // one stays, because it may not have reached the anchor yet. The criteria stay the file's, because the anchor can hold the
     // lines of other repositories.
     if (dod !== null) writeSealed(root, 'dod.md', 'dod', mergeDod(dod, dodCriterionLines(body, 'anchor body', 'read').join('\n'), { reopened: reopenedSince(mine, theirs) }).text);
-    writeAdopted(root, lines, shipped);
+    // An older history that is followed at all lacks only a revision that stands here and wrote nothing. It stays unfinished.
+    writeAdopted(root, compareHistories(mine, theirs) === 'earlier' && takesRevision(stage) ? carryStanding(lines, judged) : lines, shipped);
     return kept;
   });
 }

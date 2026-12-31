@@ -941,19 +941,78 @@ for (const [name, sibling, map] of [
   });
 }
 
-test('A machine that revised without a publish keeps its own state, and is diverged once the older plan was submitted elsewhere.', () => {
-  const f = fixture();
-  for (const s of ['merged', 'documented']) for (const repo of [f.a, f.b]) run(repo, ['stage', 'set', s]);
-  const old = publish(f.b);
-  run(f.b, ['stage', 'set', 'submitted']);
-  const submitted = publish(f.b);
+test('A machine that revised without a publish keeps its own state, and once the older plan was submitted elsewhere a finished revision is diverged and a begun one ends.', () => {
   for (const finish of [false, true]) {
+    const f = fixture();
+    for (const s of ['merged', 'documented']) for (const repo of [f.a, f.b]) run(repo, ['stage', 'set', s]);
+    const old = publish(f.b);
+    run(f.b, ['stage', 'set', 'submitted']);
+    const submitted = publish(f.b);
     reviseOn(f.a, { finish });
     const before = ledger(f);
     assert.deepStrictEqual(follow(f, old, ['--apply']).lines, ['current']);
-    assert.match(follow(f, submitted, ['--apply']).out, /^diverged submitted$/m);
     assert.strictEqual(ledger(f), before);
+    if (finish) {
+      const r = follow(f, submitted, ['--apply']);
+      assert.strictEqual(r.lines[0], 'diverged submitted');
+      assert.doesNotMatch(r.out, /later one/, 'its publish would put implementing over submitted');
+      assert.strictEqual(ledger(f), before);
+      continue;
+    }
+    assert.match(follow(f, submitted).out, /^behind submitted$[^]*wrote nothing to the store and ends$/m);
+    assert.match(follow(f, submitted, ['--apply']).out, /^followed submitted$/m);
+    assert.doesNotMatch(ledger(f), /\*\*Revision/);
   }
+});
+
+// The machine that lacks the revision of `f.a` pushes a commit on slice 02. Returns the tip and the state it publishes.
+function pushNews(f) {
+  const sha = commitOn(f.b, S2, '02-more.md');
+  handover(f.b);
+  return { sha, body: publish(f.b) };
+}
+const NOTHING = '  this machine\'s plan revision wrote nothing to the store and';
+
+test('A revision begun and never published takes the news of another machine and still stands, a plan stored for it included.', () => {
+  for (const stored of [false, true]) {
+    const f = fixture();
+    reviseOn(f.a, { finish: false });
+    if (stored) run(f.a, ['revise', 'plan'], { input: PLAN });
+    const { sha, body } = pushNews(f);
+    assert.deepStrictEqual(follow(f, body).lines, ['behind implementing', `${NOTHING} stays unfinished`, `  remote ${S2} ${sha}`]);
+    assert.match(followOn(f.a, body), /^followed implementing$/m);
+    assert.strictEqual(tip(f.a, S2), sha);
+    assert.ok(held(f.a));
+    assert.strictEqual(followOn(f.a, body), 'current\n');
+    assert.match(run(f.a, ['revise', 'begin', '--session', MAIN]), /^resumed \S+$/m, 'its record is still its own');
+    if (stored) assert.match(run(f.a, ['revise', 'writes']), /^open\tcreate 03/);
+  }
+  const later = fixture();
+  reviseOn(later.a, { finish: false });
+  assert.match(followOn(later.a, land(later, { stage: ['merged'] })), /^followed merged$/m);
+  assert.ok(held(later.a));
+});
+
+test('Work of this machine beside the news stops a start, whose lines say that the begun revision is no reason for it.', () => {
+  const f = fixture();
+  reviseOn(f.a, { finish: false });
+  commit(f.slicetree, 'mine.md');
+  const { sha, body } = pushNews(f);
+  const work = [`  local ${S2} ${tip(f.a, S2)}`, `  remote ${S2} ${sha}`];
+  assert.deepStrictEqual(follow(f, body, ['--apply']).lines, ['diverged implementing', `${NOTHING} stays unfinished`, ...work]);
+  run(f.a, ['revise', 'abort']);
+  assert.deepStrictEqual(follow(f, body).lines, ['diverged implementing', ...work]);
+});
+
+test('A finished revision whose publish failed stops beside the news of another machine, names the publish as missing, and follows once it landed.', () => {
+  const f = fixture();
+  reviseOn(f.a);
+  const { sha, body } = pushNews(f);
+  assert.deepStrictEqual(follow(f, body).lines, ['diverged implementing', '  revisions 1 here, 0 published', '  the plan of this machine is the later one, and the anchor does not show it', `  remote ${S2} ${sha}`]);
+  const shown = publishInto(f.a, body);
+  assert.match(followOn(f.a, shown), /^followed implementing$/m);
+  assert.strictEqual(tip(f.a, S2), sha);
+  assert.match(ledger(f), /\*\*Revised:\*\* 02\n/);
 });
 
 test('A revision begun elsewhere is behind, and following it holds this machine\'s run too.', () => {

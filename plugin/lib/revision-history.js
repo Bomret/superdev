@@ -114,4 +114,4 @@ function reopenedBefore(lines, planned) {
   return namedIn(entries.slice(entries.findLastIndex((e) => !isStanding(e)) + 1, planned ? -1 : undefined));
 }
 
-module.exports = { historyOf, lastId, addEntry, namePlanned, compareHistories, carryAborted, finishedCount, reopenedSince, reopenedBefore };
+module.exports = { historyOf, lastId, addEntry, namePlanned, writeHistory, compareHistories, carryAborted, finishedCount, reopenedSince, reopenedBefore };
