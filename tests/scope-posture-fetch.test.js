@@ -177,9 +177,12 @@ test('A refusal shows no remote URL, no credential, and no text the remote wrote
 
 for (const [base, on, branch] of [['origin/main', 'origin', 'main'], ['upstream/main', 'upstream', 'main'], ['upstream/release/1', 'upstream', 'release/1'], [null, 'origin', 'main']]) {
   test(`The base ${base === null ? 'no bullet names' : `\`${base}\``} is read as branch ${branch} of ${on}.`, () => {
-    const f = fixture({ on, branch });
-    codeHost(f.repo, 'origin', base);
-    for (const [read, answer] of Object.values(READS)) assert.deepEqual(read(f), { ok: true, out: answer });
+    // A fixture per read: the first read brings the commit, and a second one on the same repository would ask no remote.
+    for (const [read, answer] of Object.values(READS)) {
+      const f = fixture({ on, branch });
+      codeHost(f.repo, 'origin', base);
+      assert.deepEqual(read(f), { ok: true, out: answer });
+    }
   });
 }
 
