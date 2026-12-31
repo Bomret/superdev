@@ -1,3 +1,17 @@
+# [0.153.0](https://github.com/Bomret/superdev/compare/v0.152.0...v0.153.0) (2026-12-31)
+
+
+### Bug Fixes
+
+* **push:** read the credential word from git's own lines alone ([#1231](https://github.com/Bomret/superdev/issues/1231)) ([e32ad14](https://github.com/Bomret/superdev/commit/e32ad14362ab93603141096c51196dec31b52904)), closes [#715](https://github.com/Bomret/superdev/issues/715)
+* **verify-ship-check-grace:** wait for a check that is not registered yet ([#1233](https://github.com/Bomret/superdev/issues/1233)) ([fd1e23c](https://github.com/Bomret/superdev/commit/fd1e23c73e79d71cfa054763531ecfae5b725e7d))
+
+
+### Features
+
+* **revise-running-plan:** revise the plan of a running feature ([#1175](https://github.com/Bomret/superdev/issues/1175)) ([f962024](https://github.com/Bomret/superdev/commit/f9620249b9e2ae57da3ed537657ac2083038b030)), closes [#1181](https://github.com/Bomret/superdev/issues/1181) [#1179](https://github.com/Bomret/superdev/issues/1179) [#1177](https://github.com/Bomret/superdev/issues/1177) [#1180](https://github.com/Bomret/superdev/issues/1180) [#1178](https://github.com/Bomret/superdev/issues/1178) [#1176](https://github.com/Bomret/superdev/issues/1176)
+* **ship-close-gaps:** close the gaps between a finished feature and its wrap-up ([#1222](https://github.com/Bomret/superdev/issues/1222)) ([fc05b9f](https://github.com/Bomret/superdev/commit/fc05b9f91ada2f72b1541b44ee4eba4e773613cd)), closes [#1223](https://github.com/Bomret/superdev/issues/1223) [#1224](https://github.com/Bomret/superdev/issues/1224) [#1225](https://github.com/Bomret/superdev/issues/1225) [#1226](https://github.com/Bomret/superdev/issues/1226)
+
 # [0.152.0](https://github.com/Bomret/superdev/compare/v0.151.0...v0.152.0) (2026-12-31)
 
 
