@@ -7,7 +7,7 @@
 
 const { scanShippedCitations } = require('../scanners');
 
-module.exports = ({ assert, fixture }) => {
+module.exports = ({ assert, fixture, realRoot }) => {
   const DOC = 'references/x.md';
   const scan = (body, doc = DOC) => scanShippedCitations(fixture({ [`plugin/${doc}`]: body }), [doc]);
   const at = (gaps) => gaps.map((g) => `${g.source}:${g.line} ${g.text}`);
@@ -101,6 +101,8 @@ module.exports = ({ assert, fixture }) => {
     [{ source: DOC, missing: true }],
     'shipped-citations: a listed document that is missing is reported',
   );
+
+  assert.deepEqual(at(scanShippedCitations(realRoot)), [], 'shipped-citations: the listed documents of this repository hold no removed form');
 
   console.log('drift-check selftest (shipped-citations) ok');
 };

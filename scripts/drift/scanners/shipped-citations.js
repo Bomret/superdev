@@ -50,7 +50,7 @@ const POINTERS = [
   new RegExp(`${NAME}(?:['’]s)?(?:${ARROW}| +)["“]?${TERM}`, 'g'),
   new RegExp(`${TERM} +(?:in|of|from) +${NAME}`, 'g'),
   // The end of a term list. A comma after the name makes it a list of documents.
-  new RegExp(`${TERM}: *${NAME}(?! *,)`, 'g'),
+  new RegExp(`${TERM}: *${NAME}(?!\`? *,)`, 'g'),
   new RegExp(`\\b(?:(?:see|defined in) +${NAME}|as +${NAME} +(?:defines|has|states))`, 'gi'),
   new RegExp(`(?<=\\])\\(${NAME}(?:#[^()\\s]*)?\\)`, 'g'),
   /superdev['’]s (?:own )?(?:glossary|`?CONTEXT\.md`?)/gi,

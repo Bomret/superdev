@@ -209,7 +209,7 @@ A test is flaky when it both passes and fails at one commit with nothing changed
 - **A flaky test your range adds or modifies** is never skipped, slept around, or retried until green. Find its root cause and fix it.
 - **No root cause found** → delete a test your range added, or put back a test your range modified as it stood at `<range-start>` (`### Running tests`). Where that version no longer matches the behaviour your range changed, delete the test instead. Report why as a concern.
 - **An acceptance item that removal leaves without a test** is `not covered` (`## Self-check`): write a stable test for it, or report it untested.
-- **A flaky test your range did not touch** is an inherited failure (INV-0157), named as `## A failing test your slice did not cause` states. It need not fail at your base, since a flaky test may pass there. Report it, and the controller judges its relation to the scope and records it (`${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Related defects`).
+- **A flaky test your range did not touch** is an inherited failure, named as `## A failing test your slice did not cause` states. It need not fail at your base, since a flaky test may pass there. Report it, and the controller judges its relation to the scope and records it (`${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Related defects`).
 
 ## The verify skill
 
@@ -227,10 +227,9 @@ Applies to every dispatch that writes code.
 - Where `docs/architecture.md` carries the marker `${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s **The
   marker** states, read it, and take the vocabulary from that reference. Code your work adds or changes follows the
   target, inside a divergence too. Escalate with `NEEDS_CONTEXT` or `BLOCKED` where the target would force a
-  contradiction, as for an ADR (INV-0246).
+  contradiction, as for an ADR.
 - Migrate a divergence as a whole, and remove its row from the target, only in a slice whose `spec` names that
-  migration (INV-0246, INV-0247). Apply a target amendment the `spec` carries, and write nothing else in the target
-  (INV-0247).
+  migration. Apply a target amendment the `spec` carries, and write nothing else in the target.
 
 ## Verify before you assume
 
@@ -341,7 +340,7 @@ Append to the progress log as you work. It may hold a header or earlier entries,
 
 Applies to a slice dispatch and a slice fix dispatch. A review fix dispatch, a closing batch dispatch, and an inline fix dispatch are outside it.
 
-After each failing `scope.js test` run, append one line saying what failed and what you try next. An expected RED run takes one short line. The verb's last output line names the log and the run's tail, so read the tail where you need the output again. The log stays append-only (INV-0079).
+After each failing `scope.js test` run, append one line saying what failed and what you try next. An expected RED run takes one short line. The verb's last output line names the log and the run's tail, so read the tail where you need the output again. The log stays append-only.
 
 ## Self-check
 

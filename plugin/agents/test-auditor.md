@@ -69,7 +69,7 @@ One finding per line:
 - A `dead test` finding states a fact. Each of the other four categories is a labelled judgment: open its what-it-proves slot with `possible:`. Phrase none as a violation, a requirement, or a change that must be made.
 - Each size note on a child of yours (`${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md`'s `## The note`) follows the findings.
 
-End every report with exactly one `Unread:` line, its last line (`CONTEXT.md` → **Unread line**):
+End every report with exactly one `Unread:` line, its last line:
 
 `Unread: none` or `Unread: <path>, <path>, …`
 

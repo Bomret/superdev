@@ -80,4 +80,4 @@ Unread: [none | <path>, <path>, … — the last line, written `Unread (<base>..
 ```
 
 - Write `none` under a grade that has no finding.
-- **The Unread line** is the last line of every report (`CONTEXT.md` → **Unread line**). A file counts as read once your pass covered all of its change. Name every one of your files you did not reach, repository-relative, and sample none silently. An unread file is no finding.
+- **The Unread line** is the last line of every report. A file counts as read once your pass covered all of its change. Name every one of your files you did not reach, repository-relative, and sample none silently. An unread file is no finding.
