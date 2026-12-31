@@ -392,9 +392,10 @@ function run(argv, cwd, stdinJson) {
       if (args[0] === 'reusable') {
         const branch = libOptions().takeOption(args, '--branch');
         if (!branch) fail('suite reusable needs --branch <branch>');
+        const base = libOptions().takeOption(args, '--base');
         // Everything but the leading `reusable` must already be stripped: an unrecognized flag left over here is refused.
         if (args.length > 1) fail(`suite reusable: unrecognized argument "${args[1]}"`);
-        libSuiteBaseGet().verbSuiteReusable(cwd, root, branch);
+        libSuiteBaseGet().verbSuiteReusable(cwd, root, branch, base);
         break;
       }
       if (args[0] === 'failed') {

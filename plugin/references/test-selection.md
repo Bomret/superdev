@@ -13,7 +13,8 @@ runner's own filter (a test name, a `-t`/`-k`/`--grep` pattern, a `file:line`) w
   passes it is. It shows that test failing. No separate passing run follows it.
 - **The final run:** the **affected cases** pass at the work's tip. One run over them, after the last commit, as the
   last check (`## The build loop`). Work that affects no case makes none.
-- **A gate's run:** the integrated scope passes where no record or carry already shows it.
+- **A gate's run:** the integrated scope passes where no record or carry already shows it, and the scope is no
+  **Markdown-only scope** (CONTEXT.md).
 
 **A run that answers nothing.** Applies to every other run. Make none of these: a rerun of a passing run at the same
 commit on a clean tree, a run after a change to Markdown or prose alone, and a wider run where a narrower one answers
@@ -269,6 +270,13 @@ whatever the working directory and `diff.relative`.
 
 A `whole` suite record an earlier release wrote backs no evidence and stands against nothing, and so does a run trace
 an earlier release wrote to `trace.log`.
+
+**A Markdown-only scope.** Applies to `scope.js suite reusable` called with `--base <base-ref>`, where no record and no
+ship waiver covers the tip (ADR 0364). The verb judges the whole range from the scope's range base to the tip, and
+prints `no full run needed: only Markdown changed` with exit 0 for a **Markdown-only scope** (CONTEXT.md) that nothing
+stands against. It writes no suite record, and no report calls that answer a green or passed suite. The verb decides
+every condition and its refusal names the first that failed. Run handoff and each gate of ship pass `--base`. The calls
+inside `## The carry run` and `## The recorded rerun` pass none, because a gate reaches them after its own call refused.
 
 **Read-time only.** Applies to every carry. No verb writes a carried record, and every carry is judged from its
 record's own commit.

@@ -100,7 +100,7 @@ lazily loaded module is a getter that returns that module's own value. No module
 `covered set --branch <b> [--tip <sha>]`, `covered advance --start <sha> --branch <b> --base <ref>` (`covered-tip.js`), `covered check --branch <b>|--sha <commit> --base <ref>` (read-only: no trace line, no digest seal),
 `deploy set <target> pending|deployed|failed [--exit <n>]`, `deploy get`,
 `suite set <green|red|denied|none> <sha>`,
-`suite reusable --branch <b>`, `suite rerun <test-file> <triage-ref>`, `suite failed <test-file>...`,
+`suite reusable --branch <b> [--base <ref>]`, `suite rerun <test-file> <triage-ref>`, `suite failed <test-file>...`,
 `suite waive <ship|review> <commit> --ending red|denied|unfinished [--failed <test-file>]...` (the operator's words on stdin),
 `base set <sha>`, `base resolve --branch <b> --base <ref>`,
 `get stage|step|branch|anchor|slices|unresolved|degraded|deferred|related|minors|denials|docs|pr|reviewed|covered|suite|failed|waived|revision|revisions|revised`,
@@ -133,6 +133,11 @@ commit since the record counts. Four routes on test evidence reach exit 0. Where
 nothing. It refuses the waiver where the suite record is unreadable, or reads `none` at the tip while an `**Unresolved:**` bullet stands.
 `suite waive` writes that waiver, or the review waiver `red-evidence` reads, as the `**Waived:**` header, with one `**Degraded:**`
 bullet in the same ledger write.
+
+With `--base`, a call that every route and the waiver refuse judges whether the scope is a **Markdown-only scope** (CONTEXT.md, ADR 0364).
+`markdownOnlyRefusal` of `lib/suite-base-get.js` reads the range from the scope's range base to the tip. On a yes the verb prints
+`no full run needed: only Markdown changed`, exits 0, and writes nothing. On a no it refuses with both reasons.
+`tests/scope-suite-markdown-only.test.js` holds its cases.
 
 The first route is the exact tip. The record is `green`, the run trace backs the recorded commit with a passing clean full run, and `<branch>`'s tip is
 that commit. The second route is a green record at an ancestor of the tip, carried over the range by the carry ladder below.
