@@ -20,8 +20,8 @@ const SLICE_STATUSES = ['todo', 'in-progress', 'in-review', 'blocked', 'merged']
 // records a repository with no test command configured; `denied` a run the permission classifier
 // denied a verification dispatch for.
 const SUITE_RESULTS = ['green', 'red', 'denied', 'none'];
-// references/scope-mode.md `## The stage never moves backwards`: a write is allowed exactly when
-// it does not lower the stage's rank. `reviewed` and `documented-unreviewed` share a rank — the
+// references/scope-mode.md `## The stage never moves backwards`: a `stage set` is allowed exactly when
+// it does not lower the stage's rank. `revise apply` makes the one backward move, to `implementing`, past this rule (ADR 0356). `reviewed` and `documented-unreviewed` share a rank — the
 // chain can do either doc pass first — so a same-rank move between them needs its own allowlist;
 // every other same-rank move (e.g. reviewed → documented-unreviewed) refuses, and `closed` is
 // terminal in the way rank already gives it: nothing outranks `closed`.

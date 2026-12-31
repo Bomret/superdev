@@ -58,8 +58,9 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
   anchor shows the revision finished or aborted. Read with `get revision`. `scope-mode.md`'s `## The stage never moves
   backwards` states what it holds back.
 - **`**Revisions:** <event> <id>, …`** — the history of the run's plan revisions, the oldest event first. `revise begin` adds
-  `begun`, and `revise abort` adds `aborted`. `revise plan` adds `taken` on a machine with no record of the standing revision,
-  and gives the standing entry one digest per criterion the stored plan opens again. `revise apply` adds `finished` with one
+  `begun`, and `revise abort` adds `aborted`. A replacement of a lost revision adds `taken`: `revise replace` puts the entry
+  into the anchor body, and `revise published` writes it into the ledger once the body read back shows it. `revise plan`
+  gives the standing entry one digest per criterion the stored plan opens again. `revise apply` adds `finished` with one
   per criterion it opened again. `follow` and `publish` compare the history with the anchor's by the event and the id: the one
   that goes on from the other is the later state, whatever the stage says. Read with `get revisions`.
 - **`**Revised:** <id>, …`** — the slices a revision edited after they had started, at both tiers. `revise apply` writes it,
