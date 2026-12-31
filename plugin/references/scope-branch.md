@@ -348,9 +348,7 @@ status with it.
 
 **A started slice.** Applies to a row at `todo` whose slice did not land and that the run started, by the test of its
 tier below. The run started it after its last publish, so move the row to `in-progress` with `scope.js slice <id>
-in-progress --root <run-root>`, and the store status with it. Then the playbook's own resume continues it. A slice `scope.js
-get revised` names keeps its place on that list through the move, so the playbook's **A revised slice** still checks its
-work against the changed text.
+in-progress --root <run-root>`, and the store status with it. Then the playbook's own resume continues it.
 
 - **At the full tier** a slice was started where the local branch `slice/<scope>/<id>` exists and
   `<run-root>/pushed-tips.json` names it, the record of the slice branches this run pushed, set out to push, or fetched.
