@@ -219,6 +219,10 @@ test('No store write starts before the anchor shows the revision as its newest o
   ok(on(s, ['revise', 'writing', 'edit 01']));
   ok(on(s, ['revise', 'plan'], PLAN));
   ok(on(s, ['revise', 'writing', 'edit 01']));
+  // Every later start needs its own read-back, also where the anchor showed the revision before.
+  ok(begin(s));
+  blocked();
+  confirm(s);
   // A plan that opens other criteria again needs its own publish.
   ok(on(s, ['revise', 'plan'], PLAN.replace('"reopened":[]', '"reopened":["a criterion"]')));
   blocked();
@@ -229,6 +233,8 @@ test('No store write starts before the anchor shows the revision as its newest o
   ok(begin(bare));
   refused(on(bare, ['revise', 'plan', '--other'], PLAN), /--other/);
   ok(on(bare, ['revise', 'plan', '--snapshot-less'], PLAN));
+  ok(on(bare, ['revise', 'writing', 'edit 01']));
+  ok(begin(bare));
   ok(on(bare, ['revise', 'writing', 'edit 01']));
 });
 

@@ -35,7 +35,9 @@ the store, and names its remedy.
    section or one of the calls missing → stop. Name each missing call and `/superdev:setup`, whose re-run offers it.
 4. **The run root.** `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" root <slug>` names it. Take the case that fits.
    - **It holds a `ledger.md`** → take `run-state.md`'s `## Following a run another machine moved on`. Its stop, where both
-     machines have moved the run, stops here too.
+     machines have moved the run, stops here too. So does a failed anchor read, and so does `unknown <reason>`: another
+     machine can have replaced the revision or merged a slice since. Name the reason. The remedy is to start again once the
+     read or the remote answers.
    - **None, and the anchor publishes a stage** → bring the run here first: `run-init.md`'s **Write the DoD** and **The
      adopt**, with its **The fetch**.
    - **None, no published stage, and every slice `todo` in the store** → a planned feature with no run here. Run §2's
@@ -168,8 +170,9 @@ calls.
 
 **The publish before the writes.** Applies to every start, before its first store write, also where earlier writes have
 landed. No store write starts until the anchor shows this revision as its newest one, so every other machine stops on it.
-Where `<run-root>/revision.json` holds `"published": true`, that is done: go on. A stored plan that opens other criteria
-again than the one before it takes that mark away.
+Where `<run-root>/revision.json` holds `"published": true`, that is done: go on. Each `revise begin` that prints `resumed`
+takes that mark away, because another machine can have replaced the revision since, and so does a stored plan that opens
+other criteria again than the one before it. On a snapshot-less store the mark stays.
 
 1. **Publish** the run state, per `run-state.md`'s `## Publishing run state`. Where the lone slice of a single-slice feature
    is the ledger's anchor and its epic exists already, publish onto the epic first and onto the lone slice second. Item 2 then

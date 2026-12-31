@@ -100,12 +100,14 @@ function forSession(root, verb, args, act) {
 }
 
 // `revise begin --root <run-root> --session <uuid>`. The consents end before the line is written, so a cut between them leaves no
-// standing revision beside a consent it should have ended.
+// standing revision beside a consent it should have ended. A resumed revision needs a new read-back before its next store write,
+// because another machine can have replaced it since the last one.
 function begin(cwd, root, args) {
   const out = forSession(root, 'begin', args, (lines, lock) => {
     const started = getHeader(lines, 'Revision');
     if (started !== null) {
       const record = ownRecord(root, lines, 'begin');
+      if (record.published && !record.snapshotLess) writeRecord(root, { ...record, published: false });
       lock();
       return [`resumed ${started}${record.elsewhere ? ' replaced' : ''}`];
     }
@@ -187,7 +189,7 @@ function storePlan(root, args, stdin) {
     if (lost !== undefined) fail(`revise plan: the item "${visible(lost)}" has a started write, so the new plan must keep it`);
     const renamed = namePlanned(lines, plan.envelope.reopened);
     if (renamed) writeLines(root, lines);
-    writeRecord(root, { ...record, plan, published: snapshotLess || (record.published === true && !renamed) });
+    writeRecord(root, { ...record, plan, snapshotLess, published: snapshotLess || (record.published === true && !renamed) });
   });
 }
 

@@ -2,10 +2,10 @@
 
 // revision-record.js: the local record of a plan revision, `<run-root>/revision.json`, and whose the standing revision is (ADR 0356).
 //
-// It is `{ id, elsewhere?, replaces?, plan, published?, states }`: `id` the one of the last entry of the revision history
+// It is `{ id, elsewhere?, replaces?, plan, snapshotLess?, published?, states }`: `id` the one of the last entry of the revision history
 // (`revision-history.js`), `elsewhere` true where the revision replaced one whose record is lost, `replaces` the history entry a
-// replacement follows, `plan` the approved plan or null, `published` true once the anchor showed that last entry or the store carries
-// no run state, and `states` each write's `{ state, ref? }` by its item, an absent one being open. The published run state carries the
+// replacement follows, `plan` the approved plan or null, `snapshotLess` true where the store carries no run state, `published` true
+// once the anchor showed that last entry since the last start, or on such a store, and `states` each write's `{ state, ref? }` by its item, an absent one being open. The published run state carries the
 // ledger's lines alone, so a revision with no record of its id began on another machine or lost its record, and what it wrote to the
 // store is unknown. Only the machine that holds the record finishes or aborts it.
 

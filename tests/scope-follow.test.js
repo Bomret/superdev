@@ -1101,6 +1101,23 @@ test('A replaced revision is finished and aborted by no machine that began it, f
   assert.match(revise(f.a, ['writes']).stdout, /^landed\tcreate 03\t-$/m);
 });
 
+test('A replaced machine that cannot reach its remote starts no store write, whatever its record said before.', () => {
+  const f = fixture();
+  reviseOn(f.b, { finish: false });
+  assert.strictEqual(revise(f.b, ['plan'], PLAN).status, 0);
+  const begun = publish(f.b);
+  assert.strictEqual(revise(f.b, ['published'], begun).status, 0);
+  assert.match(followOn(f.a, begun), /^followed implementing$/m);
+  const replaced = replaceOn(f.a, begun);
+  git(['remote', 'set-url', 'origin', path.join(f.copy, 'gone')], f.b);
+  assert.match(followOn(f.b, replaced), /^unknown /m);
+  assert.match(revise(f.b, ['begin', '--session', MAIN]).stdout, /^resumed \S+$/m);
+  assert.match(revise(f.b, ['writing', 'create 03']).stderr, /no store write starts/);
+  assert.strictEqual(publishInto(f.b, replaced), null);
+  assert.strictEqual(revise(f.b, ['published'], replaced).status, 1);
+  assert.match(revise(f.b, ['writing', 'create 03']).stderr, /no store write starts/);
+});
+
 test('A replacement is refused where the anchor shows another revision than the one that stands here, another plan of it included.', () => {
   const f = fixture();
   reviseOn(f.b, { finish: false });

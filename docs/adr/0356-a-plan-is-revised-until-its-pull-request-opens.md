@@ -41,7 +41,8 @@ the run disagreed while the run went on building.
    follows opens those criteria and keeps every other verdict. The entry of a standing revision names the criteria its
    stored plan opens again. Two entries are the same where event and id agree, so a changed plan stays one revision.
 10. No store write of a revision starts until its publish has landed. The anchor, read back, must show the ledger's newest
-    history entry as its own newest one. `revise published` checks this, and `revise writing` refuses until it has passed. A
+    history entry as its own newest one. `revise published` checks this, and `revise writing` refuses until it has passed. Every
+    second start needs a new check, because another machine can have replaced the revision since the last one. A
     failed publish leaves the revision unfinished, and a second start publishes first. A changed plan that opens other
     criteria again publishes again before its next write. A store that carries no run state is exempt. The writes land in
     the plan's order.
@@ -88,6 +89,9 @@ the run disagreed while the run went on building.
 
 **Consequences.** The stage of a run can fall, so a reader takes a stage as the current state and never as proof that a
 later step has not run before. From `submitted` on, a new feature that waits on this one stays the remedy.
+
+A revision stops while the git remote does not answer, unlike every other step, which goes on with the local run. The
+step cannot tell then whether another machine replaced the revision or merged a slice.
 
 A revision depends on the anchor write. Where it fails, the revision waits until it succeeds, and the run waits with it.
 
