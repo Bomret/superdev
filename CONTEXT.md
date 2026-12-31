@@ -880,6 +880,7 @@ The listed files are:
 - `plugin/references/plan-authoring.md`
 - `plugin/references/plan-extend.md`
 - `plugin/references/plan-repair.md`
+- `plugin/references/plan-revise.md`
 - `plugin/references/plan-chain.md`
 - `plugin/references/diagnosis.md`
 - `plugin/references/design-sketch.md`
