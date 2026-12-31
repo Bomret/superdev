@@ -30,7 +30,7 @@ the run disagreed while the run went on building.
    machine replaced it. A standing revision that wrote nothing to the store does not make its machine the newer one: the
    machine takes the news of the others, and the revision stays unfinished there. It ends where the feature was submitted.
 7. Only the machine that holds the local record of a standing revision finishes or aborts it. Every other machine refuses,
-   names that machine, and changes nothing. Where the machine or its record is lost, an operator replaces the revision from
+   says when the revision began, and changes nothing. Where the machine or its record is lost, an operator replaces the revision from
    another machine, on an explicit yes. The replacement is written onto the anchor first, before the interview, and only
    while the anchor shows no other revision and no other plan than the ledger. The ledger takes it from the body read back.
    A replacement that does not land is dropped, and nothing changes. The plan is then made again from the issues as they
