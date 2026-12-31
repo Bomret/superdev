@@ -155,7 +155,7 @@ test('Each envelope that breaks a rule is refused by check and apply, naming the
   refused(g, /First.*#13/, {}, PLAIN.replace('First — #11', 'First — #11, #13'));
 });
 
-test('Any sign of a start keeps a slice from being dropped, whatever its row says, and puts an edited one on the revised line.', () => {
+test('Any sign of a start keeps a slice from being dropped, whatever its row and the tier say, and puts an edited one on the revised line.', () => {
   const signs = {
     'a local slice branch': (f) => git(f.top, 'branch', 'slice/alpha/03'),
     'a remote slice branch as last fetched': (f) => git(f.top, 'update-ref', 'refs/remotes/origin/slice/alpha/03', 'HEAD'),
@@ -173,6 +173,37 @@ test('Any sign of a start keeps a slice from being dropped, whatever its row say
     assert.strictEqual(get(f, 'revised'), '03', name);
     assert.strictEqual(rows(f)[2][5], 'todo', name);
   }
+  const second = PLAIN.replace(', #13', '');
+  const drop03 = { slices: [slice('01'), slice('02')], dropped: ['03'] };
+
+  // An earlier revision put the row back to todo, and the uncommitted work shows nowhere else.
+  const again = run();
+  ok(again.on(['slice', '03', 'in-progress']));
+  begin(again);
+  apply(again, { edited: ['03'] });
+  begin(again);
+  refused(again, /03.*started/, drop03, second);
+  refused(again, /03.*04/, { slices: [slice('01'), slice('02'), slice('03', { 'depends-on': '02, 04' }), slice('04')], edited: ['03'] });
+
+  // An earlier revision moved the run to the full tier, where the slice's commits stay on the scope branch.
+  const full = run();
+  commit(full, 'three.txt', 'feat(alpha): start three (#13)');
+  begin(full);
+  apply(full, { slices: [...SAME(), slice('04'), slice('05')] });
+  begin(full);
+  refused(full, /03.*started/, { slices: [...drop03.slices, slice('04'), slice('05')], dropped: ['03'] }, second);
+  apply(full, { slices: [...SAME(), slice('04'), slice('05')], edited: ['03'] });
+  assert.strictEqual(get(full, 'revised'), '03', 'a commit at the full tier');
+
+  // The commits a slice merge brought are the merged slice's, whatever they name.
+  const merged = run('implementing', [...SAME(), slice('04'), slice('05')]);
+  git(merged.top, 'checkout', '-q', '-b', 'slice/alpha/04');
+  commit(merged, 'four.txt', 'feat(alpha): four, which prepares #13 (#14)');
+  git(merged.top, 'checkout', '-q', 'feat/alpha');
+  git(merged.top, 'merge', '-q', '--no-ff', '-m', 'feat(alpha): merge four (#14)\n\nMerged slice: slice/alpha/04', 'slice/alpha/04');
+  begin(merged);
+  apply(merged, { slices: [...drop03.slices, slice('04'), slice('05')], dropped: ['03'] }, second);
+
   const other = run();
   commit(other, 'x.txt', 'feat(alpha): of another issue (#130)');
   begin(other);

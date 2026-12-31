@@ -66,7 +66,8 @@ function landed(cwd, { sha, parents, merged, completed, unfinished }) {
 }
 
 // The slices the run's own commits past `base` land, by id, as `{ slices, unclosed }`: each one's block, empty where it decided none, and
-// the range of its last landing, in the order of its first, and the ids whose message has a block that never closes.
+// the range of its last landing with `byMerge`, whether a merge brought it, in the order of its first, and the ids whose message has a
+// block that never closes.
 function landedSlices(cwd, root, base) {
   const scope = path.basename(root);
   const branch = getHeader(readLines(root), 'Branch');
@@ -93,7 +94,7 @@ function landedSlices(cwd, root, base) {
     if (!slice) continue;
     const { id, range } = slice;
     if (commit.unclosed) unclosed.push(id);
-    slices.set(id, { range, block: commit.block.length ? commit.block : slices.get(id)?.block || [] });
+    slices.set(id, { range, byMerge: commit.parents.length > 1, block:commit.block.length ? commit.block : slices.get(id)?.block || [] });
   }
   return { slices, unclosed };
 }
