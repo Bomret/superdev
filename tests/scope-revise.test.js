@@ -6,7 +6,8 @@
 // by that list alone. `tests/scope-revise-apply.test.js` holds `revise check` and `revise apply`.
 
 const { dir, SESSION, next, git, runRoot, transcriptPath, file, quoteArgs, ok } = require('./scope-consent-setup');
-const { test } = require('node:test');
+const { copyFixture, templateOnce } = require('./fixture-git');
+const { test, after } = require('node:test');
 const assert = require('node:assert');
 const cp = require('node:child_process');
 const fs = require('node:fs');
@@ -22,13 +23,18 @@ process.env.PATH = bin + path.delimiter + process.env.PATH;
 const sessions = (...ids) => fs.writeFileSync(path.join(bin, 'list.json'), JSON.stringify(ids.map((sessionId) => ({ sessionId }))));
 sessions(SESSION, OTHER);
 
+const template = templateOnce((d) => {
+  git(d, 'init', '-q');
+  git(d, 'commit', '-q', '--allow-empty', '-m', 'init');
+  git(d, 'branch', 'feat/alpha');
+  fs.writeFileSync(path.join(d, '.gitignore'), '.superdev/\n');
+}, 'scope-revise-template-');
+const made = [];
+after(() => made.forEach((d) => fs.rmSync(d, { recursive: true, force: true })));
+
 function repo(stage = 'implementing') {
-  const top = path.join(dir, 'repo' + next());
-  fs.mkdirSync(top);
-  git(top, 'init', '-q');
-  git(top, 'commit', '-q', '--allow-empty', '-m', 'init');
-  git(top, 'branch', 'feat/alpha');
-  fs.writeFileSync(path.join(top, '.gitignore'), '.superdev/\n');
+  const top = copyFixture(template(), 'scope-revise-');
+  made.push(top);
   const root = runRoot(top, 'alpha', stage);
   fs.writeFileSync(path.join(root, 'dod.md'), '- [ ] a criterion\n');
   return { top, root, ledger: path.join(root, 'ledger.md'), lock: path.join(root, 'run.lock') };
