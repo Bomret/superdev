@@ -244,7 +244,7 @@ closes a step (`step` records), `scope.js test` (`start` and `run` records), `do
 verbs and `merge` (`consent` records) append. `revise begin` appends a `consent` and a `revision` record, and `revise apply` a `step` record where it ends a
 step. `follow --apply` appends a `consent` record, and a `revision` record in two cases. In the first, the anchor shows a revision,
 or a step of one, that the ledger lacks, an aborted revision aside. In the second, a revision of this machine stands that wrote
-nothing to the store and that the anchor does not show. No verb takes a caller-chosen record, except `consent withdraw` (INV-0117). Every
+nothing to the store and that the anchor does not show. No verb takes a caller-chosen record, except `consent withdraw` and `revise begin` (INV-0117). Every
 other ledger write appends none. Each record `appendTrace` writes also sets the run root's `run.lock` mtime to now when the lock is a regular file, so a
 working run stays live (ADR 0220, INV-0186). It creates no lock, changes no content, follows no symlink, and a failed
 refresh leaves the append's result as it was.
@@ -1150,9 +1150,10 @@ record. Every other machine is refused until it replaces the revision, so it nei
 
 - **`revise begin --session <id>`** starts a revision at a stage before `submitted`. In one hold of the digest lock it
   withdraws every merge consent and writes the `revision` trace record and the ledger line. In the same hold it takes the run
-  lock for the session. An afk record older than that trace record gives the run no consent. The verb prints `begun`. One line
-  `ended <kind>, <kind> consent` follows where it ended consents of the run. A line of its own names the consent of an
-  unattended batch it ended.
+  lock for the session. An afk record older than that trace record gives the run no consent.
+
+  The verb prints `begun`. One line `ended <kind>, <kind> consent` follows where it ended consents of the run. A line of
+  its own names the consent of an unattended batch it ended.
 - **A second `revise begin`** prints `resumed <started at>`, with `replaced` behind it where the revision replaced a lost one.
   The revision then needs a new `revise published` before its next store write, unless its plan was stored with
   `--snapshot-less`. `revise apply` does not check that publish. `plan-revise.md` states it as a step.

@@ -82,6 +82,8 @@ signal in the list. Name the signal that fired and what clears it.
   `**Blocked by feature:** #<anchor>` (`plan-contract.md` → *Scope anchor*), opened now.
 - **A stage from `implementing` to `documented`** → beside it, the **revise** choice, which changes the running feature's
   own plan. Recommend it where the new work belongs to this feature's goal.
+- **An active run where no other signal fired**, such as one with no run root here → what clears the signal, as **An active
+  run** states: the slice leaves that state.
 - **A shipped feature whose run root's `dod.md` holds a `not met:` line** → the **repair** choice.
 - **A feature only its snapshot shows shipped** → read those lines off the Definition-of-Done lines in the same body
   file, in place of `dod.md`.

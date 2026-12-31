@@ -33,7 +33,7 @@ const { readBytes, stateOf, sameState, readSide, writeSide, withRunLock } = requ
 //                 record` (lib/consent-record.js), which writes it only from what the `consent` hook handed it (ADR 0334), and by `scope.js
 //                 consent quote` (lib/consent-quote.js, ADR 0345). `void`, with `entry`, cancels the earlier `quoted` record of that entry, written only by
 //                 `consent quote` where it refuses a record it already appended. `withdraw` ends every consent before it. It is written only by `scope.js consent
-//                 withdraw` (lib/consent-withdraw.js), `follow --apply`, and `revise begin`. The first is the one event its caller chooses (INV-0117). `merging`, a merge script's start, and `unmerged`, its
+//                 withdraw` (lib/consent-withdraw.js), `follow --apply`, and `revise begin`. The first and the last are the two verbs whose caller chooses the event (INV-0117). `merging`, a merge script's start, and `unmerged`, its
 //                 end where it surely merged nothing, are written only by `scope.js merge` (lib/merge.js). `withdraw`, `merging`, and `unmerged` have no further field.
 //   docs-restart  no further field: the run's one doc-pass review restart claim (INV-0229). Written only by `docs restart`.
 //   revision      `op` (begin): a plan revision began, so an afk record older than it gives this run no consent (ADR 0356, INV-0281).
@@ -41,7 +41,7 @@ const { readBytes, stateOf, sameState, readSide, writeSide, withRunLock } = requ
 //                 `scope.js follow --apply` where the anchor shows a revision, or a step of one, that the ledger lacks, an aborted one
 //                 aside, or where a revision of this machine stands that wrote nothing to the store and that the anchor does not show.
 // A line that does not parse to an object of one of these kinds is skipped by every reader. No CLI verb takes a
-// caller-chosen record; `trace` only reads.
+// caller-chosen record, except `consent withdraw` and `revise begin`; `trace` only reads.
 const TRACE_KINDS = ['run', 'start', 'step', 'docs-restart', 'consent', 'revision'];
 
 // The trace file's name. Its digest is the run sidecar's `journal` key (`run-digest.js`).

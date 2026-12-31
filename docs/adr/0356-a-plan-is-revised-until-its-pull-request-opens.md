@@ -15,9 +15,9 @@ the run disagreed while the run went on building.
 `planned` until the feature is submitted. A draft pull request that opened before the review ends nothing (ADR 0360).
 
 1. A revision edits every slice that is not merged, adds slices, and drops slices that never started. A merged slice's
-   record stays as it is, except a lone slice's whose feature gains an epic: its anchor lines and labels move there, it
-   gets its parent link, and its issue is closed. A started slice is edited and never dropped, because at the `lite` tier its commits already
-   sit on the scope branch.
+   record stays as it is, except a lone slice's whose feature gains an epic. That slice's anchor lines and labels move
+   there, it gets its parent link, and its issue is closed. A started slice is edited and never dropped, because at the
+   `lite` tier its commits already sit on the scope branch.
 2. A revision moves a run past `implementing` back to `implementing`. It is the one backward stage move.
 3. The slice store is written first. One `scope.js` verb then rewrites the slice table and `dod.md` from the store. A
    revision that broke off is finished by a second one, and implement builds nothing until then.
@@ -25,16 +25,22 @@ the run disagreed while the run went on building.
    Atlassian Document Format.
 5. A revision withdraws every standing merge consent, because the operator approved different content.
 6. The ledger holds the history of the run's plan revisions: one entry for each begin, replacement, abort, and finish. Each
-   begin and each replacement has a random id. The published run state carries the history. Of two states of one run, the one
-   whose history goes on from the other's is the newer one. An aborted revision counts on neither side, unless another
-   machine replaced it. A standing revision that wrote nothing to the store does not make its machine the newer one: the
-   machine takes the news of the others, and the revision stays unfinished there. It ends where the feature was submitted.
+   begin and each replacement has a random id. The published run state carries the history.
+
+   Of two states of one run, the one whose history goes on from the other's is the newer one. An aborted revision counts on
+   neither side, unless another machine replaced it. A standing revision that wrote nothing to the store does not make its
+   machine the newer one. The machine takes the news of the others, and the revision stays unfinished there. The revision
+   ends where the feature was submitted.
 7. Only the machine that holds the local record of a standing revision finishes or aborts it. Every other machine refuses,
-   says when the revision began, and changes nothing. Where the machine or its record is lost, an operator replaces the revision from
-   another machine, on an explicit yes. The replacement is written onto the anchor first, before the interview, and only
-   while the anchor shows no other revision and no other plan than the ledger. The ledger takes it from the body read back.
-   A replacement that does not land is dropped, and nothing changes. The plan is then made again from the issues as they
-   stand. The record of the replaced revision counts no more once its machine follows the anchor at its next start.
+   says when the revision began, and changes nothing.
+
+   Where the machine or its record is lost, an operator replaces the revision from another machine, on an explicit yes. The
+   replacement is written onto the anchor first, before the interview. It is written only while the anchor shows no other
+   revision and no other plan than the ledger. The ledger takes it from the body read back. A replacement that does not land
+   is dropped, and nothing changes.
+
+   After the replacement, the plan is made again from the issues as they stand. The record of the replaced revision
+   counts no more once its machine follows the anchor at its next start.
 8. `scope.js publish` reads the anchor body and prints the new one. It refuses where the anchor's history holds an entry
    the ledger lacks, because the step that publishes then began before the revision. A machine without the record also
    refuses where the anchor shows another plan of the standing revision.
@@ -43,25 +49,30 @@ the run disagreed while the run went on building.
    stored plan opens again. A switch takes the anchor's text of that entry, so a start stores its plan again before the
    publish. Two entries are the same where event and id agree, so a changed plan stays one revision.
 10. No store write of a revision starts until its publish has landed. The anchor, read back, must show the ledger's newest
-    history entry as its own newest one. `revise published` checks this, and `revise writing` refuses until it has passed. Every
-    second start needs a new check, because another machine can have replaced the revision since the last one. The
+    history entry as its own newest one. `revise published` checks this, and `revise writing` refuses until it has passed.
+
+    Every second start needs a new check, because another machine can have replaced the revision since the last one. The
     procedure takes that check before `revise apply` too where every write has landed, and no verb refuses there. A start that
-    held the interview follows the run once more before its publish, because another machine can have moved the run on
-    during the interview. A failed publish leaves the revision unfinished, and a second start publishes first. A changed plan that opens other
+    held the interview follows the run once more before its publish. Another machine can have moved the run on during the
+    interview.
+
+    A failed publish leaves the revision unfinished, and a second start publishes first. A changed plan that opens other
     criteria again publishes again before its next write. A store that carries no run state is exempt. The writes land in
     the plan's order.
-11. A run writes no verdict onto the anchor while the anchor's history holds an entry its ledger lacks, or while a
-    revision stands in that run. `dod-sync`, and `dod-line` on an anchor body, refuse. The verdicts stay in `dod.md` and
-    reach the anchor once the machine has followed the revision. `dod-line` finds the run by the branch the anchor
-    publishes, because the store documents' tick call names no run. An Atlassian Document Format body is an exception,
-    because no verb reads the history in it: `dod-sync --adf` refuses only while a revision stands in the run, and
-    `dod-line --adf` makes no check.
-12. A criterion that the anchor gives to another slice takes no verdict of its old owner when a machine merges the
-    anchor's criteria into `dod.md`, unless the ledger there reads the new owner as merged. A machine that follows a
-    revision also counts a slice the published run state reads as merged. A tag rewritten from a slice id to its store
-    reference names the same slice.
-13. A machine that replaced a revision lists in `reopened` each criterion that an earlier plan of that revision opened
-    again and that stands open on the anchor. `revise check` and `revise apply` refuse otherwise.
+11. A run writes no verdict onto the anchor while the anchor's history holds an entry its ledger lacks. It also writes
+    none while a revision stands in that run. `dod-sync`, and `dod-line` on an anchor body, refuse. The verdicts stay in
+    `dod.md` and reach the anchor once the machine has followed the revision. `dod-line` finds the run by the branch the
+    anchor publishes, because the store documents' tick call names no run.
+
+    An Atlassian Document Format body is an exception, because no verb reads the history in it: `dod-sync --adf` refuses
+    only while a revision stands in the run, and `dod-line --adf` makes no check.
+12. When a machine merges the anchor's criteria into `dod.md`, a criterion that the anchor gives to another slice takes
+    no verdict of its old owner. The exception is a criterion whose new owner the ledger there reads as merged. A
+    machine that follows a revision also counts a slice the published run state reads as merged. A tag rewritten from a
+    slice id to its store reference names the same slice.
+13. A machine that replaced a revision lists criteria in `reopened`. The list holds each criterion that an earlier plan
+    of that revision opened again and that stands open on the anchor. `revise check` and `revise apply` refuse
+    otherwise.
 14. The epic of a single-slice feature that gains a slice is created with the run state in its body. The former lone slice
     keeps its own copy, and every publish of the revision reaches both. No other write starts before the epic, read back,
     shows the revision. Its body takes the history the lone slice shows, aborted revisions included. At the end the copy on the lone slice names the epic, and `follow` sends a machine that still reads
@@ -88,7 +99,7 @@ the run disagreed while the run went on building.
 - *Moving the run state from the lone slice to the epic.* One record then carries it at any time. It lost because the
   ledgers of the other machines name the lone slice, so a machine that reads it there would find no revision.
 - *An automatic takeover by any machine that starts a revision again.* It needs no question and no lost machine. It lost
-  because no store offers a lock: two machines that act on one revision could each create the same issue, and each end the
+  because no store offers a lock. Two machines that act on one revision could each create the same issue, and each end the
   verdicts the other had kept.
 - *A replacement that opens every criterion its own copy alone notes.* It needs no digest in a standing entry. It lost because
   it ends verdicts of criteria the revision never touched.
