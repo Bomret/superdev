@@ -163,7 +163,9 @@ function compare(cwd, root, remote, ledger, published) {
   // A revision, or a takeover of one, that wrote nothing to the store holds no news back: it gives way to the one another machine
   // published first, and where the anchor shows no other, it moves along (`adoptPublished`).
   const idle = ['apart', 'earlier'].includes(relation) && wroteNothing(root, ledger);
-  const revised = idle ? compareHistories(mine.slice(0, -1), theirs) : relation;
+  const before = idle ? compareHistories(mine.slice(0, -1), theirs) : relation;
+  // An abort that came after a takeover here ends nothing, so it is no news.
+  const revised = relation === 'earlier' && before === 'aborted' ? 'same' : before;
   // The standing entry names what the stored plan opens again. Without a record, that plan is another machine's.
   const replanned = revised === 'same' && getHeader(ledger, 'Revision') !== null && mine.at(-1) !== theirs.at(-1) && readRecord(root, ledger) === null;
   const later = replanned || ['later', 'aborted'].includes(revised) || (revised === 'same' && stage !== published.stage && stageMoveAllowed(stage, published.stage));

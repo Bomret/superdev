@@ -960,7 +960,7 @@ test('A machine that revised without a publish keeps its own state, and once the
       continue;
     }
     assert.match(follow(f, submitted).out, /^behind submitted$[^]*wrote nothing to the store and ends$/m);
-    assert.match(follow(f, submitted, ['--apply']).out, /^followed submitted$/m);
+    assert.match(follow(f, submitted, ['--apply', '--session', '11111111-2222-4333-8444-555555555555']).out, /^followed submitted$/m);
     assert.doesNotMatch(ledger(f), /\*\*Revision/);
   }
 });
