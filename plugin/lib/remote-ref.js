@@ -5,6 +5,7 @@
 
 const { gitSpawn, localRead, refResolves, refuseKilled } = require('./git-spawn.js');
 const { fail } = require('./refusal.js');
+const { operatorBoundMs } = require('./operator-config.js');
 
 // A local read whose answer an outcome stands on. One a signal ended refuses as no verdict (INV-0009).
 function answered(verb, args, cwd) {
@@ -23,6 +24,11 @@ function missingRef(fetched) {
   const match = /^fatal: couldn't find remote ref (\S+)/m.exec(gitOwnText(fetched.stderr));
   return match && match[1];
 }
+
+// The bound of a network git call, which also carries a kill signal (INV-0009). A healthy fetch or push of a scope branch takes
+// seconds. The operator configuration's `code-host.pushTimeoutMs` sets it (ADR 0207); `cwd` is any checkout of the repository.
+const DEFAULT_TIMEOUT_MS = 60000;
+const pushTimeoutMs = (cwd) => operatorBoundMs(cwd, 'code-host', 'pushTimeoutMs', DEFAULT_TIMEOUT_MS);
 
 // One time bound of `ms` that network calls share, as the function that runs such a git call under what remains of it, or
 // answers null where nothing remains and the call did not start. Only the time spent in those calls is taken off it, so a local
@@ -114,4 +120,4 @@ function baseHome(base, remote, remotes) {
   return other ? { remote: other, name: base.slice(other.length + 1) } : { remote, name: branchName(base, own) };
 }
 
-module.exports = { answered, gitOwnText, missingRef, boundedNetwork, readRemoteTip, configuredRemotes, branchName, sameBranch, baseRef, remotesFor, typedBase, refetchRemote, baseHome };
+module.exports = { answered, gitOwnText, missingRef, pushTimeoutMs, boundedNetwork, readRemoteTip, configuredRemotes, branchName, sameBranch, baseRef, remotesFor, typedBase, refetchRemote, baseHome };

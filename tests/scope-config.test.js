@@ -231,8 +231,9 @@ test('At a full-SHA merge commit, route routes by the posture config posture --a
   assert.equal(value(r, 'posture', '--at', none), 'absent');
   assert.equal(route(none).out, 'wrap-up', 'absent reads as none');
   const unheld = 'f'.repeat(40);
-  refusal(r, 'posture', '--at', unheld);
-  assert.match(route(unheld).err, /not in this repository; fetch base first/, 'route refuses the unheld commit config refuses, with the base-fetch hint');
+  const reason = /not in this repository, and the remote could not be read/;
+  assert.match(refusal(r, 'posture', '--at', unheld), reason);
+  assert.match(route(unheld).err, reason, 'route refuses the unheld commit config refuses, with the same reason');
   const blob = git(['rev-parse', `${manual}:docs/agents/deployment.md`], r);
   fs.rmSync(path.join(r, '.git', 'objects', blob.slice(0, 2), blob.slice(2)));
   assert.match(refusal(r, 'posture', '--at', manual), /git cannot read docs\/agents\/deployment\.md/);

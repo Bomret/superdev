@@ -1583,7 +1583,7 @@ Class: architecture
 Concepts: No verdict
 Statement: A read of a configuration value of `docs/agents/` reads as absent only where the document, line, or bullet is missing. A document that exists but cannot be read, a commit the repository does not hold, or a document git cannot read at a held commit is a reported failure, never an absent value. This holds for the `config` verb, for every library reader of the `Remote:` value of `code-management.md`, and for `route`'s read of the deploy posture at a commit. A read of the deploy posture at a commit the repository does not hold fetches the configured base from the configured remote once, within a bound, before it reports that failure. No other configuration read reaches a remote.
 Breaks: silently
-Check: tests named for the `config` verb — an unreadable document and an unheld commit refuse with nothing on stdout, and a missing bullet prints `absent`
+Check: tests named for the `config` verb — an unreadable document and an unheld commit refuse with nothing on stdout, and a missing bullet prints `absent`; `tests/scope-posture-fetch.test.js`
 Paths: plugin/lib/config.js, plugin/lib/config-doc.js, plugin/lib/deployment-doc.js, plugin/lib/remote.js, plugin/lib/remote-ref.js, plugin/lib/route.js, plugin/scripts/scope.js
 
 ### INV-0215

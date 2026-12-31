@@ -2,7 +2,8 @@
 
 // route.js: the `route` verb, where a shipped run goes next, judged from `dod.md`, the anchor's Definition of Done on stdin, and the
 // facts the caller read through the backend documents (references/shipped-run.md's `## Routing a shipped run`, ADR 0263, INV-0116,
-// INV-0196). It reads the run root and git, makes no backend call, and writes nothing. The caller's text reaches the output only as
+// INV-0196). It reads the run root and git, makes no code-host or slice-store call, and moves no ref and no file. A merge commit the
+// repository does not hold is brought from the configured remote (`deployment-doc.js`). The caller's text reaches the output only as
 // a validated repair key.
 
 const fs = require('fs');
@@ -45,8 +46,8 @@ function parseFlags(args) {
   return out;
 }
 
-// The posture at the merge commit: `none` with no commit, no deployment.md there, or no `Posture:` line. A commit git does not hold is
-// refused, since reading it as `none` would route a manual run to wrap-up.
+// The posture at the merge commit: `none` with no commit, no deployment.md there, or no `Posture:` line. A commit `readPosture`
+// cannot get is refused, since reading it as `none` would route a manual run to wrap-up.
 function postureAt(cwd, merge) {
   if (!merge) return 'none';
   return readPosture(cwd, merge, 'route') || 'none';

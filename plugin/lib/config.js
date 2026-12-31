@@ -2,27 +2,17 @@
 
 // config.js: the `config` verb, one configuration value of `docs/agents/*.md` per call (INV-0213, INV-0196): the remote, the
 // base branch, the deploy posture, the unattended-deploy opt-in, or which test commands are configured, each read the way the plugin's own code reads it.
-// It prints one line, the value or `absent`, and writes nothing.
+// It prints one line, the value or `absent`, and moves no ref and no file. `posture` at a commit the repository does not hold brings
+// the configured base from its remote once (`deployment-doc.js`); every other key makes no network call.
 
 const { fail } = require('./refusal.js');
 const { readConfigDoc } = require('./config-doc.js');
-const { bulletValue, parseRemote } = require('./remote.js');
+const { parseRemote, spelledBase } = require('./remote.js');
 const { branchName, remotesFor } = require('./remote-ref.js');
 const { readPosture } = require('./deployment-doc.js');
 const { verificationCommandsOf } = require('./verification.js');
 
-// The `Base branch:` bullet's value as spelled: a leading backtick span, trimmed, or else the whole value where it is one bare
-// token once trailing `.,;:` is stripped. Null where the bullet is absent, opens with prose, or holds an empty span. The seeds'
-// unfilled value opens with prose, so it reads as absent. `baseHome` of `remote-ref.js` takes this spelling, because a stripped
-// `origin/upstream/main` reads as the branch of a remote `upstream`.
-function spelledBase(docText) {
-  const raw = bulletValue(docText, 'Base branch') || '';
-  const span = /^`([^`\n]*)`/.exec(raw);
-  const value = span ? span[1].trim() : raw.replace(/[.,;:]+$/, '');
-  return !value || (!span && /\s/.test(value)) ? null : value;
-}
-
-// The same value as the branch name alone: `refs/heads/` and a prefix naming the document's own remote go. A name that then opens
+// `spelledBase`'s value as the branch name alone: `refs/heads/` and a prefix naming the document's own remote go. A name that then opens
 // with a configured remote's prefix, as `upstream/main` of `origin/upstream/main` does, keeps the document's remote in front:
 // alone it would read as the branch of a remote `upstream`.
 function parseBase(docText, cwd) {
@@ -84,4 +74,4 @@ function verbConfig(cwd, args) {
   console.log(value || 'absent');
 }
 
-module.exports = { verbConfig, spelledBase };
+module.exports = { verbConfig };

@@ -21,7 +21,7 @@ This doc owns what each script guards and the contracts between them. Repo-wide 
 
 The operator configuration is `.superdev/info.json` of the main working tree. A setting lives there and in no environment variable, because a file shows what is set, belongs to one repository, and is documented by the plugin, where a process environment is invisible and can change behavior from outside (ADR 0207). `plugin/lib/operator-config.js` reads it
 (`operatorSection(cwd, section)` and `operatorBoundMs(cwd, section, key, fallback)`), and a missing file, section, or key gives the
-fallback silently. A file that is not valid JSON gives the fallback too, and `operatorSection` names it once per process on stderr. The time-bound keys are `code-host.pushTimeoutMs` (`lib/push.js`, 60000 ms), and `knowledge-base.timeoutMs` (`lib/kb-backend.js`, 30000 ms). The count key is `verification.testSlots` (`lib/test-slots.js`, 1), read by `operatorCount(cwd, section, key, fallback, min, max)`: a whole number from `min` to `max` is the count, and any other value reads as absent and is named once on stderr, as a bad bound is. `knowledge-base.teaLogin` and the
+fallback silently. A file that is not valid JSON gives the fallback too, and `operatorSection` names it once per process on stderr. The time-bound keys are `code-host.pushTimeoutMs` (`lib/remote-ref.js`, 60000 ms), and `knowledge-base.timeoutMs` (`lib/kb-backend.js`, 30000 ms). The count key is `verification.testSlots` (`lib/test-slots.js`, 1), read by `operatorCount(cwd, section, key, fallback, min, max)`: a whole number from `min` to `max` is the count, and any other value reads as absent and is named once on stderr, as a bad bound is. `knowledge-base.teaLogin` and the
 other `knowledge-base` keys reach a backend template under `operator` in its values file. No superdev-owned environment variable
 carries a setting or a value (ADR 0207). `lib/push.js` exports `boundEnded(cwd, signal)`, the phrase every bound-ended git call
 reports, which names the bound and `code-host.pushTimeoutMs`.
@@ -507,7 +507,7 @@ its keys, and only that module writes it: `recordTips`, `recordConfirmed`, `reco
 `confirmedTips`, and `expectedTip` read it. `init` over a `closed` ledger calls `carryOver`. That call drops the slice tips and keeps the scope and
 integration tips as tips a push of the new run may replace. `init` then deletes `fetch-pending` itself. A record that cannot be cleared stops `init`.
 
-**A remote branch and a base spelling.** `lib/remote-ref.js` holds the reader `push`, `handover`, and the containment test share for a
+**A remote branch and a base spelling.** `lib/remote-ref.js` holds the reader `push`, `handover`, the containment test, and the posture read share for a
 remote branch by its own full ref. It also holds the one judge of how a base is spelled (ADR 0354). `readRemoteTip` takes the tip from `ls-remote`'s own output, fetches its commits where this
 machine lacks them, and moves no remote-tracking ref. `boundedNetwork` is the one time bound its calls share. `sameBranch` is the one comparison of a branch
 with base: it drops `refs/heads/`, `heads/`, and a remote's prefix, and ignores letter case. `baseRef` gives the full ref a base spelling
@@ -523,7 +523,11 @@ that is not the remote a verb works on, `push`, `handover`, `follow`, and `slice
 
 `config base` prints the branch name without `refs/heads/`, `heads/`, or the prefix of the remote the document names. Where the name
 left would open with a configured remote's prefix, it keeps the document's remote in front, so `origin/upstream/main` prints as spelled. `follow`,
-`slice-branches`, and `merge` read the `Base branch:` value as spelled instead, through `config.js`'s `spelledBase`.
+`slice-branches`, and `merge` read the `Base branch:` value as spelled instead, through `remote.js`'s `spelledBase`.
+
+`config posture --at` and `route --merge` share `deployment-doc.js`'s `readPosture`. At a commit the repository does not hold, it reads the
+configured base through `baseHome` and `readRemoteTip` once, then reads the commit again (INV-0213). A commit still missing is refused with one
+reason, which quotes neither the remote nor its text. No other `config` key reaches a remote. `tests/scope-posture-fetch.test.js` holds its cases.
 
 `handover --root <run-root> [--remote <remote>] --base <base-ref> [--final]` pushes the run's scope branch, its local
 `integration/<scope>`, and each open slice branch that holds a commit of its own, in one call (ADR 0354, INV-0087). `references/scope-branch.md`'s
@@ -672,7 +676,7 @@ matches nothing on a non-empty trace prints `no match: the filter matched no rec
 value, and a value starting with `--` is refused. A flag given twice and an unrecognized argument are refused, naming the verb
 and the flag. `tests/scope-trace.test.js` holds its cases.
 
-`section`, `moved-rules`, `tier`, `dod-open`, `contained`, `red-evidence`, `review-files`, `branch`, `checkout`, `lock`, `route`, `denial`, `consent --root`, `consent terms`, `candidates`, `siblings`, and `config` are read-only decision verbs (ADR 0262, ADR 0263, INV-0195, INV-0196). A verb reads the ledger, `dod.md`, the run trace, git, and the files of the main working tree's `.superdev/`, and `config` one `docs/agents/` document. A verb takes a slice-store or code-host result its caller fetched, handed over as a flag or on stdin. A verb makes no backend call itself (ADR 0263). A
+`section`, `moved-rules`, `tier`, `dod-open`, `contained`, `red-evidence`, `review-files`, `branch`, `checkout`, `lock`, `route`, `denial`, `consent --root`, `consent terms`, `candidates`, `siblings`, and `config` are read-only decision verbs (ADR 0262, ADR 0263, INV-0195, INV-0196). A verb reads the ledger, `dod.md`, the run trace, git, and the files of the main working tree's `.superdev/`, and `config` one `docs/agents/` document. A verb takes a slice-store or code-host result its caller fetched, handed over as a flag or on stdin. A verb makes no backend call itself (ADR 0263). `config posture --at` and `route --merge` alone read the configured remote's base, for a commit the repository does not hold. A
 table or procedure whose every branch the ledger, `dod.md`, the run trace, a reference, or git decides lives in the verb, and a
 reference names the verb and the judgment the agent keeps. Each prints a verdict or the lines or section its caller named. None
 writes a ledger line, a trace line, or a digest, and none runs a test. A usage refusal exits 1 and prints nothing on stdout.

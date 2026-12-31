@@ -12,15 +12,14 @@ states what it does with the result.
 1. **The merge commit.** Read the pull request by the ledger's `**PR:**` number, per `docs/agents/code-management.md`'s
    `## Merge` section, and take its `merge_commit_sha`. A ledger with no `**PR:**` header (`scope.js get pr` prints
    `absent`, as a `push-only` run's does) has no merge commit and reads as posture `none`.
-2. **The posture.** A `<base>` with a remote's prefix takes `${CLAUDE_PLUGIN_ROOT}/references/scope-branch.md`'s **A remote's prefix**. Fetch base (`git fetch <remote> refs/heads/<base>`, `<remote>` the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote`
-   prints) when the checkout lacks that commit; a fetch moves no checkout. `absent` → fetch nothing. Read the posture
-   with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config posture --at <merge-commit-sha>` from the invoking checkout, never the working
-   tree: it prints the first valid `Posture:` line anywhere in `docs/agents/deployment.md` at that commit. **At a commit
-   the checkout holds, `absent` reads as posture `none`.** A merge commit the checkout still lacks, because `config
-   remote` printed `absent` or the fetch failed, gives no posture: the verb refuses it, so stop and name the missing
-   commit, and the missing `Remote:` value where that is the cause. A file git cannot read at that commit is refused and
-   stops the same way. `scope.js route` refuses both cases rather than read them
-   as `none`, which would send a `manual` run to wrap-up.
+2. **The posture.** Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config posture --at <merge-commit-sha>` from the invoking checkout, never the working
+   tree: it prints the first valid `Posture:` line anywhere in `docs/agents/deployment.md` at that commit. **`absent`
+   reads as posture `none`.** Where the checkout lacks the commit, the verb brings the configured base from the
+   configured remote once and reads again. That read moves no checkout, branch, tracking ref, or tag, and
+   `code-host.pushTimeoutMs` bounds it. A commit it cannot get gives no posture: the verb refuses, naming the commit and
+   the one reason, so stop and report both. A file git cannot read at that commit is refused and stops the same way.
+   `scope.js route` gets the commit the same way, and refuses both cases rather than read them as `none`, which would
+   send a `manual` run to wrap-up.
 3. **The listed targets.** Read the anchor's `**Deploy:**` line, per `docs/agents/issue-tracker.md`. No such line, or
    `**Deploy:** none`, lists no target. On a shared anchor the call returns only this repository's `**Deploy
    (<component>):**` line (`plan-contract.md` → *The deploy line*). A shared anchor with no such own line is a gap to
@@ -42,8 +41,9 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" route --root <run-root> [--compone
   [--repair open|closed <key>]… [--repairs-failed | --repairs-none] < <anchor-dod-file>
 ```
 
-The verb reads `<run-root>/dod.md`, the run's ledger, and `docs/agents/deployment.md` at the merge commit. It makes no
-backend call and writes nothing. Hand it what you read from the store, as data:
+The verb reads `<run-root>/dod.md`, the run's ledger, and `docs/agents/deployment.md` at the merge commit, which it
+gets as `## Reading the posture at the merge commit` step 2 states. It makes no code-host or slice-store call, and
+moves no ref and no file. Hand it what you read from the store, as data:
 
 1. **The anchor's Definition of Done** on stdin, read through the store document's anchor read, a structured body
    through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adf to-md` (INV-0278): the checklist
