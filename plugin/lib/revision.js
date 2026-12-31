@@ -213,6 +213,9 @@ function mark(root, sub, args) {
     if (record === null || record.plan === null || !record.plan.writes.some((w) => w.item === item)) fail(`revise ${sub}: the stored plan holds no item "${item}"`);
     if (sub === 'writing' && !record.published) fail('revise writing: the anchor is not known to show this revision, so no store write starts; publish the run state and hand the anchor body read back to revise published first');
     if (sub === 'writing' && stateOf(record, item).state === 'landed') fail(`revise writing: the write "${item}" has landed already`);
+    // An epic the revision creates has to show it before anything else is written, so the plan's order binds.
+    const open = sub === 'writing' && record.plan.writes.slice(0, record.plan.writes.findIndex((w) => w.item === item)).find((w) => stateOf(record, w.item).state !== 'landed');
+    if (open) fail(`revise writing: the earlier write "${visible(open.item)}" has not landed; finish it first`);
     record.states[item] = sub === 'writing' ? { state: 'started' } : { state: 'landed', ...(ref === undefined ? {} : { ref }) };
     writeRecord(root, record);
   });

@@ -102,8 +102,8 @@ function fixture() {
   git(['worktree', 'add', '-q', f.slicetree, S2], f.a);
   return f;
 }
-function follow(f, body, args = [], { env, remote = 'origin' } = {}) {
-  const r = cli(f.a, ['follow', '--root', f.root, '--remote', remote, ...args], { input: body, env });
+function follow(f, body, args = [], { env, remote = 'origin', anchor = '#1' } = {}) {
+  const r = cli(f.a, ['follow', '--root', f.root, '--remote', remote, '--anchor', anchor, ...args], { input: body, env });
   return { status: r.status, out: r.stdout, err: r.stderr, lines: r.stdout.split('\n').filter(Boolean) };
 }
 const ledger = (f) => fs.readFileSync(path.join(f.root, 'ledger.md'), 'utf8');
@@ -1026,7 +1026,7 @@ test('A revision begun elsewhere is behind, and following it holds this machine\
 
 test('A published abort ends the revision on the machine that began it and on one that followed it, and not on one that took it over.', () => {
   const step = (repo) => cli(repo, ['step', 'set', 'review', '--root', rootOf(repo)]).status;
-  const anchorOf = (f) => ['follow', '--root', rootOf(f.b), '--remote', 'origin'];
+  const anchorOf = (f) => ['follow', '--root', rootOf(f.b), '--remote', 'origin', '--anchor', '#1'];
   for (const takenOver of [false, true]) {
     const f = fixture();
     reviseOn(f.b, { finish: false });
@@ -1049,7 +1049,7 @@ test('A published abort ends the revision on the machine that began it and on on
 const MAIN = '11111111-2222-4333-8444-555555555555';
 const PLAN = JSON.stringify({ envelope: { reopened: [] }, dod: 'x', writes: [{ item: 'create 03' }, { item: 'edit 02' }] });
 // What `follow --apply` prints in the session `MAIN` on the machine `repo`, whatever its verdict.
-const followOn = (repo, body) => cli(repo, ['follow', '--root', rootOf(repo), '--remote', 'origin', '--apply', '--session', MAIN], { input: body }).stdout;
+const followOn = (repo, body, anchor = '#1') => cli(repo, ['follow', '--root', rootOf(repo), '--remote', 'origin', '--anchor', anchor, '--apply', '--session', MAIN], { input: body }).stdout;
 const held = (repo) => cli(repo, ['step', 'set', 'review', '--root', rootOf(repo)]).status !== 0;
 
 test('A state published from before a revision began ends that revision on no machine, its record lost or not.', () => {
@@ -1238,6 +1238,73 @@ for (const [name, write] of [['The sync', syncOn], ['A tick', tickOn]]) {
     written(f.b, before, 'a finished revision the anchor does not show yet');
   });
 }
+
+// A feature whose anchor #1 is its lone slice gains the epic #20. The machine `repo`, which holds the standing revision, stores the plan,
+// publishes it onto `lone`, and creates the epic with the run state in its body. Returns both bodies.
+const PROMOTION = JSON.stringify({ envelope: { reopened: ['The first criterion'] }, dod: HANDED, writes: [{ item: 'create the epic' }, { item: 'create 03' }] });
+function promote(repo, lone) {
+  const revise = (args, input) => cli(repo, ['revise', ...args, '--root', rootOf(repo)], { input });
+  const done = (args, input) => assert.strictEqual(revise(args, input).status, 0, args.join(' '));
+  done(['plan'], PROMOTION);
+  const shown = publishInto(repo, lone);
+  done(['published'], shown);
+  done(['writing', 'create the epic']);
+  const epic = publishInto(repo, `The epic.\n\n${HANDED}`);
+  done(['published'], epic);
+  assert.match(revise(['writing', 'create 03']).stderr, /"create the epic" has not landed/, 'no other write before the epic is confirmed');
+  done(['wrote', 'create the epic', '--ref', '#20']);
+  done(['writing', 'create 03']);
+  return [[shown, '#1'], [epic, '#20']];
+}
+
+test('From the moment a single-slice feature has its epic, another machine stops on either record and writes no verdict onto either.', () => {
+  for (const at of [0, 1]) {
+    const f = fixture();
+    fs.writeFileSync(dodFile(f.a), DOD(OLD_VERDICT));
+    const lone = publish(f.b);
+    reviseOn(f.b, { finish: false });
+    const [body, anchor] = promote(f.b, lone)[at];
+    for (const write of [syncOn, tickOn]) assert.match(write(f.a, body).stderr, /plan revision/);
+    assert.match(followOn(f.a, body, anchor), /^followed implementing$/m, anchor);
+    assert.ok(held(f.a), anchor);
+  }
+});
+
+test('An abort on the machine that began a revision ends nothing once another machine took it over and created the epic.', () => {
+  const f = fixture();
+  const lone = publish(f.b);
+  reviseOn(f.b, { finish: false });
+  run(f.b, ['revise', 'plan'], { input: PROMOTION });
+  const begun = publishInto(f.b, lone);
+  assert.match(followOn(f.a, begun), /^followed implementing$/m);
+  const records = promote(f.a, begun);
+  run(f.b, ['revise', 'abort']);
+  for (const [body] of records) assert.strictEqual(publishInto(f.b, body), null);
+  for (const [body, anchor] of records) {
+    assert.match(followOn(f.b, body, anchor), anchor === '#1' ? /^followed implementing$/m : /^current$/m);
+    assert.ok(held(f.b));
+  }
+});
+
+test('A machine that still names the lone slice is sent on to the epic once the revision has finished, and follows it there.', () => {
+  const f = fixture();
+  const lone = publish(f.b);
+  reviseOn(f.b, { finish: false });
+  const records = promote(f.b, lone);
+  reviseOn(f.b, { anchor: '#20 — The epic', dod: HANDED, reopened: ['The first criterion'] });
+  const [shown, epic] = records.map(([body]) => publishInto(f.b, body));
+  const before = state(f);
+  const r = follow(f, shown, ['--apply']);
+  assert.deepStrictEqual([r.status, r.lines], [3, ['moved #20']], r.err);
+  assert.deepStrictEqual(state(f), before);
+  assert.match(followOn(f.a, epic, '#20'), /^followed implementing$/m);
+  assert.strictEqual(run(f.a, ['get', 'anchor']).trim(), '#20 — The epic');
+  assert.strictEqual(followOn(f.a, epic, '#20'), 'current\n');
+  // The published text is another person's to edit, and only a store reference is read back.
+  const forged = follow({ ...f, a: f.b, root: rootOf(f.b) }, epic.replace('**Anchor:** #20 — The epic', '**Anchor:** $(x) — y'), [], { anchor: '#20' });
+  assert.doesNotMatch(forged.out, /moved/);
+  assert.match(cli(f.a, ['follow', '--root', f.root, '--remote', 'origin'], { input: epic }).stderr, /--anchor/);
+});
 
 test('Following a revision keeps a verdict only this machine holds where the criterion went to a slice merged elsewhere.', () => {
   const f = fixture();

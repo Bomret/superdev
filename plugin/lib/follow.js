@@ -5,7 +5,8 @@
 //
 // The first line is the verdict. `current`: nothing newer is published. `behind`: the remote holds more, or the same branches
 // at a later published stage, and this machine has no work of its own. `diverged`: this machine has work the remote lacks
-// beside the news. `over`: the published run is `shipped` or `closed`. `unknown`: the remote, git, or the published state gave
+// beside the news. `over`: the published run is `shipped` or `closed`. `moved`: the state names another anchor than this ledger and
+// `--anchor`, the record the body was read from, so the caller reads that one. `unknown`: the remote, git, or the published state gave
 // no answer. The indented lines name the stages, the local work, and the remote's branches. An anchor with no published state
 // prints nothing. On a run published `shipped`, a local tip the remote base holds by content is no work of this machine, and a
 // signal-ended read of that base is `unknown`. The newest base commit that holds the tip must also hold the change each
@@ -59,6 +60,7 @@ const { withRunLock, writeSealed } = require('./run-digest.js');
 const { appendTrace } = require('./trace-log.js');
 const { mergeDod } = require('./dod-merge.js');
 const { dodCriterionLines } = require('./dod-line.js');
+const { STORE_REF_RE } = require('./dod-tags.js');
 const { checkDodWritten } = require('./dod-gate.js');
 
 const STOP_EXIT = 3;
@@ -207,8 +209,8 @@ function compare(cwd, root, remote, ledger, published) {
 }
 
 // The verdict on the run as `{ word, stage?, details, tips?, judged?, published? }`. A published state that cannot be read, and every
-// answer the remote or git did not give, reads `unknown` (INV-0009).
-function judge(cwd, root, remote, ledger, body) {
+// answer the remote or git did not give, reads `unknown` (INV-0009). `anchor` is the record `body` was read from.
+function judge(cwd, root, remote, anchor, ledger, body) {
   const unknown = (reason) => ({ word: 'unknown', stage: reason, details: [] });
   let published;
   try {
@@ -223,6 +225,10 @@ function judge(cwd, root, remote, ledger, body) {
   if (published.stage === 'closed') return { word: 'over', stage: 'closed', details: [`stage ${stage} here, closed published`] };
   // A shipped run's branches are deleted or about to be, so they say nothing about it.
   if (stage === 'shipped') return { word: 'current', details: [] };
+  // The lone slice of a feature that gained an epic keeps the state that names it. The text is another person's to edit, so only a
+  // store reference is read back.
+  const [now, own] = [published.lines, ledger].map((l) => (getHeader(l, 'Anchor') || '').split(/\s+/)[0]);
+  if (STORE_REF_RE.test(now) && now !== own && now !== anchor) return { word: 'moved', stage: now, details: [] };
   try {
     return { ...compare(cwd, root, remote, ledger, published), published };
   } catch (e) {
@@ -355,6 +361,8 @@ function verbFollow(cwd, args, body) {
   const takeover = flag('--takeover');
   const session = takeOption(args, '--session', 'follow: ');
   if (session !== undefined && !SESSION_ID_RE.test(session)) fail(`follow: --session "${session}" is not a session id`);
+  const anchor = takeOption(args, '--anchor', 'follow: ');
+  if (anchor === undefined) fail('follow needs --anchor <reference>, the record the body was read from');
   const { root: given, remote, base } = parseArgs(args, 'follow', ['--root', '--remote']);
   if (base !== undefined) fail('follow: unrecognized argument "--base"');
   const root = path.resolve(cwd, given);
@@ -363,7 +371,7 @@ function verbFollow(cwd, args, body) {
   const ledger = readLines(root);
   if (getHeader(ledger, 'Stage') === 'shipped') clearPending(root);
   if (!hasRunState(body)) return;
-  const verdict = judge(cwd, root, remote, ledger, body);
+  const verdict = judge(cwd, root, remote, anchor, ledger, body);
   const { word, stage, tips, judged, published } = verdict;
   if (!apply || !(word === 'behind' || (word === 'over' && stage === 'shipped'))) return show(verdict);
 

@@ -210,7 +210,7 @@ const followRoot = path.join(tmp, 'follow', 'f1');
 const followLedger = (stage) => `\n**Stage:** ${stage}\n**Branch:** feat/f1\n`;
 fs.mkdirSync(followRoot, { recursive: true });
 fs.writeFileSync(path.join(followRoot, 'ledger.md'), `# Ledger${followLedger('closed')}`);
-cases.follow = [[['follow', '--root', followRoot, '--remote', 'origin'], `<!-- scope-run-state -->${followLedger('implementing')}<!-- /scope-run-state -->\n`,
+cases.follow = [[['follow', '--root', followRoot, '--remote', 'origin', '--anchor', '#1'], `<!-- scope-run-state -->${followLedger('implementing')}<!-- /scope-run-state -->\n`,
   () => assert.strictEqual(pipedOut, 'current\n', 'follow judged the piped published state')]];
 
 // wip commit reads the paths to commit on stdin and commits them in the run's scopetree.
