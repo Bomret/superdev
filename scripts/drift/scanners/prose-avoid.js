@@ -204,10 +204,10 @@ function scanShippedMarkdownForm(root, pattern, expectation) {
   return gaps;
 }
 
-// No shipped `node` call leaves the plugin-root path unquoted, a line break between `node` and the path included.
+// No shipped interpreter call leaves the plugin-root path unquoted, options and a line break before the path included.
 const scanPluginRootQuoted = (root) =>
   scanShippedMarkdownForm(root, PLUGIN_ROOT_UNQUOTED_PATTERN, (hit) =>
-    `quote the plugin-root path, \`node "\${CLAUDE_PLUGIN_ROOT}/…"\`, so a path holding a space stays one argument — \`${hit}\` leaves it unquoted`);
+    `quote the plugin-root path, as in \`node "\${CLAUDE_PLUGIN_ROOT}/…"\`, so a path holding a space stays one argument — \`${hit}\` leaves it unquoted`);
 
 // No shipped prose names a path with this repository's `plugin/` prefix.
 const scanPluginPrefixPath = (root) =>

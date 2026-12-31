@@ -504,11 +504,13 @@ const DOD_BOX_RULE_PATTERNS = [
   /\balready-ticked\s+line\s+changes\s+nothing\b/gi,
 ];
 
-// A shipped `node` call keeps the plugin-root path one argument, so an install path holding a space still reaches
-// one file: `node "${CLAUDE_PLUGIN_ROOT}/…"`. The form refused is `node` followed by whitespace and backticks alone, a
-// line break included, then an unquoted `${CLAUDE_PLUGIN_ROOT}` or `$CLAUDE_PLUGIN_ROOT`. simplicity: the ceiling is
-// that adjacency; a call that puts another word between `node` and the path walks past.
-const PLUGIN_ROOT_UNQUOTED_PATTERN = /\bnode[\s`]+\$\{?CLAUDE_PLUGIN_ROOT\b/g;
+// A shipped interpreter call keeps the plugin-root path one argument, so an install path holding a space still reaches
+// one file: `node "${CLAUDE_PLUGIN_ROOT}/…"`. The form refused is one of the interpreters the pattern names, then any
+// options that start with `-`, then an unquoted `${CLAUDE_PLUGIN_ROOT}` or `$CLAUDE_PLUGIN_ROOT`, with whitespace and
+// backticks alone between them, a line break included. simplicity: the ceiling is that adjacency; a call that puts any
+// other word before the path, such as an option's separate value (`node -r <module>`), walks past.
+const PLUGIN_ROOT_UNQUOTED_PATTERN =
+  /\b(?:node|bash|sh|zsh|bun|python3?)(?:[\s`]+-[^\s`"'$]+)*[\s`]+\$\{?CLAUDE_PLUGIN_ROOT\b/g;
 
 // ADR 0284: the repository's commit convention (`references/commit-messages.md`) decides the format of a commit or
 // title superdev writes, so shipped prose refuses two forms that fix Conventional Commits as that format. They are the parenthetical
