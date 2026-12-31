@@ -111,7 +111,7 @@ for (const [what, named, edit] of [
   ['an .mdx file', /page\.mdx changed since/, (r) => put(r, 'page.mdx', 'p\n')],
   ['a non-Markdown file under docs/', /docs\/site\.json changed since/, (r) => put(r, 'docs/site.json', '{"a":1}\n')],
   ['a changed full command', /verification\.md changed its full command/, (r) => put(r, VERIF, CONFIG.replace('run.js', 'other.js'))],
-  ['a changed list of named checks', /verification\.md changed its named checks/, (r) => put(r, VERIF, `${CONFIG}\n## CI\n\n- \`lint\`\n`)],
+  ['a changed list of named checks', /verification\.md names CI checks/,(r) => put(r, VERIF, `${CONFIG}\n## CI\n\n- \`lint\`\n`)],
 ]) {
   test(`A later commit with ${what} refuses.`, () => {
     const f = fixture();
@@ -121,7 +121,7 @@ for (const [what, named, edit] of [
   });
 }
 
-test('A repository that names a CI check refuses.', () => {
+test('A repository that names a CI check refuses, also where the scope removes that check.', () => {
   const f = fixture();
   g(['checkout', '-q', 'main'], f.repo);
   put(f.repo, VERIF, `${CONFIG}\n## CI\n\n- \`lint\`\n`);
@@ -129,6 +129,9 @@ test('A repository that names a CI check refuses.', () => {
   g(['checkout', '-q', '-B', 'feat'], f.repo);
   put(f.repo, 'README.md', 'doc\n');
   commitAll(f.repo, 'docs');
+  refuses(f, root(f), /names CI checks/);
+  put(f.repo, VERIF, CONFIG);
+  commitAll(f.repo, 'names no check');
   refuses(f, root(f), /names CI checks/);
 });
 

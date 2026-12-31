@@ -221,9 +221,7 @@ function markdownOnlyRefusal(g, root, branch, tip, base) {
   if (changed) return changed;
   const [before, after] = [from, tip].map((commit) => g.fileAt(commit, VERIFICATION));
   if (before === null || after === null) return 'git could not read the verification configuration';
-  const [was, is] = [before, after].map(namedChecksOf);
-  if (JSON.stringify(was) !== JSON.stringify(is)) return `${VERIFICATION} changed its named checks`;
-  if (is.state !== 'none') return `${VERIFICATION} names CI checks`;
+  if ([before, after].some((text) => namedChecksOf(text).state !== 'none')) return `${VERIFICATION} names CI checks`;
   const raw = getHeader(readLines(root), 'Suite');
   const m = parseSuiteRecord(raw);
   if (raw && !m) return 'the suite record is unreadable';
