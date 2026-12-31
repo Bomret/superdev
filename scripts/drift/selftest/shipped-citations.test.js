@@ -1,7 +1,8 @@
 'use strict';
 
 // Selftest suite: the shipped-citations scanner (`scanners/shipped-citations.js`). It reports a pointer to superdev's own
-// glossary, a number or file of superdev's own ADRs and invariants, and the known-issues path in a listed document. It
+// glossary, a number or file of superdev's own ADRs and invariants, and the known-issues path in every shipped Markdown
+// file of the skills, agents, and references trees, `AGENTS.md` excepted. A tree without one is reported missing. It
 // passes a mention of the consumer repository's own documents, and an id-format example in its own document and place.
 // Run by ./index.js.
 
@@ -9,7 +10,8 @@ const { scanShippedCitations } = require('../scanners');
 
 module.exports = ({ assert, fixture, realRoot }) => {
   const DOC = 'references/x.md';
-  const scan = (body, doc = DOC) => scanShippedCitations(fixture({ [`plugin/${doc}`]: body }), [doc]);
+  const CLEAN = { 'plugin/skills/a/SKILL.md': '# A\n', 'plugin/agents/a.md': '# A\n', 'plugin/references/a.md': '# A\n' };
+  const scan = (body, doc = DOC) => scanShippedCitations(fixture({ ...CLEAN, [`plugin/${doc}`]: body }));
   const at = (gaps) => gaps.map((g) => `${g.source}:${g.line} ${g.text}`);
 
   // Each removed form, and the text its gap reports.
@@ -96,13 +98,20 @@ module.exports = ({ assert, fixture, realRoot }) => {
   assert.deepEqual(at(scan(`${template}\nNo commit (INV-0001).\n`, MODEL)), [`plugin/${MODEL}:7 INV-0001`], 'shipped-citations: an example id cited elsewhere in its document fails');
   assert.deepEqual(at(scan(template)), [`plugin/${DOC}:2 INV-0001`], 'shipped-citations: an example in another document fails');
 
-  assert.deepEqual(
-    scanShippedCitations(fixture({ 'plugin/references/y.md': '# Y\n' }), [DOC, 'references/y.md']),
-    [{ source: DOC, missing: true }],
-    'shipped-citations: a listed document that is missing is reported',
-  );
+  // Every tree is read whole, so a new file at any depth needs no entry anywhere.
+  for (const doc of ['skills/new/deep/notes.md', 'agents/new/x.md', 'references/new/x.md']) {
+    assert.deepEqual(at(scan('# X\n\nno ask (ADR 0341).\n', doc)), [`plugin/${doc}:3 ADR 0341`], `shipped-citations: a removed form in a nested new file fails: ${doc}`);
+  }
+  for (const doc of ['references/AGENTS.md', 'skills/new/AGENTS.md', 'references/x.js']) {
+    assert.deepEqual(scan('no ask (ADR 0341).\n', doc), [], `shipped-citations: a maintainer document and a code file are not read: ${doc}`);
+  }
 
-  assert.deepEqual(at(scanShippedCitations(realRoot)), [], 'shipped-citations: the listed documents of this repository hold no removed form');
+  for (const [tree, file] of [['skills', 'plugin/skills/a/SKILL.md'], ['agents', 'plugin/agents/a.md'], ['references', 'plugin/references/a.md']]) {
+    const { [file]: _, ...rest } = CLEAN;
+    assert.deepEqual(scanShippedCitations(fixture(rest)), [{ source: tree, missing: true }], `shipped-citations: a missing tree is reported: ${tree}`);
+  }
+
+  assert.deepEqual(at(scanShippedCitations(realRoot)), [], 'shipped-citations: the installed instructions of this repository hold no removed form');
 
   console.log('drift-check selftest (shipped-citations) ok');
 };

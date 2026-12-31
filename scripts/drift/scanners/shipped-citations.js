@@ -1,65 +1,24 @@
 'use strict';
 
 // The scanner for a citation of a document an install lacks (the `shipped-citations` check, INV-0286, ADR 0367). It
-// reads each document in DOCUMENTS whole, fenced text included, with a wrapped line joined to the next. A gap is a
+// reads every Markdown file at any depth of the shipped skills, agents, and references, `AGENTS.md` excepted. It reads
+// each file whole, fenced text included, with a wrapped line joined to the next. A gap is a
 // pointer to superdev's own glossary for a term, a number or file of superdev's own ADRs and invariants, or the
-// known-issues path. Each gap names the file, the 1-based line the form starts on, and the matched text. A listed document
-// that is absent is a `missing` gap.
+// known-issues path. Each gap names the file, the 1-based line the form starts on, and the matched text. A tree that is
+// absent, or that holds no such file, is a `missing` gap.
 //
 // Any other mention of `CONTEXT.md` passes, because it means the consumer repository's own glossary. So does an id-format
 // example in EXAMPLES, in its own document and inside its own surrounding text alone.
 // simplicity: the pointer patterns name spellings of English, so a paraphrase passes ("look the term up in `CONTEXT.md`"),
 // and so does an arrow to a plain term outside a parenthesis. Add a spelling to POINTERS when one turns up.
 
+const fs = require('node:fs');
 const path = require('node:path');
 
-const { docPath, readDoc, missingDoc } = require('../lib');
+const { docPath, missingDoc } = require('../lib');
+const { filesUnder } = require('./walkers');
 
-const DOCUMENTS = [
-  'agents/doc-reader.md',
-  'agents/doc-writer.md',
-  'agents/document-step.md',
-  'agents/final-reviewer.md',
-  'agents/implementer.md',
-  'agents/intent-challenger.md',
-  'agents/review-step.md',
-  'agents/ship-step.md',
-  'agents/simplicity-reviewer.md',
-  'agents/slice-readiness-reviewer.md',
-  'agents/slice-reviewer.md',
-  'agents/submit-pr-step.md',
-  'agents/test-auditor.md',
-  'agents/test-gap-auditor.md',
-  'agents/test-reviewer.md',
-  'agents/verify-ship-step.md',
-  'agents/wrap-up-step.md',
-  'references/assignee.md',
-  'references/plan-authoring.md',
-  'references/plan-chain.md',
-  'references/plan-contract.md',
-  'references/plan-extend.md',
-  'references/plan-repair.md',
-  'references/plan-revise.md',
-  'references/store-records.md',
-  'skills/abandon/SKILL.md',
-  'skills/afk/SKILL.md',
-  'skills/brainstorm/SKILL.md',
-  'skills/conduct/SKILL.md',
-  'skills/document/SKILL.md',
-  'skills/implement/SKILL.md',
-  'skills/plan/SKILL.md',
-  'skills/publish-kb/SKILL.md',
-  'skills/review/SKILL.md',
-  'skills/review-tests/SKILL.md',
-  'skills/setup/SKILL.md',
-  'skills/ship/SKILL.md',
-  'skills/status/SKILL.md',
-  'skills/submit-pr/SKILL.md',
-  'skills/sweep/SKILL.md',
-  'skills/upgrade/SKILL.md',
-  'skills/verify-ship/SKILL.md',
-  'skills/wrap-up/SKILL.md',
-];
+const TREES = ['skills', 'agents', 'references'];
 
 // `[document, the example with its surrounding text]`. Whitespace in the text matches any run of it.
 const EXAMPLES = [
@@ -130,20 +89,22 @@ function exampleRanges(flat, rel, examples) {
     });
 }
 
-function scanShippedCitations(root, documents = DOCUMENTS) {
+const slashed = (from, to) => path.relative(from, to).split(path.sep).join('/');
+
+function scanShippedCitations(root) {
   const gaps = [];
-  for (const rel of documents) {
-    const text = readDoc(root, rel);
-    if (text === null) {
-      gaps.push(missingDoc(rel));
-      continue;
-    }
-    const source = path.relative(root, docPath(root, rel)).split(path.sep).join('/');
-    const flat = joinWraps(text);
-    const examples = exampleRanges(flat, rel, EXAMPLES);
-    const cited = [...flat.matchAll(CITATION)].filter((m) => !examples.some(([from, to]) => m.index >= from && m.index < to));
-    for (const m of [...pointers(flat), ...cited].sort((a, b) => a.index - b.index)) {
-      gaps.push({ source, line: text.slice(0, m.index).split('\n').length, text: m[0].replace(/\s+/g, ' ') });
+  for (const tree of TREES) {
+    const dir = docPath(root, tree);
+    const files = filesUnder(dir).filter((file) => file.endsWith('.md') && path.basename(file) !== 'AGENTS.md').sort();
+    if (files.length === 0) gaps.push(missingDoc(tree));
+    for (const file of files) {
+      const text = fs.readFileSync(file, 'utf8');
+      const flat = joinWraps(text);
+      const examples = exampleRanges(flat, slashed(path.dirname(dir), file), EXAMPLES);
+      const cited = [...flat.matchAll(CITATION)].filter((m) => !examples.some(([from, to]) => m.index >= from && m.index < to));
+      for (const m of [...pointers(flat), ...cited].sort((a, b) => a.index - b.index)) {
+        gaps.push({ source: slashed(root, file), line: text.slice(0, m.index).split('\n').length, text: m[0].replace(/\s+/g, ' ') });
+      }
     }
   }
   return gaps;

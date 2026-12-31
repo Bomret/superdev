@@ -429,7 +429,7 @@ module.exports = [
   },
   {
     id: 'shipped-citations',
-    ok: "no listed installed instruction points to superdev's own glossary for a term or cites a superdev ADR, invariant, or known issue (INV-0286)",
+    ok: "no installed instruction points to superdev's own glossary for a term or cites a superdev ADR, invariant, or known issue (INV-0286)",
     run: scanShippedCitations,
     format: (g) => `${g.source}:${g.line} cites a document an install lacks: ${g.text} — state the rule, or name the installed file and section that defines the term (INV-0286)`,
   },
