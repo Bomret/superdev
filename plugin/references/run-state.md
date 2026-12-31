@@ -233,7 +233,8 @@ stopped.
 ## Following a run another machine moved on
 
 **The check.** Applies to every start of a step on a run root that holds a `ledger.md`, at the place the step's own
-procedure names. It says whether another machine moved this run on (ADR 0354). Read the anchor's body with the store's
+procedure names, and to a plan revision before its first publish (`plan-revise.md`'s **The publish before the writes**). It
+says whether another machine moved this run on (ADR 0354). Read the anchor's body with the store's
 own `## Run state` read call, decoded straight to a `mktemp` file, `<anchor-body-file>`. Then run the call below with
 the Bash tool's `timeout` set to 600000, and act on its first line:
 
