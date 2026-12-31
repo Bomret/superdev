@@ -35,10 +35,10 @@ const BASE_BRANCH_VERB = '\\b(?:commit(?:s|ted|ting)?|push(?:es|ed|ing)?|merge(?
 const SHIP_MERGE_ADMIT_FILE = path.join('agents', 'ship-step.md').split(path.sep).join('/');
 const SHIP_MERGE_ADMIT_PATTERN = /scope\.js"? merge\b/;
 // The second admitted site: `/superdev:setup`'s push offer, which commits its own configuration files to the
-// current branch on the operator's choice, the base branch included (ADR 0282). Admitted the same way, by file
-// AND by the ADR citation within reach forward of the match.
+// current branch on the operator's choice, the base branch included (ADR 0282). Admitted by file AND by the offer's
+// own label opening the line the match starts on, so the label excuses no other line.
 const SETUP_PUSH_ADMIT_FILE = path.join('skills', 'setup', 'SKILL.md');
-const SETUP_PUSH_ADMIT_PATTERN = /\bADR 0282\b/;
+const SETUP_PUSH_ADMIT_PATTERN = /^- \*\*Push to the current branch\.\*\*/;
 const CODE_MANAGEMENT_DOC = path.join('docs', 'agents', 'code-management.md');
 // Sticky (`y`): the scan sets `lastIndex` to each verb position in turn and matches there, so every verb
 // in a window is tried as a start, one inside an earlier match's lazy span included.
@@ -132,10 +132,10 @@ function scanNoBaseBranchCommit(root) {
             // Tested against the whole document from the match's own absolute offset forward, never
             // against `window` alone: the admission wording can sit just past the window's edge.
             if (isShipMergeAdmitFile && SHIP_MERGE_ADMIT_PATTERN.test(masked.slice(absIndex, absIndex + 200))) continue;
-            if (isSetupPushAdmitFile && SETUP_PUSH_ADMIT_PATTERN.test(masked.slice(absIndex, absIndex + 200))) continue;
+            const matchLine = i + window.slice(0, match.index).split('\n').length - 1;
+            if (isSetupPushAdmitFile && SETUP_PUSH_ADMIT_PATTERN.test(lines[matchLine])) continue;
             reportedAt.add(targetEnd);
-            const lineOffset = window.slice(0, match.index).split('\n').length - 1;
-            gaps.push({ source, line: i + 1 + lineOffset });
+            gaps.push({ source, line: matchLine + 1 });
           }
         }
       }
