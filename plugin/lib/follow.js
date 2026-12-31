@@ -228,11 +228,11 @@ function show({ word, stage, details }) {
   if (word !== 'current' && word !== 'unknown') process.exitCode = STOP_EXIT;
 }
 
-// The run lock another live session holds, or null. `session` names the calling session, whose own or conducted lock is none.
+// The run lock another live session holds, or null. `session` names the calling session, whose own, conducted, or revision lock is none.
 function otherHolder(root, session) {
   const held = readLock(path.join(root, 'run.lock'), 'follow');
   if (held === null || !lockJudge()(held).live) return null;
-  const own = session !== undefined && (held.session === session.toLowerCase() || held.first.toLowerCase() === `conducted ${session.toLowerCase()}`);
+  const own = session !== undefined && (held.session === session.toLowerCase() || [`conducted ${session.toLowerCase()}`, `revise ${session.toLowerCase()}`].includes(held.first.toLowerCase()));
   return own ? null : held;
 }
 
