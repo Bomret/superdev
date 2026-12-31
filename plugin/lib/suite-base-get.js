@@ -9,7 +9,7 @@ const { underRunLock } = require('./run-digest.js');
 const {
   SUITE_RESULTS, readLines, headerRe, getHeader, readBullets, insertHeader, writeLines, tableRowIndexes, splitRow,
 } = require('./ledger.js');
-const { isTestPath, completeSelector, verificationCommandsOf, prepareCommandOf, configuredTestPaths } = require('./verification.js');
+const { isTestPath, completeSelector, verificationCommandsOf, prepareCommandOf, configuredTestPaths, namedChecksOf } = require('./verification.js');
 const { gitSpawn, resolveCommit, fileAt, existsAt, literalEnv } = require('./git-spawn.js');
 const { readEvidenceRuns } = require('./trace-log.js');
 const { denialCount, withDate, insertBullet } = require('./ledger-records.js');
@@ -189,16 +189,52 @@ const redRefusal = (why) => `suite record is red, not green (${visible(why)}) �
 // failed run whose commit could not be read stands after the record (triage #265). Reads via `fail()` (a thrown refusal, exit 1) for
 // "not reusable" — the same channel every other verb already uses to report a no — and prints `reusable` (exit 0) when it is.
 // Where no route accepts, a ship **Suite waiver** for exactly the tip does (`shipWaiverHolds`): the printed line names it as the reason, and
-// nothing is written. Returns whether it wrote the `Suite` header.
-function verbSuiteReusable(cwd, root, branch) {
+// nothing is written. Where none of these accepts and the caller gives `base`, a **Markdown-only scope** does (`markdownOnlyRefusal`,
+// ADR 0364): the line says that no full run is needed, and nothing is written. Returns whether it wrote the `Suite` header.
+function verbSuiteReusable(cwd, root, branch, base) {
   const g = gitReads(cwd);
   try {
     return reusableEvidence(g, root, branch);
   } catch (e) {
     const tip = e.isRefusal ? g.commit(branch) : null;
-    if (!tip || !shipWaiverHolds(root, tip)) throw e;
-    console.log(`reusable: ship suite waiver for ${tip}, no passing run`);
+    if (tip && shipWaiverHolds(root, tip)) {
+      console.log(`reusable: ship suite waiver for ${tip}, no passing run`);
+      return;
+    }
+    if (!tip || !base) throw e;
+    const why = markdownOnlyRefusal(g, root, branch, tip, base);
+    if (why) fail(`${e.message}; the scope is no scope that changed only Markdown: ${visible(why)}`);
+    console.log('no full run needed: only Markdown changed');
   }
+}
+
+// ADR 0364: whether the scope needs no full run because its whole range, from its range base to `tip`, changed only Markdown. Null where
+// it holds, or the first condition that fails. No named check stands at either end, the current suite record is absent, of the retired kind, or
+// green at an ancestor of the tip, and no run stands against the tip: one recorded there, or one of unreadable commit after the
+// last passing full run (INV-0009).
+function markdownOnlyRefusal(g, root, branch, tip, base) {
+  const from = rangeBase(g, root, branch, base);
+  const paths = g.changed(from, tip);
+  if (!paths) return `git could not list the paths changed since the range base ${from}`;
+  if (!paths.length) return `the scope changed no path since its range base ${from}`;
+  const changed = markdownPathsRefusal(g, from, tip, paths);
+  if (changed) return changed;
+  const [before, after] = [from, tip].map((commit) => g.fileAt(commit, VERIFICATION));
+  if (before === null || after === null) return 'git could not read the verification configuration';
+  if ([before, after].some((text) => namedChecksOf(text).state !== 'none')) return `${VERIFICATION} names CI checks`;
+  const raw = getHeader(readLines(root), 'Suite');
+  const m = parseSuiteRecord(raw);
+  if (raw && !m) return 'the suite record is unreadable';
+  if (m && !m.kind) {
+    if (m.result !== 'green') return `the suite record @ ${m.sha} is ${m.result}`;
+    const no = notAncestorReason(g, m.sha, tip, `the green suite record @ ${m.sha} is not an ancestor of the tip`);
+    if (no) return no;
+  }
+  const events = readEvidenceRuns(root);
+  const against = tipRunRefusal(events, tip);
+  if (against) return against;
+  const passed = events.findLastIndex((e) => e.run === 'full' && e.outcome === 'pass');
+  return unknownAfter(events, passed) ? 'a run whose commit could not be read did not pass, and no full run passed after it' : null;
 }
 
 // Whether a ship waiver stands in for the evidence the suite record at `tip` lacks (ADR 0349, INV-0274): the waiver names exactly
@@ -476,6 +512,11 @@ function fileCarryRefusal(g, to, events, files) {
 
 // The Markdown-only rule over `paths`, changed from `from` to `to`: null where it holds, or the reason it fails.
 function markdownRefusal(g, from, to, events, paths) {
+  return markdownPathsRefusal(g, from, to, paths) || tipRunRefusal(events, to);
+}
+
+// The part of that rule the paths and the run configuration decide, whatever runs are recorded.
+function markdownPathsRefusal(g, from, to, paths) {
   const other = paths.find((p) => !p.endsWith('.md'));
   if (other) return `${other} changed since and is not Markdown`;
   // The test paths come from the tip commit, never a working tree; no file there means the defaults.
@@ -486,8 +527,7 @@ function markdownRefusal(g, from, to, events, paths) {
     if (changed) return changed;
   }
   const test = paths.find((p) => isTestPath(config, p));
-  if (test) return `${test} is a test path`;
-  return tipRunRefusal(events, to);
+  return test ? `${test} is a test path` : null;
 }
 
 // The reason the runs recorded at commit `to` refuse a carry, or null: a failed full, path, or selector run there is never hidden by

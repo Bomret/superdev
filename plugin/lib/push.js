@@ -7,12 +7,11 @@
 // and that it holds no more, is not put back.
 
 const { gitSpawn, localRead, resolveCommit } = require('./git-spawn.js');
-const { answered, gitOwnText, boundedNetwork, readRemoteTip, configuredRemotes, branchName, sameBranch, baseRef, baseHome } = require('./remote-ref.js');
+const { answered, gitOwnText, boundedNetwork, pushTimeoutMs, readRemoteTip, configuredRemotes, branchName, sameBranch, baseRef, baseHome } = require('./remote-ref.js');
 const { fail } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { readLines, getHeader } = require('./ledger.js');
 const { judgeContainment, unreadMark } = require('./containment.js');
-const { operatorBoundMs } = require('./operator-config.js');
 const { printable, visible } = require('./printable.js');
 const { shownRemote } = require('./remote.js');
 const { stillAt, recordScopePush, confirmedTips, knownTips, expectedTip } = require('./push-record.js');
@@ -21,10 +20,6 @@ const { stillAt, recordScopePush, confirmedTips, knownTips, expectedTip } = requ
 // refusal (`fail`) exits with, so a caller tells "the push did not happen" from "the call was wrong".
 const NOT_PUSHED_EXIT = 3;
 
-// Every network call carries this bound and a kill signal (INV-0009), the read of the remote's base included. A healthy fetch or push of a scope branch takes seconds. The operator configuration's `code-host.pushTimeoutMs`
-// sets it (ADR 0207); `cwd` is any checkout of the repository.
-const DEFAULT_TIMEOUT_MS = 60000;
-const pushTimeoutMs = (cwd) => operatorBoundMs(cwd, 'code-host', 'pushTimeoutMs', DEFAULT_TIMEOUT_MS);
 // How a network call its bound ended reads: the bound in milliseconds and the key that sets it, so the operator knows where to raise it.
 const boundEnded = (cwd, signal) => `ended by its own bound of ${pushTimeoutMs(cwd)} ms (code-host.pushTimeoutMs in .superdev/info.json; signal ${signal})`;
 
@@ -210,4 +205,4 @@ function lastLine(result, remote) {
   return lines[lines.length - 1].replace(URL_RE, shownRemote(remote));
 }
 
-module.exports = { verbPush, judgeReplace, refusalLines, commitLines, RESOLVE, parseArgs, gitCall, lastLine, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, UNREACHABLE_RE, leaseRejected, remoteRejection, statusLine, remoteDeclined, gitOwnText };
+module.exports = { verbPush, judgeReplace, refusalLines, commitLines, RESOLVE, parseArgs, gitCall, lastLine, shellWord, boundEnded, CREDENTIAL_RE, UNREACHABLE_RE, leaseRejected, remoteRejection, statusLine, remoteDeclined };

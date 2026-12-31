@@ -1,9 +1,13 @@
 'use strict';
 
-// deployment-doc.js: the readers of `docs/agents/deployment.md`: its deploy posture and its deploy targets with their commands.
+// deployment-doc.js: the readers of `docs/agents/deployment.md`: its deploy posture, whose read at a commit the repository does not
+// hold brings the configured base from its remote once, and its deploy targets with their commands.
 
 const { fail } = require('./refusal.js');
 const { readConfigDoc } = require('./config-doc.js');
+const { resolveCommit } = require('./git-spawn.js');
+const { parseRemote, spelledBase } = require('./remote.js');
+const { baseHome, boundedNetwork, pushTimeoutMs, readRemoteTip, remotesFor } = require('./remote-ref.js');
 const { readLines, maskFencedLines, headingLevel, headingKeyOf } = require('./md-sections.js');
 
 const POSTURE_RE = /^Posture:\s*`?(none|manual|auto)`?\s*$/m;
@@ -14,10 +18,31 @@ function postureOf(text) {
   return m ? m[1] : null;
 }
 
+// Bring the commit `at`, which the repository does not hold, by one bounded read of the configured base branch (INV-0203), spelled
+// as the working tree's `docs/agents/code-management.md` spells it and `main` where it names none. No branch, tracking ref, or tag
+// is written. A commit still missing refuses with the one reason, which quotes neither the remote nor its text (INV-0216).
+function bringCommit(cwd, at, verb) {
+  const refuse = (why) => fail(`${verb}: commit ${at} is not in this repository, and ${why}`);
+  const doc = readConfigDoc(cwd, 'code-management.md', null, verb);
+  const remote = parseRemote(doc);
+  if (remote === null) refuse('docs/agents/code-management.md configures no remote to get it from');
+  const base = spelledBase(doc) || 'main';
+  const home = baseHome(base, remote, remotesFor(cwd, base, verb));
+  const read = readRemoteTip(cwd, boundedNetwork(cwd, pushTimeoutMs(cwd)), home.remote, `refs/heads/${home.name}`);
+  if (resolveCommit(at, cwd) !== null) return;
+  if (read.failed === null || (read.failed && read.failed.signal != null)) refuse('the time to read the remote ran out (code-host.pushTimeoutMs in .superdev/info.json)');
+  if (read.failed) refuse('the remote could not be read');
+  if (read.moved) refuse('the remote base branch moved while it was read; run the command again');
+  if (read.tip === null) refuse('the remote has no branch of the configured base name');
+  refuse('the remote base branch does not hold it');
+}
+
 // The deploy posture of `docs/agents/deployment.md`, at `at` where given and at the working tree's top level otherwise, or null
 // where the document or the line is absent. `route`'s posture at the merge commit and the `config posture` verb share this one
-// reader, so both refuse the same commit and the same document (`lib/config-doc.js`, INV-0213).
+// reader, so both refuse the same commit and the same document (`lib/config-doc.js`, INV-0213). A commit the repository does not
+// hold is brought first; one it holds makes no network call.
 function readPosture(cwd, at, verb) {
+  if (at && !at.startsWith('-') && resolveCommit(at, cwd) === null) bringCommit(cwd, at, verb);
   const text = readConfigDoc(cwd, 'deployment.md', at, verb);
   return text === null ? null : postureOf(text);
 }

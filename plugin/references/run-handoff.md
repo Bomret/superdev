@@ -8,13 +8,22 @@ Applies once your playbook returns, every slice `merged` or committed on the sco
 concepts below in order.
 
 **The full run.** Applies once the last slice has landed, with the scopetree clean at the scope tip. This is the
-handoff's one test run, and only a repository that names no check and has a full command makes it. Read `docs/agents/verification.md`
+handoff's one test run, and only a repository that names no check and has a full command makes it, on a tip no
+standing evidence covers. Read `docs/agents/verification.md`
 at the tip (`git show <tip>:docs/agents/verification.md`) and decide:
 
 - **`## CI` names a check, or `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config commands --at <tip>` prints `absent` or `none`** → run no test
   here. The named checks verify the pull request, and a repository with no full command has no suite to run. A
   `## CI` section absent, reading `none`, or holding no name counts as naming no check (`test-selection.md`'s `## CI`).
-- **Otherwise** → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test full` once in the scopetree on the tip,
+- **Otherwise** → ask `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" suite reusable --branch <branch> --base <base-ref>
+  --root <run-root>` first. `<base-ref>` is `refs/remotes/<remote>/<base>`, or the local `refs/heads/<base>` where
+  `scope.js config remote` prints `absent`, the ref ship passes. `<base>` is the value `scope.js config base` prints,
+  `absent` reading as `main`, and one with a remote's prefix takes `scope-branch.md`'s **A remote's prefix**.
+  - **Exit 0 on `no full run needed: only Markdown changed`** → a **Markdown-only scope** (CONTEXT.md): run no test and
+    write no record.
+  - **Exit 0 on any other line** → run no test. The report names the evidence the verb accepted.
+  - **Exit 1** → take **The one run**.
+- **The one run** → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test full` once in the scopetree on the tip,
   in the background (`test-selection.md`'s `## The two commands`), and write the result:
   `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" suite set <green|red> <tip> --root <run-root>`. On red, where the run's
   own output ran to its end and names test files and no failure outside them (`test-selection.md`'s `## The recorded
@@ -61,7 +70,8 @@ anchor at `in-progress`. `/superdev:review`, `/superdev:document`, and `/superde
 you leave, and `/superdev:wrap-up` takes the run down.
 
 **Report.** Applies to the run's report. Name the scope branch, the slice count, the commit range, the full run's
-result or that none ran, the draft pull request's URL or the reason the run has none, each failing test a slice named as inherited, each slice whose progress log holds the line
+result or that none ran and why (for a Markdown-only scope, that no code changed and no full test ran, never that the
+suite is green or passed), the draft pull request's URL or the reason the run has none, each failing test a slice named as inherited, each slice whose progress log holds the line
 `fix-cycle count lost`, and each branch the final handover did not push (`scope-branch.md`'s **The report of a
 handover**).
 

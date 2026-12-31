@@ -100,7 +100,7 @@ config, then run state, then the rest. *lib: store formats* depends on foundatio
 
 | Where | Target | Code today | Migrate by |
 |---|---|---|---|
-| `plugin/lib/ledger-lifecycle.js`, `plan-open.js` | run state depends on nothing above it | ledger-lifecycle requires dod-gate and prototype-branch, and plan-open requires containment and push | |
+| `plugin/lib/ledger-lifecycle.js`, `plan-open.js` | run state depends on nothing above it | ledger-lifecycle requires dod-gate and prototype-branch, and plan-open requires containment | |
 | `plugin/lib/status.js`, `abandon.js` | run state and branch reach the knowledge base only through its interface | both require kb-merge-stamp, and status also requires kb-staged-page | |
 | `plugin/lib/md-sections.js` | foundation depends on nothing | it requires kb-frontmatter | |
 | `plugin/lib/run-starts.js` | run state depends on nothing above it | it requires test-slots | |

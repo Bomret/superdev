@@ -86,7 +86,8 @@ test('the CLI switch', () => {
   refuses(['deploy', 'set', 'pve', 'failed', ...R, '--exit'], /--exit needs a value/);
   refuses(['suite', 'reusable', ...R, '--branch'], /--branch needs a value/);
   refuses(['suite', 'reusable', ...R], /suite reusable needs --branch/);
-  refuses(['suite', 'reusable', '--branch', 'main', ...R, '--base', 'main'], /suite reusable: unrecognized argument "--base"/);
+  refuses(['suite', 'reusable', '--branch', 'main', ...R, '--base'], /--base needs a value/);
+  refuses(['suite', 'reusable', '--branch', 'main', ...R, '--base', 'main', 'extra'], /suite reusable: unrecognized argument "extra"/);
   refuses(['suite', 'reusable', '--branch', 'main', '--whol', ...R], /suite reusable: unrecognized argument "--whol"/);
   refuses(['suite', 'reusable', '--branch', 'main', '--whole', ...R], /unknown option "--whole"/);
   refuses(['suite', 'set', 'green', 'abc', '--whole', ...R], /unknown option "--whole"/);

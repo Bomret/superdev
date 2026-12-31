@@ -204,7 +204,9 @@ stopped.
   `suite reusable` also writes it when it accepts a passing run at the tip.
 - **Reuse.** A later step reuses a green record `scope.js suite reusable` calls reusable against the scope branch's
   current tip, instead of running the suite again: an exact match, or a record on an ancestor of the tip that takes a
-  rung of `test-selection.md`'s `## Complete selector`. `--whole` and `--base` are no options of `suite`.
+  rung of `test-selection.md`'s `## Complete selector`. `--whole` is no option of `suite`.
+- **A Markdown-only scope.** `suite reusable --base <base-ref>` also accepts one (ADR 0364), as `test-selection.md`'s
+  **A Markdown-only scope** states, and writes no suite record.
 - **`**Rerun:**`.** `suite rerun <test-file> <triage-ref>` writes it at the tip. It refuses a tip that already carries
   a record, and replaces a record for another tip. `suite reusable` accepts a red record at that tip once the
   `**Failed:**` record names exactly that one file and the file alone passed at the tip after the failed full run, and

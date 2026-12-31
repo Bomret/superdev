@@ -22,6 +22,8 @@ You are the **step agent** (CONTEXT.md) of `/superdev:verify-ship`: you settle t
 - **Settled line**: a line that same rule calls settled.
 - **Repair citation**: the ending of a `not met:` note, as `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Routing a shipped run` defines it.
 - **Equivalent read**: an HTTP GET, a DNS lookup, an ssh read, or a status command.
+- **Pending line**: an open line whose evidence is a check on a known commit, while that check has not finished.
+- **The read script**: the one fenced block of `docs/agents/code-management.md`'s `## Check status` section. A section holding none, or two or more, carries none.
 
 **Cited store rules.** Applies to every store rule cited by its bold name. Resolve it as `${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s `## Cited store rules` states.
 
@@ -34,6 +36,7 @@ You are the **step agent** (CONTEXT.md) of `/superdev:verify-ship`: you settle t
 Applies to every point where this step asks: §3's per-target question and §4's per-line question. You have no `AskUserQuestion` tool.
 
 - End your reply with the question's options as one line each, then the line `step: question <the question in one line>`. Ask one question per reply: one target, or one line.
+- A question asked after a wait on CI names each commit this step already waited on, in the question line itself, so a fresh agent handed the question and its answer starts no second wait on it.
 - Stop there. The main loop asks the operator and sends the answer to you through `SendMessage`, so continue from your own context when it arrives. A `question:` and `answer:` pair in your dispatch is the same answer to an earlier agent's question: continue from the run root's recorded state with it, and redo no finished work.
 - A conducted run first runs `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step block --root <run-root>` where §2 set the step, then ends the same way, and the main loop prints the conducted line (`scope-mode.md`'s **The relayed stop**, step 1). The resumed dispatch continues the step. Every ask below is a question under this concept.
 
@@ -68,7 +71,7 @@ Applies to every dispatch. Refresh `<run-root>/run.lock` per `${CLAUDE_PLUGIN_RO
 Then read the stage and the pull request number with one `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" state --root <run-root>` call, its `stage` and `pr` fields:
 
 - **`closed`** → say the scope is already closed and change nothing. End `step: done closed`.
-- **Below `shipped`** (`planned`, `implementing`, `merged`, `reviewed`, `documented`, `documented-unreviewed`, `submitted`, or no line at all) → refuse and observe nothing. Name the command that comes first: `/superdev:submit-pr` for a scope short of `submitted`, `/superdev:ship` for `submitted`. End `step: done <stage>`, the stage the ledger reads.
+- **Below `shipped`** (`planned`, `implementing`, `merged`, `reviewed`, `documented`, `documented-unreviewed`, `submitted`, or no line at all) → refuse and observe nothing. Name the command that comes first: `/superdev:submit-pr` for a scope short of `submitted`, `/superdev:ship` for `submitted`. For `submitted`, say what `/superdev:ship` does: it merges the pull request, or records a merge already made by hand without merging again, and then applies the deploy posture. Only the ledger was read, so say nothing about whether the pull request is merged. End `step: done <stage>`, the stage the ledger reads.
 - **`shipped`** → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set verify-ship --root <run-root> --session <main session>` before any other ledger or store write, then continue. A resumed dispatch finds the step already set and continues.
 
 **The step's exits.** Applies after `step set`. Every exit ends in one call from the list below. A blocked stop and a refusal each run `step block` first.
@@ -101,10 +104,35 @@ Then read the stage and the pull request number with one `node "${CLAUDE_PLUGIN_
 
 **The repairs read.** Applies when an open line exists. Read this scope's repairs once before the first observation. Read them through `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Routing a shipped run`, step 3, which lists them through the store document's `## Scope anchor` **List the repair anchors** call. A store document without **List the repair anchors** cites no repair, and the report names `/superdev:setup`, whose re-run offers it.
 
-**The observation.** Applies to each open line. Observe it yourself and inline. Observe one line at a time. Reach a target through `docs/agents/deployment.md`'s `Read-only reach` column at the merge commit or through an equivalent read.
+**The three passes.** Applies to the open lines, on an attended, an `--unattended`, and a `--conducted` dispatch alike (ADR 0363). Take the passes in order. A dispatch handed no answer that finds its own step already set starts over from the open lines, since each line without a verdict is still open.
+
+1. **At once** → take **The observation** for every open line, and write each verdict. Set aside each pending line, and each line you cannot observe for another reason, with that reason.
+2. **The pending lines** → take **The commit's checks** for each commit they name, one commit at a time. Ask nothing.
+3. **The rest** → take **The unobserved line** for every line still set aside.
+
+**The observation.** Applies to each open line the passes send here. Observe it yourself and inline. Observe one line at a time. Reach a target through `docs/agents/deployment.md`'s `Read-only reach` column at the merge commit or through an equivalent read.
 
 - `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s *Verify-ship's case* maps an observation, true or false, and each operator answer to its note.
-- **Cannot observe** → ask the operator, one question per reply, naming the line and why it cannot be observed. Offer *verified*, *false*, *accept as unverifiable*, and *later*.
+- **Cannot observe** → write nothing.
+
+**The commit's checks.** Applies to one commit the pending lines name. A commit this step already waited on, or one a handed question names as waited on, starts no wait: observe its lines once more, and set aside each one still pending for the third pass.
+
+1. **Get the commit.** Where `git cat-file -e <commit>^{commit}` fails, run `git fetch <remote> refs/heads/<base>`, `<remote>` and `<base>` being the values `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` and `config base` print, an `absent` base reading as `main`. A `<base>` with a remote's prefix takes `${CLAUDE_PLUGIN_ROOT}/references/scope-branch.md`'s **A remote's prefix**. An `absent` remote fetches nothing. A commit still missing starts no wait: its lines go to the third pass with that reason.
+2. **Read the check status once.** Write **the read script** with `<sha>` replaced by the full commit to a file, run it with `sh` into a second file, and feed that file to `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" ci --sha <commit> --every` only when the read's exit status is 0.
+   - **A failed read, a verb that cannot judge, or no read script** → start no wait: the lines go to the third pass with that reason. For a missing script, the report names `/superdev:setup`, whose re-run offers it.
+   - **`(no check report read)`** → no check reports on the commit. Start no wait, write no `met:`, and send its lines to the third pass with that reason.
+   - **No `pending` line** → observe each line of the commit through **The observation**.
+   - **A `pending` line** → take **The wait**.
+
+**The wait.** Applies to a commit whose first status read shows a `pending` line. `scope.js ci --wait` is the only wait (INV-0192).
+
+1. Print the commit and each pending check, and say that verify-ship waits up to 60 minutes for them.
+2. Write the read script, `<sha>` left in place, to a file named with `mktemp`. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" ci --sha <commit> --every --wait --read <file>` in the background, its output file outside the working tree, and wait for its `exit=` line with Bash calls that each end within 170 s, as `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s **The background wait** states. End no turn and start no second copy while it runs.
+3. Remove the read-script file, and act on the verb's exit status:
+   - **0, 3, or 4** → observe each line of the commit again through **The observation**, and write only what you observe. The verdict itself settles no line. A `pending` line in the verb's output, never the exit status alone, says that a check is still pending: set aside each line that rests on it.
+   - **5** → the status could not be read. **6** → the wait was stopped. **Any other status**, a crash of the verb included → the wait gave no answer. Set the commit's lines aside with that reason and the verb's own error.
+
+**The unobserved line.** Applies in the third pass, once the last wait has ended. The line's note stands as it is until an answer changes it. Ask the operator, one question per reply, naming the line and why it cannot be observed, a reason the second pass gave included. Offer *verified*, *false*, *accept as unverifiable*, and *later*.
 
 ## 5. Write each verdict
 

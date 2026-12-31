@@ -6,9 +6,8 @@ const { fail } = require('./refusal.js');
 const { resolveCommit } = require('./git-spawn.js');
 const { judgeContainment, refetchMark, unreadMark } = require('./containment.js');
 const { resolveRemote, shownRemote } = require('./remote.js');
-const { pushTimeoutMs } = require('./push.js');
 const { visible } = require('./printable.js');
-const { typedBase, refetchRemote } = require('./remote-ref.js');
+const { pushTimeoutMs, typedBase, refetchRemote } = require('./remote-ref.js');
 
 // Each verdict's exit status. A usage refusal exits 1. `not-contained` and `could-not-resolve` stay apart so a caller
 // never reads an undecided answer as a verdict on the work (INV-0003, INV-0009).

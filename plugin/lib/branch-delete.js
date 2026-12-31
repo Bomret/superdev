@@ -16,8 +16,8 @@ const { judgeContainment, holdsEveryChange, refetchMark, unreadMark } = require(
 const { confirmedTips } = require('./push-record.js');
 const { resolveRemote, shownRemote } = require('./remote.js');
 const { ancestor } = require('./slice-merge.js');
-const { configuredRemotes, sameBranch, baseRef, refetchRemote } = require('./remote-ref.js');
-const { gitCall, lastLine, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, UNREACHABLE_RE, leaseRejected, remoteRejection, remoteDeclined, gitOwnText } = require('./push.js');
+const { gitOwnText, pushTimeoutMs, configuredRemotes, sameBranch, baseRef, refetchRemote } = require('./remote-ref.js');
+const { gitCall, lastLine, shellWord, boundEnded, CREDENTIAL_RE, UNREACHABLE_RE, leaseRejected, remoteRejection, remoteDeclined } = require('./push.js');
 const { visible } = require('./printable.js');
 
 // A gate refusal (not contained, undecidable, nothing to judge) deletes nothing and exits 3. A ref kept or failed exits

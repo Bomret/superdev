@@ -392,9 +392,10 @@ function run(argv, cwd, stdinJson) {
       if (args[0] === 'reusable') {
         const branch = libOptions().takeOption(args, '--branch');
         if (!branch) fail('suite reusable needs --branch <branch>');
+        const base = libOptions().takeOption(args, '--base');
         // Everything but the leading `reusable` must already be stripped: an unrecognized flag left over here is refused.
         if (args.length > 1) fail(`suite reusable: unrecognized argument "${args[1]}"`);
-        libSuiteBaseGet().verbSuiteReusable(cwd, root, branch);
+        libSuiteBaseGet().verbSuiteReusable(cwd, root, branch, base);
         break;
       }
       if (args[0] === 'failed') {
@@ -617,7 +618,8 @@ function run(argv, cwd, stdinJson) {
       libRunLock().verbLock(root);
       break;
     }
-    // Reads `dod.md`, the ledger, git, and the anchor's Definition of Done on stdin, and writes nothing: a shipped run's route (ADR 0263, INV-0196).
+    // Reads `dod.md`, the ledger, git, and the anchor's Definition of Done on stdin: a shipped run's route (ADR 0263, INV-0196). It writes no
+    // run state. The verb first fetches a merge commit the repository does not hold.
     case 'route': {
       const root = path.resolve(cwd, takeRoot(args));
       if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) fail(`route: --root "${root}" is not a directory`);
@@ -682,7 +684,8 @@ function run(argv, cwd, stdinJson) {
     case 'dod-check':
       libDodCheck().verbDodCheck(args, stdinJson);
       break;
-    // No --root: config reads one docs/agents/ document, at the working tree's top level or at --at <commit>, and writes nothing (INV-0213, INV-0196).
+    // No --root: config reads a docs/agents/ document, at the working tree's top level or at --at <commit>, and writes no run state
+    // (INV-0213, INV-0196). `posture` at a commit the repository does not hold fetches it first.
     case 'config':
       libConfig().verbConfig(cwd, args);
       break;

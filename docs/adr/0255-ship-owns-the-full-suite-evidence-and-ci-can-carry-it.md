@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0364](0364-a-markdown-only-scope-needs-no-full-run.md), under which ship takes no
+full-suite result for a scope that changed only Markdown.
+
 **Amended by:** [ADR 0360](0360-a-draft-pull-request-opens-before-the-review.md), under which a red named check closes without a local full run.
 
 **Amended by:** [ADR 0313](0313-superdev-knows-two-test-commands-a-file-run-and-the-full-command.md), whose run handoff runs the full command once where `## CI` names no check, and whose `## CI` admits an affected form.
