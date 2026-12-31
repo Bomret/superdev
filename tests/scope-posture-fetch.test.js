@@ -103,6 +103,11 @@ function served(f, body) {
   git(f.repo, 'config', 'remote.origin.uploadpack', `'${script}'`);
 }
 
+test('A read of a commit the repository does not hold asks the remote with one listing and one fetch.', () => {
+  const f = fixture();
+  assert.deepEqual(networkCalls(() => posture(f)).map((line) => line.split(' ')[0]), ['ls-remote', 'fetch']);
+});
+
 test('A commit the repository holds is read with no network call, also with an unreachable remote.', () => {
   const f = fixture();
   git(f.repo, 'fetch', '-q', '--no-tags', '--refmap=', 'origin', 'main');
