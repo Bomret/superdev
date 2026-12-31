@@ -132,7 +132,7 @@ Then read the stage and the pull request number with one `node "${CLAUDE_PLUGIN_
    - **0, 3, or 4** → observe each line of the commit again through **The observation**, and write only what you observe. The verdict itself settles no line. A `pending` line in the verb's output, never the exit status alone, says that a check is still pending: set aside each line that rests on it.
    - **5** → the status could not be read. **6** → the wait was stopped. **Any other status**, a crash of the verb included → the wait gave no answer. Set the commit's lines aside with that reason and the verb's own error.
 
-**The unobserved line.** Applies in the third pass, once the last wait has ended. The line's note stands as it is until an answer changes it. Ask the operator, one question per reply, naming the line and why it cannot be observed, a reason the second pass gave included. Offer *verified*, *false*, *accept as unverifiable*, and *later*. An `--unattended` dispatch takes **The afk start**'s *later*, and the report names the reason.
+**The unobserved line.** Applies in the third pass, once the last wait has ended. The line's note stands as it is until an answer changes it. Ask the operator, one question per reply, naming the line and why it cannot be observed, a reason the second pass gave included. Offer *verified*, *false*, *accept as unverifiable*, and *later*.
 
 ## 5. Write each verdict
 
