@@ -1,7 +1,7 @@
 # Slice store plan writes: Jira
 
 The calls the planning step makes on Jira and no other step makes: creating a plan's issues, writing the
-anchor lines, and extending a feature. This document is filled in with the values of
+anchor lines, extending a feature, and changing its plan. This document is filled in with the values of
 `docs/agents/issue-tracker.md`, whose rules and calls (**Transport**, **A label-refused create**, **Edit an
 issue's body**, **ADF lines**, **Link direction**, the *Repository component* rules) it uses.
 

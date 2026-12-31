@@ -429,8 +429,9 @@ outside the Definition-of-Done checklist.
   `scope.js dod-check --plan` refuses a drafted anchor with none, with two or more, or with a malformed one, at plan
   time only. The scope review's anchor check runs without `--plan` and reads no Structural line.
 - An anchor planned before the line existed lacks it, and that absence reads as unjudged, never as `no`.
-- An append revises the line in place, and adds it to an anchor that carries none. An append joining a shared anchor
-  adds it only when the anchor lacks one, and otherwise leaves it as it stands.
+- An append or a plan revision revises the line in place, and adds it to an anchor that carries none. An append joining a
+  shared anchor adds it only when the anchor lacks one, and otherwise leaves it as it stands. A revision leaves the line of
+  a shared anchor as it stands.
 - A shared anchor carries one plain line, for the whole feature.
 - Append mode's single-slice promotion moves the line to the new epic (`plan-authoring.md`'s `## Append mode`).
 
@@ -690,7 +691,7 @@ as a feature's identity or argument, and the store document maps the anchor refe
 
 **One issue per slice.** Applies to a slice store that is an issue tracker. Map the fields as this list states. The exact
 commands and vocabulary live in the active `docs/agents/issue-tracker.md`, and the calls only `/superdev:plan` makes
-(issue creation, the anchor-line writes, append mode) in `docs/agents/issue-tracker-plan.md`.
+(issue creation, the anchor-line writes, append mode, the plan revision) in `docs/agents/issue-tracker-plan.md`.
 
 - `id` ↔ the issue key/number (record the mapping in the plan or ledger so `depends-on` can reference real keys).
 - `title` ↔ issue title.
