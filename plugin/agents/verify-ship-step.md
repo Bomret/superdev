@@ -113,7 +113,7 @@ Then read the stage and the pull request number with one `node "${CLAUDE_PLUGIN_
 **The observation.** Applies to each open line the passes send here. Observe it yourself and inline. Observe one line at a time. Reach a target through `docs/agents/deployment.md`'s `Read-only reach` column at the merge commit or through an equivalent read.
 
 - `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s *Verify-ship's case* maps an observation, true or false, and each operator answer to its note.
-- **Cannot observe** → write nothing, and set the line aside for its pass.
+- **Cannot observe** → write nothing.
 
 **The commit's checks.** Applies to one commit the pending lines name. A commit this step already waited on, or one a handed question names as waited on, starts no wait: observe its lines once more, and set aside each one still pending for the third pass.
 
