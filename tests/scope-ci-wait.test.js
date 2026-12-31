@@ -207,6 +207,15 @@ describe('scope.js ci --wait', { concurrency: true }, () => {
     });
   }
 
+  // The second read starts about 30 s in and the third about 60 s in: the 45 s grace holds 15 s from each.
+  test('`--grace` counts seconds from the start of the wait: an empty read 30 s in is still inside a 45 s grace.', async () => {
+    const s = readScript([{ out: '' }, { out: '' }, { out: lines(['full-suite', 'success']) }]);
+    const r = await graced(s, '45', '121');
+    assert.equal(r.code, 0, JSON.stringify(r));
+    assert.match(r.out, new RegExp(`^ci: green ${noConfig}$`, 'm'));
+    assert.equal(s.reads(), 3);
+  });
+
   test('`--grace` longer than the timeout: the final read at the deadline is judged as without it, green on an empty read.', async () => {
     const s = readScript([{ out: '' }]);
     const r = await graced(s, '100', '1');
