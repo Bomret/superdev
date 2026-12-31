@@ -62,16 +62,15 @@ function publishedHistory(body, branch) {
   }
 }
 
-// The history the anchor `body` shows, or a refusal of `verb` where it holds a plan revision, or an event of one, that the ledger
-// `lines` at `root` lacks: this run is then the older one, and `unwritten` says what the refusal leaves unwritten (ADR 0356). Another
-// plan of the standing revision counts too on a machine without its record, because only the machine that holds it changes the plan.
+// Refuses `verb` where the anchor `body` shows a plan revision, or an event of one, that the ledger `lines` at `root` lacks:
+// this run is then the older one, and `unwritten` says what the refusal leaves unwritten (ADR 0356). Another plan of the
+// standing revision counts too on a machine without its record, because only the machine that holds it changes the plan.
 function newestHistory(verb, root, lines, body, unwritten) {
   const published = publishedHistory(body, getHeader(lines, 'Branch'));
   const mine = historyOf(lines);
   if (!['same', 'earlier'].includes(compareHistories(mine, published)) || (otherPlan(mine, published) && readRecord(root, lines) === null)) {
     fail(`${verb}: the anchor shows a plan revision, or a step of one, that this run does not hold; ${unwritten}, and the next start of a step follows the anchor`);
   }
-  return published;
 }
 
 // Prints the anchor `body` with this run's state as its `## Run state` section, the producer of the store's edit. An older state put
