@@ -554,6 +554,11 @@ test('#refetch-failed: a refetch of base that fails leaves the remote tip undeci
   undecided('a refetch that failed', f, 'unreachable', baseFetchGit("echo 'fatal: unable to access base' >&2; exit 128"));
 });
 
+test('#refetch-remote-text: a failed refetch whose remote wrote credential words on its own `remote: ` line reads as unreachable, never credential-rejected (INV-0216).', () => {
+  const { f } = foreignRemote();
+  undecided('a refetch the remote commented on', f, 'unreachable', baseFetchGit("echo 'remote: Access denied' >&2; echo 'fatal: Could not read from remote repository.' >&2; exit 128"));
+});
+
 test('#refetch-locale: a refetch of base the host rejects the credential of reads as credential-rejected, never unreachable, and runs under the C locale, so its stderr is git\'s own English text: a git that words the rejection in another language under any other locale still reads as credential-rejected.', () => {
   const { f } = foreignRemote();
   const action = "if [ \"$LC_ALL\" != C ]; then echo 'fatal: Authentifizierung fehlgeschlagen' >&2; exit 128; fi; echo 'fatal: Authentication failed' >&2; exit 128";
