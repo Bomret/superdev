@@ -211,7 +211,7 @@ Applies to every dispatch past §1. Read the stage and the pull request number w
 **The local suite gate.** Applies on the local path.
 
 - **`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config commands --at <branch>` printing `absent` or `none`** → run nothing, write no record, and proceed. The report says no test command is configured.
-- **Otherwise** → run `suite reusable` on `<branch>` with `--base <base-ref>`. **Exits 0** → the handoff's green result, a record the run trace backs, the ship suite waiver the verb names, or the Markdown-only answer is the evidence: run no test and proceed. **Exits 1** → take the carry; a carried tip proceeds, and a failing carry run takes **A failing carry**. **No carry, or no record** → take **The base-move test**.
+- **Otherwise** → run `suite reusable` on `<branch>`. **Exits 0** → the handoff's green result, a record the run trace backs, the ship suite waiver the verb names, or the Markdown-only answer is the evidence: run no test and proceed. **Exits 1** → take the carry; a carried tip proceeds, and a failing carry run takes **A failing carry**. **No carry, or no record** → take **The base-move test**.
 
 **The base-move test.** Applies on the local path to a tip with no reusable green result and no carry, before **The local run**. Run `git -C <run-root>/scopetree merge-base --is-ancestor <base-ref> <branch>`.
 
@@ -276,7 +276,7 @@ Applies to every dispatch past §1. Read the stage and the pull request number w
 **The merged-tip run.** Applies to a clean merge.
 
 - **The CI path** → run nothing locally. Take **The deploy gate again**, then **The push**, which pushes the merged tip for the named checks to report on.
-- **The local path** → run `suite reusable` on the merged tip with `--base <base-ref>` first. **Exits 0** → run nothing and go on. **Exits 1** → take the two bullets below.
+- **The local path** → run `suite reusable` on the merged tip first. **Exits 0** → run nothing and go on. **Exits 1** → take the two bullets below.
 - **The local path, carry** → take the carry first. A carried merged tip runs no full command and writes no record. A failing carry run takes **A failing carry**.
 - **The local path, no carry** → take **The local run** on the merged tip.
 
@@ -290,7 +290,7 @@ Applies to every dispatch past §1. Read the stage and the pull request number w
 
 - **Identical** → nothing to push.
 - **They differ, on the CI path** → push, and take **The push result**.
-- **They differ, on the local path** → run `suite reusable` on the tip with `--base <base-ref>`. **Refuses** → take the carry; a failing carry run takes **A failing carry**. **No carry** → take **The local run** on the tip. **Accepts (the Markdown-only answer included), carried, a green local run, or a ship suite waiver for the tip** → push. Every other result pushes nothing.
+- **They differ, on the local path** → run `suite reusable` on the tip. **Refuses** → take the carry; a failing carry run takes **A failing carry**. **No carry** → take **The local run** on the tip. **Accepts (the Markdown-only answer included), carried, a green local run, or a ship suite waiver for the tip** → push. Every other result pushes nothing.
 
 **The push result.** Applies to every push that ran.
 
