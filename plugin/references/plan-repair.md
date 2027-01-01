@@ -67,6 +67,7 @@ or anchor whose only `not met:` notes are unobserved, name `/superdev:verify-shi
 §1 as its intent. The repair is a `fix` feature, so `plan-authoring.md`'s `### A fix feature's reproduction` places
 its red-capable reproduction of what the observation showed.
 
+- **Observed lines that are separate defects** → each defect gets its own reproduction.
 - **Its Definition of Done** → carries its own criteria and none of the original's.
 - Only the original's own `/superdev:verify-ship` settles the original's line, once the repair has shipped.
 

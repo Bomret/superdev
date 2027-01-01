@@ -2,7 +2,7 @@
 
 The rules `/superdev:plan` writes a plan by: how a Definition-of-Done criterion is worded, the `Reachable:` and
 `Release risk:` criteria every Definition of Done carries, the epic's advisory sections, how a feature is cut into
-vertical slices, where a `fix` feature's reproduction lands, and how an append extends a feature that already has
+vertical slices, where the reproduction of each defect of a `fix` feature lands, and how an append extends a feature that already has
 slices, and what a plan revision may change. `/superdev:plan` reads this file. `plan-contract.md` holds the slice schema, the criterion line format, the
 lifecycle, and the scope anchor these rules write into.
 
@@ -220,14 +220,40 @@ chain — numbered list is clearer, skipping both".
 
 ### A fix feature's reproduction
 
-**The reproduction slice.** Applies to a feature whose change type is `fix`. Its **red-capable command**, one
-invocation that reproduces the defect and has run once (`diagnosis.md`'s `## The red-capable command (the gate)`), is
-the first acceptance criterion of a `behavior` slice. Every other `behavior` slice of the feature depends on that
-slice, directly or through other slices. This dependency is the one exception to the slice rules' `depends-on` rule.
+**The defects of a slice.** Applies to every slice of a `fix` feature, of every type. Its `spec` names each defect the
+slice repairs, or says that the slice repairs none.
 
-- **A defect nobody can reproduce yet** → building that command is the work of that slice.
-- **A `fix` feature with no `behavior` slice** → its first slice's `spec` states why no command reproduces the defect,
-  and the feature carries no red-capable criterion.
+**One defect or several.** Applies to two symptoms a `fix` feature repairs. They are one defect only when the `spec` of
+the slice that reproduces the defect names the cause they share. Otherwise they are separate defects.
+
+**The reproduction slice.** Applies to each defect a `behavior` slice of a `fix` feature repairs. The defect has its own
+**red-capable command**, one invocation that reproduces the defect and has run once (`diagnosis.md`'s `## The red-capable
+command (the gate)`). The command is a leading acceptance criterion of exactly one `behavior` slice, the defect's
+**reproduction slice**.
+
+- **A slice that reproduces several defects** → it leads with one command for each.
+- **A slice that repairs a defect another slice reproduces** → it repeats no command for that defect.
+- **A defect nobody can reproduce yet** → building its command is the work of its reproduction slice. The leading
+  criterion then states that a command reproduces the defect, and counts as the defect's command.
+- **An append** → an existing reproduction counts only for its own defect.
+
+**The reproduction dependency.** Applies to every other `behavior` slice that repairs the same defect. It depends on the
+defect's reproduction slice, directly or through other slices. This dependency is the one exception to the slice rules'
+`depends-on` rule.
+
+- **Slices of different defects, and a `behavior` slice that repairs no defect** → this rule gives them no dependency.
+  A defect nobody can reproduce yet holds back no other defect's slices.
+- **The ordinary reasons for a dependency** → they still hold, a same-file conflict included. A slice that depends on
+  the reproduction slice of a defect it does not repair gives that ordinary reason in its `spec`.
+
+**A defect with no command.** Applies to a defect no `behavior` slice repairs. The `spec` of the first slice that repairs
+it states why no command reproduces the defect.
+
+- **A `fix` feature with no `behavior` slice** → this holds for every defect.
+
+**Finished inline work.** Applies to the one-slice ticket `inline-offramp.md`'s **The draft of the ticket** writes. Its
+`spec` states why no command reproduces each repaired defect that had no failed command. This holds whatever the slice's
+type, in place of **The reproduction slice** and **A defect with no command** for those defects.
 
 ### A gated slice's spec
 

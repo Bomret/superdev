@@ -239,7 +239,7 @@ A new-feature plan loads none of these references.
 | A recorded posture (`none`, `manual`, or `auto`) and no target to deploy: no deploy question asked, or an answer listing none | Answer them `none` with that reason. Ask nothing. |
 | No recorded posture: `config posture` printed `absent` | Ask once per plan whether the feature reaches a running production system, and answer the three from the reply. Name `/superdev:setup`'s deployment decision as the way to record a posture. |
 
-**A `fix` feature's reproduction.** Applies to a `fix`-type feature. Read `${CLAUDE_PLUGIN_ROOT}/references/diagnosis.md` and hold the plan to it. Place the **red-capable command** per `${CLAUDE_PLUGIN_ROOT}/references/plan-authoring.md`'s `### A fix feature's reproduction`.
+**A `fix` feature's reproduction.** Applies to a `fix`-type feature. Read `${CLAUDE_PLUGIN_ROOT}/references/diagnosis.md` and hold the plan to it. Place the **red-capable command** of each defect per `${CLAUDE_PLUGIN_ROOT}/references/plan-authoring.md`'s `### A fix feature's reproduction`.
 
 **Settling the derived criteria.** Applies once the "in every configuration?", reachability, and release-risk passes have pinned the Definition of Done, before §3 decomposes. Every plan runs it: a new feature, a single-slice plan, an append over the whole amended Definition of Done, and a repair. No plan reaches §3 while a gap stands unsettled.
 
@@ -356,7 +356,7 @@ A triage record already written is amended instead, through the store's own `## 
 
 ## 4. Tag dependencies
 
-**Dependencies.** Applies to every slice. Give it a stable `id` and `depends-on: [ids]`. A slice depends on another **only if it cannot be green without it**. A `fix` feature's reproduction slice is the one exception (`${CLAUDE_PLUGIN_ROOT}/references/plan-authoring.md`'s `### A fix feature's reproduction`).
+**Dependencies.** Applies to every slice. Give it a stable `id` and `depends-on: [ids]`. A slice depends on another **only if it cannot be green without it**. The one exception is in a `fix` feature: a `behavior` slice that repairs a defect depends on the slice that reproduces the same defect (`${CLAUDE_PLUGIN_ROOT}/references/plan-authoring.md`'s `### A fix feature's reproduction`).
 
 **Same-file conflict.** Applies to two slices with no dependency between them that **edit the same file**, such as both adding an export to one barrel file. They run in parallel and merge serially, so they will conflict. Give one a `depends-on` the other, or keep them parallel and call out the conflict in the plan, preferring a restructuring that gives parallel slices disjoint files.
 
