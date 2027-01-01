@@ -410,7 +410,7 @@ line per bullet `scope.js get deferred` prints, an earlier invocation's included
 **The re-review and the cap.** Applies after the implementer returns. Re-review per §2's **The warm re-review** after each cycle.
 
 - The loop ends when no blocking finding is open outside the deferred ones, or when the **3-strike cap** is reached. Only the cap ends it while a related item stands (§4.6).
-- **A harmless finding a re-review raises** starts no cycle. It joins the closing batch, and in a one-reader review it is `reported`.
+- **A harmless finding a re-review raises** starts no cycle and joins the closing batch, except one §2's **The one reader's harmless findings** settles.
 - The cap is **3 cycles in total, every cycle counting**, whichever findings drove it. §4.1's **The moved base** states what its merge counts.
 - **A returned finding** (`${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## A returned finding`) → log it with `findings add blocking --returns <earlier id>`, and take **The returned finding** before any other cycle or the cap.
 - **At the cap, a finding in the fix list still stands** → take `review-scope-holds.md`'s `## At the cap`.
