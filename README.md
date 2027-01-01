@@ -395,6 +395,11 @@ For the `submit` step, that command is `/superdev:submit-pr`. That command runs 
 questions as usual. The afk run removes the headless session's output, so no next command that session printed
 waits for you.
 
+The blocked status does not stop that command, so you can continue before you clear the status. At its start,
+`/superdev:implement` tries to move the anchor from blocked to in progress. The later chain commands do not clear
+the status. When you continue with one of them, the anchor stays in the blocked row until you clear the status or
+`/superdev:wrap-up` closes the anchor.
+
 A later `/superdev:afk` leaves the anchor out while it carries the blocked status. Once its run has gone past the
 `planned` stage, afk leaves it out even after you clear the status. An anchor blocked while its run was still
 `planned` becomes eligible again once you clear the status.
