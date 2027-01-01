@@ -1,3 +1,10 @@
+# [0.154.0](https://github.com/Bomret/superdev/compare/v0.153.1...v0.154.0) (2027-01-01)
+
+
+### Features
+
+* **jira-run-state:** carry each repository's run state on a Jira anchor ([e546f37](https://github.com/Bomret/superdev/commit/e546f371b7900d17cd98f1c338ff7d1b3fe7a20c)), closes [#1243](https://github.com/Bomret/superdev/issues/1243) [#1244](https://github.com/Bomret/superdev/issues/1244) [#1245](https://github.com/Bomret/superdev/issues/1245) [#1246](https://github.com/Bomret/superdev/issues/1246)
+
 ## [0.153.1](https://github.com/Bomret/superdev/compare/v0.153.0...v0.153.1) (2026-12-31)
 
 
