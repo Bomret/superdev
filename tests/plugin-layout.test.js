@@ -328,9 +328,11 @@ test('The successful exit of inline work asks the handover question before the d
   assert.ok(question.includes('inline-run.md'), 'a yes reads the setup');
   assert.ok(question.includes('unambiguous yes'), 'only an unambiguous yes acts');
   const shows = block('references/inline-offramp.md', '**What the question shows.**');
-  for (const part of ['criterion', 'wrap-up closes', 'files a ticket', 'commits', 'releases', 'draft pull request', 'abandoning the run deletes its branch', 'left out', 'ignored']) {
+  for (const part of ['criterion', 'wrap-up closes', 'files a ticket', 'commits', 'releases', 'abandoning the run deletes its branch', 'left out', 'ignored']) {
     assert.ok(shows.includes(part), `the question shows: ${part}`);
   }
+  const opens = block('references/inline-offramp.md', '- When the pull request opens');
+  for (const part of ['names a check', 'names none', '`push-only`', 'names no remote']) assert.ok(opens.includes(part), `the pull request case: ${part}`);
 });
 
 test('The check after the yes stops on another tree id or an unnamed left-out file, so a new file the work takes opens the run (ADR 0369).', () => {

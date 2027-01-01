@@ -3,7 +3,8 @@
 **Status:** Accepted
 
 **Amends:** [ADR 0346](0346-small-work-is-offered-inline-whatever-its-kind.md), whose successful exit leaves the commit,
-the merge, and the cleanup to the operator.
+the merge, and the cleanup to the operator. [ADR 0253](0253-the-chain-starts-its-successor-and-the-offer-is-removed.md),
+whose plan starts nothing.
 
 **Context.** Inline work ends on its own branch in its own worktree. `/superdev:submit-pr`, `/superdev:ship`, and
 `/superdev:wrap-up` accept only a scope with a run root. The operator therefore committed, pushed, opened the pull
