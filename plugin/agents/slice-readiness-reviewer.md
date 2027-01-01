@@ -57,7 +57,7 @@ Report each of these as well.
   - a slice whose `spec` leaves open which defects it repairs;
   - two symptoms treated as one defect where the `spec` of the slice that reproduces it names no shared cause;
   - a defect that no `behavior` slice repairs, where the `spec` of the first slice that repairs it gives no reason why no command reproduces it.
-  - On an append, judge the new slices. A reproduction on an existing slice counts for its own defect only.
+  - On an append, judge the new slices.
 
 ## Your return
 
