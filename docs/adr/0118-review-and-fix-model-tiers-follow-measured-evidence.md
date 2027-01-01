@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 
-**Amended by:** [ADR 0372](0372-a-removal-needs-proof.md), which gives a recommended cut two more conditions beside the documented rules: the requirements, and a confirmed claim of no use. A declined cut is named with the condition it fails.
+**Amended by:** [ADR 0372](0372-a-removal-needs-proof.md), which gives a recommended cut two more conditions beside the documented rules: it keeps the requirements and rests on no unconfirmed claim of no use. A declined cut is named with the condition it fails.
 
 **Amends:** [ADR 0037](0037-the-full-tier-skips-the-whole-scope-over-engineering-pass.md),
 [ADR 0063](0063-test-cost-is-a-review-lens.md): `simplicity-reviewer` moves from `haiku` to `sonnet`.
