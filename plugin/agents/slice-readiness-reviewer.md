@@ -51,6 +51,7 @@ Report each of these as well.
 - **Misplaced reproduction.** Applies to a Scope name whose change type is `fix`. Judge each defect by `${CLAUDE_PLUGIN_ROOT}/references/plan-authoring.md`'s `### A fix feature's reproduction`, which defines the reproduction slice. Report each of these:
   - a defect that a `behavior` slice repairs and that has no red-capable command;
   - a red-capable command that sits on a `docs` or `mechanical` slice, or behind a criterion of its slice that is no red-capable command;
+  - a red-capable command that leads more than one `behavior` slice;
   - a `behavior` slice that repairs a defect another slice reproduces and does not depend on that slice, directly or through other slices;
   - a slice that names a reproduction slice in its `depends-on`, repairs no defect that slice reproduces, and gives no ordinary reason for the dependency in its `spec`;
   - a slice whose `spec` leaves open which defects it repairs;
