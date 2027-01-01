@@ -1,8 +1,9 @@
 'use strict';
 
 // Suite for the setup of an inline run (ADR 0369): the git commands `references/inline-offramp.md` and
-// `references/inline-run.md` state, taken from their fenced blocks, and the `scope.js` verbs in the order the setup
-// names them. Each case runs them over its own copy of one fixture repository with a real bare remote.
+// `references/inline-run.md` state, taken from their fenced blocks and the removal's inline listings, and the
+// `scope.js` verbs in the order the setup names them. Each case runs them over its own copy of one fixture repository
+// with a real bare remote.
 
 const { test, after } = require('node:test');
 const assert = require('node:assert');
@@ -27,6 +28,18 @@ const write = (dir, files) => {
 const commit = (dir, msg) => {
   git(dir, 'add', '-A');
   git(dir, 'commit', '-q', '-m', msg);
+};
+
+// The two listings that gate the removal, from the inline code spans of its paragraph, each `<name>` filled.
+const listings = (values) => {
+  const text = fs.readFileSync(path.join(__dirname, '..', 'plugin', 'references', 'inline-run.md'), 'utf8');
+  const lead = text.split('\n').find((l) => l.startsWith('**Remove the inline worktree.**'));
+  const spans = [...lead.matchAll(/`(git -C [^`]*diff-tree[^`]*)`/g)].map((m) => m[1]);
+  assert.strictEqual(spans.length, 2, 'the removal states its two listings');
+  return spans.map((s) => s.replace(/<([a-z-]+)>/g, (whole, name) => {
+    assert.ok(name in values, `no value for ${whole}`);
+    return `'${values[name]}'`;
+  }));
 };
 
 // The commands of the first `sh` fence below `lead` in a shipped reference, each `<name>` filled from `values`.
@@ -131,6 +144,10 @@ test('The setup puts every change of the inline work, and nothing else, on a bra
   const landed = ok(scope(f, ['interfaces', '--root', f.runRoot, '--base', 'main']), 'interfaces');
   assert.ok(landed.includes(`merged 01 ${start}..${tip}`), `the slice reads as landed: ${landed}`);
 
+  // A left-out file keeps the worktree, so the removal runs on a tree that holds none.
+  fs.rmSync(path.join(f.tree, '.env'));
+  const [committed, patched] = listings({ ...f.values, start }).map((c) => ok(sh(f.repo, c), 'a removal listing').split('\n'));
+  assert.deepStrictEqual(patched.filter((p) => !committed.includes(p)), [], 'the commit changes every path the patch changes');
   ok(sh(f.repo, commands('inline-run.md', '**Remove the inline worktree.**', f.values)), 'the removal');
   assert.ok(!fs.existsSync(f.tree), 'the inline worktree is gone');
   assert.strictEqual(git(f.repo, 'branch', '--list', 'inline/small'), '', 'the inline branch is gone');
