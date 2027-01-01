@@ -110,7 +110,7 @@ flowchart LR
 ```
 
 `/superdev:ship`, `/superdev:verify-ship`, and `/superdev:wrap-up` start only when you type the command,
-ask for it, or the command before them starts them. Ship also starts on your yes to a ship question. Submit-pr asks one once on an attended run, and a document pass on a submitted scope with no consent recorded asks one too. Neither asks when you approved the merge ahead of time ([Approving a merge](#approving-a-merge)). Ship also starts on carried consent: after a ship refusal you typed, a clean review or document pass on the submitted scope starts ship again. Where ship finds commits no review covered, it starts that review itself, once for each consent you gave.
+ask for it, or the command before them starts them. Ship also starts on your yes to a ship question. Submit-pr asks one once on an attended run, and a document pass on a submitted scope with no consent recorded asks one too. Neither asks when you approved the merge ahead of time ([Approving a merge](#approving-a-merge)). Ship also starts on carried consent: after a ship refusal you typed, a clean review or document pass on the submitted scope starts ship again. On an attended run, where ship finds commits no review covered, it starts that review itself, once for each consent you gave.
 Ship also starts when you type `/superdev:afk`. Submit-pr starts it for each anchor in the set the afk run printed,
 under the consent you gave for that set.
 When verify-ship settles every Definition-of-Done line, it starts `/superdev:wrap-up` itself in the same

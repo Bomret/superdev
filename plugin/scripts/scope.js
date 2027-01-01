@@ -3,7 +3,7 @@
 
 // scope.js: the run-state CLI (ADR 0022). Owns every ledger.md write and read in the chain.
 // Verbs: open, init, revise (`revise begin`, `revise replace`, `revise plan`, `revise published`, `revise writing`, `revise wrote`, `revise writes`, `revise abort`, `revise check`, `revise apply`), stage, step, slice, check (`check baseline` and `check after`), degraded, unresolved, deferred, related, minors, docs, pr, reviewed, findings, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
-// publish, adopt, trace, collisions, citations, source-set, push, handover, fetch-run, follow, slice-branches, wip (the read-only `wip` and the committing `wip commit`), prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, adf (`adf from-md` and `adf to-md`), dod-merge, interfaces, body-section, dod-line, dod-tags, dod-sync, dod-check, dod-own, dod (`dod compare`), ci, section, moved-rules, tier, dod-open, contained, red-evidence, review-files, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent` and `consent terms` are read-only; `consent pending`, `consent record`, `consent quote`, and `consent withdraw` write trace records), candidates, siblings, config, prerun, conduct, afk, gate, design, merge; `main()` also runs test, prepare, and child. Exit
+// publish, adopt, trace, collisions, citations, source-set, push, handover, fetch-run, follow, slice-branches, wip (the read-only `wip` and the committing `wip commit`), prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, adf (`adf from-md` and `adf to-md`), dod-merge, interfaces, body-section, dod-line, dod-tags, dod-sync, dod-check, dod-own, dod (`dod compare`), ci, section, moved-rules, tier, dod-open, contained, red-evidence, review-files, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent` and `consent terms` are read-only; `consent pending`, `consent record`, `consent quote`, `consent withdraw`, and `consent review` write trace records), candidates, siblings, config, prerun, conduct, afk, gate, design, merge; `main()` also runs test, prepare, and child. Exit
 // nonzero with a stderr reason of one or more lines on any refusal. Every verb that writes to a run first checks the run's
 // digest sidecar and reports an outside edit of its ledger, trace, or dod.md once (lib/run-check.js, ADR 0328).
 // `root` and `dod-line` write no ledger: `root` resolves a run root's absolute
@@ -653,6 +653,7 @@ function run(argv, cwd, stdinJson) {
     // `consent quote` writes one `consent` trace record for a message the session's transcript shows the operator typed, and refuses otherwise (ADR 0345, INV-0271).
     // `consent terms` compares the deploy and CI terms at the scope branch's tip with those of the standing quoted consent and writes nothing (INV-0196).
     // `consent withdraw` writes one `consent` trace record that ends every consent standing on the run (ADR 0345, INV-0117, INV-0271).
+    // `consent review` writes one `consent` trace record that claims the one scope review ship starts per recorded consent (ADR 0370, INV-0289).
     case 'consent': {
       if (args[0] === 'record') {
         args.shift();
