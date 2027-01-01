@@ -149,11 +149,11 @@ GIT_INDEX_FILE=<index> git -C <tree> write-tree
 
 - **A record of `<claimed>` that is closed** → it is no reason. Name it on no anchor line, cite it in no criterion, and say so in the question.
 
-**What each record gets.** Applies to each open record of `<claimed>`. Judge it against the real diff, and keep the verdict for the question.
+**What each record gets.** Applies to each open record of `<claimed>`, and to a local intent file the plan was seeded from. Judge it against the real diff, and keep the verdict for the question.
 
 - **A triage record, and a plain issue the work delivers whole** → absorbed, so wrap-up closes it.
 - **A plain issue that asks for more** → stays open and off the Absorbs line. Name what is left.
-- **An intent record** → closes when the work covers it whole, and stays open otherwise. Name what is left.
+- **An intent record, or that local intent file** → closes when the work covers it whole, which for the file means its deletion, and stays otherwise. Name what is left.
 - **A dropped direction or a `Load-bearing commitment` a seeded intent carries** → resolve it out loud, with its horizon.
 
 **The run's questions.** Applies once each record has its verdict. Ask the deploy question and the production question under the conditions and in the form of plan §1's **The deploy question** and **The release-risk criteria**.
@@ -169,7 +169,7 @@ GIT_INDEX_FILE=<index> git -C <tree> write-tree
 **What the question shows.** Applies to **The handover question**. Its text holds each item below.
 
 - Every criterion of the draft.
-- Each record wrap-up closes, each intent record that closes now, each record that stays open with what is left, and each record already closed.
+- Each record wrap-up closes, each intent record or local intent file that closes now, each record or file that stays with what is left, and each record already closed.
 - That a yes files a ticket, commits the work, releases it, and starts implement, which pushes and opens a draft pull request.
 - That abandoning the run deletes its branch.
 - Each file of `<left-out>` by name as left out, and that the inline worktree stays while it holds one.
