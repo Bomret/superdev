@@ -88,8 +88,13 @@ The writer commits its doc changes on the current branch, each message per `comm
 **A reply that is no report.** Applies to every writer dispatch, the fix round's included, whose reply lacks the docs it changed, or lacks the docs it judged current and a reason for judging none. Ask the same writer once for its full report, through `SendMessage`. The first case below that fits decides a second such reply, or none.
 
 - **§4's fix round** → every finding its commits and staged pages do not settle goes to §5's report as unresolved.
+- **§8's `docs` fix round left a commit** → judge its lines again, as §8 states.
 - **The dispatch left a commit or a staged page** → take the docs it changed from those, and hand them to §4's reader. §5's report says that the writer gave no report and that the docs it judged current are unknown.
-- **It left neither** → no pass ran. Reconcile inline in every posture, `--unattended` and `--conducted` included. Of §4's **A denied `doc-writer`**, only the rules for the reconcile and its report lists apply, with no degraded entry and no block.
+- **It left neither** → no pass ran. Reconcile inline in every posture, `--unattended` and `--conducted` included. Of §4's **A denied `doc-writer`**, only the rules for the reconcile and its report lists apply, with no degraded entry and no block. Every other rule of this file on a denied writer's inline reconcile holds for this one too.
+
+**The edits a silent writer left.** Applies before the cases of **A reply that is no report**, to each uncommitted edit in the writer's checkout. Commit each correct edit the writer made, which then counts as the writer's commit. Revert each wrong one.
+
+- **An edit that stood before the dispatch, or one you cannot attribute to the writer** → leave it as it stands, and name it in §5's report.
 
 **The knowledge-base pass.** Applies to a remote KB backend. The writer stages every page, and nothing in this command writes to the backend. `/superdev:publish-kb` sends the staged pages later.
 
@@ -160,7 +165,7 @@ Applies to an `audit` start. The reader runs first, and a writer only fixes what
 
 1. **The audit set.** The default doc tree: the `AGENTS.md` hierarchy, `README.md`, `CONTEXT.md`, `docs/invariants.md` when present, a marked `docs/architecture.md` when present, and the local KB pages when the KB backend is local `docs/kb/`. Add the globs listed under a `## Audit set` section in `docs/agents/documentation.md`. That section absent → use the default tree alone and say so in the report.
 2. **The reader.** Make a reader dispatch with the full audit set and the `docs/agents/documentation.md` path, cold, and with no writer commit range. Tell it that hook and guardrail enforcement claims ("a hook blocks X", "the gate re-runs Y") are always load-bearing and are verified against the hooks' source (`hooks/*.js`).
-3. **`--chained` present.** Dispatch no `doc-writer` and commit nothing. Return the findings to the caller most-severe-first, in the reader's order, or an empty list, with each size note and §5's Unread line beside them in both cases. Stop here.
+3. **`--chained` present.** Dispatch no `doc-writer` and commit nothing. Return the findings to the caller most-severe-first, in the reader's order, or an empty list, with each `not checked:` line, each size note, and §5's Unread line beside them in both cases. Stop here.
 4. **`--chained` absent.** On findings, run §4's fix round.
 5. **Report** per §5.
 
@@ -197,7 +202,7 @@ Applies to a live run. Everything above still applies.
 
 An `accepted:` `docs` line stays exactly as it stands.
 
-**The `docs` fix round.** Applies to the lines the settle judged false. Make one writer dispatch with exactly those lines as its targets and the scope checkout as its working directory, or reconcile inline when it is denied (§4's **A denied dispatch**). Judge those lines again, and run the tick re-check over this round's commits too.
+**The `docs` fix round.** Applies to the lines the settle judged false. Make one writer dispatch with exactly those lines as its targets and the scope checkout as its working directory, or reconcile inline when it is denied (§4's **A denied dispatch**). Judge those lines again, and run the tick re-check over this round's commits too. Dispatch no reader for this round.
 
 - **Now true** → tick it with its evidence.
 - **Still false** → untick it with a `not met:` note naming what the `AGENTS.md` text still lacks. Write one `**Unresolved:**` entry worded `docs criterion unmet after the doc pass: <criterion>`, as **An untick's entry** does, unless `scope.js get unresolved` already prints a bullet naming that criterion.

@@ -23,7 +23,7 @@ Assess the diff itself, never the implementer's narrative for why the complexity
 
 ## A claim of no use
 
-Applies to every finding that claims that code has no caller, no use, or no setter, or that counts its callers.
+Applies to every finding that claims that code has no caller, no use, or no setter, or that counts its callers or its implementations.
 
 Search the whole repository for every way to reach the code before you report the finding. End the finding with `Searched: <terms>.`, the names you searched for. A way the search left out makes the claim a guess.
 
@@ -51,7 +51,7 @@ Applies to every dispatch.
 
 Applies to every dispatch.
 
-One line per finding: `L<line>: <tag> <what>. <replacement>.` Use `<file>:L<line>: ...` for a multi-file diff.
+One line per finding: `L<line>: <tag> <what>. <replacement>.` Use `<file>:L<line>: ...` for a multi-file diff. A finding `## A claim of no use` covers adds `Searched: <terms>.` at its end.
 
 - `delete:` dead or unused code. Replacement: nothing.
 - `stdlib:` a hand-rolled thing the standard library ships. Name the function.
@@ -63,7 +63,7 @@ Examples:
 
 - `L12-38: shrink: 27-line validator class. "@" in email is one line; real validation is the confirmation mail.`
 - `L4: native: moment.js imported for one format call. Intl.DateTimeFormat, 0 deps.`
-- `repo.py:L88: yagni: AbstractRepository with one implementation. Inline it until a second exists.`
+- `repo.py:L88: yagni: AbstractRepository with one implementation. Inline it until a second exists. Searched: AbstractRepository, Repository.`
 - `L52-71: delete: formatLegacy has no caller. Nothing replaces it. Searched: formatLegacy, legacyFormatter, format.legacy.`
 
 ## Scoring

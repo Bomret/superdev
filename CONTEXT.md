@@ -146,7 +146,7 @@ _Avoid: "setup command" (`/superdev:setup` owns "setup"), "install step" (the co
 **Warrant**: the justification a piece of work carries. It scales rigor (which review gates run), and a dispatcher may weigh it in its **Dispatch sizing**. Derived from a slice's test-applicability and complexity, never a plan field. A `behavior` slice warrants more than a `mechanical` one.
 _Avoid: "priority", "estimate", "weight"_
 
-**Warranted cut**: a cut the simplicity lens recommends that the controller accepts. The recommendation comes from `simplicity-reviewer`, the reader of a **One-reader review**, or a slice's first review. The controller accepts a cut only when it meets every condition of `/superdev:review`'s warranted-cut concept. Thus the cut honors the rules the repository documents for itself, and it removes nothing the work is required to have. A repeated search also confirms any claim that nothing uses the code. The controller names each declined cut with the condition it fails.
+**Warranted cut**: a cut the simplicity lens recommends that the controller accepts. The recommendation comes from `simplicity-reviewer`, the reader of a **One-reader review**, or a slice's first review. The controller accepts a cut only when it meets every condition of `/superdev:review`'s warranted-cut concept. The controller names each declined cut with the condition it fails.
 
 A warranted cut is a **Harmless finding**. A scope run fixes it in the **Closing batch**, and an ad-hoc review fixes it in its **Inline fix**. A **One-reader review** only names its cuts in the report and fixes none of them (ADR 0228, ADR 0361, ADR 0370). Distinct from **Warrant**, the justification that scales a piece of work's cost and rigor.
 

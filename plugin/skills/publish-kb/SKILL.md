@@ -55,7 +55,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/publish-kb.js" [--scope <slug>]
 - the base ref, `refs/remotes/<remote>/<base>` where a remote is configured and `refs/heads/<base>` otherwise, with the values §1 read
 - the commit list the refusal printed, or the `could not check` reason it printed
 
-The reader grounds each page's claims against the code at that ref, read through git, and carries no commit range and no write. Relay each finding with its page and line. A reader with no finding says so, and you relay that. Then ask the operator once, per `question-form.md`:
+The reader grounds each page's claims against the code at that ref, read through git, and carries no commit range and no write. Relay each finding with its page and line, and each `not checked:` line of the report. A reader with no finding says so, and you relay that. Then ask the operator once, per `question-form.md`:
 
 - **Publish anyway**, picked by an unambiguous yes (its **An acting question**) → re-invoke the same command with `--allow-stale` added.
 - **Keep the pages staged**, or any other reply → publish nothing, delete nothing, and report that the operator corrects the staged pages by hand and re-runs `/superdev:publish-kb`. A re-run reaches the same stop, because the base is still past the stamp: dispatch the reader again over the corrected pages and ask once more.
