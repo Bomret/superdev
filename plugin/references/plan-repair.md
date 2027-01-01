@@ -64,8 +64,8 @@ or anchor whose only `not met:` notes are unobserved, name `/superdev:verify-shi
 ## The interview
 
 **The seed.** Applies to the picked scope. Its observed `not met:` lines, with the observation each note carries, seed
-§1 as its intent. The repair is a `fix` feature, so `plan-authoring.md`'s `### A fix feature's reproduction` places
-its red-capable reproduction of what the observation showed.
+§1 as its intent. The repair is a `fix` feature, so `plan-authoring.md`'s `### A fix feature's reproduction` places a
+red-capable command for each defect the observation showed that a `behavior` slice repairs.
 
 - **Observed lines that differ** → they can be separate defects, which `plan-authoring.md`'s **One defect or several**
   decides.

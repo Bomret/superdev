@@ -21,8 +21,8 @@ parallel (issue #535).
 3. Two symptoms are one defect only when the `spec` of the slice that reproduces it names the cause they
    share. Otherwise they are separate defects.
 4. Each slice of a `fix` feature names in its `spec` each defect it repairs, or says that it repairs none. The reviewer
-   of a plan reads only the drafts, so it has no other source for this. A `behavior` slice that repairs none skips the
-   diagnosis loop.
+   of a plan gets no interview text, only the drafts and the code, so the drafts are its one source for this. A
+   `behavior` slice that repairs none skips the diagnosis loop.
 5. A defect that no `behavior` slice repairs has the reason why no command reproduces it in the `spec` of the first slice
    that repairs it. A ticket for finished inline work gives this reason for each defect that had no failed command,
    whatever the type of its slice.

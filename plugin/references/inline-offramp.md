@@ -164,7 +164,7 @@ GIT_INDEX_FILE=<index> git -C <tree> write-tree
 - **The criteria** → derived from the request and the real diff, by plan §1's **Criterion wording**, **The reachability criterion**, and **The release-risk criteria**. Exactly one criterion cites each absorbed record as `(triage <reference>)`.
 - **A `fix` Scope name** → the ticket leads with the command that failed in **The proof** for each defect the work repaired. A defect that had no such command follows **Finished inline work** under `${CLAUDE_PLUGIN_ROOT}/references/plan-authoring.md`'s `### A fix feature's reproduction`.
 - **The slice's type** → `behavior` where the work repairs a defect or changes behavior, and otherwise `docs` or `mechanical`.
-- **The `spec`** → what the work changed and why, the proof, and the closing run's result with `<content>` as the tree id it ran on, or the `not run: <reason>` record. Name each file of `<left-out>` that lay beside that tree during the run. Where `docs/agents/verification.md` names a verify skill, say that no live observation was made.
+- **The `spec`** → what the work changed and why, the proof, and the closing run's result with `<content>` as the tree id it ran on, or the `not run: <reason>` record. Name each file of `<left-out>` that lay beside that tree during the run. Where `docs/agents/verification.md` names a verify skill, say that no live observation was made. On a `fix` Scope name, it also follows **The defects of a slice** under `${CLAUDE_PLUGIN_ROOT}/references/plan-authoring.md`'s `### A fix feature's reproduction`.
 
 **What the question shows.** Applies to **The handover question**. Its text holds each item below.
 
