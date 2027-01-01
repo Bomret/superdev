@@ -435,10 +435,23 @@ untriaged.
 
 Only the automated workflow uses this section, and it gives no permission to edit an anchor's description unasked.
 
-This store is **snapshot-less**: `/rest/api/3` carries the anchor's
-`description` as Atlassian Document Format (ADF), which has no node for the section heading or the fence
-markers a run-state round trip needs, so a run publishes nothing and adopts nothing. Definition of Done
-ticks are independent of this.
+The snapshot lives in the anchor's own description, beside the DoD checklist, in one section per repository.
+
+- **The own section** starts at the level-2 ADF `heading` node whose text is `Run state`, or `Run state (<component>)`
+  with a *Repository component* configured, on a shared and on an unshared anchor alike. The first `codeBlock` node
+  between it and the next level-1 or level-2 heading whose text holds the run-state markers is the snapshot. Every other
+  section with such a heading belongs to another repository and stays as it is.
+- **Write** (once per step, at its end): **Edit an issue's body**, the merge of the snapshot as its producer. The
+  producer takes the whole ADF document in `"$b"` and, with a *Repository component* configured, that component. Its
+  read-back compares the own section alone: the text of its `codeBlock` in the description read again equals the text of
+  that node in `"$f"`. Another repository can have changed its own section in between.
+- **Read** (every publish, including run init and adopting a run): `curl -sf <auth>
+  "<base>/rest/api/3/issue/<key>?fields=description" > "$r" && jq -je .fields.description < "$r" > "$b"`. The reader
+  takes the whole ADF document in `"$b"`, unconverted, and the component as the write does.
+- **The size limit.** A description takes about 65,000 characters of text (checked 2027-01-01: 65,409 pass and 65,546
+  do not). The specification, the checklist, and the run-state sections of all repositories share them. Jira refuses an
+  edit over the limit with a `400` whose answer in `"$o"` holds `CONTENT_LIMIT_EXCEEDED`, and the description stays as it
+  was. That is a failed write, reported with Jira's answer.
 
 ## Definition of Done ticks (fill in at setup)
 
@@ -464,7 +477,7 @@ matches. Verify the shape against your instance's stored description, and report
 - **With a *Repository component* configured** the producer matches by criterion text and tag, so a sibling
   repository's line with the same text is never edited. Write the line's tag as the run's local Definition of
   Done carries it, empty for an untagged line, to its own file too. The producer also takes that tag file and
-  this repository's component. With the component given, a plain `scope` or `docs` tag in the
+  this repository's component, which also names the own section of `## Run state`. With the component given, a plain `scope` or `docs` tag in the
   local Definition of Done matches its own `scope (<component>)` or `docs (<component>)` line on the anchor.
 - **A criterion's tag renders as the issue `key`** (`<PROJ>-<n>`, for example `PROJ-12`), several as
   `<PROJ>-<n>, <PROJ>-<m>`, never bracketed. A `scope` tag stays `scope`, and a `docs` tag `docs`, in their

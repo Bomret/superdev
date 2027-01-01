@@ -477,8 +477,9 @@ document's `## Scope anchor` section lists the anchor's slices in every reposito
   component match the gate satisfies it, and a sibling blocker no `Gate:` line names keeps the Done meaning.
   **Read a slice's gates** below decides a slice's gates and `scope.js gate cycle` refuses a cycle over the blockers, a gate counting as a blocker on every slice of the
   producer's repository.
-- **Run state.** The one store with a Repository component, Jira, is snapshot-less, so no two repositories publish a
-  snapshot to one anchor.
+- **Run state.** Each repository publishes its own run-state section, named with its component, and reads and changes no
+  other one. Two repositories that write the anchor at the same moment can lose one of the two edits. The next publish of
+  the repository that lost its edit writes its section again.
 
 **Read a slice's gates.** Applies to every slice with a sibling blocker a run weighs, and to every read of a slice's
 `**Gate:**` lines. Pipe the slice's body as plain text,
@@ -580,7 +581,7 @@ never serves as the signal.
 ## Run state
 
 **The snapshot.** Applies to every run that writes its ledger. The run publishes a **snapshot** of its progress onto
-the scope anchor, a `## Run state` section in the anchor's own body. `<run-root>/ledger.md` stays the run's single
+the scope anchor, a `## Run state` section in the anchor's own body, one per repository on a structured body. `<run-root>/ledger.md` stays the run's single
 source of truth, and the snapshot is a mirror, never a second authority.
 
 - **When** → a command that wrote the ledger publishes once, at its end.
@@ -602,8 +603,9 @@ declares itself snapshot-less there.
 
 **Moved rule name:** The section is machine-owned
 
-**The section is machine-owned.** Applies to the anchor's `## Run state` section. A subsection an operator adds under
-it is replaced on the next publish. Keep an operator note outside the section.
+**The section is machine-owned.** Applies to the anchor's `## Run state` section. Keep an operator note outside it: the
+next publish replaces a subsection an operator adds to a Markdown body. In a structured body the heading and the run-state
+block alone are machine-owned (`run-state.md`'s **The `## Run state` section is machine-owned**).
 
 ## Definition of Done ticks
 
@@ -630,7 +632,7 @@ and no matching line prints nothing and exits 1, so the edit stops.
   `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-line --adf --checkout <checkout> --match-file <path> --verdict met|not-met|ceiling|accepted --note-file <path>`
   (binding). It runs once on the whole document with `<checkout>` set to the path of this repository's checkout. It
   also replaces a store document's edit of one paragraph.
-- **A shared anchor** → add `--tag-file <path> --component <component>` (`dod-ticks.md`'s **A shared anchor**).
+- **A Repository component configured** → add `--tag-file <path> --component <component>` (`dod-ticks.md`'s **A shared anchor**).
 - **A refusal that names a plan revision** → `dod-ticks.md`'s **An older plan**.
 - **The read-back** → looks for the judged line as the verb wrote it.
 
@@ -788,6 +790,9 @@ Format (ADF). The store document states the calls, and this rule holds whatever 
   structured document. A slice's `**Gate:**` and `**Gate cleared:**` lines are no anchor lines: **Read a slice's
   gates** reads them from what `adf to-md` prints.
 - **An edit of an existing body** → works on the structured document and converts nothing (binding).
+- **The published run state** → a verb reads it from the structured document (`run-state.md`'s **The handed body**). The
+  epic a plan revision creates is sent as `plan-revise.md`'s **The epic's writes** states: converted first, with the run
+  state added to the document.
 
 ## Plan writes
 
