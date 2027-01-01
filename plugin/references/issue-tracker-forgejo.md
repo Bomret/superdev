@@ -2,8 +2,8 @@
 
 Slices live as issues on a Forgejo (or Gitea) instance, Codeberg included, one slice per issue. Every host
 call goes through the `tea` CLI: a subcommand where one performs the operation, `tea api` where none does.
-This document holds the calls every step makes. The calls only the planning step makes, creating issues and
-writing anchor lines, live in `docs/agents/issue-tracker-plan.md`.
+This document holds the calls every step makes. The calls that file planned work, creating issues and writing
+anchor lines, live in `docs/agents/issue-tracker-plan.md`.
 
 ## Configuration (fill in at setup)
 
@@ -250,7 +250,7 @@ Only the automated workflow uses this section, and it gives no permission to rel
 The signal is the label **`released`** on the scope anchor. It is not the `ready` label, which the dispatch
 swaps to `in-progress`.
 
-- **Apply** (the planning step, on a release): add the `released` label by id, `tea api -i -X POST
+- **Apply** (the step that files the plan, on a release): add the `released` label by id, `tea api -i -X POST
   '/repos/{owner}/{repo}/issues/<index>/labels' -d '{"labels":[<released label id>]}'`, then read it back
   (*tea conventions*). Resolve the id from the paged `tea labels list -o json`.
 - **Read** (the implementation run, the status report): the anchor's own `labels`, which the listing that

@@ -133,7 +133,7 @@ already closed needs nothing more. Otherwise post the caller's comment through *
 (`scope-mode.md`'s `## What a reference names`). A plain issue takes the store document's `## Triage record` **Comment on it** and **Read its comments** calls. It closes by
 `### Closing a record`'s steps, with the store document's **Close an issue** call as the close, which strips any status
 label it carries. The record carries a comment naming that anchor,
-posted by the `/superdev:plan` run that absorbed it. The store's `-plan` document's `## Absorbed records` **Connect an absorbed record** call
+posted by the plan or the inline run that absorbed it. The store's `-plan` document's `## Absorbed records` **Connect an absorbed record** call
 owns the mechanism.
 
 - **A store document with no Comment on it call** → the plan posts no comment, reports the gap once per plan run

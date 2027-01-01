@@ -898,6 +898,7 @@ The listed files are:
 - `plugin/references/doc-verification.md`
 - `plugin/references/intent-handoff.md`
 - `plugin/references/inline-offramp.md`
+- `plugin/references/inline-run.md`
 - `plugin/references/review-checklist.md`
 - `plugin/references/review-design-lenses.md`
 - `plugin/references/target-architecture.md`

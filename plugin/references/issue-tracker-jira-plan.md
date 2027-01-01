@@ -1,9 +1,11 @@
 # Slice store plan writes: Jira
 
-The calls the planning step makes on Jira and no other step makes: creating a plan's issues, writing the
-anchor lines, extending a feature, and changing its plan. This document is filled in with the values of
-`docs/agents/issue-tracker.md`, whose rules and calls (**Transport**, **A label-refused create**, **Edit an
-issue's body**, **ADF lines**, **Link direction**, the *Repository component* rules) it uses.
+The calls that file planned work on Jira: creating a plan's issues, writing the anchor lines, extending a
+feature, and changing its plan. The planning step makes them. A session that files finished direct work as a
+planned feature of one slice makes the calls that create that issue, write its anchor lines, and connect the
+records it covers. This document is filled in with the values of `docs/agents/issue-tracker.md`, whose rules
+and calls (**Transport**, **A label-refused create**, **Edit an issue's body**, **ADF lines**, **Link
+direction**, the *Repository component* rules) it uses.
 
 Only the automated workflow uses this document, and it gives no permission to create or edit an issue
 unasked.

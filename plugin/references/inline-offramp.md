@@ -1,6 +1,6 @@
 # Inline off-ramp
 
-**The off-ramp.** Applies to `/superdev:brainstorm` and `/superdev:plan`, at each point the skill names for an offer. Follow the sections in order, from the criterion to one of the two exits. The calling skill owns when it offers the question.
+**The off-ramp.** Applies to `/superdev:brainstorm` and `/superdev:plan`, at each point the skill names for an offer. Follow the sections in order, from the criterion to one of the two exits. A yes at the successful exit turns the work into an **Inline run**, a single-slice run whose slice is already built. The calling skill owns when it offers the question.
 
 **The values.** Applies to every section.
 
@@ -12,7 +12,7 @@
 - `<sources>`: the **Triage record**s and **Plain issue**s the work started from. They are the record the argument or a picked intent's source line names, each record of `## 2. The question`'s **A record named in passing**, and every record the operator picked to absorb before the offer.
 - `<claimed>`: each of `<sources>`, and each open **Intent record** the work started from. Such an intent record is one the plan was seeded from, one the whole argument names, or one **A record named in passing** adds.
 
-**The writes outside the worktree.** Applies to every section. The off-ramp writes to the slice store only the claim of `## 3. The worktree` and what `## 7. The successful exit` lists, and it writes nothing to the code host.
+**The writes outside the worktree.** Applies to every section. Without a yes to `## 7. The successful exit`'s **The handover question**, the off-ramp writes to the slice store only the claim of `## 3. The worktree` and what **The disposal** lists, and it writes nothing to the code host. That yes opens the writes `${CLAUDE_PLUGIN_ROOT}/references/inline-run.md` states.
 
 ## 1. The criterion
 
@@ -112,7 +112,73 @@
 
 ## 7. The successful exit
 
-**The disposal.** Applies once the second look passed, before the report. Take each item that exists, in this order.
+**The order.** Applies once the second look passed. Take the concepts of this section in order. Everything before **The disposal** writes no record, no commit, and no branch.
+
+**The listing.** Applies first. `<index>` is a new path in a directory `mktemp -d` made, so the worktree's own index stays as it is. Run these commands, and keep what each one prints.
+
+```sh
+GIT_INDEX_FILE=<index> git -C <tree> read-tree HEAD
+GIT_INDEX_FILE=<index> git -C <tree> add -u
+GIT_INDEX_FILE=<index> git -C <tree> ls-files --others --exclude-standard
+git -C <tree> diff --cached --name-only --no-renames --diff-filter=A HEAD
+git -C <tree> ls-files --others --ignored --exclude-standard --directory
+```
+
+- **The third and the fourth command** → the new files that no commit holds. Read each one. Take it when you find it to be source, a test, or documentation of the work.
+- **`<left-out>`** → each new file you do not take: a file `scope-branch.md`'s **A credential or key file** lists, generated output, and a file you are unsure of.
+- **`<ignored>`** → what the last command prints, without an entry that lies under another printed entry.
+
+**The content.** Applies after the listing. Name every new file you take in the first command below, and leave that command out when you take none. `<content>` is the tree id the second command prints, and it holds every change since `<cut>` except `<left-out>` and `<ignored>`.
+
+```sh
+GIT_INDEX_FILE=<index> git -C <tree> add -f -- <file>...
+GIT_INDEX_FILE=<index> git -C <tree> write-tree
+```
+
+**What keeps the branch.** Applies once `<content>` is known. Take the rows in order. The first one that holds is the reason: tell it to the operator in one line, ask none of the questions below, and go on to **The disposal**.
+
+| Case | Reason |
+|---|---|
+| `docs/agents/issue-tracker.md`, `docs/agents/issue-tracker-plan.md`, or `docs/agents/code-management.md` is missing | the repository has no configured slice store or code host: name the missing document |
+| `<content>` equals `git -C <tree> rev-parse <cut>^{tree}` | the work changed nothing |
+| A fresh read of `<claimed>` fails, or a fresh read of the open anchors' Absorbs lines (`${CLAUDE_PLUGIN_ROOT}/skills/plan/SKILL.md` §1's **Absorbed records**) fails | name the read that failed |
+| A record of `<claimed>` names someone else, in a set the operator did not judge (`assignee.md`'s `## Claim`) | name the record and its assignees |
+| An open anchor absorbs a record of `<sources>` | name the record and the anchor |
+
+- **A record of `<claimed>` that is closed** → it is no reason. Name it on no anchor line, cite it in no criterion, and say so in the question.
+
+**What each record gets.** Applies to each open record of `<claimed>`. Judge it against the real diff, and keep the verdict for the question.
+
+- **A triage record, and a plain issue the work delivers whole** → absorbed, so wrap-up closes it.
+- **A plain issue that asks for more** → stays open and off the Absorbs line. Name what is left.
+- **An intent record** → closes when the work covers it whole, and stays open otherwise. Name what is left.
+- **A dropped direction or a `Load-bearing commitment` a seeded intent carries** → resolve it out loud, with its horizon.
+
+**The run's questions.** Applies once each record has its verdict. Ask the deploy question and the production question under the conditions and in the form of plan §1's **The deploy question** and **The release-risk criteria**.
+
+**The draft of the ticket.** Applies once those questions are answered. Draft one slice that is its own anchor, as plan §6 writes a single slice, by the rules the list names. Then run plan §6's **The anchor check** over the draft and fix each refusal.
+
+- **The Scope name** → by plan §1's **The Scope name** and **A Scope name in use**. No local branch and no branch on the remote has the name either.
+- **The criteria** → derived from the request and the real diff, by plan §1's **Criterion wording**, **The reachability criterion**, and **The release-risk criteria**. Exactly one criterion cites each absorbed record as `(triage <reference>)`.
+- **A `fix` Scope name** → the first criterion is the command that failed in **The proof**. With no such command, the `spec` says why none reproduces the defect.
+- **The slice's type** → `behavior` where the work repairs a defect or changes behavior, and otherwise `docs` or `mechanical`.
+- **The `spec`** → what the work changed and why, the proof, and the closing run's result with `<content>` as the tree id it ran on, or the `not run: <reason>` record. Name each file of `<left-out>` that lay beside that tree during the run. Where `docs/agents/verification.md` names a verify skill, say that no live observation was made.
+
+**What the question shows.** Applies to **The handover question**. Its text holds each item below.
+
+- Every criterion of the draft.
+- Each record wrap-up closes, each intent record that closes now, each record that stays open with what is left, and each record already closed.
+- That a yes files a ticket, commits the work, releases it, and starts implement, which pushes and opens a draft pull request.
+- That abandoning the run deletes its branch.
+- Each file of `<left-out>` by name as left out, and that the inline worktree stays while it holds one.
+- Each entry of `<ignored>` as ignored, and that it goes with the worktree.
+
+**The handover question.** Applies once the draft passes the anchor check. Ask one composed question in prose per `question-form.md`, with two options: "close through the chain" and "keep the branch". It is an acting question: only an unambiguous yes to "close through the chain" acts.
+
+- **The yes** → read `${CLAUDE_PLUGIN_ROOT}/references/inline-run.md` and follow it. It replaces **The disposal** and **The report** except where it names them.
+- **Every other answer** → **The disposal**.
+
+**The disposal.** Applies once the branch is kept. Take each item that exists, in this order.
 
 1. **An intent `/superdev:plan` was seeded from** → that skill's **Settling the seeded intent**, as its **The inline settle** changes it.
 2. **`/superdev:brainstorm`'s intent file**, one this session created or a resumed draft → delete it.
@@ -122,10 +188,11 @@
 
 - **A comment that fails, or a store document that describes no Comment on it call** → report it once and go on.
 
-**The report.** Applies after the disposal. Close per `response-shapes.md`'s `## The inline exit` with these items.
+**The report.** Applies after the disposal, and to a setup that stopped before the ticket (`inline-run.md`'s `## 4. A stop before the ticket`). Close per `response-shapes.md`'s `## The inline exit` with these items.
 
 - `<tree>` and `<branch>`.
 - `<cut>`.
+- The reason the chain could not take the work, when there is one.
 - The proof: the test seen failing, or the reason no test can hold the behavior. Docs-only and mechanical work has no such item.
 - The closing run and its result, the reason a selector run was replaced, or the `not run: <reason>` record.
 - Each inherited failure.

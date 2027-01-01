@@ -319,7 +319,7 @@ Example: `test(merge): cover a merge refused by the commit-msg hook`. See `docs/
 
 Tickets live in the GitHub issues of `Bomret/superdev`. To file one, open a plain issue with a title and a description.
 Add no label and set no status, because those mark planned work. See `docs/agents/issue-tracker.md`, and
-`docs/agents/issue-tracker-plan.md` for the calls only `/superdev:plan` makes.
+`docs/agents/issue-tracker-plan.md` for the calls that file planned work.
 
 ### Tests
 

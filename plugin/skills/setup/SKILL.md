@@ -17,7 +17,7 @@ Applies to every start. You write the per-repo config documents the superdev ski
   | File | Holds |
   |---|---|
   | `issue-tracker.md` | the **slice store**: where slices live and the calls every command makes to read, update, and close them |
-  | `issue-tracker-plan.md` | the slice store's calls only `/superdev:plan` makes: creating issues, the anchor lines, the assignee (also what a claim writes), the tag rewrite, append mode, and the plan revision |
+  | `issue-tracker-plan.md` | the slice store's calls that file planned work: creating issues, the anchor lines, the assignee (also what a claim writes), the tag rewrite, append mode, and the plan revision |
   | `code-management.md` | the **code host**: push, open a PR or MR, and the default posture |
   | `documentation.md` | the in-repo **documentation** convention |
   | `knowledge-base.md` | the optional **knowledge base**: software, local file, or none |
