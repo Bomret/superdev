@@ -81,9 +81,9 @@ End of interfaces.
 
 ## A completed slice's line
 
-**The completed line.** Applies to the last commit of a slice the lite tier builds on the scope branch, whatever the
-slice's type. The body holds this line on a line of its own, `<start commit>` the full commit the scope branch stood at
-before the slice's first commit:
+**The completed line.** Applies to the last commit of a slice the lite tier builds on the scope branch, and to the
+commit `inline-run.md`'s **Commit the work** makes, whatever the slice's type. The body holds this line on a line of
+its own, `<start commit>` the full commit the scope branch stood at before the slice's first commit:
 
 ```
 Completed slice: slice/<scope>/<id> from <start commit>

@@ -40,8 +40,8 @@ function ensureSuperdevIgnored(cwd) {
 }
 
 // `init`'s entry stage (Critical review finding, ADR 0079): the caller states which stage its own
-// ledger enters at, because only the caller knows who is writing it — a default would guess wrong for
-// every caller but one. `/superdev:plan` and an inline run's setup cut the branch and scopetree and enter at `planned`;
+// ledger enters at, because only the caller knows who is writing it, and no one default fits every
+// caller. `/superdev:plan` and an inline run's setup cut the branch and scopetree and enter at `planned`;
 // run init's own `fresh` path (no plan ever ran, or an append onto a ledger that was never `planned`)
 // enters straight at `implementing`, because no further plan step follows it. No other stage is a valid
 // entry point, so `init` refuses anything else by name rather than accepting the full `STAGES` set.

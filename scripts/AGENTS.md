@@ -1064,8 +1064,8 @@ compatibility, consumer compatibility, and production visibility that no criteri
 risk:` names, and for each line whose rightmost tag segment starts `scope (` or `docs (` but fails the qualified
 form, naming the line. A problem line otherwise quotes only references and category names. It also refuses empty input, and
 input with an unterminated fenced code block, checking nothing.
-`/superdev:plan` runs it with `--plan` on the drafted anchor body before any store write, the inline off-ramp runs it so
-on the ticket it drafts, and the scope review
+`/superdev:plan` runs it with `--plan` on the drafted anchor body before any store write. The inline off-ramp runs it so
+on the ticket it drafts. The scope review
 runs it without `--plan` in its anchor sync on input built from the store's Definition-of-Done lines and Absorbs
 line, again before each stage write. `tests/scope-dod-check.test.js` holds its cases.
 
