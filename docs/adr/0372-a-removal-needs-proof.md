@@ -53,7 +53,7 @@ rules below. It adds no rule for any other removal.
 5. **A pass that left only deletions has an empty file list** when the list holds no doc and no staged page. It dispatches
    no reader. The report relays the writer's reason, or names the deletions where there is none.
 
-ADR 0361 still decides when a warranted cut is fixed.
+This record leaves when a warranted cut is fixed to ADR 0228, ADR 0361, and ADR 0370.
 
 ## Consequences
 
