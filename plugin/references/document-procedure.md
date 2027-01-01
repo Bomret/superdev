@@ -87,7 +87,7 @@ The writer commits its doc changes on the current branch, each message per `comm
 
 **A reply that is no report.** Applies to every writer dispatch, the fix round's included, whose reply lacks the docs it changed, or lacks the docs it judged current and a reason for judging none. Ask the same writer once for its full report, through `SendMessage`. The first case below that fits decides a second such reply, or none.
 
-- **A fix round** → every finding its commits and staged pages do not settle goes to §5's report as unresolved.
+- **§4's fix round** → every finding its commits and staged pages do not settle goes to §5's report as unresolved.
 - **The dispatch left a commit or a staged page** → take the docs it changed from those, and hand them to §4's reader. §5's report says that the writer gave no report and that the docs it judged current are unknown.
 - **It left neither** → no pass ran. Reconcile inline in every posture, `--unattended` and `--conducted` included. Of §4's **A denied `doc-writer`**, only the rules for the reconcile and its report lists apply, with no degraded entry and no block.
 
