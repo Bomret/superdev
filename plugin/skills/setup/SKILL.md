@@ -661,6 +661,8 @@ npx vitest related --passWithNoTests {paths}
 
 **What git can restore.** Applies to each offer of **An extra section on re-run**, judged when the offer is made. Git cannot restore the text where the document is untracked or ignored, or where the section differs from its text in `HEAD`. Say so in the offer.
 
+**What still cites it.** Applies to each offer of **An extra section on re-run**, judged when the offer is made. Search every file under `docs/agents/` and each root instruction file (`AGENTS.md`, `CLAUDE.md`, and `.claude/CLAUDE.md`) for the section's heading and for the bold name of each call the section holds. Another section of the same document counts, and the section's own text does not. Name each citation in the offer with its file and line, and say that it no longer resolves after a deletion. No citation found → say so in the offer. Change no citation.
+
 **The block on re-run.** Applies to every re-run, after every document offer is answered. Read `${CLAUDE_PLUGIN_ROOT}/references/agent-skills-block.md` and judge the block against the documents as they then stand. Make one offer per part its **What differs** names. Show the part's current text beside the proposed one. Name the document change of this run it follows from, if any. Offer each with **The reconcile**'s three choices.
 
 - Where its **A move** or **A merge** applies, ask that first, as a yes or a no. Then offer the parts of the block or blocks that stand. Where two still stand, one offer and its answer cover a part in both.

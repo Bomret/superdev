@@ -872,6 +872,14 @@ test('The extra-section offer says where git cannot restore the current text, ju
   assert.ok(git.includes('Say so in the offer'), 'the operator reads it before the choice');
 });
 
+test('The extra-section offer names each place in the repository\'s own documents that cites the section, and says when none does (ADR 0350, INV-0275).', () => {
+  const cites = block(SETUP, '**What still cites it.**');
+  assert.ok(cites.includes('Applies to each offer of **An extra section on re-run**') && cites.includes('when the offer is made'), 'after the edits this run already made');
+  assert.ok(cites.includes('`docs/agents/`') && cites.includes('root instruction file') && cites.includes('Another section of the same document counts'), 'where it searches');
+  assert.ok(cites.includes('its file and line') && cites.includes('no longer resolves'), 'what the operator reads before the choice');
+  assert.ok(cites.includes('No citation found') && cites.includes('Change no citation'), 'the empty case, and no edit of its own');
+});
+
 test('Delete removes the section with its trailing blank lines and changes no other line, its line end included (ADR 0350).', () => {
   const del = block(SETUP, '- **Delete.**');
   assert.ok(del.includes('from its heading through the last line before the next heading of its level or above'), 'the extent');
