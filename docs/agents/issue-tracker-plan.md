@@ -1,7 +1,6 @@
 # Slice store plan writes: GitHub Issues
 
-The calls that file planned work on `Bomret/superdev`. `/superdev:plan` makes them, and the setup of an inline
-run makes those that file one single-slice feature. It uses the calls of `docs/agents/issue-tracker.md`
+The calls that file planned work on `Bomret/superdev`. It uses the calls of `docs/agents/issue-tracker.md`
 (**Edit an issue's body**, **Read a slice**, **Create a missing label**, **Read every label write back**).
 
 Only the automated workflow uses this document, and it gives no permission to create or edit an issue

@@ -11,7 +11,7 @@ argument-hint: "[an intent, an issue reference, or nothing]"
 Applies to every start. You turn an intent into **independently-green vertical slices** with explicit dependencies, written to the slice store, ready for `/superdev:implement`. The run is interactive and needs the user's judgment.
 
 - **The store document**: `docs/agents/issue-tracker.md`, the slice store's configuration: the calls every command makes.
-- **The plan document**: `docs/agents/issue-tracker-plan.md`, the store calls that file planned work, which this command and an inline run's setup (`${CLAUDE_PLUGIN_ROOT}/references/inline-run.md`) make: creating issues, the anchor lines, the assignee, the tag rewrite, append mode, and the plan revision.
+- **The plan document**: `docs/agents/issue-tracker-plan.md`, the store calls that file planned work: creating issues, the anchor lines, the assignee, the tag rewrite, append mode, and the plan revision.
 - **The Scope name**: the feature's change type plus its slug, `<type>/<slug>`, which the scope anchor carries on its `**Scope:**` line (`${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md` → *Scope name*). It names the scope branch, the run root, and the ledger. The feature itself is named by the scope anchor's store reference, which the store assigns at create.
 - **A capture**: a glossary term in `CONTEXT.md`, an ADR in `docs/adr/`, an invariant in `docs/invariants.md`, or the **Target architecture** in `docs/architecture.md`, written the moment it crystallises.
 - **A marked target**: a `docs/architecture.md` that carries the marker `${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s **The marker** states. A file there without it is an **unmarked file**.

@@ -1,10 +1,9 @@
 # Slice store plan writes: GitHub Issues
 
 The calls that file planned work on GitHub Issues: creating a plan's issues, writing the anchor lines,
-extending a feature, and changing its plan. The planning step makes them. A session that files finished direct
-work as a planned feature of one slice makes the calls that create that issue, write its anchor lines, and
-connect the records it covers. This document is filled in with the values of `docs/agents/issue-tracker.md`,
-whose calls (**Edit an issue's body**, **Read a slice**, **Create a missing label**) it uses.
+extending a feature, and changing its plan. This document is filled in with the values of
+`docs/agents/issue-tracker.md`, whose calls (**Edit an issue's body**, **Read a slice**, **Create a missing label**)
+it uses.
 
 Only the automated workflow uses this document, and it gives no permission to create or edit an issue
 unasked.
