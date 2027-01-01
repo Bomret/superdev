@@ -46,7 +46,7 @@ test('publish|adopt round trip on a minimal ledger — Stage, Branch, Anchor, an
   );
 });
 
-test('The same round trip on a ledger carrying every header line — Stage, Branch, Anchor, Degraded, Unresolved, Deferred, Docs — plus a slice table.', () => {
+test('The same round trip on a ledger carrying the Stage, Branch, Anchor, Degraded, Unresolved, Deferred, Minors, Docs, PR, and Deploy header lines, plus a slice table.', () => {
   assert.ok(call(['init', 'feat/publish-full', 'planned'], sliceJson).ok);
   const fullRoot = path.join(tmp, '.superdev', 'scopes', 'publish-full');
   const F = ['--root', fullRoot];
@@ -628,7 +628,7 @@ const around = () => [
   p('[ ] One — 01'),
 ];
 
-test('ADF: a ledger with every header line makes the trip through an ADF body as through a Markdown one.', () => {
+test('ADF: a ledger with the Stage, Branch, Anchor, Degraded, Unresolved, Deferred, Related, Minors, Docs, PR, Deploy, and Step headers makes the trip through an ADF body as through a Markdown one.', () => {
   const root = adfRun('adf-trip');
   for (const args of [['minors', 'add', '02'], ['docs', 'set', 'inline'], ['pr', 'set', '789'], ['deploy', 'set', 'pve', 'deployed'], ['step', 'set', 'implement']]) {
     ok(call([...args, '--root', root]));
