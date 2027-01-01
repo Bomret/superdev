@@ -185,4 +185,4 @@ Applies once the space has been explored. Bring the intent file to its final for
 
 **The report.** Applies to every exit. Close with the brainstorm report per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The brainstorm report` section.
 
-- **An exit after a successful worktree cut** → close per that file's `## The inline exit` or `## The stopped inline exit` section, whichever exit the inline work reached. An inline run that started `/superdev:implement` closes with no report.
+- **An exit after a successful worktree cut** → close per that file's `## The inline exit` or `## The stopped inline exit` section, whichever exit the inline work reached. An inline run closes per that file's **The start of an inline run**.
