@@ -174,11 +174,8 @@ function lastHeaderLineIndex(lines, names) {
 // (`insertHeader`), so placement does not depend on which verb writes the header.
 const APPENDED_HEADERS = ['Stage', 'Revision', 'Revisions', 'Revised', 'Step', 'Branch', 'Anchor', 'Docs', 'PR', 'Suite', 'Rerun', 'Failed', 'Base', 'Deploy', 'Reviewed', 'Covered', 'Waived'];
 
-// The bullet list under a header line, if any: `**Degraded:**` (scope-findings `## Degraded passes`) and
-// `**Unresolved:**` (scope-findings `## Unresolved defects`) carry one each, in the same shape. Read by both status
-// branches in `plugin/lib/status.js` — an in-flight scope prints them inline with its tally, a shipped one prints them
-// alone — and by `get degraded`/`get unresolved`/`get deferred`/`get minors`, and by `get denials`, which counts the
-// `**Degraded:**` bullets carrying the denial prefix that follow the last reset marker.
+// The bullets under the `**<name>:**` header line: the `- ` lines directly below it, without that prefix. An absent
+// header, and a header with no bullet, give an empty list.
 function readBullets(lines, name) {
   const at = lines.findIndex((l) => headerRe(name).test(l));
   const bullets = [];

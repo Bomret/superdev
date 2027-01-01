@@ -167,12 +167,11 @@ function verbStatus(cwd) {
       // A shipped or closed scope is finished with. `closed` is where `hooks/scope-prune.js` reaps its
       // run root once the TTL elapses (ADR 0106); a `shipped` one waits for
       // `/superdev:wrap-up` to close it. Neither is work in flight: a shipped scope's row carries no tally
-      // and no blocked list, and a closed scope gets no row at all. Its degrade record, unresolved-defect record, deferred-finding record, Minor queue, owed doc pass,
-      // and staged-page notes are the deliberate exceptions: a degraded pass is otherwise recorded only in
-      // the pull-request body, which the same prune outlives it by (scope-findings `## Degraded passes`); an
-      // unresolved defect the same way (scope-findings `## Unresolved defects`); a deferred finding likewise,
-      // and it is the one record naming work nobody has planned yet (ADR 0035); and a page nobody publishes
-      // is invisible everywhere else (ADR 0023) — a finished scope is exactly where any of them waits.
+      // and no blocked list, and a closed scope gets no row at all. Every record `pushRecords` prints is a
+      // deliberate exception, and so are the staged-page notes. A degraded pass or an unresolved defect is
+      // otherwise recorded only in the pull-request body (scope-findings `## Degraded passes`, `## Unresolved
+      // defects`). So is a deferred finding, the one record naming work nobody has planned yet (ADR 0035). A page
+      // nobody publishes is invisible everywhere else (ADR 0023). A finished scope is where any of them waits.
       if (stage === 'shipped' || stage === 'closed') {
         if (stage === 'shipped') row(scope, stageCell);
         pushRecords(scope, lines);
