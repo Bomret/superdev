@@ -14,17 +14,23 @@ const SECTION_NAME_RE = /^Run state(?: \([^]+\))?$/;
 const quoted = (name) => `"${printable(name)}"`;
 
 // The run-state section of `doc` that `component` names. `isMarker` tests one line of text. `present` says whether its heading
-// stands, and `others` holds the quoted names of the run-state sections it does not own. `text()` returns the text of its one run-state block and refuses a damaged section by name. `replace(text)` edits `doc`: one
+// stands, `others` holds the quoted names of the run-state sections it does not own, and `unowned` says whether a run-state block stands at the root under no run-state heading. `text()` returns the text of its one run-state block and refuses a damaged section by name. `replace(text)` edits `doc`: one
 // run-state block that holds `text` directly after the heading, or a new section at the end where the heading is absent.
 function runStateSection(doc, component, isMarker) {
   const name = sectionName(component);
+  const isBlock = (n) => n?.type === 'codeBlock' && paragraphText(n).split(/\r?\n/).some(isMarker);
   const nodes = doc.content;
   const titles = nodes.map((n) => (n?.type === 'heading' && n.attrs?.level === 2 ? paragraphText(n) : ''));
   const starts = titles.flatMap((title, i) => (title === name ? [i] : []));
   const others = titles.filter((title) => title !== name && SECTION_NAME_RE.test(title)).map(quoted);
   const end = nodes.findIndex((n, i) => i > starts[0] && n?.type === 'heading' && n.attrs?.level <= 2);
   const blocks = starts.length ? nodes.slice(starts[0] + 1, end < 0 ? nodes.length : end)
-    .filter((n) => n?.type === 'codeBlock' && paragraphText(n).split(/\r?\n/).some(isMarker)) : [];
+    .filter(isBlock) : [];
+  let sectioned = false;
+  const unowned = nodes.some((n, i) => {
+    if (n?.type === 'heading' && n.attrs?.level <= 2) sectioned = SECTION_NAME_RE.test(titles[i]);
+    return !sectioned && isBlock(n);
+  });
   const shown = `anchor body's ${quoted(name)} section`;
   const checkOnce = () => {
     if (starts.length > 1) fail(`anchor body carries the heading ${quoted(name)} ${starts.length} times — which run state is meant cannot be resolved`);
@@ -32,6 +38,7 @@ function runStateSection(doc, component, isMarker) {
   return {
     present: starts.length > 0,
     others,
+    unowned,
     text() {
       if (!starts.length) fail(`anchor body carries no ${quoted(name)} section${others.length ? `, only ${others.join(', ')}` : ''}`);
       checkOnce();

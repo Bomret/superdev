@@ -699,6 +699,32 @@ const published = (body, ...args) => require('./spawn-verdict').spawnDecided(pro
   { cwd: tmp, input: typeof body === 'string' ? body : JSON.stringify(body), encoding: 'utf8' }, 'scope.js published');
 const facts = (body, ...args) => { const run = published(body, ...args); assert.strictEqual(run.status, 0, run.stderr); return run.stdout; };
 
+test('ADF: published and publish name on stderr a root-level run-state block that no run-state section owns.', () => {
+  const root = adfRun('adf-unowned');
+  const [head, block] = publishAdf(root, doc(), '--component', 'Web').content;
+  const note = /holds a run-state block that no run-state section owns/;
+  const publish = (body) => require('./spawn-verdict').spawnDecided(process.execPath, [scopePath, 'publish', '--root', root, '--component', 'Web'],
+    { input: JSON.stringify(body), encoding: 'utf8' }, 'publish');
+  const unowned = {
+    'a heading at another level': doc(heading(3, 'Run state (Web)'), block),
+    'a trailing space': doc(heading(2, 'Run state (Web) '), block),
+    'no heading': doc(block),
+    'after a level-1 heading': doc(heading(2, 'Run state (API)'), heading(1, 'After'), block),
+  };
+  for (const [label, body] of Object.entries(unowned)) {
+    const read = published(body, '--component', 'Web');
+    assert.deepStrictEqual([read.status, read.stdout], [0, 'none\n'], label);
+    assert.match(read.stderr, note, label);
+    const written = publish(body);
+    assert.strictEqual(written.status, 0, written.stderr);
+    assert.match(written.stderr, note, label);
+    assert.deepStrictEqual(JSON.parse(written.stdout), doc(...body.content, head, block), label);
+  }
+  for (const body of [doc(heading(2, 'Run state (API)'), heading(3, 'Log'), block), doc(head, block), doc(code('npm i'))]) {
+    assert.doesNotMatch(published(body, '--component', 'Web').stderr + publish(body).stderr, note);
+  }
+});
+
 test('published prints the stage, the step, and the anchor of a Markdown and an ADF body, and `none` where no run state stands.', () => {
   const root = adfRun('adf-facts');
   const both = () => [ok(call(['publish', '--root', root], '# Anchor\n')), publishAdf(root, doc(...around()))];

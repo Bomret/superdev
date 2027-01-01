@@ -64,7 +64,8 @@ const publishText = (root) => markdownSection(markedText(readLines(root)));
 // published state takes one.
 
 // The anchor body `raw`, Markdown or an ADF document, told apart by content. `component` names the caller's section of an ADF
-// document (INV-0287). A Markdown body holds one run state, so a component is refused there.
+// document (INV-0287). A Markdown body holds one run state, so a component is refused there. Where the caller's section is absent
+// from a document, a run-state block that no section owns is named on stderr.
 function anchorBody(raw, verb, component) {
   if (component !== undefined && !component.trim()) fail(`${verb}: --component needs a component name`);
   const doc = adfOrMarkdown(raw, verb);
@@ -73,6 +74,7 @@ function anchorBody(raw, verb, component) {
     return { markdown: true, present: hasRunState(raw), others: [], payload: () => extractRunState(raw), publish: (text) => merge(raw, markdownSection(text)) };
   }
   const section = runStateSection(doc, component, isMarker);
+  if (!section.present && section.unowned) process.stderr.write(`${verb}: the body holds a run-state block that no run-state section owns\n`);
   return {
     present: section.present,
     others: section.others,

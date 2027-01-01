@@ -246,6 +246,8 @@ edits of `dod-line` and `dod-sync`. Hand the verb the whole body as the store re
   repository's own section alone. A Markdown body takes no component.
 - **Other repositories' sections alone** → the verb names them on stderr and goes on as with a body that holds no run
   state.
+- **A run-state block under no run-state heading**, on a body without this repository's own section → the verb says so on
+  stderr. The block is no run state, and the result is that of a body without it.
 
 **The published stage.** Applies to every step that reads the stage, the step, or the anchor reference off an anchor's body,
 on every store. Write the body to a `mktemp` file, `<anchor-body-file>`, from the store's own `## Run state` read call or
