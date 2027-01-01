@@ -232,7 +232,6 @@ command (the gate)`). The command is a leading acceptance criterion of exactly o
 **reproduction slice**.
 
 - **A slice that reproduces several defects** → it leads with one command for each.
-- **A slice that repairs a defect another slice reproduces** → it repeats no command for that defect.
 - **A defect nobody can reproduce yet** → building its command is the work of its reproduction slice. The leading
   criterion then states that a command reproduces the defect, and counts as the defect's command.
 - **An append** → an existing reproduction counts only for its own defect.
