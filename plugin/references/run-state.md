@@ -182,8 +182,7 @@ doc-writer, and every other run dispatches it. Either way the doc-reader gets th
 range. A scope that changes only test paths gets no doc pass. **The owed doc pass** below overrides both.
 
 **The owed doc pass.** Applies to `**Docs owed:**`. The scope review adds a reason where its commits need a doc pass
-(`review-scope-mode.md`'s **The owed doc pass**). While one stands, `/superdev:document` dispatches the doc-writer, and
-`/superdev:submit-pr` and `/superdev:ship` refuse.
+(`review-scope-mode.md`'s **The owed doc pass**).
 
 - `docs owe` reads one reason on stdin, one line. It stores a repeated reason once, and refuses an empty one.
 - `docs owed` prints one reason per line, or `none`, with no trace record, no digest seal, and no run lock. A ledger it
