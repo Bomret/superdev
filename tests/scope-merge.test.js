@@ -639,7 +639,7 @@ test('each seed\'s check-status section holds one script whose output `scope.js 
   const sha = git(fixture(), 'rev-parse', 'HEAD');
   const stubs = {
     github: ['gh', 'case "$*" in *check-runs*) printf "lint\\tsuccess\\tu\\n" ;; *) printf "build\\tsuccess\\tu\\n" ;; esac'],
-    forgejo: ['tea', 'echo "HTTP/1.1 200 OK" >&2\necho \'{"statuses":[{"context":"lint","status":"success","target_url":"u"},{"context":"build","status":"success","target_url":"u"}]}\''],
+    forgejo: ['tea', 'echo "HTTP/1.1 200 OK" >&2\ncase "$*" in *"page=1&"*) echo \'{"statuses":[{"context":"lint","status":"success","target_url":"u"},{"context":"build","status":"success","target_url":"u"}]}\' ;; *) echo \'{"statuses":null}\' ;; esac'],
   };
   for (const [host, [name, body]] of Object.entries(stubs)) {
     const text = fs.readFileSync(path.join(__dirname, '..', 'plugin', 'references', `code-management-${host}.md`), 'utf8');
@@ -654,6 +654,27 @@ test('each seed\'s check-status section holds one script whose output `scope.js 
     assert.ok(judged.ok, judged.err);
     assert.match(judged.out, /^ci: green /, host);
   }
+});
+
+function forgejoCheckStatus() {
+  const text = fs.readFileSync(path.join(__dirname, '..', 'plugin', 'references', 'code-management-forgejo.md'), 'utf8');
+  return /^## Check status\n[\s\S]*?^```sh\n([\s\S]*?)^```$/m.exec(text)[1].replaceAll('<login>', 'l').replaceAll('<owner>/<repo>', 'o/r').replaceAll('<sha>', 'a'.repeat(40));
+}
+const page = (...names) => JSON.stringify({ statuses: names.length ? names.map((context) => ({ context, status: 'success', target_url: 'u' })) : null });
+
+// The host clamps `limit` to its own page cap, so a short page is no last page.
+test('the Forgejo check-status script reads past a page shorter than its limit, until an empty page', () => {
+  const script = forgejoCheckStatus();
+  const r = withStub(script, 'tea', `echo "HTTP/1.1 200 OK" >&2\ncase "$*" in *"page=1&"*) echo '${page('a', 'b')}' ;; *"page=2&"*) echo '${page('c')}' ;; *) echo '${page()}' ;; esac`, []);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(r.stdout, 'a\tsuccess\tu\nb\tsuccess\tu\nc\tsuccess\tu\n');
+});
+
+// Every page past the empty body ends the loop, so a script that reads on exits 0 instead of running without end.
+test('the Forgejo check-status script fails the read on an empty body, and prints no line', () => {
+  const r = withStub(forgejoCheckStatus(), 'tea', `echo "HTTP/1.1 200 OK" >&2\ncase "$*" in *"page=1&"*) echo '${page('a')}' ;; *"page=2&"*) : ;; *) echo '${page()}' ;; esac`, []);
+  assert.notStrictEqual(r.status, 0, r.stdout);
+  assert.strictEqual(r.stdout, '');
 });
 
 test('a refusal naming a remote that is a URL with a login prints <remote> and no login', () => {
