@@ -210,7 +210,7 @@ module.exports = [
     id: 'no-offer-start',
     ok: 'no shipped file names `start_session` or the offer marker line (ADR 0253)',
     run: scanNoOfferStart,
-    format: (g) => `${g.source}:${g.line} names \`start_session\` or the offer marker line — superdev starts no session and makes no offer (ADR 0253)`,
+    format: (g) => `plugin/${g.source}:${g.line} names \`start_session\` or the offer marker line — superdev starts no session and makes no offer (ADR 0253)`,
   },
   {
     id: 'retired-scope-terms',
@@ -252,7 +252,7 @@ module.exports = [
     id: 'no-base-branch-commit',
     ok: 'no shipped prose instructs a commit, a push, or a merge to the base branch, other than ship-step\'s `scope.js merge` and setup\'s push offer (INV-0001, ADR 0282)',
     run: scanNoBaseBranchCommit,
-    format: (g) => `${g.source}:${g.line} instructs a commit, a push, or a merge to the base branch — no superdev command reaches the base branch that way (INV-0001, docs/invariants.md)`,
+    format: (g) => `plugin/${g.source}:${g.line} instructs a commit, a push, or a merge to the base branch — no superdev command reaches the base branch that way (INV-0001, docs/invariants.md)`,
   },
   {
     id: 'conflict-conclusion-no-commit',
