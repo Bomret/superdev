@@ -138,7 +138,7 @@ function verbStatus(cwd) {
   function pushRecords(scope, lines) {
     const revision = getHeader(lines, 'Revision');
     if (revision) note(scope, 'plan revision', `begun ${visible(revision)}, not finished: /superdev:plan, Revise`);
-    for (const [label, header] of [['degraded', 'Degraded'], ['unresolved', 'Unresolved'], ['deferred', 'Deferred'], ['related', 'Related'], ['minors', 'Minors']]) {
+    for (const [label, header] of [['degraded', 'Degraded'], ['unresolved', 'Unresolved'], ['deferred', 'Deferred'], ['related', 'Related'], ['minors', 'Minors'], ['docs owed', 'Docs owed']]) {
       const bullets = readBullets(lines, header);
       if (bullets.length) note(scope, label, bullets.join(', '));
     }
@@ -167,7 +167,7 @@ function verbStatus(cwd) {
       // A shipped or closed scope is finished with. `closed` is where `hooks/scope-prune.js` reaps its
       // run root once the TTL elapses (ADR 0106); a `shipped` one waits for
       // `/superdev:wrap-up` to close it. Neither is work in flight: a shipped scope's row carries no tally
-      // and no blocked list, and a closed scope gets no row at all. Its degrade record, unresolved-defect record, deferred-finding record, Minor queue,
+      // and no blocked list, and a closed scope gets no row at all. Its degrade record, unresolved-defect record, deferred-finding record, Minor queue, owed doc pass,
       // and staged-page notes are the deliberate exceptions: a degraded pass is otherwise recorded only in
       // the pull-request body, which the same prune outlives it by (scope-findings `## Degraded passes`); an
       // unresolved defect the same way (scope-findings `## Unresolved defects`); a deferred finding likewise,

@@ -190,6 +190,7 @@ test-only skip applies, as `document-procedure.md`'s **The owed doc pass** state
   cannot read is refused, and the caller reads the refusal as owed.
 - `docs settle` removes every reason, once a doc pass has run. `docs clear` leaves them.
 - `publish` carries the line in the snapshot, and `adopt` restores it.
+- `status` prints the reasons as a `docs owed` note.
 
 **The PR record's reader.** Applies to `/superdev:ship` finding the pull request. Ship reads `**PR:**` back rather than
 looking the pull request up by head branch. The head-branch lookup stays only as a fallback for a `submitted` ledger

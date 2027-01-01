@@ -280,8 +280,8 @@ ledger stage reads `shipped` prints a row with no slice count and no tally, and 
 ledger stage reads `closed` prints no row. When every run root is closed and carries no note, `status` prints
 `No open superdev runs in this repo.`
 `hooks/scope-prune.js` (ADR 0007) is about to reap that run root, so per-slice detail is no longer
-work in flight. Its `**Degraded:**` line, its `**Unresolved:**` line, its `**Deferred:**` line, its `**Related:**` line, its `**Minors:**` line, and its
-staged-page notes still print, because each is otherwise recorded nowhere else. `deferred add`
+work in flight. Its `**Degraded:**` line, its `**Unresolved:**` line, its `**Deferred:**` line, its `**Related:**` line, its `**Minors:**` line, its
+`**Docs owed:**` line, and its staged-page notes still print, because each is otherwise recorded nowhere else. `deferred add`
 carries no `clear` counterpart: a defect stops being true once a run re-verifies the scope green, while
 unplanned work stays unplanned until somebody plans it (ADR 0035). `deferred resolve` removes one finding
 the same run fixed after all (ADR 0121). It matches the bullet text as **Local paths** states, removes every matching bullet,
