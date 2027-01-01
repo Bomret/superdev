@@ -1,3 +1,17 @@
+# [0.155.0](https://github.com/Bomret/superdev/compare/v0.154.0...v0.155.0) (2027-01-01)
+
+
+### Bug Fixes
+
+* **inline-run:** say when an inline run's pull request opens ([91fb88d](https://github.com/Bomret/superdev/commit/91fb88d87d393104a5b75b40d4a01e9f35509fa7)), closes [#1252](https://github.com/Bomret/superdev/issues/1252)
+* **status:** show why a run still owes a doc pass ([#1260](https://github.com/Bomret/superdev/issues/1260)) ([99d2e9e](https://github.com/Bomret/superdev/commit/99d2e9e13b26077b5e82d3dbd91006ecc25d4d6f))
+
+
+### Features
+
+* **inline-run:** close finished inline work through the chain ([#1252](https://github.com/Bomret/superdev/issues/1252)) ([af5e8ea](https://github.com/Bomret/superdev/commit/af5e8eafb3c8831cf577d7f7dad43821bd66acbd))
+* **small-change-review:** give a small change one review pass ([#1254](https://github.com/Bomret/superdev/issues/1254)) ([c6aa94b](https://github.com/Bomret/superdev/commit/c6aa94b1474d133bd99019ac2f98383befef1507)), closes [#1255](https://github.com/Bomret/superdev/issues/1255) [#1256](https://github.com/Bomret/superdev/issues/1256) [#1257](https://github.com/Bomret/superdev/issues/1257)
+
 # [0.154.0](https://github.com/Bomret/superdev/compare/v0.153.1...v0.154.0) (2027-01-01)
 
 
