@@ -8,7 +8,7 @@
 // beside the news. `over`: the published run is `shipped` or `closed`. `moved`: the state names another anchor than this ledger and
 // `--anchor`, the record the body was read from, so the caller reads that one. `unknown`: the remote, git, or the published state gave
 // no answer. The indented lines name the stages, the local work, and the remote's branches. An anchor with no published state
-// prints nothing. On a run published `shipped`, a local tip the remote base holds by content is no work of this machine, and a
+// prints nothing on stdout. On a run published `shipped`, a local tip the remote base holds by content is no work of this machine, and a
 // signal-ended read of that base is `unknown`. The newest base commit that holds the tip must also hold the change each
 // commit of the branch makes up to it, and the change since a tip confirmed on record (`holdsEveryChange`). That takes git
 // 2.40 where the branch has more than one commit past base or a confirmed tip: an older git holds nothing this way. With no
@@ -51,7 +51,7 @@ const { verbFetchRun, listed, listRun, runBranches, fetchTips, MOVE_BOUND } = re
 const { clearPending, isPending } = require('./fetch-pending.js');
 const { localSlices } = require('./slice-branches.js');
 const { knownTips, confirmedTips } = require('./push-record.js');
-const { anchorBody, readPublished, writeAdopted } = require('./run-state.js');
+const { readAnchorBody, readPublished, writeAdopted } = require('./run-state.js');
 const { historyOf, compareHistories, otherPlan, finishedCount, reopenedSince } = require('./revision-history.js');
 const { readRecord } = require('./revision-record.js');
 const { wroteNothing, takesRevision, carryStanding } = require('./revision.js');
@@ -60,7 +60,9 @@ const { checkRun } = require('./run-check.js');
 const { withRunLock, writeSealed } = require('./run-digest.js');
 const { appendTrace } = require('./trace-log.js');
 const { mergeDod } = require('./dod-merge.js');
-const { dodCriterionLines } = require('./dod-line.js');
+const { dodCriterionLines, adfDodLines, DOD_LINE_RE } = require('./dod-line.js');
+const { readCriterionLine, foreignTo } = require('./dod-compare.js');
+const { adfOrMarkdown } = require('./adf-paragraph.js');
 const { STORE_REF_RE } = require('./dod-tags.js');
 const { checkDodWritten } = require('./dod-gate.js');
 
@@ -272,9 +274,19 @@ function keepLedger(root, stage) {
   }
 }
 
-// Replaces the run's records with the published ones and returns the path of the kept ledger. `judged` is the ledger the
+// The criterion lines of the anchor body `raw`, Markdown or an ADF document. With `component`, the repository's own ones alone: the
+// slice table of one of `ledgers` names the slice of its tag.
+function anchorCriteria(raw, component, ledgers) {
+  const doc = adfOrMarkdown(raw, 'follow');
+  const lines = doc ? adfDodLines(doc).map((l) => l.text).filter((l) => DOD_LINE_RE.test(l)) : dodCriterionLines(raw, 'anchor body', 'read');
+  if (component === undefined) return lines;
+  const foreign = foreignTo(new Set(ledgers.flatMap((ledger) => tableRowIndexes(ledger).flatMap((i) => splitRow(ledger[i]).slice(0, 2)))));
+  return lines.filter((l) => !foreign(readCriterionLine(l, component)));
+}
+
+// Replaces the run's records with the published ones and the verdicts of the anchor's lines `criteria`, and returns the path of the kept ledger. `judged` is the ledger the
 // verdict was made on: another writer's change since then refuses.
-function adoptPublished(root, judged, { stage, lines }, raw) {
+function adoptPublished(root, judged, { stage, lines }, criteria) {
   const shipped = stage === 'shipped';
   if (!shipped && STAGES.indexOf(stage) > STAGES.indexOf('planned')) checkDodWritten(root);
   return withRunLock(root, () => {
@@ -291,7 +303,7 @@ function adoptPublished(root, judged, { stage, lines }, raw) {
     // Where a revision this machine did not know opened a criterion again, a verdict the anchor lacks ends here too. Every other
     // one stays, because it may not have reached the anchor yet. The criteria stay the file's, because the anchor can hold the
     // lines of other repositories.
-    if (dod !== null) writeSealed(root, 'dod.md', 'dod', mergeDod(dod, dodCriterionLines(raw, 'anchor body', 'read').join('\n'), { reopened: reopenedSince(mine, theirs) }).text);
+    if (dod !== null) writeSealed(root, 'dod.md', 'dod', mergeDod(dod, criteria.join('\n'), { reopened: reopenedSince(mine, theirs) }).text);
     // An older history that is followed at all lacks only a revision that stands here and wrote nothing. It stays unfinished.
     writeAdopted(root, compareHistories(mine, theirs) === 'earlier' && takesRevision(stage) ? carryStanding(lines, judged) : lines, shipped);
     return kept;
@@ -366,14 +378,15 @@ function verbFollow(cwd, args, raw) {
   if (session !== undefined && !SESSION_ID_RE.test(session)) fail(`follow: --session "${session}" is not a session id`);
   const anchor = takeOption(args, '--anchor', 'follow: ');
   if (anchor === undefined) fail('follow needs --anchor <reference>, the record the body was read from');
+  const component = takeOption(args, '--component', 'follow: ');
   const { root: given, remote, base } = parseArgs(args, 'follow', ['--root', '--remote']);
   if (base !== undefined) fail('follow: unrecognized argument "--base"');
   const root = path.resolve(cwd, given);
+  const body = readAnchorBody(raw, 'follow', component);
   const scope = path.basename(root);
   if (!SLUG_RE.test(scope)) fail(`follow: the run root's name "${visible(scope)}" is no scope name`);
   const ledger = readLines(root);
   if (getHeader(ledger, 'Stage') === 'shipped') clearPending(root);
-  const body = anchorBody(raw, 'follow');
   if (!body.present) return;
   const verdict = judge(cwd, root, remote, anchor, ledger, body);
   const { word, stage, tips, judged, published } = verdict;
@@ -382,7 +395,7 @@ function verbFollow(cwd, args, raw) {
   const holder = takeover ? null : otherHolder(root, session);
   if (holder) return show({ word: 'held', stage: `${Math.round(holder.age / 60000)}m ${printable(holder.text)}`, details: verdict.details });
   checkRun(root);
-  const kept = adoptPublished(root, ledger, published, raw);
+  const kept = adoptPublished(root, ledger, published, anchorCriteria(raw, component, [ledger, published.lines]));
   console.log(`followed ${stage}\n  kept ${visible(kept)}`);
   if (word === 'behind' && replaceBranches(cwd, root, scope, tips, judged)) verbFetchRun(cwd, ['--root', root, '--remote', remote]);
 }

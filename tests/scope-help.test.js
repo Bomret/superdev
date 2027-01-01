@@ -179,11 +179,13 @@ test('A `-h` / `--help` that is a flag\'s value or a bullet\'s text is data, not
   assert.ok(res.stdout.includes('usage: node scope.js'), 'degraded --help still prints usage');
 });
 
-test('The help of `publish`, `adopt`, and `published` names the ADF input and `--component`.', () => {
+test('The help of each verb that reads the published run state names the ADF input and `--component`.', () => {
   const { helpText } = require('../plugin/lib/usage.js');
-  for (const verb of ['publish', 'adopt', 'published']) {
-    const entry = helpText(verb).split('\n').slice(2).join('\n');
-    assert.match(entry, new RegExp(`^ {2}${verb} .*\\[--component <name>\\]`, 'm'));
-    assert.match(entry, /ADF document/);
+  for (const words of ['publish', 'adopt', 'published', 'follow', 'dod-merge', 'dod-line', 'dod-sync', 'revise replace', 'revise published']) {
+    const entry = helpText(...words.split(' ')).split('\n').slice(2).join('\n');
+    assert.match(entry, new RegExp(`^ {2}${words} [^]*--component <name>\\]`, 'm'));
+    assert.match(entry, /ADF document/, words);
   }
+  assert.match(helpText('publish'), /\[--history-file <path>\]/);
+  assert.match(helpText('dod-line'), /--adf[^]*--component alone names/);
 });

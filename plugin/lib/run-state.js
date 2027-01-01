@@ -12,6 +12,7 @@ const { headingKeyOf, maskFencedLines, merge } = require('./md-sections.js');
 const { validateLabel, STEPS } = require('./ledger-lifecycle.js');
 const { checkDocsValue, checkPrValue, checkDeployValue } = require('./ledger-records.js');
 const { checkDodWritten } = require('./dod-gate.js');
+const { readOptionFile } = require('./dod-line.js');
 const { scopesDirFor } = require('./main-work-tree.js');
 const { SIDECAR, withRunLock, readSide, writeSide } = require('./run-digest.js');
 const { readRunTrace, TRACE_FILE } = require('./trace-log.js');
@@ -65,6 +66,7 @@ const publishText = (root) => markdownSection(markedText(readLines(root)));
 // The anchor body `raw`, Markdown or an ADF document, told apart by content. `component` names the caller's section of an ADF
 // document (INV-0287). A Markdown body holds one run state, so a component is refused there.
 function anchorBody(raw, verb, component) {
+  if (component !== undefined && !component.trim()) fail(`${verb}: --component needs a component name`);
   const doc = adfOrMarkdown(raw, verb);
   if (!doc) {
     if (component !== undefined) fail(`${verb}: --component names a section of an ADF document, and the body on stdin is Markdown`);
@@ -86,6 +88,13 @@ function anchorBody(raw, verb, component) {
       return JSON.stringify(doc);
     },
   };
+}
+
+// `anchorBody` for a verb that goes on where the body holds only run states of other repositories: it names them on stderr.
+function readAnchorBody(raw, verb, component) {
+  const body = anchorBody(raw, verb, component);
+  if (!body.present && body.others.length) process.stderr.write(`${verb}: the body holds only ${body.others.join(', ')}\n`);
+  return body;
 }
 
 // The history of plan revisions the anchor body `body` shows for the run on `branch`. It is empty where the body holds no state of that
@@ -111,32 +120,54 @@ function newestHistory(verb, root, lines, body, unwritten) {
   }
 }
 
-// Takes `--component <name>` from `args`, the last option `verb` reads, and refuses a blank name and every argument left.
+// Takes `--component <name>` from `args`, the last option `verb` reads, and refuses every argument left.
 function takeComponent(args, verb) {
   const component = takeOption(args, '--component', `${verb}: `);
-  if (component !== undefined && !component.trim()) fail(`${verb}: --component needs a component name`);
   if (args.length) fail(`${verb}: unrecognized argument "${args[0]}"`);
   return component;
 }
 
 // Prints the anchor body `raw` with this run's state as its run-state section, the producer of the store's edit. An older state put
-// over a newer one would end the revision for every machine that reads the anchor, so `newestHistory` refuses it.
+// over a newer one would end the revision for every machine that reads the anchor, so `newestHistory` refuses it. `--history-file` holds
+// a second anchor body, the one a revision replaces with this one, whose history goes into the result too.
 function verbPublish(root, args, raw) {
+  const historyFile = takeOption(args, '--history-file', 'publish: ');
   const component = takeComponent(args, 'publish');
   const lines = readLines(root);
   const body = anchorBody(raw, 'publish', component);
-  newestHistory('publish', root, lines, body, 'nothing is published');
-  process.stdout.write(publishInto(lines, body));
+  const bodies = [body];
+  if (historyFile !== undefined) {
+    bodies.push(readAnchorBody(readOptionFile('--history-file', historyFile), 'publish --history-file', component));
+    noteDamage('publish --history-file', bodies[1]);
+  }
+  for (const b of bodies) newestHistory('publish', root, lines, b, 'nothing is published');
+  process.stdout.write(publishInto(lines, ...bodies));
   if (component === undefined && !body.present && body.others.length) process.stderr.write(`publish: the body held only ${body.others.join(', ')}\n`);
 }
 
-// The anchor `body`, printed with the ledger `lines` as its run-state section.
-const publishInto = (lines, body) => body.publish(markedText(lines, publishedHistory(body, getHeader(lines, 'Branch'))));
+// The anchor `body`, printed with the ledger `lines` as its run-state section. The text keeps the aborted revisions that it and the
+// bodies `more` show.
+function publishInto(lines, body, ...more) {
+  for (const b of more) carryAborted(lines, publishedHistory(b, getHeader(lines, 'Branch')));
+  return body.publish(markedText(lines, publishedHistory(body, getHeader(lines, 'Branch'))));
+}
+
+// Names on stderr why the run state of the anchor `body` is damaged, for a verb that goes on without it.
+function noteDamage(verb, body) {
+  if (!body.present) return;
+  try {
+    readPayload(body);
+  } catch (e) {
+    if (!e.isRefusal) throw e;
+    process.stderr.write(`${verb}: the published state cannot be read: ${printable(e.message)}\n`);
+  }
+}
 
 // Refuses `verb`, a write of verdicts onto the anchor `body` by the run at `root`, unless that run holds the anchor's newest plan. An
 // older run, and one whose revision is not finished, can hold the verdict of a criterion the revision opened again. A run root with
-// no ledger holds no plan, so it passes.
+// no ledger holds no plan, so it passes, and so does a damaged run state, whose damage goes to stderr.
 function checkVerdictWrite(verb, root, body) {
+  noteDamage(verb, body);
   if (!fs.existsSync(ledgerPath(root))) return;
   const lines = readLines(root);
   refuseUnderRevision(lines, verb);
@@ -144,14 +175,14 @@ function checkVerdictWrite(verb, root, body) {
 }
 
 // The same check for a caller that names no run root: the branch the body publishes names the run, which stands under the main
-// working tree of `cwd`. A body with no readable run state, and a run with no root here, pass.
+// working tree of `cwd`. A body with no readable run state, whose damage goes to stderr, and a run with no root here, pass.
 function checkTickedBody(verb, cwd, body) {
   let slug;
   try {
     slug = validateLabel(getHeader(body.payload(), 'Branch') || '').slug;
   } catch (e) {
     if (!e.isRefusal) throw e;
-    return;
+    return noteDamage(verb, body);
   }
   checkVerdictWrite(verb, path.join(scopesDirFor(cwd), slug), body);
 }
@@ -298,17 +329,9 @@ function readPublished(root, body) {
   return { stage, branch, lines: null };
 }
 
-// Prints the stage, the step, and the anchor reference the anchor body `raw` publishes, one line each, or `none` where it holds no
-// run state of the caller's. It names no run root, so it compares no branch. A closed run's payload skips the schema checks, as
+// The payload of the anchor `body` and its stage, or a refusal of a damaged one. A closed run's payload skips the schema checks, as
 // nothing adopts it.
-function verbPublished(args, raw) {
-  const component = takeComponent(args, 'published');
-  const body = anchorBody(raw, 'published', component);
-  if (!body.present && !(body.markdown && hasRunStateHeading(raw))) {
-    if (body.others.length) process.stderr.write(`published: the body holds only ${body.others.join(', ')}\n`);
-    console.log('none');
-    return;
-  }
+function readPayload(body) {
   const payload = body.payload();
   const stage = getHeader(payload, 'Stage');
   if (stage !== 'closed') {
@@ -316,6 +339,19 @@ function verbPublished(args, raw) {
     if (stage === null) fail(NO_STAGE);
     checkRecords(payload, slug);
   }
+  return { payload, stage };
+}
+
+// Prints the stage, the step, and the anchor reference the anchor body `raw` publishes, one line each, or `none` where it holds no
+// run state of the caller's. It names no run root, so it compares no branch.
+function verbPublished(args, raw) {
+  const component = takeComponent(args, 'published');
+  const body = readAnchorBody(raw, 'published', component);
+  if (!body.present && !(body.markdown && hasRunStateHeading(raw))) {
+    console.log('none');
+    return;
+  }
+  const { payload, stage } = readPayload(body);
   const reference = (getHeader(payload, 'Anchor') || '').split(/\s+/)[0];
   console.log([`stage: ${stage}`, `step: ${getHeader(payload, 'Step') || 'none'}`, `anchor: ${reference || 'none'}`].map(readBack).join('\n'));
 }
@@ -368,4 +404,4 @@ function writeAdopted(root, lines, shipped) {
   if (shipped) clearPending(root);
 }
 
-module.exports = { publishText, anchorBody, publishedHistory, newestHistory, publishInto, verbPublish, checkVerdictWrite, checkTickedBody, verbAdopt, verbPublished, readPublished, writeAdopted };
+module.exports = { publishText, readAnchorBody, publishedHistory, newestHistory, publishInto, verbPublish, checkVerdictWrite, checkTickedBody, verbAdopt, verbPublished, readPublished, writeAdopted };
