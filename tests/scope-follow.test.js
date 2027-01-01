@@ -1674,7 +1674,7 @@ test('ADF: an epic converted from its draft and published with the lone slice\'s
   assert.match(newer.stderr, /shows a plan revision/);
 });
 
-test('Each verb that reads the published state refuses JSON that is no ADF document, and a component beside a Markdown body unless it took one there before.', () => {
+test('Each verb that reads the published state refuses JSON that is no ADF document.', () => {
   const f = fixture();
   run(f.a, ['revise', 'begin', '--session', MAIN]);
   const file = path.join(f.copy, 'body');
@@ -1695,5 +1695,9 @@ test('Each verb that reads the published state refuses JSON that is no ADF docum
     const [status, out, err] = read(call(publish(f.b), WEB));
     assert.ok(status !== 0 && out === '' && /--component names a section of an ADF document, and the body is Markdown/.test(err), `${name}: ${status} ${out}${err}`);
   }
-  for (const write of [syncOn, tickOn]) assert.match(write(f.a, '{"errorMessages":["gone"]}').stderr, /no ADF document/);
+  for (const write of [syncOn, tickOn]) {
+    const r = write(f.a, '{"errorMessages":["gone"]}');
+    assert.deepStrictEqual([r.status, r.stdout], [1, ''], r.stderr);
+    assert.match(r.stderr, /no ADF document/);
+  }
 });
