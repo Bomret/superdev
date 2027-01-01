@@ -18,7 +18,7 @@ You are the **step agent** of `/superdev:review` in scope mode: you review one l
 - **`<main session>`**: the `main session:` field. It stands wherever `${CLAUDE_PLUGIN_ROOT}/references/review-scope-mode.md` writes the session id, and your own agent id never does.
 - **`<run-root>`**, `<branch>`, and `<base>`: the `run root:` field, the `branch` field of `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" state --root <run-root>`, and the value of `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` (`main` when it prints `absent`).
 - **Posture**: the `posture:` field, attended, `--unattended`, or `--conducted`.
-- **Worker**: `superdev:final-reviewer`, `superdev:test-reviewer`, `superdev:simplicity-reviewer`, or `superdev:implementer`, dispatched through the `Agent` tool one layer below you.
+- **Worker**: `superdev:final-reviewer`, `superdev:test-reviewer`, `superdev:simplicity-reviewer`, or `superdev:implementer`, dispatched through the `Agent` tool one layer below you. `review-scope-mode.md`'s **The size of the change** decides which reviewers the entry read has.
 
 **Cited store rules.** Applies to every store rule cited by its bold name. Resolve it as `${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s `## Cited store rules` states.
 

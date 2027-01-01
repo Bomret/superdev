@@ -5,13 +5,13 @@
   by Dietrich Gebert (https://github.com/DietrichGebert). Credit to its author.
 -->
 
-The over-engineering lens `simplicity-reviewer` applies to a whole scope's range, or to a scope's delta commits on a delta review, and `slice-reviewer` applies to a slice's range on its first review. The diff's best outcome is getting shorter.
+The over-engineering lens `simplicity-reviewer` applies to a whole scope's range, or to a scope's delta commits on a delta review, `slice-reviewer` applies to a slice's range on its first review, and the one `final-reviewer` of a small change applies beside its other checks. The diff's best outcome is getting shorter.
 
 ## Scope of the lens
 
 Applies to every dispatch.
 
-Flag unnecessary complexity and nothing else: correctness, security, and performance belong to a separate reviewer. Unnecessary complexity has no effect that `${CLAUDE_PLUGIN_ROOT}/references/review-checklist.md`'s `## The effect rule` names, so every cut is harmless by that rule. Obtain the diff with the `git diff <range>` the controller gives you, or read each commit the controller names with `git show <commit>`.
+This lens flags unnecessary complexity and nothing else: correctness, security, and performance belong to a separate reviewer, or to the other checks of a reader that also judges them. Unnecessary complexity has no effect that `${CLAUDE_PLUGIN_ROOT}/references/review-checklist.md`'s `## The effect rule` names, so every cut is harmless by that rule. Obtain the diff with the `git diff <range>` the controller gives you, or read each commit the controller names with `git show <commit>`.
 
 **Prose in the diff.** Applies to every prose hunk. Tag a rule nothing reaches `delete:`, a rule the diff states twice or restates where another file owns it `shrink:`, and a branch for a case that never occurs `yagni:`.
 
@@ -60,7 +60,7 @@ Examples:
 
 Applies to every dispatch.
 
-End with the metric line. The net counts every finding. Where there is nothing to cut, say `Lean already. Ship.` and stop.
+End the lens's findings with the metric line. The net counts every finding of the lens. Where there is nothing to cut, `Lean already. Ship.` stands in place of the findings and the metric line, and it is no verdict on anything but the cuts.
 
 - `net: -<N> lines possible.` where the findings remove at least as many lines as they add. A net of zero reads `net: -0 lines possible.`
 - `net: +<N> lines possible.` where a `shrink:` that wins clarity with more lines makes the findings add more lines than they remove.

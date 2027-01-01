@@ -19,6 +19,7 @@ Applies to a scope-mode `/superdev:review`. `${CLAUDE_PLUGIN_ROOT}/references/re
 
 **When it runs.** Applies once per invocation, when no blocking finding is open, no criterion stands broken outside an accepted one or a ceiling, no related item stands, and §4.2's **The second read** raised nothing.
 
+- **A one-reader review's own harmless findings** read `reported` already (§2's **The one reader's harmless findings**), so none of them counts as open below.
 - **The log's `batch` line reads `done`** → the run had its one batch. Set each open harmless finding `reported`, and name it once in the report.
 - **No open harmless finding, and the line does not read `open`** → run `scope.js findings batch none --root <run-root>`, `minors clear`, and go to §4.10.
 - **The line reads `open`** → **A batch that was interrupted**.
