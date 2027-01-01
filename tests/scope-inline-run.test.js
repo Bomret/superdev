@@ -161,6 +161,20 @@ test('The listing prints a new non-ASCII file under the name The content takes.'
 });
 
 
+test('A setup that dies right after the run opens holds the scope name until the stated undo clears it.', () => {
+  const f = fixture();
+  content(f);
+  const status = git(f.tree, 'status', '--porcelain');
+  assert.match(ok(open(f), 'open'), /^cut/);
+  const again = () => scope(f, ['open', 'fix/small', '--base', 'main', '--remote', 'origin', '--session', 's2']);
+  assert.doesNotMatch(again().stdout, /^(cut|reused)/, 'a later attempt is refused the name');
+  ok(sh(f.repo, commands('inline-run.md', '**The undo.**', f.values)), 'the undo');
+  assert.ok(!fs.existsSync(f.runRoot), 'no run root stays');
+  assert.strictEqual(git(f.repo, 'branch', '--list', 'fix/small'), '', 'no scope branch stays');
+  assert.strictEqual(git(f.tree, 'status', '--porcelain'), status, 'the inline worktree stays as it was');
+  assert.match(ok(again(), 'open after the undo'), /^cut/);
+});
+
 test('A refused commit keeps the changes staged, and the stated commit command lands the slice once the refusal is settled.', () => {
   const f = fixture();
   content(f);
