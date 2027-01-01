@@ -51,7 +51,7 @@ const { verbFetchRun, listed, listRun, runBranches, fetchTips, MOVE_BOUND } = re
 const { clearPending, isPending } = require('./fetch-pending.js');
 const { localSlices } = require('./slice-branches.js');
 const { knownTips, confirmedTips } = require('./push-record.js');
-const { hasRunState, readPublished, writeAdopted } = require('./run-state.js');
+const { anchorBody, readPublished, writeAdopted } = require('./run-state.js');
 const { historyOf, compareHistories, otherPlan, finishedCount, reopenedSince } = require('./revision-history.js');
 const { readRecord } = require('./revision-record.js');
 const { wroteNothing, takesRevision, carryStanding } = require('./revision.js');
@@ -274,7 +274,7 @@ function keepLedger(root, stage) {
 
 // Replaces the run's records with the published ones and returns the path of the kept ledger. `judged` is the ledger the
 // verdict was made on: another writer's change since then refuses.
-function adoptPublished(root, judged, { stage, lines }, body) {
+function adoptPublished(root, judged, { stage, lines }, raw) {
   const shipped = stage === 'shipped';
   if (!shipped && STAGES.indexOf(stage) > STAGES.indexOf('planned')) checkDodWritten(root);
   return withRunLock(root, () => {
@@ -291,7 +291,7 @@ function adoptPublished(root, judged, { stage, lines }, body) {
     // Where a revision this machine did not know opened a criterion again, a verdict the anchor lacks ends here too. Every other
     // one stays, because it may not have reached the anchor yet. The criteria stay the file's, because the anchor can hold the
     // lines of other repositories.
-    if (dod !== null) writeSealed(root, 'dod.md', 'dod', mergeDod(dod, dodCriterionLines(body, 'anchor body', 'read').join('\n'), { reopened: reopenedSince(mine, theirs) }).text);
+    if (dod !== null) writeSealed(root, 'dod.md', 'dod', mergeDod(dod, dodCriterionLines(raw, 'anchor body', 'read').join('\n'), { reopened: reopenedSince(mine, theirs) }).text);
     // An older history that is followed at all lacks only a revision that stands here and wrote nothing. It stays unfinished.
     writeAdopted(root, compareHistories(mine, theirs) === 'earlier' && takesRevision(stage) ? carryStanding(lines, judged) : lines, shipped);
     return kept;
@@ -358,7 +358,7 @@ function replaceBranches(cwd, root, scope, tips, judged) {
   return true;
 }
 
-function verbFollow(cwd, args, body) {
+function verbFollow(cwd, args, raw) {
   const flag = (name) => args.includes(name) && args.splice(args.indexOf(name), 1).length > 0;
   const apply = flag('--apply');
   const takeover = flag('--takeover');
@@ -373,7 +373,8 @@ function verbFollow(cwd, args, body) {
   if (!SLUG_RE.test(scope)) fail(`follow: the run root's name "${visible(scope)}" is no scope name`);
   const ledger = readLines(root);
   if (getHeader(ledger, 'Stage') === 'shipped') clearPending(root);
-  if (!hasRunState(body)) return;
+  const body = anchorBody(raw, 'follow');
+  if (!body.present) return;
   const verdict = judge(cwd, root, remote, anchor, ledger, body);
   const { word, stage, tips, judged, published } = verdict;
   if (!apply || !(word === 'behind' || (word === 'over' && stage === 'shipped'))) return show(verdict);
@@ -381,7 +382,7 @@ function verbFollow(cwd, args, body) {
   const holder = takeover ? null : otherHolder(root, session);
   if (holder) return show({ word: 'held', stage: `${Math.round(holder.age / 60000)}m ${printable(holder.text)}`, details: verdict.details });
   checkRun(root);
-  const kept = adoptPublished(root, ledger, published, body);
+  const kept = adoptPublished(root, ledger, published, raw);
   console.log(`followed ${stage}\n  kept ${visible(kept)}`);
   if (word === 'behind' && replaceBranches(cwd, root, scope, tips, judged)) verbFetchRun(cwd, ['--root', root, '--remote', remote]);
 }

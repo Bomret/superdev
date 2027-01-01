@@ -10,7 +10,7 @@ const { parseDodLineReadings, renderJudgedLine, collapseWhitespace, readOptionFi
 const { readCriterionLine, pairCriteria } = require('./dod-compare.js');
 const { fail, readPresent } = require('./refusal.js');
 const { takeOption } = require('./options.js');
-const { readPublished } = require('./run-state.js');
+const { anchorBody, readPublished } = require('./run-state.js');
 const { withRunLock, writeSealed } = require('./run-digest.js');
 
 // `base` decides the criteria, their order, and their tags. A base checklist line pairs first with the one line of
@@ -62,7 +62,7 @@ function mergeDod(base, other, { reopened = () => false, handedOver = () => fals
 function publishedLines(root, body) {
   if (body === undefined) return [];
   try {
-    return readPublished(root, body).lines || [];
+    return readPublished(root, anchorBody(body, 'dod-merge')).lines || [];
   } catch (e) {
     if (!e.isRefusal) throw e;
     return [];

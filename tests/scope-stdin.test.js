@@ -82,6 +82,7 @@ const cases = {
     [['related', 'resolve', '-', '--root', root], dated('piped related text') + '\n', () => assert.doesNotMatch(ledger(), /piped related text/)],
   ],
   publish: [[['publish', '--root', root], 'A piped anchor.\n\n## Run state\n\nold\n', () => assert.match(pipedOut, /^A piped anchor\.\n\n## Run state\n<!-- scope-run-state -->\n(?![^]*old)/, 'publish replaced the section of the piped body')]],
+  published: [[['published'], '## Run state\n<!-- scope-run-state -->\n**Stage:** closed\n<!-- /scope-run-state -->\n', () => assert.strictEqual(pipedOut, 'stage: closed\nstep: none\nanchor: none\n', 'published read the piped body')]],
   adopt: [], // filled below from publish's own output
   'dod-merge': [[['dod-merge', '--root', root], '- [ ] a piped criterion\n', () => assert.match(fs.readFileSync(path.join(root, 'dod.md'), 'utf8'), /a piped criterion/)]],
   'dod-line': [],

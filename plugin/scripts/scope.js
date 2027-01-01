@@ -466,14 +466,18 @@ function run(argv, cwd, stdinJson) {
       break;
     case 'publish': {
       const root = takeRoot(args);
-      libRunState().verbPublish(root, stdinJson);
+      libRunState().verbPublish(root, args, stdinJson);
       break;
     }
     case 'adopt': {
       const root = takeRoot(args);
-      libRunState().verbAdopt(root, stdinJson, args.includes('--shipped'));
+      libRunState().verbAdopt(root, args, stdinJson);
       break;
     }
+    // No --root: published reads three facts of the run state an anchor body on stdin carries, no ledger, no store call (ADR 0368).
+    case 'published':
+      libRunState().verbPublished(args, stdinJson);
+      break;
     case 'trace':
       verbTrace(takeRoot(args), args);
       break;
@@ -790,7 +794,7 @@ const isConductStdinInvocation = (argv) => {
 };
 
 // The verbs `run()` hands the whole stdin text to. `needsStdin` in `main()` names their forms that read no stdin, and every further call that reads it.
-const STDIN_VERBS = ['init', 'publish', 'adopt', 'follow', 'dod-line', 'dod-tags', 'dod-check', 'dod-own', 'dod', 'dod-merge', 'ci', 'section', 'route', 'dod-sync', 'body-section', 'adf'];
+const STDIN_VERBS = ['init', 'publish', 'adopt', 'published', 'follow', 'dod-line', 'dod-tags', 'dod-check', 'dod-own', 'dod', 'dod-merge', 'ci', 'section', 'route', 'dod-sync', 'body-section', 'adf'];
 
 function main() {
   const argv = process.argv.slice(2);

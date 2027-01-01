@@ -178,3 +178,12 @@ test('A `-h` / `--help` that is a flag\'s value or a bullet\'s text is data, not
   assertSpawnDecided(res, 'degraded --help');
   assert.ok(res.stdout.includes('usage: node scope.js'), 'degraded --help still prints usage');
 });
+
+test('The help of `publish`, `adopt`, and `published` names the ADF input and `--component`.', () => {
+  const { helpText } = require('../plugin/lib/usage.js');
+  for (const verb of ['publish', 'adopt', 'published']) {
+    const entry = helpText(verb).split('\n').slice(2).join('\n');
+    assert.match(entry, new RegExp(`^ {2}${verb} .*\\[--component <name>\\]`, 'm'));
+    assert.match(entry, /ADF document/);
+  }
+});

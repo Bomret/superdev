@@ -1,6 +1,6 @@
 'use strict';
 
-// run-state.js: the anchor's published snapshot of a ledger, rendered by `publish` and read back by `adopt` (ADR 0042).
+// run-state.js: the anchor's published snapshot of a ledger, rendered by `publish` and read back by `adopt` (ADR 0042, ADR 0368).
 
 const fs = require('fs');
 const path = require('path');
@@ -8,7 +8,7 @@ const { fail } = require('./refusal.js');
 const { checkSliceId, SLICE_STATUSES, STAGES, APPENDED_HEADERS, headerRe, ledgerPath, readLines, splitLines, writeLines, getHeader, readBullets, refuseUnderRevision, tableRowIndexes, splitRow } = require('./ledger.js');
 const { historyOf, compareHistories, otherPlan, carryAborted } = require('./revision-history.js');
 const { readRecord } = require('./revision-record.js');
-const { maskFencedLines, merge } = require('./md-sections.js');
+const { headingKeyOf, maskFencedLines, merge } = require('./md-sections.js');
 const { validateLabel, STEPS } = require('./ledger-lifecycle.js');
 const { checkDocsValue, checkPrValue, checkDeployValue } = require('./ledger-records.js');
 const { checkDodWritten } = require('./dod-gate.js');
@@ -18,7 +18,10 @@ const { readRunTrace, TRACE_FILE } = require('./trace-log.js');
 const { checkPrototypeRecord } = require('./prototype-branch.js');
 const { moveAside, setAside } = require('./review-log.js');
 const { recordPending, clearPending } = require('./fetch-pending.js');
-const { printable } = require('./printable.js');
+const { printable, readBack } = require('./printable.js');
+const { takeOption, takeSwitch } = require('./options.js');
+const { adfOrMarkdown } = require('./adf-paragraph.js');
+const { runStateSection } = require('./adf-run-state.js');
 
 // scope.js performs no store I/O here — slice-store I/O stays in-agent (ADR 0022). `publish`
 // renders the ledger as a single `## Run state` section of the anchor body it is given; `adopt` reverses that,
@@ -38,23 +41,58 @@ const { printable } = require('./printable.js');
 const RUN_STATE_OPEN = '<!-- scope-run-state -->';
 const RUN_STATE_CLOSE = '<!-- /scope-run-state -->';
 
-// The ledger rendered as a `## Run state` section: its `# Ledger — <slug>` title line dropped,
+const isMarker = (line) => [RUN_STATE_OPEN, RUN_STATE_CLOSE].includes(line.trim());
+
+// The ledger as the payload with its two markers: its `# Ledger — <slug>` title line dropped,
 // every other byte — including the blank line that followed the title and the trailing blank line
 // writeLines leaves — wrapped unchanged between the two markers. `published` is the history of plan revisions the anchor shows,
 // whose aborted revisions the text keeps (`carryAborted`).
-function sectionOf(ledger, published = []) {
+function markedText(ledger, published = []) {
   const lines = carryAborted(ledger, published);
-  return ['## Run state', RUN_STATE_OPEN, ...lines.slice(1), RUN_STATE_CLOSE].join('\n');
+  return [RUN_STATE_OPEN, ...lines.slice(1), RUN_STATE_CLOSE].join('\n');
 }
 
-// The same section of the run at `root`, with no history to keep.
-const publishText = (root) => sectionOf(readLines(root));
+const markdownSection = (text) => `## Run state\n${text}`;
 
-// The history of plan revisions the anchor `body` shows for the run on `branch`. It is empty where the body holds no state of that
+// The Markdown section of the run at `root`, with no history to keep.
+const publishText = (root) => markdownSection(markedText(readLines(root)));
+
+// --- an anchor body (domain shape): `markdown`, its form; `present`, whether it holds a run state of the caller's; `others`, the
+// quoted names of the run states of other repositories; `payload()`, the ledger lines between the markers, or a refusal; and
+// `publish(text)`, the whole body with `text`, a payload with its markers, as its run state. Every reader and writer of the
+// published state takes one.
+
+// The anchor body `raw`, Markdown or an ADF document, told apart by content. `component` names the caller's section of an ADF
+// document (INV-0287). A Markdown body holds one run state, so a component is refused there.
+function anchorBody(raw, verb, component) {
+  const doc = adfOrMarkdown(raw, verb);
+  if (!doc) {
+    if (component !== undefined) fail(`${verb}: --component names a section of an ADF document, and the body on stdin is Markdown`);
+    return { markdown: true, present: hasRunState(raw), others: [], payload: () => extractRunState(raw), publish: (text) => merge(raw, markdownSection(text)) };
+  }
+  const section = runStateSection(doc, component, isMarker);
+  return {
+    present: section.present,
+    others: section.others,
+    payload() {
+      const lines = splitLines(section.text());
+      const payload = payloadBetween(lines, lines);
+      const closes = lines.filter((line) => line.trim() === RUN_STATE_CLOSE).length;
+      if (closes > 1) fail(`anchor body carries "${RUN_STATE_CLOSE}" ${closes} times — where the run state ends cannot be resolved`);
+      return payload;
+    },
+    publish(text) {
+      section.replace(text);
+      return JSON.stringify(doc);
+    },
+  };
+}
+
+// The history of plan revisions the anchor body `body` shows for the run on `branch`. It is empty where the body holds no state of that
 // run, a closed run's, or one that no adopt and no follow can read, so a publish puts a damaged section right.
 function publishedHistory(body, branch) {
   try {
-    const payload = extractRunState(body);
+    const payload = body.payload();
     return getHeader(payload, 'Stage') === 'closed' || getHeader(payload, 'Branch') !== branch ? [] : historyOf(payload);
   } catch (e) {
     if (!e.isRefusal) throw e;
@@ -73,16 +111,27 @@ function newestHistory(verb, root, lines, body, unwritten) {
   }
 }
 
-// Prints the anchor `body` with this run's state as its `## Run state` section, the producer of the store's edit. An older state put
-// over a newer one would end the revision for every machine that reads the anchor, so `newestHistory` refuses it.
-function verbPublish(root, body) {
-  const lines = readLines(root);
-  newestHistory('publish', root, lines, body, 'nothing is published');
-  process.stdout.write(publishInto(lines, body));
+// Takes `--component <name>` from `args`, the last option `verb` reads, and refuses a blank name and every argument left.
+function takeComponent(args, verb) {
+  const component = takeOption(args, '--component', `${verb}: `);
+  if (component !== undefined && !component.trim()) fail(`${verb}: --component needs a component name`);
+  if (args.length) fail(`${verb}: unrecognized argument "${args[0]}"`);
+  return component;
 }
 
-// The anchor `body` with the ledger `lines` as its `## Run state` section.
-const publishInto = (lines, body) => merge(body, sectionOf(lines, publishedHistory(body, getHeader(lines, 'Branch'))));
+// Prints the anchor body `raw` with this run's state as its run-state section, the producer of the store's edit. An older state put
+// over a newer one would end the revision for every machine that reads the anchor, so `newestHistory` refuses it.
+function verbPublish(root, args, raw) {
+  const component = takeComponent(args, 'publish');
+  const lines = readLines(root);
+  const body = anchorBody(raw, 'publish', component);
+  newestHistory('publish', root, lines, body, 'nothing is published');
+  process.stdout.write(publishInto(lines, body));
+  if (component === undefined && !body.present && body.others.length) process.stderr.write(`publish: the body held only ${body.others.join(', ')}\n`);
+}
+
+// The anchor `body`, printed with the ledger `lines` as its run-state section.
+const publishInto = (lines, body) => body.publish(markedText(lines, publishedHistory(body, getHeader(lines, 'Branch'))));
 
 // Refuses `verb`, a write of verdicts onto the anchor `body` by the run at `root`, unless that run holds the anchor's newest plan. An
 // older run, and one whose revision is not finished, can hold the verdict of a criterion the revision opened again. A run root with
@@ -99,7 +148,7 @@ function checkVerdictWrite(verb, root, body) {
 function checkTickedBody(verb, cwd, body) {
   let slug;
   try {
-    slug = validateLabel(getHeader(extractRunState(body), 'Branch') || '').slug;
+    slug = validateLabel(getHeader(body.payload(), 'Branch') || '').slug;
   } catch (e) {
     if (!e.isRefusal) throw e;
     return;
@@ -107,7 +156,7 @@ function checkTickedBody(verb, cwd, body) {
   checkVerdictWrite(verb, path.join(scopesDirFor(cwd), slug), body);
 }
 
-// The payload between the two markers, out of a whole anchor body. Only the markers bound it —
+// The payload between the two markers, out of a whole Markdown anchor body. Only the markers bound it —
 // heading structure, and what the payload's own content looks like, play no part. The marker scan
 // runs on maskFencedLines()'s output, so a marker shown inside a fenced illustrative example (an
 // HTML comment renders invisibly, so a fence is the only way to show one to a human at all — a
@@ -120,7 +169,11 @@ function checkTickedBody(verb, cwd, body) {
 // resolved), when the closing marker is missing, or when no closing marker follows the opening one.
 function extractRunState(body) {
   const lines = splitLines(body);
-  const masked = maskFencedLines(lines, 'anchor body', 'adopted');
+  return payloadBetween(lines, maskFencedLines(lines, 'anchor body', 'adopted'));
+}
+
+// The lines of `lines` between the two markers, which the scan looks for in `masked`, its parallel array.
+function payloadBetween(lines, masked) {
   const openIdxs = [];
   const closeIdxs = [];
   masked.forEach((line, i) => {
@@ -141,22 +194,20 @@ function extractRunState(body) {
   return lines.slice(start + 1, end);
 }
 
+// Whether a Markdown anchor body carries the heading of a run state outside a fence. `hasRunState` decides for a body whose
+// fence never closes.
+const hasRunStateHeading = (body) => maskFencedLines(splitLines(body), 'anchor body', 'read').some((l) => headingKeyOf(l) === '## Run state');
+
 // The payload validated against the schema this file already owns, and turned back into ledger
 // lines. Pure — no filesystem access — so every refusal is reachable without a
 // ledger on disk. `**Branch:**` is what the ledger heading is reconstructed from, so its absence is
 // the one schema failure that matters (ADR 0042); `Stage` and the slice table get the same checks
 // `stage set` and `slice` already apply.
 function adoptLines(root, body, shipped = false) {
-  const payload = extractRunState(body);
-  const branch = getHeader(payload, 'Branch');
-  if (!branch) fail('the run-state payload carries no **Branch:** line — cannot reconstruct the ledger heading');
-  const { slug } = validateLabel(branch);
+  const payload = body.payload();
+  const { slug, stage } = checkHead(payload);
   const rootSlug = path.basename(root);
   if (rootSlug !== slug) fail(`run root "${rootSlug}" does not match the branch slug "${slug}" — refusing to adopt`);
-  const stage = getHeader(payload, 'Stage');
-  if (stage !== null && !STAGES.includes(stage)) fail(`run-state payload carries unknown stage "${stage}"`);
-  const step = getHeader(payload, 'Step');
-  if (step !== null && !STEPS.includes(step)) fail(`run-state payload carries unknown step "${step}"`);
   // `closed` is terminal (`## The stage never moves backwards`), and `shipped` is a stage
   // run-init.md stops at (a run awaiting wrap-up), and it rotates aside only `closed`. Plain `adopt` refuses both,
   // the same posture every other schema invariant here takes, rather than trust that its caller
@@ -167,10 +218,33 @@ function adoptLines(root, body, shipped = false) {
     if (stage === null) fail('--shipped adopts only a run-state payload at stage "shipped", and this one carries no **Stage:** line');
     if (stage !== 'shipped') fail(`--shipped adopts only a run-state payload at stage "shipped", not "${stage}"`);
   } else if (stage === null) {
-    fail('the run-state payload carries no **Stage:** line — a ledger adopted without one could never move its stage');
+    fail(NO_STAGE);
   } else if (stage === 'shipped' || stage === 'closed') {
     fail(`run-state payload carries stage "${stage}" — a finished run has nothing to adopt`);
   }
+  checkRecords(payload, slug);
+  // A covered tip is never adopted: a run adopted on another machine takes one scope review there before ship merges
+  // it, whatever the snapshot claims (ADR 0299, INV-0215). A suite waiver is never adopted either: an edit to the anchor's
+  // body would open a merge (ADR 0349, INV-0274).
+  return [`# Ledger — ${slug}`, ...payload.filter((l) => !headerRe('(Covered|Waived)').test(l))];
+}
+
+const NO_STAGE = 'the run-state payload carries no **Stage:** line — a ledger adopted without one could never move its stage';
+
+// The slug of the branch and the stage the payload names, or null where it names no stage. Refuses a value no ledger writer wrote.
+function checkHead(payload) {
+  const branch = getHeader(payload, 'Branch');
+  if (!branch) fail('the run-state payload carries no **Branch:** line — cannot reconstruct the ledger heading');
+  const { slug } = validateLabel(branch);
+  const stage = getHeader(payload, 'Stage');
+  if (stage !== null && !STAGES.includes(stage)) fail(`run-state payload carries unknown stage "${stage}"`);
+  const step = getHeader(payload, 'Step');
+  if (step !== null && !STEPS.includes(step)) fail(`run-state payload carries unknown step "${step}"`);
+  return { slug, stage };
+}
+
+// Refuses a slice table or a header record of the payload that the ledger's writers would not have written.
+function checkRecords(payload, slug) {
   const sliceIds = [];
   for (const i of tableRowIndexes(payload)) {
     const cells = splitRow(payload[i]);
@@ -200,13 +274,9 @@ function adoptLines(root, body, shipped = false) {
     if (!sliceIds.includes(b)) fail(`run-state payload's **Minors:** bullet "${b}" is no id in its slice table`);
   }
   checkPrototypeRecord(payload, slug, 'run-state payload');
-  // A covered tip is never adopted: a run adopted on another machine takes one scope review there before ship merges
-  // it, whatever the snapshot claims (ADR 0299, INV-0215). A suite waiver is never adopted either: an edit to the anchor's
-  // body would open a merge (ADR 0349, INV-0274).
-  return [`# Ledger — ${slug}`, ...payload.filter((l) => !headerRe('(Covered|Waived)').test(l))];
 }
 
-// Whether an anchor body carries a published state: an opening marker outside a fence. A body whose fence never closes counts
+// Whether a Markdown anchor body carries a published state: an opening marker outside a fence. A body whose fence never closes counts
 // as one, so `adoptLines` refuses it by name.
 function hasRunState(body) {
   try {
@@ -220,7 +290,7 @@ function hasRunState(body) {
 // The published state as `{ stage, branch, lines }`, `lines` the ledger an adopt of it writes, null at stage `closed`, which
 // nothing adopts. Refuses what `adoptLines` refuses.
 function readPublished(root, body) {
-  const payload = extractRunState(body);
+  const payload = body.payload();
   const stage = getHeader(payload, 'Stage');
   const branch = getHeader(payload, 'Branch');
   if (stage !== 'closed') return { stage, branch, lines: adoptLines(root, body, stage === 'shipped') };
@@ -228,13 +298,37 @@ function readPublished(root, body) {
   return { stage, branch, lines: null };
 }
 
-function verbAdopt(root, body, shipped) {
+// Prints the stage, the step, and the anchor reference the anchor body `raw` publishes, one line each, or `none` where it holds no
+// run state of the caller's. It names no run root, so it compares no branch. A closed run's payload skips the schema checks, as
+// nothing adopts it.
+function verbPublished(args, raw) {
+  const component = takeComponent(args, 'published');
+  const body = anchorBody(raw, 'published', component);
+  if (!body.present && !(body.markdown && hasRunStateHeading(raw))) {
+    if (body.others.length) process.stderr.write(`published: the body holds only ${body.others.join(', ')}\n`);
+    console.log('none');
+    return;
+  }
+  const payload = body.payload();
+  const stage = getHeader(payload, 'Stage');
+  if (stage !== 'closed') {
+    const { slug } = checkHead(payload);
+    if (stage === null) fail(NO_STAGE);
+    checkRecords(payload, slug);
+  }
+  const reference = (getHeader(payload, 'Anchor') || '').split(/\s+/)[0];
+  console.log([`stage: ${stage}`, `step: ${getHeader(payload, 'Step') || 'none'}`, `anchor: ${reference || 'none'}`].map(readBack).join('\n'));
+}
+
+function verbAdopt(root, args, raw) {
+  const shipped = takeSwitch(args, '--shipped');
+  const component = takeComponent(args, 'adopt');
   const exists = () => { if (fs.existsSync(ledgerPath(root))) fail(`ledger already exists: ${ledgerPath(root)}`); };
   // A standing ledger refuses before the payload is read; the check repeats inside the hold below, where it decides.
   exists();
   let lines;
   try {
-    lines = adoptLines(root, body, shipped);
+    lines = adoptLines(root, anchorBody(raw, 'adopt', component), shipped);
   } catch (e) {
     if (!e.isRefusal) throw e;
     // The reason can quote the payload, which others can write.
@@ -274,4 +368,4 @@ function writeAdopted(root, lines, shipped) {
   if (shipped) clearPending(root);
 }
 
-module.exports = { publishText, publishedHistory, newestHistory, publishInto, verbPublish, checkVerdictWrite, checkTickedBody, verbAdopt, hasRunState, readPublished, writeAdopted };
+module.exports = { publishText, anchorBody, publishedHistory, newestHistory, publishInto, verbPublish, checkVerdictWrite, checkTickedBody, verbAdopt, verbPublished, readPublished, writeAdopted };

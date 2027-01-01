@@ -12,7 +12,7 @@ const { localPathScrubber } = require('./local-paths.js');
 const { maskFencedLines } = require('./md-sections.js');
 const { visible } = require('./printable.js');
 const { parseAdf, isAdfDocument } = require('./adf-paragraph.js');
-const { checkVerdictWrite } = require('./run-state.js');
+const { anchorBody, checkVerdictWrite } = require('./run-state.js');
 
 // An anchor body (domain shape): `lines`, the texts of its `## Definition of Done` section, or of the whole body where it
 // has none; `judge(i, reading, label, note)`, which rewrites line `i`; and `print()`, the body as it then reads. Judge the
@@ -63,7 +63,7 @@ function prepareDodSync(args) {
     if (!dod.length) fail(`dod-sync: ${file} holds no criterion line`);
     if (!stdinRaw.trim()) fail('dod-sync: the body on stdin is empty');
     if (!adf && isAdfDocument(stdinRaw)) fail('dod-sync: the body on stdin is an ADF document, so give --adf');
-    checkVerdictWrite('dod-sync', root, stdinRaw);
+    checkVerdictWrite('dod-sync', root, anchorBody(stdinRaw, 'dod-sync'));
     const body = (adf ? adfBody : markdownBody)(stdinRaw, localPathScrubber(root));
     const anchor = body.lines.flatMap((line, i) => (DOD_LINE_RE.test(line) ? [read(line, i)] : []));
     if (!anchor.length) fail('dod-sync: the body on stdin holds no checklist line');

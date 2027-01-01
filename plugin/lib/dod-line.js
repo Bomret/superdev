@@ -389,7 +389,8 @@ function prepareDodLine(args, cwd) {
     }
     if (isAdfDocument(stdinRaw)) fail('dod-line refused: stdin holds an ADF document, so give --adf');
     // Required here, because run-state.js requires this module through dod-gate.js.
-    require('./run-state.js').checkTickedBody('dod-line', cwd, stdinRaw);
+    const { anchorBody, checkTickedBody } = require('./run-state.js');
+    checkTickedBody('dod-line', cwd, anchorBody(stdinRaw, 'dod-line'));
     const out = edit(splitLines(stdinRaw));
     // process.stdout.write, not console.log: console.log always appends its own trailing newline, which
     // would double up on the one splitLines/join already reproduce when stdinRaw itself ended in one.
