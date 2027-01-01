@@ -247,8 +247,6 @@ defect's reproduction slice, directly or through other slices. This dependency i
 **A defect with no command.** Applies to a defect no `behavior` slice repairs. The `spec` of the first slice that repairs
 it states why no command reproduces the defect.
 
-- **A `fix` feature with no `behavior` slice** → this holds for every defect.
-
 **Finished inline work.** Applies to the one-slice ticket `inline-offramp.md`'s **The draft of the ticket** writes. Its
 `spec` states why no command reproduces each repaired defect that had no failed command. This holds whatever the slice's
 type, in place of **The reproduction slice** and **A defect with no command** for those defects.
