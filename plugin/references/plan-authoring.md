@@ -241,7 +241,6 @@ defect's reproduction slice, directly or through other slices. This dependency i
 `depends-on` rule.
 
 - **Slices of different defects, and a `behavior` slice that repairs no defect** → this rule gives them no dependency.
-  A defect nobody can reproduce yet holds back no other defect's slices.
 - **The ordinary reasons for a dependency** → they still hold, a same-file conflict included. A slice that depends on
   the reproduction slice of a defect it does not repair gives that ordinary reason in its `spec`.
 
