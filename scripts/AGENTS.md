@@ -94,7 +94,7 @@ loads when a verb that uses it runs, through an accessor that names the module i
 lazily loaded module is a getter that returns that module's own value. No module requires an entry point. `scope.js` owns the ledger's schema through `ledger.js` and is the only `ledger.md` read and write path in the chain:
 `open <type>/<slug> --base <base-ref> [--remote <remote>] [--lock <nonce>] [--session <id>]`, `init`, `stage set`, `slice`, `degraded add|add-denial|reset-denials`, `unresolved add|clear`,
 `deferred add|resolve`, `related add|resolve`, `minors add <slice-id>|clear`,
-`docs set <value>|clear`, `docs fresh --branch <b> --base <ref>` (`docs-fresh.js`; read-only: no trace line, no digest seal, no run lock), `docs restart` (`docs-restart.js`; writes no ledger line, and appends the run's one `docs-restart` record to the trace, INV-0229), `pr set <n>|clear`,
+`docs set <value>|clear`, `docs owe` (the reason on stdin), `docs owed` (read-only, like `docs fresh`), and `docs settle` (the owed doc pass, ADR 0370, INV-0050), `docs fresh --branch <b> --base <ref>` (`docs-fresh.js`; read-only: no trace line, no digest seal, no run lock), `docs restart` (`docs-restart.js`; writes no ledger line, and appends the run's one `docs-restart` record to the trace, INV-0229), `pr set <n>|clear`,
 `reviewed set --branch <b> [--tip <sha>]` (`reviewed-tip.js`), `reviewed check --branch <b> --base <ref>` (read-only: no trace line, no digest seal),
 `findings add|set|cycle|batch|list|reset` (`review-log.js`; `list` is read-only, and no subcommand writes a trace line),
 `covered set --branch <b> [--tip <sha>]`, `covered advance --start <sha> --branch <b> --base <ref>` (`covered-tip.js`), `covered check --branch <b>|--sha <commit> --base <ref>` (read-only: no trace line, no digest seal),
@@ -871,8 +871,13 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   none stood. It says that the merge may have landed where the stage reads `shipped` or `closed`. It
   says the same where a `merging` record has no `unmerged` record right after it. It says so where afk consent covers the run for `--session`, which it leaves standing. It refuses a run
   a conductor holds and a trace that cannot be written.
+- **`consent review --root <run-root>`** claims the one scope review ship starts per recorded merge consent (ADR 0370, INV-0289). It prints
+  `started` after it wrote a `consent` record of `op` `review`, and `spent` in every other case: no ship step that ended blocked after the
+  last submit step, no recorded consent standing, a claim after that consent, a consent from before an adopt, a run a conductor holds, or a
+  trace that is missing, empty, unreadable, or marked as edited. A claimed `typed` or `yes` consent reads `carried` from then on, and
+  `quoted` stays `quoted`.
 - `consent pending` and `consent record` live in `plugin/lib/consent-record.js`, `consent quote` in `plugin/lib/consent-quote.js`, and
-  `consent withdraw` in `plugin/lib/consent-withdraw.js`. `plugin/lib/consent-used.js` holds the used-message memory `consent record` and
+  `consent withdraw` in `plugin/lib/consent-withdraw.js`, and `consent review` in `plugin/lib/consent-review.js`. `plugin/lib/consent-used.js` holds the used-message memory `consent record` and
   `consent quote` share. Only these verbs, `merge`, `follow --apply`, and `revise begin` write the `consent` record kind.
 - **`merge --root <run-root> --session <uuid> --sha <tested-tip> --title-file <path> [--unattended]`** is the one way a scope's pull request reaches the
   base branch (ADR 0334, INV-0254). `--session` is the main session's id. `--sha` is the tested tip as a full commit. `--title-file`

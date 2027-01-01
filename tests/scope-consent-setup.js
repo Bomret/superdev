@@ -1,6 +1,6 @@
 'use strict';
 
-// Shared setup of the consent suites (`tests/scope-consent-{quote,terms,withdraw}.test.js`); it is no suite. Requiring it creates the suite's temporary
+// Shared setup of the `tests/scope-consent-*.test.js` suites that require it; it is no suite. Requiring it creates the suite's temporary
 // directory, points CLAUDE_CONFIG_DIR into it, and removes it when the process exits. It gives the session id, a `git` with a test identity, a run
 // root with its ledger, the path of a session's transcript as Claude Code names it, a file holding a text, and the `consent quote` arguments.
 

@@ -2,8 +2,8 @@
 
 // consent.js: the `consent --root` verb, the merge consent kind a scope holds, read from its run trace and the afk record: `typed`, `yes`,
 // `quoted`, `carried`, `afk`, or `none` (ADR 0263, ADR 0268, ADR 0334, ADR 0345, INV-0196). The verb reads and writes nothing. `consent pending` and
-// `consent record` in `consent-record.js`, `consent quote` in `consent-quote.js`, and `consent withdraw` in `consent-withdraw.js` write the `consent`
-// trace records this verb reads.
+// `consent record` in `consent-record.js`, `consent quote` in `consent-quote.js`, `consent withdraw` in `consent-withdraw.js`, and `consent review` in
+// `consent-review.js` write the `consent` trace records this verb reads.
 
 const path = require('path');
 const { fail } = require('./refusal.js');
@@ -25,7 +25,8 @@ const lastSubmit = (records) => records.reduce((at, r, i) => (isStep(r, 'set', '
 // ship step that blocks and is set again is one ship step, so its waits never withdraw. A `consent` record written while a ship step runs is
 // no consent for that step. A recorded consent before the last submit step is withdrawn, as a carried one is. A `withdraw` record ends every kind,
 // and no later block carries a consent until a new one is recorded; one recorded while that ship step still runs counts. Only `quoted` keeps to
-// `quotedState` instead. Where `quoted` is false, a quoted consent counts for nothing.
+// `quotedState` instead. Where `quoted` is false, a quoted consent counts for nothing. A `review` record, the claim of a review ship started, turns a
+// standing `typed` or `yes` into `carried`, so the next ship step asks about deployment terms the operator has not seen (ADR 0370).
 function judge(records, quoted) {
   const { ship, held, lifted } = sinceSubmit(records);
   if (held) return held;
@@ -34,7 +35,7 @@ function judge(records, quoted) {
 }
 
 // The state the last submit step's successors leave: `ship`, null where no ship step has been set, else 'running', 'blocked', or 'ended' for the
-// latest one; `held`, the recorded consent standing, 'typed' or 'yes'; and `lifted`, whether a withdrawal has no `typed` or `yes` record after it.
+// latest one; `held`, the recorded consent standing, 'typed', 'yes', or 'carried' once a review claim took it; and `lifted`, whether a withdrawal has no `typed` or `yes` record after it.
 function sinceSubmit(records) {
   const start = lastSubmit(records);
   let ship = null;
@@ -48,6 +49,8 @@ function sinceSubmit(records) {
       } else if (r.op === 'record' && (r.source === 'typed' || r.source === 'yes') && (ship !== 'running' || lifted)) {
         lifted = false;
         if (start >= 0 && i > start) held = r.source;
+      } else if (r.op === 'review' && held) {
+        held = 'carried';
       }
       continue;
     }
@@ -101,6 +104,15 @@ function quotedState(records) {
     running = setsShip;
   }
   return { standing, endedAt, terms };
+}
+
+// Whether ship may start one scope review (INV-0289): the latest ship step after the last submit step ended blocked, a consent stands, and no
+// `review` record follows the last consent recorded for it. Records before index `from` count for no consent.
+function reviewStartFree(records, from) {
+  const start = lastSubmit(records);
+  const given = records.findLastIndex((r, i) => r.kind === 'consent' && r.op === 'record' && (r.source === 'quoted' ? !voided(records, i) : i > start));
+  return given >= from && sinceSubmit(records).ship === 'blocked' && judge(records, true) !== 'none'
+    && !records.slice(given).some((r) => r.kind === 'consent' && r.op === 'review');
 }
 
 // The relayed yes a conducted ship step starts on (INV-0221): `yes` where the last `consent` record after the last submit step is a `yes` and no
@@ -183,4 +195,4 @@ function afkCovers(cwd, session, slug) {
 // The time of the last withdrawal, or null. A consent counts only where the operator's message or answer is newer.
 const withdrawnAt = (records) => records.reduce((at, r) => (r.kind === 'consent' && r.op === 'withdraw' ? r.ts : at), null);
 
-module.exports = { verbConsent, consentKind, conductedBy, conductorHolds, quotedState, standingKinds, withdrawnAt, afkCovers, sealedTrace, lastSubmit };
+module.exports = { verbConsent, consentKind, conductedBy, conductorHolds, quotedState, standingKinds, withdrawnAt, afkCovers, sealedTrace, lastSubmit, reviewStartFree };

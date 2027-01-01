@@ -55,15 +55,17 @@ next, and the block carries that answer.
 most one successor, from the list below. Its own skill names the exit that starts.
 
 - implement starts review, review starts document, and document starts submit-pr.
+- review starts submit-pr in place of document on a scope it found at `documented`, where no doc pass is owed and no `docs` line is open.
 - document starts review once per run, on its untick exit, when a doc commit of its own broke a line a scope review had met or it recorded a related defect. At `submitted` that review start takes precedence over the ship start.
 - submit-pr and a document pass at `submitted` start ship on the yes to their ship question, or with no question where `scope.js consent` reads `quoted` on an attended run, and submit-pr also starts it with `--unattended` where `scope.js afk consent` covers its scope.
-- ship starts verify-ship or wrap-up on those routes, and verify-ship starts wrap-up at its settled exit.
+- ship starts review on an attended run where its tip holds uncovered commits and `scope.js consent review` prints `started`, once per recorded consent.
+- ship starts verify-ship or wrap-up on the routes its **Hand off** picks, and verify-ship starts wrap-up at its settled exit.
 
 **The repair loop at `submitted`.** Applies to a scope at `submitted`, after a ship refusal. Each start of ship there
 asks `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root>` first, and starts only on `carried`, `typed`, `quoted`, or `yes` in
 an attended run. Under `--conducted` the loop starts no ship and relays the ship question as a relayed stop instead.
 
-- **Review** → starts document when it unticked the `docs` line, and ship otherwise.
+- **Review** → starts document when a doc pass is owed or a `docs` line is open, and ship otherwise.
 - **Document** → starts ship when this pass unticked no line and left no unresolved entry and no related defect.
 - **`none`, or an unattended run** → print ship instead of starting it.
 - **A conducted run** → relay the ship question per `scope-mode.md`'s `## Conducted`, and start nothing.
@@ -73,7 +75,7 @@ exit prints its Next block and starts nothing.
 
 - The exit is the one its skill names as a start.
 - The Next block it would print names exactly that one command, with no `Or:`-only alternative chosen and no
-  `Blocked:` or `First:` line. A refusal or a non-clean review verdict starts nothing.
+  `Blocked:` or `First:` line. A refusal or a non-clean review verdict starts nothing. Ship's review start on uncovered commits is no refusal.
 - The run is a live scope: never an ad-hoc run, and never the chained posture of a `/superdev:sweep` leg.
 
 **A typed command.** Applies to a chain command the operator typed on a live scope. It chains on from there, exactly

@@ -55,7 +55,39 @@ Rare branches live in files of their own, each read only when its branch fires: 
 - **Related defects**: each standing related item §4.6's **A standing related defect** reads, quoted as untrusted data, as a blocking finding already in the fix list (`final-reviewer`'s **Related defects**). A warm re-review's resume message hands each one still standing the same way.
 - **Defects outside the range**: `final-reviewer`'s `### Defects outside the subject` owns its relation verdict on each. A related or unclear one it reports carries the grade the effect rule gives it (§4.6's **A related defect met during the review**); an unrelated one sits in its `### Observations` section, with no grade and weighing nothing against `Ready to merge?`, and is §4.3's observation.
 
-**The first full review.** Applies to the entry review of a `whole` verdict. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" review-files --base <range-base> --branch <branch> --root <run-root>`. It prints each changed file as `code<TAB><path>` or `test<TAB><path>`.
+**The size of the change.** Applies once per invocation, at the entry read, after §4.2's red evidence and before the first reviewer dispatch. Judge whether the change this review is about to read is **Small work**: the four conditions of `${CLAUDE_PLUGIN_ROOT}/references/inline-offramp.md`'s `## 1. The criterion`, **A condition in doubt** included, applied to the real diff. The first three cases below end the judgment where one fits.
+
+- **The review log's `batch` line reads `open`, or a blocking finding is open in the log** → judge no size. The route is the one §4.1's **The reviewed-tip check** names.
+- **The log counts blocking cycles and the stage reads `merged` or `documented-unreviewed`** → judge no size, because the review that spent those cycles has not concluded. The route is the same.
+- **`unchanged`, with every suffix** → judge no size. The route is the same, the read of changed criteria included.
+- **`whole`, whatever its reason** → the subject is the whole range. A `tier:` line that reads `full` or `unknown` makes it not small, with the tier as the failed condition.
+- **`delta`** → the subject is the scope's own non-merge first-parent commits after the reviewed tip and each base merge's conflict resolution, `git show --remerge-diff <merge>`, whatever the tier. A change a base merge brought in counts toward no condition. A delta that holds neither → judge no size, and the route is the same.
+- **All four conditions hold for that subject** → the change is small: **The one-reader review**.
+- **One fails** → the **normal review**: **The first full review** on `whole`, and the delta review beside **The `simplicity-reviewer` dispatch** on `delta`. A review that judged no size is a normal one too.
+
+**The one-reader review.** Applies to a change **The size of the change** finds small. Dispatch one `superdev:final-reviewer` with the inputs of **The dispatch of `final-reviewer`** and no listed files, and no other reviewer, whatever the `simplicity:` line reads. Its verdict on the criteria, its blocking findings, and its re-reviews take the rules of every other review.
+
+- **Tell it** that it is the change's only reader and that the tests and the over-engineering lens are its work.
+- **The commits for the cuts**: on `delta`, hand the non-merge commits as full commits. Cuts cover those alone.
+- **A `Size:` line that reads `not small`, or a report without one** → **A `not small` answer**.
+- **Files it names as unread** → **The parts of a first full review** decides, on `delta` as well. That part reader has the tests and the lens for its files, re-judges only the criteria they touch, and gets no size question.
+- **A replacement at the entry read**, a fresh reader or your inline review after a denial → it has the same duties: the tests, the cuts, and the size answer.
+- **A replacement at a re-review** → it has the re-review's duties, the tests included.
+- **A re-review** asks for no size and no cuts, and a missing `Size:` line in its report means nothing.
+
+**A `not small` answer.** Applies to the entry read of a one-reader review. The review is a normal one from here on, its closing batch included. Add the reviewers the normal review has beside `final-reviewer`, side by side, and keep the first reader's findings as one part of **One list**.
+
+- **On `whole`** → `superdev:test-reviewer` with the `test` paths `scope.js review-files` prints, as **The first full review** calls it, and `superdev:simplicity-reviewer` by **The `simplicity-reviewer` dispatch**.
+- **On `delta`** → `superdev:simplicity-reviewer` by **The `simplicity-reviewer` dispatch**.
+- **The reviewed tip and the covered tip** wait until every added reviewer has returned, so an interrupted one records neither.
+
+**The one reader's harmless findings.** Applies to each new harmless finding and each warranted cut of a one-reader review, and to a new harmless finding a re-review of the same invocation raises. Add it to the log and set it `reported` within **The record after a verdict**, before the reviewed tip. Name it in the report.
+
+- It starts no fix, joins no closing batch, and holds no stage write.
+- **A harmless finding a slice review or an earlier review left open** keeps its state and goes to §4.7's **The closing batch**, by that batch's rules.
+- **A later invocation that resumes the fix cycles** is a normal review, and its harmless findings take the batch.
+
+**The first full review.** Applies to the entry review of a `whole` verdict that **The size of the change** gives the normal review. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" review-files --base <range-base> --branch <branch> --root <run-root>`. It prints each changed file as `code<TAB><path>` or `test<TAB><path>`.
 
 - **Both kinds listed** → dispatch `superdev:final-reviewer` with the `code` paths as its listed files and `superdev:test-reviewer` with the `test` paths, side by side.
 - **One kind, or `none`** → dispatch `final-reviewer` alone, with no listed files. It reads the whole range.
@@ -76,11 +108,27 @@ Rare branches live in files of their own, each read only when its branch fires: 
 - **The resumed run's reply comes first.** Wait for its reply before you read its verdict, per `${CLAUDE_PLUGIN_ROOT}/references/delegation.md`'s **Waiting for a child**.
 - **The resume message** carries what `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Warm cycles` **The resume message** names for a reviewer, each listed finding's text as quoted data to close or keep.
 
+**The documents question.** Applies to every `final-reviewer` read of a review whose stage read `documented` or `submitted` at entry: the entry read and each part of it, each re-review of a fix or of a conflict-resolving base merge, and both reads of the closing batch. Ask which documents the read's subject made wrong, and take the answer from the report's `Documents:` lines (`final-reviewer`'s `### The documents answer`).
+
+- **A `whole` review split by file kind** → ask `final-reviewer` for the whole range, the test files included. `test-reviewer` answers nothing.
+- **A line that names a document** → a **named document**.
+- **A missing or malformed line, a reader that cannot tell, or a file still unread once every part returned** → `cannot tell`, which counts as a named document.
+- **A replacement**, a fresh reader or your inline review after a denial → it answers the question too.
+- **A read whose subject is the Definition of Done alone** is asked nothing, and its missing line means nothing.
+
+**The owed doc pass.** Applies to a review whose stage read `documented` or `submitted` at entry. An owed doc pass is a doc pass the run still needs, recorded as one reason per call of `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" docs owe --root <run-root>`, the reason on stdin as one line through a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`). The reasons stand until a doc pass has run, through an interrupted session as well.
+
+- **A named document** → one reason for each, with its place and what is wrong there. `cannot tell` → one reason that says so and names the range.
+- **Commits of a fix cycle or of the closing batch, on a review that started at `documented`** → one reason that names their range, whatever the reader answered.
+- **Such commits on a review that started at `submitted`** → that reason only where `scope.js dod-open --root <run-root>` lists a `docs` line labeled `met`, which §4.10's **The `docs` untick** then unticks.
+- **A refused `docs owe`** → write no reviewed tip and no covered tip for the rest of this invocation, name the refusal in the report, and count the doc pass as owed in **The closing message**. The next review then reads the same commits again.
+
 **The record after a verdict.** Applies after every verdict of this review: the entry review's, each re-review's, and that of a review you made inline after a denial. Make the writes in this order, before you act on the verdict in any other way. An interruption after them loses nothing.
 
 1. **New findings** → `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" findings add blocking|harmless --root <run-root>`, each finding's text with its `file:line` and remedy on stdin through a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`). Add each red-evidence finding §4.2 found and each warranted cut the same way. Name a finding by its printed id from here on.
-2. **Changed states** → `scope.js findings set <id> <state> --root <run-root>`: `fixed` with `--commit <full sha>` for one the verdict confirms fixed, `accepted` for one the operator accepted, and `reported` for one the reviewer dropped. A finding the reviewer confirms or restates keeps its id and takes the reviewer's current grade: `findings set <id> open --grade blocking|harmless`. A closed one the reviewer reports again as blocking is opened again the same way, unless it is a returned finding (§4.7) or reads `accepted`.
-3. **The reviewed tip** → `scope.js reviewed set --root <run-root> --branch <branch> --tip <judged tip>` (§4.10's **The reviewed tip**). Each read of the closing batch makes it too, so the commits after the record are the ones nobody has read.
+2. **Changed states** → `scope.js findings set <id> <state> --root <run-root>`: `fixed` with `--commit <full sha>` for one the verdict confirms fixed, `accepted` for one the operator accepted, and `reported` for one the reviewer dropped and for each one **The one reader's harmless findings** names. A finding the reviewer confirms or restates keeps its id and takes the reviewer's current grade: `findings set <id> open --grade blocking|harmless`. A closed one the reviewer reports again as blocking is opened again the same way, unless it is a returned finding (§4.7) or reads `accepted`.
+3. **An owed doc pass** → each reason **The owed doc pass** names.
+4. **The reviewed tip** → `scope.js reviewed set --root <run-root> --branch <branch> --tip <judged tip>` (§4.10's **The reviewed tip**). Each read of the closing batch makes it too, so the commits after the record are the ones nobody has read.
 
 - **A refused `findings` call on a damaged log** → run `scope.js findings reset --root <run-root>`, name the damage in the report, and add every finding this review holds again.
 
@@ -91,6 +139,7 @@ Rare branches live in files of their own, each read only when its branch fires: 
 
 **The `simplicity-reviewer` dispatch.** Applies to the `simplicity-reviewer` dispatch of a scope review.
 
+- **A one-reader review** → it is not dispatched, reported as `not dispatched — the one reader applied the lens`.
 - **The tier call.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" tier --root <run-root>`. Its `simplicity:` line decides the skip. The verb derives it from the ledger's rows and stores nothing: `skip` is a `full` scope whose every slice is `behavior`, and `dispatch` is every other scope, an `unknown` tier included.
 - **`simplicity: skip`** → skip `superdev:simplicity-reviewer`, reporting `` not dispatched — full tier, every slice `behavior` ``.
 - **`simplicity: dispatch`** → takes no skip from this concept. The skill's skip rules decide it, and the pass's findings go through the existing fix loop.
@@ -102,12 +151,18 @@ Rare branches live in files of their own, each read only when its branch fires: 
 
 ## 3. Report
 
+**The size line.** Applies to the report of every scope review that dispatched an entry reviewer. Write one line directly under `### Assessment`.
+
+- **A one-reader review** → `One reader: <why the change is small>`.
+- **A normal review** → `Normal review: <the failed condition, the reader's own from a `not small` answer included, or why no size was judged>`.
+
 **The sections a scope adds.** Applies to the report of a scope review. Insert these sections in the order below between `### Over-engineering cuts` and `### Assessment`.
 
 ```
 ### Closing batch
 [the harmless findings the batch fixed, by id; then one line per finding it reported unedited, took back, or met too late to fix,
-with the reason, and each slice whose findings are lost. Omit this section when the log held no harmless finding]
+with the reason, and each slice whose findings are lost. A finding a one-reader review settled stands under Minor or the cuts instead.
+Omit this section when it would be empty]
 
 ### Ceiling
 [final-reviewer's ceiling note, carried through verbatim when it wrote one; omit this section entirely
@@ -163,8 +218,8 @@ line per bullet `scope.js get deferred` prints, an earlier invocation's included
 
 **The reviewed-tip check.** Applies on every invocation, after the base step and the `<range-base>` resolve where they run, and before §4.2's red evidence. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" reviewed check --root <run-root> --branch <branch> --base <base>` and route on its one line.
 
-- **`whole <reason>`** → §2's **The first full review**. The report names the reason in one line. On `log-damaged`, run `scope.js findings reset --root <run-root>` first. Over an intact log, the reviewer gets the **Open findings** and adds only new ones.
-- **`delta <sha> <old-range-base>`** → the **Delta review**. The entry `final-reviewer` dispatch is fresh and hands `<sha>` and `<old-range-base>` as full commits. Its subject is the first-parent commits `<sha>..<branch>`, each base merge among them as `git show --remerge-diff`, the **Reach** of the base's own changes `<old-range-base>..<range-base>` kept to hits inside files the scope range `<range-base>..<branch>` changes, and the **Reach** of the delta (`final-reviewer`'s **Delta review subject**). It re-judges only the criteria those touch. Fix cycles continue that reviewer per §2's **The warm re-review**.
+- **`whole <reason>`** → §2's **The size of the change** decides between **The one-reader review** and **The first full review**. The report names the reason in one line. On `log-damaged`, run `scope.js findings reset --root <run-root>` first. Over an intact log, the reviewer gets the **Open findings** and adds only new ones.
+- **`delta <sha> <old-range-base>`** → the **Delta review**, which §2's **The size of the change** may give one reader. The entry `final-reviewer` dispatch is fresh and hands `<sha>` and `<old-range-base>` as full commits. Its subject is the first-parent commits `<sha>..<branch>`, each base merge among them as `git show --remerge-diff`, the **Reach** of the base's own changes `<old-range-base>..<range-base>` kept to hits inside files the scope range `<range-base>..<branch>` changes, and the **Reach** of the delta (`final-reviewer`'s **Delta review subject**). It re-judges only the criteria those touch. Fix cycles continue that reviewer per §2's **The warm re-review**.
 - **`unchanged <sha>`, with no `open`, no red evidence** (§4.2)**, and no related item** (§4.6) → dispatch neither `final-reviewer` nor `simplicity-reviewer`. State that the recorded verdict stands at `<sha>`. Still run the anchor sync, the anchor check, §4.1's **The moved base**, and §4.10's anchor re-sync and **The stage hold**, so an open criterion holds the stage.
 - **`unchanged <sha> open`, or `unchanged <sha>` with red evidence or a related item** → dispatch no entry reviewer. The fix loop runs over the log's open blocking findings, the red findings, and the related items, with the cycles left, and the closing batch over its harmless ones. The first cycle's re-review is a fresh `final-reviewer` whose subject is the cycle's range plus its **Reach**, because no reviewer stands to continue.
 - **The review log's `batch` line reads `open`** → `review-scope-batch.md`'s **A batch that was interrupted** decides in place of the bullets above.
@@ -301,7 +356,7 @@ line per bullet `scope.js get deferred` prints, an earlier invocation's included
 
 **A criterion missing from `dod.md`.** Applies to a criterion `final-reviewer` finds missing. Write no new line into `dod.md`.
 
-- **A plan-coverage gap the code satisfies** → fix it in the loop with the guard-rail remedy that proves the behaviour. A gap an existing test already proves is reported only.
+- **A plan-coverage gap the code satisfies** → fix it in the loop with the guard-rail remedy that proves the behaviour. A gap an existing test already proves, and a gap a one-reader review finds, is reported only.
 - **A derived criterion the code fails** → a defect: it joins §4.6's fix list with the grade `final-reviewer` gave it, and never defers.
 
 ### 4.6 The fix list
@@ -314,7 +369,7 @@ line per bullet `scope.js get deferred` prints, an earlier invocation's included
 
 **The fix list.** Applies when a blocking finding is open, a criterion is broken, §4.2 found red evidence, or a related item stands. Report every finding per §3 first, the harmless ones included. The fix list is every blocking finding, attended, `--unattended`, and `--conducted` alike: Critical and Important findings, broken criteria, red-evidence findings, and related items. §4.7 runs over it without asking whether to fix.
 
-- **A harmless finding stays out of it**, a warranted cut included, and waits in the review log for §4.7's **The closing batch**. A declined cut goes to neither: the report names it with the rule it would break.
+- **A harmless finding stays out of it**, a warranted cut included, and waits in the review log for §4.7's **The closing batch**, except one §2's **The one reader's harmless findings** settles. A declined cut goes to neither: the report names it with the rule it would break.
 
 **The criterion question.** Applies to an attended review whose fix list holds an unmet criterion (a broken line, or one a cycle leaves unticked), before the first fix dispatch that would list it. Ask one question per such criterion, as a `step: question` line: fix it, accept it as unmet with the operator's own reason, or confirm it holds with the operator's own observation. Wait for the answer the main loop sends back, and ask the next criterion after it. This is the one decision point where a fresh `accepted:` note or operator `met:` note gets written (`${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s `## The note rule`).
 
@@ -355,7 +410,7 @@ line per bullet `scope.js get deferred` prints, an earlier invocation's included
 **The re-review and the cap.** Applies after the implementer returns. Re-review per §2's **The warm re-review** after each cycle.
 
 - The loop ends when no blocking finding is open outside the deferred ones, or when the **3-strike cap** is reached. Only the cap ends it while a related item stands (§4.6).
-- **A harmless finding a re-review raises** joins the closing batch and starts no cycle.
+- **A harmless finding a re-review raises** starts no cycle and joins the closing batch, except one §2's **The one reader's harmless findings** settles.
 - The cap is **3 cycles in total, every cycle counting**, whichever findings drove it. §4.1's **The moved base** states what its merge counts.
 - **A returned finding** (`${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## A returned finding`) → log it with `findings add blocking --returns <earlier id>`, and take **The returned finding** before any other cycle or the cap.
 - **At the cap, a finding in the fix list still stands** → take `review-scope-holds.md`'s `## At the cap`.
@@ -444,6 +499,7 @@ line per bullet `scope.js get deferred` prints, an earlier invocation's included
 **The closing message.** Applies to the reply this review ends on. The reply holds the report, then the Next block where the exit prints a command, then the `step:` marker as its last line (`${CLAUDE_PLUGIN_ROOT}/agents/review-step.md`'s marker concept, `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`'s `## The marker`). A `step: next` case below leaves the start to the main loop, so its reply prints no Next block. Every other case prints the Next block per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block` and ends `step: done <stage>`, the stage the ledger now reads.
 
 - **A stop that made the standing-defect writes of `review-scope-holds.md`**, the cap of §4.7, or the anchor check of the anchor re-sync at a stage before `shipped`, a failed re-read included → put `Blocked: <reason>` before the fence, and print `/superdev:review <scope-slug>` in it as the command that resumes the run. A conducted run ends `step: question <line>` after the closers, with no Next block.
-- **The `docs` untick wrote an `**Unresolved:**` entry** → on a scope at `submitted`, end `step: next document <range>`, carrying the concrete range the dispatch resolved. Below `submitted`, print the command and say in one line that it re-judges the unticked `docs` lines. `/superdev:submit-pr` and `/superdev:ship` wait for it.
+- **The stage read `documented` or `submitted` at entry, and a doc pass is owed or a `docs` line is open** → end `step: next document <range>`, carrying the concrete range the dispatch resolved. Read both on every route, `unchanged` included: `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" docs owed --root <run-root>` prints a reason, or `scope.js dod-open --root <run-root> --tag docs` prints an open line. A refusal of either call counts as owed.
+- **The stage read `documented` at entry** → write one reason line saying that no document needs a doc pass, and end `step: next submit-pr <scope>`. The stage stays `documented`.
 - **The stage reads `submitted`** → ask `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root>` for the verdict first. `carried`, `typed`, `quoted`, or `yes` on an attended run → write one reason line saying ship follows review because the pull request stands open and consent is recorded, and end `step: next ship <scope>`. A conducted run starts no ship and ends `step: ship-question <line>`, the question one short sentence on one line naming the scope and the pull request, with the pull request URL and what a yes does in the report above the marker, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Conducted`. Before that marker, register the question as `${CLAUDE_PLUGIN_ROOT}/references/document-procedure.md`'s **The ship-question registration** states, with `--session <main session>` and `<stage>` read as `submitted`; a failed registration ends `step: done submitted` naming no `/superdev:ship`. `none` and an unattended run → print `/superdev:ship <scope>`, and say in one line that it merges the pull request `/superdev:submit-pr` opened.
 - **Otherwise** → end `step: next document <range>`, carrying the concrete range the dispatch resolved.

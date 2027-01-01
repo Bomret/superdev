@@ -25,7 +25,7 @@ const { readBytes, stateOf, sameState, readSide, writeSide, withRunLock } = requ
 //                 caller-chosen (ADR 0316). `run-starts.js` reads it as running, ended, or ended unrecorded.
 //   step          `op` (set|clear|block) and, for `set` and `block`, `name` (the step). Written only by the step verbs, `open`, a `stage set` that closes a
 //                 step, and `revise apply` where it ends one.
-//   consent       `op` (pending|record|void|withdraw|merging|unmerged) and, for `pending`, `question` (the ship question's exact text), `yes` (its yes label), and
+//   consent       `op` (pending|record|void|withdraw|review|merging|unmerged) and, for `pending`, `question` (the ship question's exact text), `yes` (its yes label), and
 //                 `session` (the lowercased id of the session the question is asked in; a record an earlier release wrote has none);
 //                 for `record`, `source` (typed|yes|quoted), and for `quoted` also `entry` and `at`, the id and time of the transcript
 //                 entry the operator typed, and no text of it (INV-0271), and `terms`, the deploy and CI terms it covers (`posture`, `targets` as
@@ -34,7 +34,8 @@ const { readBytes, stateOf, sameState, readSide, writeSide, withRunLock } = requ
 //                 consent quote` (lib/consent-quote.js, ADR 0345). `void`, with `entry`, cancels the earlier `quoted` record of that entry, written only by
 //                 `consent quote` where it refuses a record it already appended. `withdraw` ends every consent before it. It is written only by `scope.js consent
 //                 withdraw` (lib/consent-withdraw.js), `follow --apply`, and `revise begin`. The first and the last are the two verbs whose caller chooses the event (INV-0117). `merging`, a merge script's start, and `unmerged`, its
-//                 end where it surely merged nothing, are written only by `scope.js merge` (lib/merge.js). `withdraw`, `merging`, and `unmerged` have no further field.
+//                 end where it surely merged nothing, are written only by `scope.js merge` (lib/merge.js). `review`, the claim of the scope review ship started under
+//                 the consent before it, is written only by `consent review` (lib/consent-review.js, INV-0289). `withdraw`, `review`, `merging`, and `unmerged` have no further field.
 //   docs-restart  no further field: the run's one doc-pass review restart claim (INV-0229). Written only by `docs restart`.
 //   revision      `op` (begin): a plan revision began, so an afk record older than it gives this run no consent (ADR 0356, INV-0281).
 //                 Written by `scope.js revise begin` (lib/revision.js), and by

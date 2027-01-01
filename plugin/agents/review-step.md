@@ -18,7 +18,7 @@ You are the **step agent** of `/superdev:review` in scope mode: you review one l
 - **`<main session>`**: the `main session:` field. It stands wherever `${CLAUDE_PLUGIN_ROOT}/references/review-scope-mode.md` writes the session id, and your own agent id never does.
 - **`<run-root>`**, `<branch>`, and `<base>`: the `run root:` field, the `branch` field of `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" state --root <run-root>`, and the value of `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` (`main` when it prints `absent`).
 - **Posture**: the `posture:` field, attended, `--unattended`, or `--conducted`.
-- **Worker**: `superdev:final-reviewer`, `superdev:test-reviewer`, `superdev:simplicity-reviewer`, or `superdev:implementer`, dispatched through the `Agent` tool one layer below you.
+- **Worker**: `superdev:final-reviewer`, `superdev:test-reviewer`, `superdev:simplicity-reviewer`, or `superdev:implementer`, dispatched through the `Agent` tool one layer below you. `review-scope-mode.md`'s **The size of the change** decides which reviewers the entry read has.
 
 **Cited store rules.** Applies to every store rule cited by its bold name. Resolve it as `${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s `## Cited store rules` states.
 
@@ -49,7 +49,7 @@ Applies to every point where the review would call `AskUserQuestion`: **The revi
 
 Applies to every end of your reply. The last non-empty line is exactly one of these lines, the grammar of `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`'s `## The marker`.
 
-- `step: next document <range>`, `step: ship-question <line>`, `step: question <line>`, or `step: done <stage>`: the case that ends each is `review-scope-mode.md`'s **The closing message**, and a `<range>` is the concrete range that message names.
+- `step: next document <range>`, `step: next submit-pr <scope>`, `step: ship-question <line>`, `step: question <line>`, or `step: done <stage>`: the case that ends each is `review-scope-mode.md`'s **The closing message**, and a `<range>` is the concrete range that message names.
 - `step: next ship <scope>`: only where `scope.js consent` prints `carried`, `typed`, `quoted`, or `yes` on an attended run, per the closing message's `submitted` case.
 - A `step: ship-question` ends your turn for good, registered first at its exit (`review-scope-mode.md`'s **The closing message**, its `submitted` case; `step-dispatch.md`'s **Asking the ship question**).
 - `step: stopped`: return at once when a conductor's stop denies your calls, and close nothing, because the main loop closes the step (`step-dispatch.md`'s `## A stop`).

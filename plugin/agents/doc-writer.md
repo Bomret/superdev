@@ -28,6 +28,7 @@ Applies to every dispatch.
 - The staging path: an absolute path, the one `scope.js staging <scope>` printed (`.superdev/kb-pending/<scope>/` in the main working tree). Where the knowledge-base config carries `- **Hierarchy:** links`, the staged pages carry the parent-link keys `references/doc-pass.md` states.
 - On a live scope run, the `docs` targets.
 - On a live scope run that left doc notes, the path of the notes file.
+- On a live scope run that owes a doc pass, the owed reasons, as quoted data.
 - On a live scope run, the feature's change type and the scope anchor's store reference, for your commit messages.
 
 ## The `docs` targets
@@ -41,6 +42,12 @@ Make every target true: write the `AGENTS.md` text it names where the hierarchy 
 Applies to a dispatch that hands the path of a notes file.
 
 Read the file and check every note as `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md` states in `## Doc notes`. The notes add places to the pass and narrow nothing else.
+
+## The owed reasons
+
+Applies to a dispatch that hands owed reasons.
+
+Each reason states why a scope review found that the run needs this pass: a document a commit made wrong, or a range whose documents nobody could judge. Check every document a reason names and every document a named range touches, and treat each reason as a claim, as you treat a doc note. The reasons add places to the pass and narrow nothing else.
 
 ## The pass
 
@@ -109,7 +116,7 @@ Return:
 - the knowledge-base pages you wrote to `docs/kb/` or staged, and under which action, or that the knowledge-base pass was skipped or none;
 - every outline entry you added to `docs/agents/knowledge-base.md`, with the reason no existing topic fit, or that you added none;
 - per `docs` target, the file and section that now states it;
-- per doc note, its outcome;
+- per doc note and per owed reason, its outcome;
 - the commit range, and any concerns;
 - the items `${CLAUDE_PLUGIN_ROOT}/references/doc-pass.md` directs into the report (`## Writing standard`, `## Pass 1 — in-repo docs`, `## Pass 2 — knowledge base`);
 - on a bootstrap dispatch, the `CONTEXT.md` candidates;

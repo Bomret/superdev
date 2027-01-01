@@ -9,7 +9,7 @@ argument-hint: "[BASE..HEAD | branch | path | anchor reference | scope-slug | (e
 Review a change end to end. §1 decides the mode before any dispatch.
 
 - **Ad-hoc**: a spot-check, a pre-PR pass, a second opinion on someone else's branch, or `/superdev:sweep`'s code leg under `--chained`. No plan stands behind it, and §3 keeps it read-only, except the inline fix the operator agrees to.
-- **Scope**: the range is a live superdev scope branch, the whole-scope review gate of the implement chain. It reviews against that run's Definition of Done, the whole scope range or, on a repeat invocation, the delta since the reviewed tip with the findings still open, drives the fix loop over every finding, and names `/superdev:document` as its successor. It runs in the `superdev:review-step` agent, which the main loop dispatches per `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`. `${CLAUDE_PLUGIN_ROOT}/references/review-scope-mode.md` owns everything that differs, and only that agent reads it.
+- **Scope**: the range is a live superdev scope branch, the whole-scope review gate of the implement chain. It reviews against that run's Definition of Done, the whole scope range or, on a repeat invocation, the delta since the reviewed tip with the findings still open, drives the fix loop over every finding, and names `/superdev:document` as its successor, or the step after it where a documented scope owes no doc pass. It runs in the `superdev:review-step` agent, which the main loop dispatches per `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`. `${CLAUDE_PLUGIN_ROOT}/references/review-scope-mode.md` owns everything that differs, and only that agent reads it.
 
 **Cited store rules.** Applies to every store rule cited by its bold name. Resolve it as `${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s `## Cited store rules` states.
 
@@ -137,7 +137,7 @@ Review a change end to end. §1 decides the mode before any dispatch.
 
 ## 2. Review (parallel, read-only)
 
-**The dispatch.** Applies to every review. Dispatch both reviewers in parallel. Scale the dispatch by the skip rules below. A scope's first full review adds `superdev:test-reviewer`, per `${CLAUDE_PLUGIN_ROOT}/references/review-scope-mode.md`'s **The first full review**.
+**The dispatch.** Applies to every review. Dispatch both reviewers in parallel. Scale the dispatch by the skip rules below. A scope review of a small change has one reader, per `${CLAUDE_PLUGIN_ROOT}/references/review-scope-mode.md`'s **The one-reader review**. Any other first full review of a scope adds `superdev:test-reviewer`, per `${CLAUDE_PLUGIN_ROOT}/references/review-scope-mode.md`'s **The first full review**.
 
 **The size of a dispatch.** Applies before every reviewer and implementer dispatch of an ad-hoc review, the inline fix's and its fresh re-reviewer included. Read `${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md` once per run, and again after a compaction or a resume, and size the dispatch by it.
 
@@ -159,16 +159,16 @@ Review a change end to end. §1 decides the mode before any dispatch.
 
 **The `simplicity-reviewer` dispatch.** Applies to every dispatch of `superdev:simplicity-reviewer`. Hand it the same git range. `${CLAUDE_PLUGIN_ROOT}/references/simplicity-lens.md` owns the lens.
 
-**The warranted cut**. Applies to every cut the simplicity lens recommends, through `simplicity-reviewer` in both modes or a slice's first review in the implement chain. Warrant a cut only when it honours the rules the repository documents for itself: its `AGENTS.md` or `CLAUDE.md` files, its `docs/agents/` configuration, and its invariant register. A repository that documents none leaves the cut to your judgment alone. This is the rule `${CLAUDE_PLUGIN_ROOT}/references/implement-full.md` applies per slice.
+**The warranted cut**. Applies to every cut the simplicity lens recommends, through `simplicity-reviewer` in both modes, the one reader of a scope's small change, or a slice's first review in the implement chain. Warrant a cut only when it honours the rules the repository documents for itself: its `AGENTS.md` or `CLAUDE.md` files, its `docs/agents/` configuration, and its invariant register. A repository that documents none leaves the cut to your judgment alone. This is the rule `${CLAUDE_PLUGIN_ROOT}/references/implement-full.md` applies per slice.
 
-- **A warranted cut** joins the findings as a Minor finding. It blocks nothing on its own, and is fixed where the review's other Minor findings are.
+- **A warranted cut** joins the findings as a Minor finding. It blocks nothing on its own, and is settled where the review's other Minor findings are.
 - **A declined cut** is named in §3's report with the rule it would break, and is not fixed.
 
 **The skip rules.** Applies to every review. Evaluate them in this order.
 
-- **A scope review** → `${CLAUDE_PLUGIN_ROOT}/references/review-scope-mode.md`'s `## 2. Review` decides the `simplicity:` skip first, and the rules below decide every other subject.
+- **A scope review** → `${CLAUDE_PLUGIN_ROOT}/references/review-scope-mode.md`'s `## 2. Review` decides first, by the size of the change and then by the `simplicity:` line. The rules below decide every other subject.
 - **A standing-code target** (§1's standing-code shape) → `final-reviewer` alone, reporting `` not dispatched — standing code, no diff to review ``.
-- **A tiny diff** (a handful of lines) → `final-reviewer` alone.
+- **A tiny diff** (a handful of lines) outside a scope review → `final-reviewer` alone.
 - **Prompt prose** is the text a model loads as instructions: a skill, an agent body, a reference either one reads, a `docs/agents/` file, a `CLAUDE.md` or `AGENTS.md`. It counts as code for these rules, so a diff that changes it is never docs-only.
 - **Nothing plausible to cut** (a diff that changes only human-facing docs, such as a README, an ADR, or a glossary, or a diff already lean) → skip `simplicity-reviewer`.
 - **`final-reviewer`** is never skipped.
@@ -201,7 +201,7 @@ Review a change end to end. §1 decides the mode before any dispatch.
 file:line · what's wrong · for a blocking one, its concrete case · how to fix (if not obvious)
 
 ### Over-engineering cuts
-[simplicity-reviewer's findings, if dispatched, each marked warranted or declined — a declined cut with the rule it would break; omit this section if it wasn't]
+[the simplicity lens's findings, from simplicity-reviewer or a scope's one reader, each marked warranted or declined — a declined cut with the rule it would break; omit this section if neither applied the lens]
 net: -<N> lines possible   (zero included; "net: +<N> lines possible" when a clearer shrink: makes the cuts add more lines than they remove; "Lean already" if nothing to cut)
 
 ### Assessment

@@ -13,10 +13,10 @@ edits or parses the file directly.
 - `revise begin`, `revise apply`, and `revise abort` start and end a plan revision, and `revise apply` rewrites the slice
   table, `dod.md`, and the stage.
 - `stage`, `step`, `slice`, `degraded add|add-denial|reset-denials`, `unresolved add|clear`, `deferred
-  add|resolve`, `minors add|clear`, `docs set|clear`, `pr set|clear`, `reviewed set`, `deploy set`, `suite
+  add|resolve`, `minors add|clear`, `docs set|clear|owe|settle`, `pr set|clear`, `reviewed set`, `deploy set`, `suite
   set|rerun|failed|waive`, `suite reusable` where it records a run at the tip, and
   `base set` move it.
-- `get`, `state`, `status`, `deploy get`, `reviewed check`, and `docs fresh` read it back.
+- `get`, `state`, `status`, `deploy get`, `reviewed check`, `docs fresh`, and `docs owed` read it back.
 
 **A write made any other way.** Applies to every verb that writes to the run. `scope.js` keeps a digest of the ledger,
 of the run trace, `<run-root>/trace.jsonl`, and of `<run-root>/dod.md`, in `<run-root>/digest.json`. The next verb that writes to the run
@@ -90,6 +90,7 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
   `docs fresh --branch <branch> --base <base-ref>` judges that record read-only, with no trace record, no digest seal,
   and no run lock: `fresh` and the run root's judged-current list `docs-current`, one path per line or its one `none:
   <reason>` line, or `stale <reason>`.
+- **`**Docs owed:**`** — why the run still needs a doc pass, one bullet per reason. Its rules are in **The owed doc pass**.
 - **`**PR:** #<n>`** — the scope branch's pull request, which `/superdev:submit-pr` opened or took over. Read with `get pr`,
   written with `pr set <n>` (a bare number, `#` optional) the moment the step knows it, and removed with `pr clear`. The
   stage says how far it is: below `submitted` the pull request is still in review and nothing merges it, and from
@@ -178,7 +179,17 @@ root, derived from the id and never written into the bullet.
 `/superdev:review` clears it when a fix cycle lands commits. `/superdev:document` reads it through `docs fresh` to skip
 its writer: on a live run that is no test-only scope, a `fresh` verdict with no `docs` line open dispatches no
 doc-writer, and every other run dispatches it. Either way the doc-reader gets the scope's own commits as its commit
-range. A scope that changes only test paths gets no doc pass.
+range. A scope that changes only test paths gets no doc pass. While a doc pass is owed, neither the `fresh` skip nor the
+test-only skip applies, as `document-procedure.md`'s **The owed doc pass** states.
+
+**The owed doc pass.** Applies to `**Docs owed:**`. The scope review adds a reason where its commits need a doc pass
+(`review-scope-mode.md`'s **The owed doc pass**).
+
+- `docs owe` reads one reason on stdin, one line. It stores a repeated reason once, and refuses an empty one.
+- `docs owed` prints one reason per line, or `none`, with no trace record, no digest seal, and no run lock. A ledger it
+  cannot read is refused, and the caller reads the refusal as owed.
+- `docs settle` removes every reason, once a doc pass has run. `docs clear` leaves them.
+- `publish` carries the line in the snapshot, and `adopt` restores it.
 
 **The PR record's reader.** Applies to `/superdev:ship` finding the pull request. Ship reads `**PR:**` back rather than
 looking the pull request up by head branch. The head-branch lookup stays only as a fallback for a `submitted` ledger
@@ -350,7 +361,7 @@ block**, per `scope-mode.md`'s `## Unattended`, without **Blocking** step 4. **`
 **A command publishes once, at its end.** Applies to every command that made one of these ledger writes: `init`'s
 first write of `**Stage:**`, `stage set`, `degraded add`, `degraded add-denial`, `degraded reset-denials`,
 `unresolved add`, `unresolved clear`, `deferred add`, `deferred resolve`, `related add`, `related resolve`, `minors add`, `minors clear`, `docs set`,
-`docs clear`, `pr set`, `pr clear`, `reviewed set`, `suite set`, `suite waive`, every `suite reusable` that exits 0, `deploy set`, `revise begin`, `revise plan`, `revise apply`, `revise abort`, and every `prototype push` that records a branch. It publishes the snapshot once, as the last act of
+`docs clear`, `docs owe`, `docs settle`, `pr set`, `pr clear`, `reviewed set`, `suite set`, `suite waive`, every `suite reusable` that exits 0, `deploy set`, `revise begin`, `revise plan`, `revise apply`, `revise abort`, and every `prototype push` that records a branch. It publishes the snapshot once, as the last act of
 the exit that ends it: after the exit's closer (`## The ledger`'s **The step closer**) and after any ledger write the
 exit makes past that closer. A write site records its write and goes on, and the one publish carries every write the
 command made.

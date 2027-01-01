@@ -80,6 +80,7 @@ Applies to a scope-mode `/superdev:review`. `${CLAUDE_PLUGIN_ROOT}/references/re
 1. `findings set <id> reported` for each harmless finding still open, named in the report.
 2. `scope.js findings batch done --root <run-root>`.
 3. `scope.js minors clear --root <run-root>`.
-4. §4.10's **The reviewed tip** and **The covered tip**, with the scope tip as `<judged tip>`, an unread undo included.
+4. §2's **The owed doc pass**, for batch commits no read judged.
+5. §4.10's **The reviewed tip** and **The covered tip**, with the scope tip as `<judged tip>`, an unread undo included.
 
 **Another blocking defect.** Applies to a blocking defect the batch did not cause. It takes a blocking cycle of §4.7 where `cycles blocking` leaves one, whose re-review continues the batch's reviewer, and otherwise `review-scope-holds.md`'s `## At the cap`. A harmless finding met there is `reported`.

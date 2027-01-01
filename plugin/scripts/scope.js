@@ -3,7 +3,7 @@
 
 // scope.js: the run-state CLI (ADR 0022). Owns every ledger.md write and read in the chain.
 // Verbs: open, init, revise (`revise begin`, `revise replace`, `revise plan`, `revise published`, `revise writing`, `revise wrote`, `revise writes`, `revise abort`, `revise check`, `revise apply`), stage, step, slice, check (`check baseline` and `check after`), degraded, unresolved, deferred, related, minors, docs, pr, reviewed, findings, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
-// publish, adopt, trace, collisions, citations, source-set, push, handover, fetch-run, follow, slice-branches, wip (the read-only `wip` and the committing `wip commit`), prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, adf (`adf from-md` and `adf to-md`), dod-merge, interfaces, body-section, dod-line, dod-tags, dod-sync, dod-check, dod-own, dod (`dod compare`), ci, section, moved-rules, tier, dod-open, contained, red-evidence, review-files, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent` and `consent terms` are read-only; `consent pending`, `consent record`, `consent quote`, and `consent withdraw` write trace records), candidates, siblings, config, prerun, conduct, afk, gate, design, merge; `main()` also runs test, prepare, and child. Exit
+// publish, adopt, trace, collisions, citations, source-set, push, handover, fetch-run, follow, slice-branches, wip (the read-only `wip` and the committing `wip commit`), prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, adf (`adf from-md` and `adf to-md`), dod-merge, interfaces, body-section, dod-line, dod-tags, dod-sync, dod-check, dod-own, dod (`dod compare`), ci, section, moved-rules, tier, dod-open, contained, red-evidence, review-files, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent` and `consent terms` are read-only; `consent pending`, `consent record`, `consent quote`, `consent withdraw`, and `consent review` write trace records), candidates, siblings, config, prerun, conduct, afk, gate, design, merge; `main()` also runs test, prepare, and child. Exit
 // nonzero with a stderr reason of one or more lines on any refusal. Every verb that writes to a run first checks the run's
 // digest sidecar and reports an outside edit of its ledger, trace, or dod.md once (lib/run-check.js, ADR 0328).
 // `root` and `dod-line` write no ledger: `root` resolves a run root's absolute
@@ -87,6 +87,7 @@ const libConsentRecord = () => require('../lib/consent-record.js');
 const libConsentQuote = () => require('../lib/consent-quote.js');
 const libConsentTerms = () => require('../lib/consent-terms.js');
 const libConsentWithdraw = () => require('../lib/consent-withdraw.js');
+const libConsentReview = () => require('../lib/consent-review.js');
 const libMerge = () => require('../lib/merge.js');
 const libOptions = () => require('../lib/options.js');
 const libRunLock = () => require('../lib/run-lock.js');
@@ -168,7 +169,7 @@ function takeRoot(args) {
 }
 
 // The run root a verb writes to, or null for a verb that only reads (`get`, `state`, `publish`, `trace`, `status`,
-// `base resolve`, `deploy get`, `reviewed check`, `findings list`, `covered check`, `docs fresh`, `revise writes`, `revise check`) or writes no file the digest seals (`discard`, `push`, `handover`, `fetch-run`, `slice-branches`, `wip`). `follow` checks its root itself, right before `--apply` writes. `init` and `open` find their
+// `base resolve`, `deploy get`, `reviewed check`, `findings list`, `covered check`, `docs fresh`, `docs owed`, `revise writes`, `revise check`) or writes no file the digest seals (`discard`, `push`, `handover`, `fetch-run`, `slice-branches`, `wip`). `follow` checks its root itself, right before `--apply` writes. `init` and `open` find their
 // root themselves: `init` checks it in `lib/ledger-lifecycle.js`'s `verbInit`, and `open` in `lib/plan-open.js`'s `verbOpen`, once for every path it takes; `test` checks it in its own verb.
 // Every other verb of this CLI that writes to a run names its root with `--root`, and is checked here, once.
 function writtenRoot(verb, args) {
@@ -176,9 +177,9 @@ function writtenRoot(verb, args) {
   if (at < 0) return null;
   const rest = args.filter((_, i) => i !== at && i !== at + 1);
   const writes = ['stage', 'step', 'slice', 'degraded', 'unresolved', 'deferred', 'related', 'minors', 'pr', 'adopt', 'dod-merge', 'dod-line', 'interfaces'].includes(verb)
-    || (verb === 'docs' && rest[0] !== 'fresh')
+    || (verb === 'docs' && !['fresh', 'owed'].includes(rest[0]))
     || ((verb === 'deploy' || verb === 'base') && rest[0] === 'set')
-    || (verb === 'consent' && ['pending', 'quote', 'withdraw'].includes(rest[0]))
+    || (verb === 'consent' && ['pending', 'quote', 'withdraw', 'review'].includes(rest[0]))
     || (verb === 'check' && rest[0] === 'after')
     || (verb === 'reviewed' && rest[0] === 'set')
     || (verb === 'findings' && rest[0] !== 'list')
@@ -306,6 +307,15 @@ function run(argv, cwd, stdinJson) {
       if (args[0] === 'restart') {
         if (args.length > 1) fail(`docs restart: unrecognized argument "${args[1]}"`);
         libDocsRestart().verbDocsRestart(root);
+        break;
+      }
+      // The owed doc pass (ADR 0370, INV-0050): `owe` takes its reason from stdin, and `owed` writes nothing.
+      if (['owe', 'owed', 'settle'].includes(args[0])) {
+        if (args.length > 1) fail(`docs ${args[0]}: unrecognized argument "${args[1]}"`);
+        const records = libLedgerRecords();
+        if (args[0] === 'owe') records.verbDocsOwe(root, stdinJson);
+        else if (args[0] === 'owed') records.verbDocsOwed(root);
+        else records.verbDocsSettle(root);
         break;
       }
       libLedgerRecords().verbDocs(root, args[0], args[1]);
@@ -643,6 +653,7 @@ function run(argv, cwd, stdinJson) {
     // `consent quote` writes one `consent` trace record for a message the session's transcript shows the operator typed, and refuses otherwise (ADR 0345, INV-0271).
     // `consent terms` compares the deploy and CI terms at the scope branch's tip with those of the standing quoted consent and writes nothing (INV-0196).
     // `consent withdraw` writes one `consent` trace record that ends every consent standing on the run (ADR 0345, INV-0117, INV-0271).
+    // `consent review` writes one `consent` trace record that claims the one scope review ship starts per recorded consent (ADR 0370, INV-0289).
     case 'consent': {
       if (args[0] === 'record') {
         args.shift();
@@ -651,12 +662,13 @@ function run(argv, cwd, stdinJson) {
         libConsentRecord().verbConsentRecord(stdinJson, Number.isFinite(wait) ? wait : 0);
         break;
       }
-      const sub = ['pending', 'quote', 'withdraw', 'terms'].includes(args[0]) ? args.shift() : null;
+      const sub = ['pending', 'quote', 'withdraw', 'terms', 'review'].includes(args[0]) ? args.shift() : null;
       const root = path.resolve(cwd, takeRoot(args));
       if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) fail(`consent: --root "${root}" is not a directory`);
       if (sub === 'pending') libConsentRecord().verbConsentPending(root, args);
       else if (sub === 'quote') libConsentQuote().verbConsentQuote(root, args);
       else if (sub === 'withdraw') libConsentWithdraw().verbConsentWithdraw(cwd, root, args);
+      else if (sub === 'review') libConsentReview().verbConsentReview(root, args);
       else if (sub === 'terms') libConsentTerms().verbConsentTerms(cwd, root, args);
       else libConsent().verbConsent(cwd, root, args);
       break;
@@ -807,7 +819,7 @@ function main() {
   const ciWait = argv[0] === 'ci' && argv.includes('--wait');
   // `dod-line --root` reads the run's dod.md, never stdin.
   const dodLineRoot = argv[0] === 'dod-line' && argv.includes('--root');
-  const needsStdin = (STDIN_VERBS.includes(argv[0]) && !ciWait && !dodLineRoot) || isBulletStdinInvocation(argv) || isConductStdinInvocation(argv) || argv[0] === 'gate' || (argv[0] === 'revise' && !(helpTarget(argv)[1] === 'replace' && argv.includes('--snapshot-less')) && ['replace', 'plan', 'published', 'check', 'apply'].includes(helpTarget(argv)[1])) || (argv[0] === 'wip' && helpTarget(argv)[1] === 'commit') || (argv[0] === 'suite' && helpTarget(argv)[1] === 'waive') || (argv[0] === 'findings' && helpTarget(argv)[1] === 'add') || (argv[0] === 'consent' && argv[1] === 'record');
+  const needsStdin = (STDIN_VERBS.includes(argv[0]) && !ciWait && !dodLineRoot) || isBulletStdinInvocation(argv) || isConductStdinInvocation(argv) || argv[0] === 'gate' || (argv[0] === 'revise' && !(helpTarget(argv)[1] === 'replace' && argv.includes('--snapshot-less')) && ['replace', 'plan', 'published', 'check', 'apply'].includes(helpTarget(argv)[1])) || (argv[0] === 'wip' && helpTarget(argv)[1] === 'commit') || (argv[0] === 'suite' && helpTarget(argv)[1] === 'waive') || (argv[0] === 'findings' && helpTarget(argv)[1] === 'add') || (argv[0] === 'docs' && helpTarget(argv)[1] === 'owe') || (argv[0] === 'consent' && argv[1] === 'record');
   // A refusal prints its message and exits nonzero; any other error is a bug and propagates. The message may quote store,
   // ledger, host, or caller text, so it prints through `printableLines` (INV-0216).
   const settle = (e) => {

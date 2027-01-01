@@ -76,6 +76,7 @@ const cases = {
     [['deferred', 'add', '-', '--root', root], 'piped deferred text\n', () => assert.match(ledger(), /- piped deferred text/)],
     [['deferred', 'resolve', '-', '--root', root], dated('piped deferred text') + '\n', () => assert.doesNotMatch(ledger(), /piped deferred text/)],
   ],
+  docs: [[['docs', 'owe', '--root', root], 'piped owed reason\n', () => assert.match(ledger(), /- piped owed reason/)]],
   findings: [[['findings', 'add', 'harmless', '--root', root], 'piped finding text\n', () => assert.match(fs.readFileSync(path.join(root, 'findings.json'), 'utf8'), /"piped finding text"/)]],
   related: [
     [['related', 'add', '-', '--root', root], 'piped related text\n', () => assert.match(ledger(), /- piped related text/)],

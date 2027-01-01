@@ -40,7 +40,9 @@ docs to a knowledge base. It needs no other plugin.
   the test cases a fix affects. For a failed CI check, the fixer reads the check's own output to find the failing test. Where it
   finds none, the review asks you. A repository without a named CI check runs the full suite once in a cycle when a
   red record names no failed test file. The cycles carry only findings that change the merge decision. One
-  closing batch then fixes the harmless ones, and one reviewer reads it once.
+  closing batch then fixes the harmless ones, and one reviewer reads it once. A change that is small work, by the four
+  conditions [Commands](#commands) states, gets one reviewer. The harmless findings that reviewer raises stay in the
+  report. Further reviewers join when it answers that the change is not small, or leaves files unread.
 - The chain continues through docs, pull request, merge, deploy, and verification. Each chain command starts
   the next one in the same turn at its clean exit. Implement runs on through review and document to
   submit-pr. On an attended run, submit-pr asks once whether to ship, unless you approved the merge ahead of
@@ -109,7 +111,7 @@ flowchart LR
 ```
 
 `/superdev:ship`, `/superdev:verify-ship`, and `/superdev:wrap-up` start only when you type the command,
-ask for it, or the command before them starts them. Ship also starts on your yes to a ship question. Submit-pr asks one once on an attended run, and a document pass on a submitted scope with no consent recorded asks one too. Neither asks when you approved the merge ahead of time ([Approving a merge](#approving-a-merge)). Ship also starts on carried consent: after a ship refusal you typed, a clean review or document pass on the submitted scope starts ship again.
+ask for it, or the command before them starts them. Ship also starts on your yes to a ship question. Submit-pr asks one once on an attended run, and a document pass on a submitted scope with no consent recorded asks one too. Neither asks when you approved the merge ahead of time ([Approving a merge](#approving-a-merge)). Ship also starts on carried consent: after a ship refusal you typed, a clean review or document pass on the submitted scope starts ship again. On an attended run, where ship finds commits no review covered, it starts that review itself, once for each consent you gave.
 Ship also starts when you type `/superdev:afk`. Submit-pr starts it for each anchor in the set the afk run printed,
 under the consent you gave for that set.
 When verify-ship settles every Definition-of-Done line, it starts `/superdev:wrap-up` itself in the same
