@@ -294,7 +294,6 @@ No `test-reviewer` and no `simplicity-reviewer` reads your subject. Judge its te
 
 - **On a delta review** the lens covers the commits the dispatch names for the cuts, each read as its own diff. A base merge gets no cut.
 - **With listed files** both duties cover those files alone.
-- A cut is no Issue, and the lens's limit to complexity binds the lens alone.
 
 ### The size answer
 
