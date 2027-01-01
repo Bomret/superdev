@@ -1492,3 +1492,212 @@ test('A base documented as origin/upstream/main is the branch upstream/main of o
   const r = follow(f, publish(f.b));
   assert.deepStrictEqual([r.status, r.lines[0]], [3, 'over shipped'], r.out + r.err);
 });
+
+// --- an ADF anchor body (ADR 0368, INV-0287) ---
+
+const { markdownToAdf } = require('../plugin/lib/adf-from-md.js');
+const { doc, heading, p, text } = require('./adf-nodes');
+const runStateNodes = (payload, name) => [heading(2, name ? `Run state (${name})` : 'Run state'), { type: 'codeBlock', content: [text(payload)] }];
+// The Markdown anchor body `body` as the ADF document a Jira anchor holds, its run state in the section `name`, with the nodes
+// `more` at its end.
+function adf(body, name, ...more) {
+  const at = body.indexOf('## Run state\n');
+  const [rest, payload] = at < 0 ? [body, null] : [body.slice(0, at), body.slice(at + '## Run state\n'.length).trimEnd()];
+  const document = markdownToAdf(rest);
+  return JSON.stringify({ ...document, content: [...document.content, ...(payload === null ? [] : runStateNodes(payload, name)), ...more] });
+}
+const WEB = ['--component', 'Web'];
+// The sections of two other repositories, one with a newer plan and one damaged.
+const foreign = (body) => {
+  const payload = body.slice(body.indexOf('<!-- scope-run-state -->')).trimEnd();
+  return [...runStateNodes(payload.replace(/(\*\*Branch:\*\*)/, '**Revisions:** begun 0a1b2c3d, finished 0a1b2c3d\n$1'), 'API'), heading(2, 'Run state (Web API)'), p('lost')];
+};
+
+test('ADF: each verdict of follow on a Markdown anchor is the verdict on the ADF anchor with the same content, and sections of other repositories change none.', () => {
+  const f = fixture();
+  const same = (body, first) => {
+    const markdown = follow(f, body);
+    assert.match(markdown.out, first);
+    assert.deepStrictEqual(follow(f, adf(body)), markdown, `${first}`);
+    assert.deepStrictEqual(follow(f, adf(body, 'Web', ...foreign(body)), WEB), markdown, `${first}, beside other repositories`);
+  };
+  const body = publish(f.b);
+  same(body, /^current\n$/);
+  same(body.replace('**Stage:** implementing', '**Stage:** closed'), /^over closed\n/);
+  same(body.replace('**Anchor:** #1 ', '**Anchor:** #20 '), /^moved #20\n$/);
+  same(body.replace('| 02 |', '| ../02 |'), /^unknown the published state cannot be read: /);
+  const landed = land(f, { stage: ['merged'] });
+  same(landed, /^behind merged\n/);
+  commit(f.scopetree, 'own.md');
+  same(landed, /^diverged merged\n/);
+  git(['reset', '-q', '--hard', 'HEAD~1'], f.scopetree);
+  for (const s of ['reviewed', 'documented', 'submitted', 'shipped']) run(f.b, ['stage', 'set', s]);
+  same(publish(f.b), /^over shipped\n/);
+  // A section whose block is gone is damaged, and no section at all prints nothing.
+  const bare = follow(f, JSON.stringify(doc(heading(2, 'Run state'))));
+  assert.match(bare.out, /^unknown the published state cannot be read: .*holds no code block/);
+  assert.deepStrictEqual(follow(f, adf(DOD())), { status: 0, out: '', err: '', lines: [] });
+  for (const args of [[], ['--component', 'App']]) {
+    const other = follow(f, adf(landed, 'Web'), args);
+    assert.deepStrictEqual([other.status, other.out], [0, '']);
+    assert.match(other.err, /"Run state \(Web\)"/);
+  }
+});
+
+test('ADF: following takes the published ledger and the verdicts of this repository\'s criteria alone, a reopened one included.', () => {
+  const f = fixture();
+  const file = dodFile(f.a);
+  const own = '- [ ] Kept here — scope (Web)\n';
+  for (const repo of [f.a, f.b]) fs.writeFileSync(dodFile(repo), `${DOD('[ ] The first criterion — #2', '[x] The second criterion — #3 — met: old')}${own}`);
+  reviseOn(f.b, { dod: `${DOD()}${own}` });
+  const theirs = '- [x] Kept here — scope (API) — met: theirs\n- [x] The second criterion — #9 — met: theirs\n';
+  const body = publish(f.b, `${DOD('[x] The first criterion — #2 — met: seen')}${theirs}`);
+  assert.match(follow(f, adf(body, 'Web', ...foreign(body)), ['--apply', ...WEB]).out, /^followed implementing$/m);
+  assert.strictEqual(ledger(f), fs.readFileSync(path.join(rootOf(f.b), 'ledger.md'), 'utf8'));
+  assert.strictEqual(fs.readFileSync(file, 'utf8'), `${DOD('[x] The first criterion — #2 — met: seen')}${own}`);
+});
+
+test('ADF: dod-merge reads the merged slices of this repository\'s own section alone.', () => {
+  const f = fixture();
+  fs.writeFileSync(dodFile(f.a), DOD(OLD_VERDICT));
+  const body = land(f);
+  const file = path.join(f.copy, 'body.json');
+  const moved = DOD('[ ] The first criterion — #3');
+  const merge = (args) => {
+    // No digest yet, so the file this case writes anew is no outside edit.
+    fs.rmSync(path.join(f.root, 'digest.json'), { force: true });
+    fs.writeFileSync(dodFile(f.a), DOD(OLD_VERDICT));
+    run(f.a, ['dod-merge', '--anchor-body', file, ...args], { input: moved });
+    return fs.readFileSync(dodFile(f.a), 'utf8');
+  };
+  // Slice 02 merged elsewhere, so the verdict its criterion got before stays.
+  fs.writeFileSync(file, adf(body, 'Web'));
+  assert.match(merge(WEB), /\[x\] The first criterion — #3 — met: seen/);
+  assert.match(merge(['--component', 'API']), /\[ \] The first criterion — #3$/m);
+  assert.match(merge([]), /\[ \] The first criterion — #3$/m);
+});
+
+// A tick of the first criterion on the ADF body, called from `cwd`, and the sync of all of them.
+function tickAdf(f, repo, body, args = []) {
+  const [match, note] = [['match.txt', 'The first criterion'], ['note.txt', 'seen']].map(([name, value]) => {
+    fs.writeFileSync(path.join(f.copy, name), value);
+    return path.join(f.copy, name);
+  });
+  return cli(f.copy, ['dod-line', '--adf', '--checkout', repo, '--match-file', match, '--verdict', 'met', '--note-file', note, ...args], { input: body });
+}
+const syncAdf = (f, repo, body, args = []) => cli(f.copy, ['dod-sync', '--adf', '--root', rootOf(repo), ...args], { input: body });
+
+for (const [name, write] of [['the sync', syncAdf], ['a tick', tickAdf]]) {
+  test(`ADF: ${name} writes no verdict where this repository's section shows a newer plan, and goes on past every other section.`, () => {
+    const f = fixture();
+    fs.writeFileSync(dodFile(f.a), DOD(OLD_VERDICT));
+    const before = publish(f.b);
+    const written = (r, note) => {
+      assert.strictEqual(r.status, 0, r.stderr);
+      assert.match(r.stdout, /\[x\] The first criterion/);
+      assert.match(r.stderr, note);
+    };
+    written(write(f, f.a, adf(before, 'Web', ...foreign(before)), WEB), /^(?![^]*Run state)/);
+    written(write(f, f.a, adf(before, 'Web')), /holds only "Run state \(Web\)"/);
+    written(write(f, f.a, adf(before, 'Web'), ['--component', 'App']), /holds only "Run state \(Web\)"/);
+    written(write(f, f.a, adf(before, 'Web').replace('<!-- /scope-run-state -->', ''), WEB), /no "<!-- \/scope-run-state -->" marker/);
+    written(write(f, f.a, adf(before.replace('| 02 |', '| ../02 |'), 'Web'), WEB), /slice id "\.\.\/02" is refused/);
+    const refused = (repo, body, args, what) => {
+      const r = write(f, repo, body, args);
+      assert.deepStrictEqual([r.status, r.stdout], [1, ''], `${what}: ${r.stderr}`);
+      assert.match(r.stderr, /plan revision/, what);
+    };
+    handOver(f, { finish: false });
+    refused(f.a, adf(publish(f.b), 'Web'), WEB, 'a revision begun elsewhere');
+    refused(f.b, adf(before, 'Web'), WEB, 'a revision that stands here');
+    run(f.b, ['revise', 'abort']);
+    handOver(f);
+    const after = publish(f.b);
+    refused(f.a, adf(after), [], 'a revision finished elsewhere');
+    refused(f.a, adf(after, 'Web', ...foreign(before)), WEB, 'beside other sections');
+  });
+}
+
+test('ADF: a replaced revision starts a store write only once the read-back of its own section shows the replacement.', () => {
+  const f = fixture();
+  reviseOn(f.b, { finish: false });
+  const body = adf(publish(f.b), 'Web', ...foreign(publish(f.b)));
+  assert.match(cli(f.a, ['follow', '--root', f.root, '--remote', 'origin', '--anchor', '#1', '--apply', '--session', MAIN, ...WEB], { input: body }).stdout, /^followed implementing$/m);
+  const done = (args, input) => { const r = revise(f.a, args, input); assert.strictEqual(r.status, 0, `${args}: ${r.stderr}`); return r.stdout; };
+  const replaced = done(['replace', '--session', MAIN, ...WEB], body);
+  const [from, to] = [body, replaced].map(JSON.parse);
+  const at = from.content.findIndex((n) => n.type === 'codeBlock');
+  assert.match(to.content[at].content[0].text, /begun [0-9a-f]{8}, taken [0-9a-f]{8}\n/);
+  assert.deepStrictEqual(to.content.toSpliced(at, 1), from.content.toSpliced(at, 1), 'every other node stays');
+  for (const [shown, args] of [[body, WEB], [replaced, []], [replaced, ['--component', 'API']]]) assert.notStrictEqual(revise(f.a, ['published', ...args], shown).status, 0);
+  done(['published', ...WEB], replaced);
+  done(['plan'], PLAN);
+  assert.match(revise(f.a, ['writing', 'create 03']).stderr, /not known to show this revision/);
+  done(['published', ...WEB], ok(f.a, ['publish', '--root', f.root, ...WEB], { input: replaced }));
+  done(['writing', 'create 03']);
+});
+
+test('ADF: an epic converted from its draft and published with the lone slice\'s body as the history file shows the aborted revision, and published and adopt read it.', () => {
+  const f = fixture();
+  reviseOn(f.b, { finish: false });
+  const c = path.join(f.copy, 'c');
+  git(['clone', '-q', f.origin, c], f.copy);
+  identify(c);
+  fs.mkdirSync(rootOf(c), { recursive: true });
+  fs.writeFileSync(path.join(rootOf(c), 'dod.md'), DOD());
+  run(f.b, ['revise', 'abort']);
+  const aborted = publish(f.b);
+  run(c, ['adopt'], { input: aborted.replace(/\*\*Revisions:.*\n/, '') });
+  reviseOn(c, { finish: false });
+  const lone = path.join(f.copy, 'lone.json');
+  const draft = adf(`The epic.\n\n${HANDED}`);
+  const epicWith = (args) => cli(c, ['publish', '--root', rootOf(c), ...args], { input: draft });
+  for (const [body, args] of [[adf(aborted, 'Web', ...foreign(aborted)), WEB], [adf(aborted), []], [aborted, []]]) {
+    fs.writeFileSync(lone, body);
+    const r = epicWith(['--history-file', lone, ...args]);
+    assert.strictEqual(r.status, 0, r.stderr);
+    assert.match(r.stdout, /aborted [0-9a-f]{8}, begun [0-9a-f]{8}\\n/);
+    run(c, ['revise', 'plan'], { input: PLAN });
+    run(c, ['revise', 'published', ...args], { input: r.stdout });
+    const elsewhere = path.join(f.copy, `adopted-${args.length}-${body.length}`, SCOPE);
+    fs.mkdirSync(elsewhere, { recursive: true });
+    fs.writeFileSync(path.join(elsewhere, 'dod.md'), DOD());
+    ok(c, ['adopt', '--root', elsewhere, ...args], { input: r.stdout });
+    assert.match(fs.readFileSync(path.join(elsewhere, 'ledger.md'), 'utf8'), /aborted [0-9a-f]{8}, begun/);
+  }
+  assert.doesNotMatch(epicWith([]).stdout, /aborted/);
+  // A lone slice that shows a newer plan refuses, as the body on stdin does.
+  handOver(f);
+  fs.writeFileSync(lone, adf(publish(f.b)));
+  const newer = epicWith(['--history-file', lone]);
+  assert.deepStrictEqual([newer.status, newer.stdout], [1, '']);
+  assert.match(newer.stderr, /shows a plan revision/);
+});
+
+test('Each verb that reads the published state refuses JSON that is no ADF document.', () => {
+  const f = fixture();
+  run(f.a, ['revise', 'begin', '--session', MAIN]);
+  const file = path.join(f.copy, 'body');
+  const calls = {
+    follow: (body, args) => follow(f, body, args),
+    'revise published': (body, args) => revise(f.a, ['published', ...args], body),
+    'revise replace': (body, args) => { fs.rmSync(path.join(f.root, 'revision.json'), { force: true }); return replacingWith(f.a, body, args); },
+    'dod-merge': (body, args) => { fs.writeFileSync(file, body); return cli(f.a, ['dod-merge', '--root', f.root, '--anchor-body', file, ...args], { input: DOD() }); },
+    'publish --history-file': (body, args) => { fs.writeFileSync(file, body); return cli(f.a, ['publish', '--root', f.root, '--history-file', file, ...args], { input: JSON.stringify(doc()) }); },
+  };
+  const replacingWith = (repo, body, args) => revise(repo, ['replace', '--session', MAIN, ...args], body);
+  const read = (r) => [r.status, r.out ?? r.stdout, r.err ?? r.stderr];
+  for (const [name, call] of Object.entries(calls)) {
+    for (const body of ['null', '[1]', '{"errorMessages":["gone"]}', '{"type":"doc","con']) {
+      const [status, out, err] = read(call(body, []));
+      assert.ok(status !== 0 && out === '' && /no ADF document/.test(err), `${name} ${body}: ${status} ${out}${err}`);
+    }
+    const [status, out, err] = read(call(publish(f.b), WEB));
+    assert.ok(status !== 0 && out === '' && /--component names a section of an ADF document, and the body is Markdown/.test(err), `${name}: ${status} ${out}${err}`);
+  }
+  for (const write of [syncOn, tickOn]) {
+    const r = write(f.a, '{"errorMessages":["gone"]}');
+    assert.deepStrictEqual([r.status, r.stdout], [1, ''], r.stderr);
+    assert.match(r.stderr, /no ADF document/);
+  }
+});

@@ -7,7 +7,7 @@ const path = require('path');
 const { fail } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { maskFencedLines } = require('./md-sections.js');
-const { parseDodLineReadings, dodCriterionLines, plainTag, collapseWhitespace, shown, DOD_LINE_RE } = require('./dod-line.js');
+const { parseDodLineReadings, dodCriterionLines, plainTag, collapseWhitespace, shown, DOD_LINE_RE, QUALIFIED_TAG_RE } = require('./dod-line.js');
 const { readSlices } = require('./dod-owner.js');
 const { issueKeys } = require('./adf-paragraph.js');
 const { trimAnchor } = require('./dod-own.js');
@@ -78,6 +78,13 @@ function pairCriteria(dod, anchor, component) {
   return { partner, ambiguous };
 }
 
+// The slice ids and store references of a criterion's tag.
+const refsOf = (c) => c.tag.split(/,\s*/).filter((t) => /\d/.test(t));
+
+// Whether a criterion, read with the repository's component, is another repository's line on a shared anchor: a qualifier `plainTag`
+// left, or slice references none of which `ownRefs` holds.
+const foreignTo = (ownRefs) => (c) => QUALIFIED_TAG_RE.test(c.tag) || (refsOf(c).length > 0 && !refsOf(c).some((r) => ownRefs.has(r)));
+
 // `dod compare --root <run-root> --component <name> --slices-file <path>`, the anchor's Definition of Done on stdin: one
 // `<verdict><TAB><tag|-><TAB><criterion>` line per owned anchor line (`agree`, `differs`, `unpaired anchor`, or `ambiguous`), then
 // an `unpaired dod.md` line for each dod.md line no owned anchor line pairs.
@@ -114,4 +121,4 @@ function verbDodCompare(args, stdinRaw) {
   if (out.length) console.log(out.join('\n'));
 }
 
-module.exports = { verbDodCompare, readCriterionLine, pairCriteria };
+module.exports = { verbDodCompare, readCriterionLine, pairCriteria, refsOf, foreignTo };

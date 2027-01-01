@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0368](0368-jira-anchors-carry-one-run-state-section-per-repository.md),
+under which a Jira anchor carries the snapshot too.
+
 **Amended by:** [ADR 0124](0124-a-failed-verification-is-repaired-by-its-own-fix-feature.md), which adds
 `scope.js adopt --shipped`: a command that needs a `shipped` original's missing run root adopts its
 `shipped` snapshot, while run init and plain `adopt` keep refusing it as **Run init adopts** below states. And by [ADR 0167](0167-plan-pushes-the-scope-branch.md), which has `/superdev:plan` push the scope branch, so the

@@ -39,7 +39,7 @@ Paths: plugin/lib/containment.js, plugin/lib/git-spawn.js, plugin/hooks/scope-pr
 
 Class: architecture
 Concepts: Definition of Done (DoD), Append mode, Scope anchor
-Statement: A Definition of Done is a claim verified at one moment against one change. A ticked criterion is always readable against the change it was verified against, and is never pooled in one record with criteria from another run. A plan revision opens a reworded criterion, and one whose new owner is not merged, without its verdict and note. A machine that follows the revision opens the same criteria and keeps every other verdict it holds. A machine that replaces the revision opens each criterion that an earlier plan of that revision opened again and that stands open on the anchor, whatever note its own copy holds, and keeps every other verdict it holds. No run writes a verdict onto the anchor while it lacks the anchor's newest revision or holds an unfinished one, with one exception: on an Atlassian Document Format body, `dod-sync --adf` checks the unfinished one alone, and `dod-line --adf` checks neither (ADR 0356).
+Statement: A Definition of Done is a claim verified at one moment against one change. A ticked criterion is always readable against the change it was verified against, and is never pooled in one record with criteria from another run. A plan revision opens a reworded criterion, and one whose new owner is not merged, without its verdict and note. A machine that follows the revision opens the same criteria and keeps every other verdict it holds. A machine that replaces the revision opens each criterion that an earlier plan of that revision opened again and that stands open on the anchor, whatever note its own copy holds, and keeps every other verdict it holds. No run writes a verdict onto the anchor while it lacks the anchor's newest revision or holds an unfinished one (ADR 0356). That holds on a Markdown and on an Atlassian Document Format body (ADR 0368).
 Breaks: silently
 Check: tests/scope-revise-apply.test.js — the verdicts a revision and a replacement keep and end; tests/scope-follow.test.js — the verdicts a machine that follows it keeps and ends, and each refused write onto the anchor; tests/scope-dod-merge.test.js — a criterion with a new owner; final-reviewer's invariant compliance judges the rest
 Paths: plugin/lib/revise-apply.js, plugin/lib/revision-history.js, plugin/lib/follow.js, plugin/lib/dod-merge.js, plugin/lib/dod-sync.js, plugin/lib/dod-line.js, plugin/lib/run-state.js, plugin/references/dod-ticks.md, plugin/skills/plan/**, plugin/references/run-init.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/plan-extend.md
@@ -2126,13 +2126,13 @@ Concepts: Slice store, Scope anchor, Definition of Done (DoD), Tick
 Statement: An edit of an existing Jira description changes only the paragraphs, or the one section, it targets. Every other node, a mention, a panel, or an attachment included, stays as the store returned it. No edit converts a description to Markdown and back (ADR 0355).
 Breaks: silently
 Check: the suites of the ADF verbs compare every untargeted node before and after an edit
-Paths: plugin/lib/body-section.js, plugin/lib/dod-line.js, plugin/lib/dod-sync.js, plugin/lib/dod-tags.js, plugin/lib/adf-paragraph.js, plugin/references/dod-ticks.md, plugin/references/plan-extend.md, plugin/scripts/scope.js, plugin/references/issue-tracker-jira.md, plugin/references/issue-tracker-jira-plan.md, plugin/references/plan-contract.md
+Paths: plugin/lib/body-section.js, plugin/lib/run-state.js, plugin/lib/dod-line.js, plugin/lib/dod-sync.js, plugin/lib/dod-tags.js, plugin/lib/adf-paragraph.js, plugin/references/dod-ticks.md, plugin/references/plan-extend.md, plugin/scripts/scope.js, plugin/references/issue-tracker-jira.md, plugin/references/issue-tracker-jira-plan.md, plugin/references/plan-contract.md
 
 ### INV-0278
 
 Class: architecture
 Concepts: Slice store, Scope anchor, Triage record, Intent record
-Statement: This rule applies to a slice store whose bodies are structured documents. There `scope.js` converts every body and comment superdev creates from Markdown, and every one it reads into Markdown. An anchor line is the exception: the store document's own rule reads it from the structured document. This holds whatever a store document says (ADR 0355).
+Statement: This rule applies to a slice store whose bodies are structured documents. There `scope.js` converts every body and comment superdev creates from Markdown, and every one it reads into Markdown. Two reads are the exception. The store document's own rule reads an anchor line from the structured document, and `scope.js` reads the published snapshot from it (ADR 0368). This holds whatever a store document says (ADR 0355).
 Breaks: silently
 Check: none — the plan contract's store calls are prose an agent follows; final-reviewer's invariant compliance judges them
 Paths: plugin/scripts/scope.js, plugin/lib/adf-from-md.js, plugin/lib/adf-to-md.js, plugin/references/plan-contract.md, plugin/references/store-records.md, plugin/references/run-init.md, plugin/references/shipped-run.md, plugin/references/issue-tracker-jira.md
@@ -2208,3 +2208,12 @@ Statement: The Markdown under `plugin/skills/`, `plugin/agents/`, and `plugin/re
 Breaks: silently
 Check: scripts/drift-check.js `shipped-citations`
 Paths: plugin/skills/**, plugin/agents/**, plugin/references/**
+
+### INV-0287
+
+Class: architecture
+Concepts: Published snapshot, Repository component, Shared anchor, Adopt
+Statement: A repository with a Repository component reads and writes the published snapshot only in the section of a Jira anchor that carries its component's name. A section of another repository, or one without a name, is never read as its own, never changed, and never stops one of its steps. A repository without a component does the same with the section without a name (ADR 0368).
+Breaks: silently
+Check: tests/scope-publish-adopt.test.js and tests/scope-follow.test.js, on an anchor body that holds the sections of two repositories
+Paths: plugin/lib/run-state.js, plugin/lib/follow.js, plugin/lib/revision.js, plugin/lib/dod-merge.js, plugin/lib/dod-line.js, plugin/lib/dod-sync.js, plugin/references/issue-tracker-jira.md, plugin/references/run-state.md

@@ -14,7 +14,7 @@ const { SESSION_ID_RE } = require('./session-transcript.js');
 const { headerRe, getHeader, insertHeader, readLines, writeLines } = require('./ledger.js');
 const { historyOf, addEntry, namePlanned, writeHistory, carryAborted } = require('./revision-history.js');
 const { RECORD, storedRecord, readRecord, ownRecord } = require('./revision-record.js');
-const { publishedHistory, newestHistory, publishInto } = require('./run-state.js');
+const { readAnchorBody, publishedHistory, newestHistory, publishInto } = require('./run-state.js');
 const { appendTrace, readRunTrace } = require('./trace-log.js');
 const { withRunLock } = require('./run-digest.js');
 const { writeFileAtomic } = require('./atomic-write.js');
@@ -128,20 +128,22 @@ function begin(cwd, root, args) {
   console.log(out.join('\n'));
 }
 
-// `revise replace --root <run-root> --session <uuid>`, the anchor `body` on stdin: replaces the standing revision, whose record another
+// `revise replace --root <run-root> --session <uuid>`, the anchor body `raw` on stdin: replaces the standing revision, whose record another
 // machine holds or nobody does any more. It prints the body with the replacement as the newest entry of the history, the producer of
 // the store's edit, and leaves the ledger and the run lock as they were. `revise published` writes the ledger once the anchor shows
 // the replacement. Where that edit failed, the new record matches no ledger, so the replacement is gone. Where it landed and the
 // call after it was cut off, `follow` brings the entry and the record matches it. `--snapshot-less` names a store that carries no
 // run state, where the ledger is written at once.
-function replace(root, args, body) {
+function replace(root, args, raw) {
   const snapshotLess = args[0] === '--snapshot-less';
   if (snapshotLess) args.shift();
+  const component = snapshotLess ? undefined : takeOption(args, '--component', 'revise replace: ');
   const out = forSession(root, 'replace', args, (lines) => {
     if (getHeader(lines, 'Revision') === null) fail('revise replace: no plan revision stands on this run');
     if (readRecord(root, lines)) fail('revise replace: this machine holds the record of the revision; finish it with /superdev:plan and Revise');
     const last = historyOf(lines).at(-1);
-    if (!snapshotLess) newestHistory('revise replace', root, lines, body, 'nothing is replaced');
+    const body = snapshotLess ? null : readAnchorBody(raw, 'revise replace', component);
+    if (body) newestHistory('revise replace', root, lines, body, 'nothing is replaced');
     const record = { id: addEntry(lines, 'taken'), elsewhere: true, plan: null, states: {} };
     writeRecord(root, snapshotLess ? record : { ...record, replaces: last });
     if (snapshotLess) writeLines(root, lines);
@@ -206,14 +208,14 @@ function planned(root, verb) {
   return record;
 }
 
-// `revise published`: records that the anchor `body`, read back after the publish, shows this ledger's last history entry as its own
+// `revise published`: records that the anchor body `raw`, read back after the publish, shows this ledger's last history entry as its own
 // last one. Until then `revise writing` refuses, so no store write starts that another machine cannot know of. A
 // replacement gets into the ledger here.
-function confirmPublished(root, body) {
+function confirmPublished(root, component, raw) {
   withRunLock(root, () => {
     const lines = standing(root, 'published');
     const last = historyOf(lines).at(-1);
-    const shown = publishedHistory(body, getHeader(lines, 'Branch')).at(-1);
+    const shown = publishedHistory(readAnchorBody(raw, 'revise published', component), getHeader(lines, 'Branch')).at(-1);
     const waiting = storedRecord(root);
     if (waiting && waiting.replaces === last) {
       if (shown !== `taken ${waiting.id}`) fail('revise published: the anchor does not show the replacement, so nothing is replaced; make no store write');
@@ -288,8 +290,9 @@ function verbRevise(cwd, root, args, stdin) {
   if (sub === 'plan') return storePlan(root, args, stdin);
   if (sub === 'writing' || sub === 'wrote') return mark(root, sub, args);
   if (!SUBS.includes(sub)) fail(`unknown revise subcommand "${sub || ''}" — use ${SUBS.join('|')}|check|apply`);
+  const component = sub === 'published' ? takeOption(args, '--component', 'revise published: ') : undefined;
   if (args.length) fail(`revise ${sub}: unrecognized argument "${args[0]}"`);
-  if (sub === 'published') return confirmPublished(root, stdin);
+  if (sub === 'published') return confirmPublished(root, component, stdin);
   return sub === 'writes' ? writes(root) : abort(root);
 }
 

@@ -17,8 +17,8 @@ const { helpText } = require('./usage.js');
 const { printable } = require('./printable.js');
 
 // The one line edit every store's own `## Definition of Done ticks` section names (`plan-contract.md`
-// → *Definition of Done ticks*). `dod-line` writes no ledger and makes no store call. On a markdown body that publishes a run
-// this checkout holds, it reads that run's ledger and refuses while the run lacks the anchor's newest plan (`checkTickedBody` in
+// → *Definition of Done ticks*). `dod-line` writes no ledger and makes no store call. On a body that publishes a run
+// this checkout holds, with `--adf` the one `--checkout` names, it reads that run's ledger and refuses while the run lacks the anchor's newest plan (`checkTickedBody` in
 // run-state.js, ADR 0356): a store document's tick call names no run root. A store seed
 // takes the body out of its fetched response into a file, runs it through `dod-line`, and writes the
 // result back only through the gated **Edit an issue's body** chain (`&&` on every exit status, `[ -s ]`
@@ -334,7 +334,7 @@ function prepareDodLine(args, cwd) {
   // A path that names no checkout would leave that checkout's paths in the note.
   const checkoutPath = adf ? drivePath(checkout) : undefined;
   if (adf && mainWorkTree(checkoutPath) === null) fail(`dod-line --checkout "${checkout}" is no git checkout`);
-  if (component !== undefined && tagFile === undefined) fail('dod-line --component needs --tag-file <path>');
+  if (component !== undefined && tagFile === undefined && !adf) fail('dod-line --component needs --tag-file <path>');
   if (component !== undefined && !component.trim()) fail('dod-line --component needs a component name');
   if ((matchFile === undefined) === (prefixFile === undefined)) {
     fail('dod-line needs one of --match-file <path> (the whole criterion) and --prefix-file <path> (its beginning), and not both');
@@ -380,7 +380,10 @@ function prepareDodLine(args, cwd) {
       process.stderr.write(changed);
       return;
     }
+    // Required here, because run-state.js requires this module through dod-gate.js.
+    const { readAnchorBody, checkTickedBody } = require('./run-state.js');
     if (adf) {
+      checkTickedBody('dod-line', checkoutPath, readAnchorBody(stdinRaw, 'dod-line', component));
       const doc = parseAdf(stdinRaw, 'dod-line');
       const changed = transformAdfDod(doc, match, verdict, noteText, tagMatch);
       process.stdout.write(JSON.stringify(doc));
@@ -388,8 +391,7 @@ function prepareDodLine(args, cwd) {
       return;
     }
     if (isAdfDocument(stdinRaw)) fail('dod-line refused: stdin holds an ADF document, so give --adf');
-    // Required here, because run-state.js requires this module through dod-gate.js.
-    require('./run-state.js').checkTickedBody('dod-line', cwd, stdinRaw);
+    checkTickedBody('dod-line', cwd, readAnchorBody(stdinRaw, 'dod-line'));
     const out = edit(splitLines(stdinRaw));
     // process.stdout.write, not console.log: console.log always appends its own trailing newline, which
     // would double up on the one splitLines/join already reproduce when stdinRaw itself ended in one.

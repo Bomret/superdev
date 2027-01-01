@@ -25,11 +25,12 @@ the store, and names its remedy.
 1. **The anchor.** Resolve it as `plan-extend.md`'s **Load first** does, and load its slices through **List feature
    slices** and its Definition of Done. An anchor at the store's done status, or one the read fails on → stop. The remedy is
    a new feature that waits on this one (`plan-authoring.md`'s **A shipped or closed feature takes no append**). A lone
-   slice and an open anchor with the same Scope line, whose `## Run state` names that slice, are one feature: a revision broke
+   slice and an open anchor with the same Scope line, whose `anchor:` line names that slice (`run-state.md`'s **The published
+   stage**), are one feature: a revision broke
    off between the epic and its parent link. Take the lone slice as the anchor.
-2. **The published state.** Read the `**Stage:**` line of the anchor's `## Run state` section as `plan-extend.md`'s
-   **Refuse on any signal** reads it, also where no run root exists here. `submitted`, `shipped`, or `closed` → stop, with
-   the same remedy.
+2. **The published state.** Read the anchor's stage as `run-state.md`'s **The published stage** states, also where no run
+   root exists here. `submitted`, `shipped`, or `closed` → stop, with the same remedy. A refusal → stop, with check 4's
+   remedy for a published state that cannot be read.
 3. **The store calls.** Read `docs/agents/issue-tracker-plan.md`'s `## Plan revision` with `scope.js section`. It states
    **Remove a dependency**, **Change a title**, **Change the test-applicability label**, and **Close a dropped slice**. The
    section or one of the calls missing → stop. Name each missing call and `/superdev:setup`, whose re-run offers it. Read
@@ -89,10 +90,11 @@ can keep two machines from writing at once.
 **The replacement.** Applies to that yes, at once and before the interview.
 
 1. **Write.** Run `run-state.md`'s **The mechanism** item 1 on the anchor, with `revise replace --session
-   ${CLAUDE_SESSION_ID}` as the producer in the place of `publish`. It refuses where the anchor shows another revision than
+   ${CLAUDE_SESSION_ID}` as the producer in the place of `publish`, the body and the component handed as its **The handed
+   body** states. It refuses where the anchor shows another revision than
    the ledger, or another plan of it.
-2. **Read it back.** Read the anchor's body the same way, straight to a `mktemp` file, and run `revise published < <file>`.
-   Exit 0 → this machine holds the revision.
+2. **Read it back.** Read the anchor's body the same way, straight to a `mktemp` file, and run `revise published < <file>`,
+   the component handed the same way. Exit 0 → this machine holds the revision.
 3. **An epic the lost revision created.** Where the ledger names the lone slice as the anchor, look for its epic: the slice's
    parent, or another open anchor with the same Scope line. One found → publish the run state onto it too, and read the
    `## Run state` section back.
@@ -215,7 +217,7 @@ other criteria again than the one before it. On a snapshot-less store the mark s
    is the ledger's anchor and its epic exists already, publish onto the epic first and onto the lone slice second. Item 4 then
    reads the lone slice. A failed publish onto either is item 5.
 4. **Read it back.** Read the anchor's body with the store's own `## Run state` read call, decoded straight to a `mktemp`
-   file, and run `revise published < <file>`. Exit 0 lets the writes start. `revise writing` refuses before it.
+   file, and run `revise published < <file>`, handed as `run-state.md`'s **The handed body** states. Exit 0 lets the writes start. `revise writing` refuses before it.
 5. **A failed or refused step** → make no store write. Say that the revision is unfinished and why its publish did not land,
    and end on `/superdev:plan <anchor reference>` with **Revise**, as **A failed write** does. Where `publish` refused over a
    newer plan (`run-state.md`'s **A publish over a newer plan**), or item 1 found another machine's
@@ -281,10 +283,13 @@ then no step of the run starts.
 **The epic's writes.** Applies to a single-slice feature that gains a slice. Both records show the revision from the moment
 the epic exists, so a machine that reads either one stops.
 
-1. **The epic.** Add the lone slice's `## Run state` section, as its body holds it, to the drafted body, so the epic keeps the
-   history of every aborted revision. Pipe that body through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" publish --root
-   <run-root>`, and create the epic with the output as its body. Read the body back to a `mktemp` file, and run `revise published < <file>`. Only an
-   exit 0 lets `revise wrote '<item>' --ref <reference>` follow. On a snapshot-less store create it from the drafted body.
+1. **The epic.** Write the drafted body to a file. On a store whose bodies are structured documents, convert it first with
+   `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adf from-md`. Read the lone slice's body with the store's own `## Run
+   state` read call to a second file, `<slice-body-file>`, so the epic keeps the history of every aborted revision. Pipe the
+   first file through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" publish --root <run-root> --history-file
+   <slice-body-file>`, and create the epic with the output as its body, unconverted. Read the epic's body back to a `mktemp`
+   file, and run `revise published < <file>`. Both calls take the component as `run-state.md`'s **The handed body** states.
+   Only an exit 0 lets `revise wrote '<item>' --ref <reference>` follow. On a snapshot-less store create it from the drafted body.
 2. **The parent link** of the lone slice, on a store that links one.
 3. **The anchor lines and labels** leave the lone slice. Its `## Run state` section stays there, and every publish of this
    revision goes onto both records.

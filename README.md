@@ -290,8 +290,10 @@ superdev stops before it changes or starts a slice in these cases:
 
 A crash loses the work since the last push: the changes that were not committed, and the commits that were not pushed.
 
-The run state needs a slice store that can carry it. With a store that cannot, superdev still pushes the branches, but
-you cannot resume the run on another machine.
+GitHub, Forgejo, Codeberg, and Jira issues carry the run state. In a Jira project that several repositories share, each
+repository keeps its own section in the description of the anchor. With a tracker that cannot carry it, superdev still
+pushes the branches, but you cannot resume the run on another machine. A `docs/agents/issue-tracker.md` that an earlier
+version wrote can still say that Jira carries no run state. Run `/superdev:setup` again, and take the section it offers.
 
 The remote can already have a slice branch or an integration branch with the name of a new run's scope. The run then
 stops before its first slice. superdev names each branch and the command that deletes it. Such a branch is left from an earlier run, or

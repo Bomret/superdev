@@ -344,9 +344,9 @@ signal reads this repository's own slices only.
 any one shipped signal alone, and names the remedy. A failed read of the anchor body refuses too.
 
 - **The shipped signals** → a run root whose ledger stage reads `shipped` or `closed`; a scope anchor at the store's
-  done status; an anchor whose `## Run state` snapshot stage reads `shipped` or `closed`, read off the anchor body the
-  extend path already loaded.
-- **A snapshot-less store, or an anchor with no `## Run state` section** → the other two signals decide.
+  done status; an anchor whose published stage (`run-state.md`'s **The published stage**) reads `shipped` or `closed`, read
+  from the anchor body the extend path already loaded.
+- **A snapshot-less store, or an anchor that publishes no run state** → the other two signals decide.
 - **The remedy** → a new feature carrying the anchor dependency `**Blocked by feature:** #<anchor>`
   (`plan-contract.md`'s `## Scope anchor`), opened now.
 - **A shipped feature holding a `not met:` line** → `/superdev:plan`'s repair choice is the remedy instead.

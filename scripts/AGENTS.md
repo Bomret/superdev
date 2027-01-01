@@ -30,7 +30,7 @@ reports, which names the bound and `code-host.pushTimeoutMs`.
 
 `scope.js` owns the CLI and the verbs, and requires only modules from `plugin/lib/` (ADR 0151). Each verb's code lives in
 a module of its own: the ledger verbs in `ledger-lifecycle.js` and `ledger-records.js`, `suite` and `base` and `get` in
-`suite-base-get.js`, `test` in `test-verb.js`, `child` in `child-run.js` (which also exports `deadlineSeconds`, the deadline validator `afk` and `conduct` share, and runs its command through `run-supervision.js`'s watcher, ADR 0336), `publish` with `adopt` in `run-state.js`, `open` in `plan-open.js`, `revise` in `revision.js` and, for `check` and `apply`, `revise-apply.js` (ADR 0356), `dod-merge` in `dod-merge.js`, `interfaces` in `interfaces.js` (ADR 0353), `adf` in `adf-from-md.js` and `adf-to-md.js`.
+`suite-base-get.js`, `test` in `test-verb.js`, `child` in `child-run.js` (which also exports `deadlineSeconds`, the deadline validator `afk` and `conduct` share, and runs its command through `run-supervision.js`'s watcher, ADR 0336), `publish`, `published`, and `adopt` in `run-state.js`, `open` in `plan-open.js`, `revise` in `revision.js` and, for `check` and `apply`, `revise-apply.js` (ADR 0356), `dod-merge` in `dod-merge.js`, `interfaces` in `interfaces.js` (ADR 0353), `adf` in `adf-from-md.js` and `adf-to-md.js`.
 
 Each verb in this list is in the module of its own name:
 
@@ -105,8 +105,8 @@ lazily loaded module is a getter that returns that module's own value. No module
 `base set <sha>`, `base resolve --branch <b> --base <ref>`,
 `get stage|step|branch|anchor|slices|unresolved|degraded|deferred|related|minors|denials|docs|pr|reviewed|covered|suite|failed|waived|revision|revisions|revised`,
 `state [--json] --root <run-root>` (every field `get` names in one read-only call, from the ledger alone: no git, no trace line, no digest seal; `--json` prints one object with list fields as arrays and `failed` as the failed test files, its `@ <sha>` staying in `get failed` and the text output; `suite-base-get.js`'s `verbState`), `adf from-md|to-md`, `body-section --heading <text> --text-file <path> --checkout <path> [--add-after <heading>] [--diff]`,
-`status` (which renders the whole `/superdev:status` report), `trace [--slice <id|scope>] [--kind <kind>[,<kind>]] [--last <n>]` (prints the run trace's records as JSON lines, filtered, read-only), `section <file>` (read-only, the heading line on stdin), `moved-rules <seed> <document> [--apply <key>…]` (read-only), `tier --root <run-root>` (read-only), `dod-open --root <run-root> [--tag docs]` (read-only), `contained <base> <branch> [--remote <remote>]` (read-only), `branch --root <run-root>`, `checkout --root <run-root>`, `lock --root <run-root>`, `denial <pass> [--unattended | --conducted] --root <run-root>`, and `route --root <run-root> …` (each read-only), `candidates --stage <stage>[,<stage>]` (read-only, no run root), `siblings` (read-only, no run root), `red-evidence --root <run-root> --branch <branch> [--ci-head <sha> --ci-file <path>]` (read-only), `publish --root <run-root>` (the anchor body on stdin), `adopt`, `root <slug>`, `revise begin|replace|plan|published|writing|wrote|writes|abort|check|apply`,
-`staging <scope> [--count|--line|--stamp <sha>]`, `interfaces --base <range base> --root <run-root>`, `collisions --base <ref> --branch <ref> --range-base <ref> [--also <ref> …]`, `citations --range-base <ref> --branch <ref> <id>…`, `source-set [<path>]`, `source-set --tests`, `push --root <run-root> --remote <remote> --base <base-ref>`, `handover --root <run-root> [--remote <remote>] --base <base-ref> [--final]`, `fetch-run [--first-start] --root <run-root> --remote <remote>`, `follow --root <run-root> --remote <remote> --anchor <reference> [--apply] [--session <id>] [--takeover]` (the anchor body on stdin), `slice-branches --root <run-root> [--remote <remote>] [--delete-merged]`, `wip --root <run-root>` (read-only), `wip commit --root <run-root> --tree <tree> --message-file <path>` (NUL-separated paths on stdin), `dod-merge --root <run-root> [--anchor-body <path>]`, `dod-sync --root <run-root> [--component <name>] [--adf]`, `dod-line`, `dod-tags [--map-file <path> | --qualify <component>] [--adf]`, `dod-check [--slices-file <path> [--edges-file <path>]]`, `dod-own --component <name> --slices-file <path> [--plan]`, `dod compare --root <run-root> --component <name> --slices-file <path>`, `ci --sha <sha> [--root <path>]`, `ci --sha <sha> --wait --read <script> [--timeout <s>] [--root <path>]`, `prepare <tree>`, and `test`.
+`status` (which renders the whole `/superdev:status` report), `trace [--slice <id|scope>] [--kind <kind>[,<kind>]] [--last <n>]` (prints the run trace's records as JSON lines, filtered, read-only), `section <file>` (read-only, the heading line on stdin), `moved-rules <seed> <document> [--apply <key>…]` (read-only), `tier --root <run-root>` (read-only), `dod-open --root <run-root> [--tag docs]` (read-only), `contained <base> <branch> [--remote <remote>]` (read-only), `branch --root <run-root>`, `checkout --root <run-root>`, `lock --root <run-root>`, `denial <pass> [--unattended | --conducted] --root <run-root>`, and `route --root <run-root> …` (each read-only), `candidates --stage <stage>[,<stage>]` (read-only, no run root), `siblings` (read-only, no run root), `red-evidence --root <run-root> --branch <branch> [--ci-head <sha> --ci-file <path>]` (read-only), `publish [--component <name>] [--history-file <path>] --root <run-root>` (the anchor body on stdin), `published [--component <name>]` (the anchor body on stdin; read-only, no run root), `adopt [--component <name>] [--shipped]`, `root <slug>`, `revise begin|replace|plan|published|writing|wrote|writes|abort|check|apply`,
+`staging <scope> [--count|--line|--stamp <sha>]`, `interfaces --base <range base> --root <run-root>`, `collisions --base <ref> --branch <ref> --range-base <ref> [--also <ref> …]`, `citations --range-base <ref> --branch <ref> <id>…`, `source-set [<path>]`, `source-set --tests`, `push --root <run-root> --remote <remote> --base <base-ref>`, `handover --root <run-root> [--remote <remote>] --base <base-ref> [--final]`, `fetch-run [--first-start] --root <run-root> --remote <remote>`, `follow --root <run-root> --remote <remote> --anchor <reference> [--component <name>] [--apply] [--session <id>] [--takeover]` (the anchor body on stdin), `slice-branches --root <run-root> [--remote <remote>] [--delete-merged]`, `wip --root <run-root>` (read-only), `wip commit --root <run-root> --tree <tree> --message-file <path>` (NUL-separated paths on stdin), `dod-merge --root <run-root> [--anchor-body <path> [--component <name>]]`, `dod-sync --root <run-root> [--component <name>] [--adf]`, `dod-line`, `dod-tags [--map-file <path> | --qualify <component>] [--adf]`, `dod-check [--slices-file <path> [--edges-file <path>]]`, `dod-own --component <name> --slices-file <path> [--plan]`, `dod compare --root <run-root> --component <name> --slices-file <path>`, `ci --sha <sha> [--root <path>]`, `ci --sha <sha> --wait --read <script> [--timeout <s>] [--root <path>]`, `prepare <tree>`, and `test`.
 A bare `--help` or `-h` prints the usage of every verb, those this list leaves out included. After a verb, it prints that verb's entries (`helpText`, below). Both exit 0. A flag's value, or the text after `add`, `add-denial`, `reset-denials`, or `resolve`, is data and never a help request.
 The CLI checks for help before any verb reads stdin or touches a ledger.
 An unknown verb, or no verb, refuses with exit 1 and appends the full usage on stderr.
@@ -554,7 +554,7 @@ with its worktree. It changes no ledger row. `adopt` and `follow --apply` write 
 nothing. It names each slice and integration branch the remote already holds under the scope's name. The outcome words are in the header of
 `plugin/lib/fetch-run.js`, and `tests/scope-fetch-run.test.js` holds the cases.
 
-`follow --root <run-root> --remote <remote> --anchor <reference> [--apply] [--session <id>] [--takeover]` takes the anchor body on stdin and says whether another
+`follow --root <run-root> --remote <remote> --anchor <reference> [--component <name>] [--apply] [--session <id>] [--takeover]` takes the anchor body on stdin and says whether another
 machine moved the run on (ADR 0354, INV-0058). `<reference>` is the record the body was read from. The verdict `moved <reference>` names the
 epic of a former lone slice, so the caller reads that record instead. `references/run-state.md`'s `## Following a run another machine moved on` states
 what a step does with each verdict. `--apply` switches only a machine with no work of its own: it keeps the old ledger as `ledger-<stage>-<time>.md`,
@@ -562,7 +562,8 @@ withdraws every merge consent, and writes the published ledger without its cover
 A switch that was cut off leaves the old run, or one the next call finishes. A live session other than `--session` that holds the run lock
 stops it, and `--takeover` passes that lock.
 The header of `plugin/lib/follow.js` states the verdicts, how the history of plan revisions decides before the stage (ADR 0356),
-and what the switch takes from the anchor. `tests/scope-follow.test.js` holds the cases.
+and what the switch takes from the anchor. `tests/scope-follow.test.js` holds the cases. With `--component`, `--apply`
+takes the verdicts of this repository's own criteria alone.
 
 `wip --root <run-root>` lists the uncommitted paths of each worktree of the run and writes nothing. `wip commit --root <run-root> --tree <tree> --message-file <path>`
 commits exactly the paths named on stdin as work in progress (ADR 0354). It refuses a detached worktree, one on another branch,
@@ -913,7 +914,7 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
 
 `dod-line` writes no ledger, and makes no store call of its own (`references/dod-ticks.md`,
 INV-0014, triage #664): `dod-line --match-file <path>|--prefix-file <path> --verdict met|not-met|ceiling|accepted
---note-file <path> [--tag-file <path> [--component <name>]] [--adf --checkout <path> | --root <run-root>]`, in
+--note-file <path> [--tag-file <path> [--component <name>]] [--adf --checkout <path> [--component <name>] | --root <run-root>]`, in
 `plugin/lib/dod-line.js`. It is the one Definition-of-Done checklist-line edit every store's own `## Definition of Done
 ticks` section cites instead of restating by hand — a store seed fetches the checklist text through its own call, runs
 `dod-line` on it as the producer in its gated **Edit an issue's body** rule, and writes back what comes out on stdout
@@ -993,7 +994,7 @@ changes no line. The verb refuses:
 - An inline `--match` or `--note`
 - An unknown argument
 - A flag with no value, or a value that starts with `--`
-- A `--component` without `--tag-file`
+- A `--component` without `--tag-file`, unless `--adf` is given
 - An `--adf` beside `--root`, or `--adf` with input that is no ADF document
 - A note holding a newline or a U+2028 or U+2029 separator.
 
@@ -1003,14 +1004,15 @@ verdict to the file in body mode. It then writes the file back and reseals the r
 lock (`run-digest.js`'s `writeSealed`). It refuses on every refusal above and on a missing `dod.md`.
 A refusal writes neither `dod.md` nor `digest.json`, though the run check `scope.js` makes first may reseal a pending outside edit.
 
-`dod-merge --root <run-root> [--anchor-body <path>]` writes `<run-root>/dod.md` from the anchor's Definition of Done on stdin, in
+`dod-merge --root <run-root> [--anchor-body <path> [--component <name>]]` writes `<run-root>/dod.md` from the anchor's Definition of Done on stdin, in
 `plugin/lib/dod-merge.js` (ADR 0353). The anchor decides the criteria, their order, and their tags. A line takes the verdict
 and note of the line of the existing `dod.md` it pairs with, when that line carries a note. Every other line stays as
 the anchor states it. `references/dod-ticks.md`'s **The merge's first pass** states how the lines pair.
 
 A criterion with a new owner is the exception: where its tag names a slice the local line does not name, the line stays as the
 anchor states it (ADR 0356). A new owner the ledger reads as `merged` ends no pair. `--anchor-body` names a file with the anchor's whole
-body, whose published run state then counts beside the ledger. `mergeDod`, which `follow --apply` calls too, also takes a
+body, whose published run state then counts beside the ledger. `--component` names the run-state section of that body and
+plays no part in the pairing. `mergeDod`, which `follow --apply` calls too, also takes a
 test of reopened criteria. A line the test holds for is opened again where its partner carries no note.
 `tests/scope-dod-merge.test.js` holds the cases.
 
@@ -1169,7 +1171,7 @@ record. Every other machine is refused until it replaces the revision, so it nei
   `--snapshot-less`. `revise apply` does not check that publish. `plan-revise.md` states it as a step.
 - **What `begin` and `replace` refuse**: a conducted run, a stage that takes no revision, and a run another live session
   holds. A run whose last step record is a block has stopped. So has a run whose lock names no holder while no step stands.
-- **`revise replace [--snapshot-less] --session <id>`** replaces a revision whose record is lost. It prints the anchor body
+- **`revise replace [--snapshot-less | --component <name>] --session <id>`** replaces a revision whose record is lost. It prints the anchor body
   from stdin with the replacement as the newest history entry, and leaves the ledger as it is. It refuses where the anchor
   shows another revision than the ledger, or another plan of it. `revise published` writes the entry into the ledger once
   the body read back shows it. A replacement that never landed is dropped with no further call.
@@ -1179,7 +1181,7 @@ record. Every other machine is refused until it replaces the revision, so it nei
 - **`--snapshot-less`** names a store that carries no run state. `revise replace` then replaces at once, and `revise plan` lets the
   writes start with no publish. Both print `publish gate off: …`. No verb reads the store document, so the caller compares
   that line with it. A plan stored again without the flag puts the gate back.
-- **`revise published`** reads the anchor body, read back after the publish, on stdin. It records the publish where a
+- **`revise published [--component <name>]`** reads the anchor body, read back after the publish, on stdin. It records the publish where a
   plan is stored and the body's last history entry equals the ledger's own, and refuses otherwise. The entry of a replacement
   needs no stored plan.
 - **`revise writing <item>`** marks a store write as started. It refuses until the publish is recorded, on an item that has
@@ -1285,9 +1287,10 @@ line, or an ADF document. A plan revision that stops the sync also exits 1. The 
 With `--adf` the body is an ADF document, printed as JSON, with the same pairing, reports, and exit statuses (INV-0277).
 The lines are those of the paragraphs in the `## Definition of Done` section, or of the whole document where it has
 none. Each is edited as `dod-line --adf` edits its one line (`judgeAdfLine` in `plugin/lib/dod-line.js`). Every other
-node stays as it was. It needs no `--checkout`. An input that is no ADF document is refused. No verb reads the run state of an ADF
-body. `dod-sync --adf` therefore refuses over the run's own standing revision alone, and `dod-line --adf` makes no revision
-check.
+node stays as it was. It needs no `--checkout`. An input that is no ADF document is refused. `dod-sync --adf` and
+`dod-line --adf` compare the plan revisions of this repository's own run-state section as their Markdown forms do, and
+`--component` names that section. `dod-line --adf` finds the run in the repository of `--checkout`. A damaged section of the
+repository's own is named on stderr and stops neither verb.
 `tests/scope-dod-sync.test.js` holds its cases.
 
 `ci` judges a commit's check status against its **Named check**s (ADR 0255, INV-0191), in `plugin/lib/ci.js`.
@@ -1389,12 +1392,13 @@ otherwise. A `planned` re-init keeps the open step. Each chain skill writes and 
 
 `publish` and `adopt` (ADR 0042) mirror the ledger to the scope anchor's **published snapshot**, and
 neither performs store I/O: slice-store I/O stays in-agent (ADR 0022). `publish --root <run-root>`
-reads the anchor body on stdin and prints the whole new body, with the ledger as its one `## Run state` section (ADR 0356). It
+reads the anchor body on stdin and prints the whole new body, with the ledger as its one run-state section (ADR 0356). It
 refuses, printing no body, where the anchor shows a plan revision, or a step of one, that the ledger lacks. It also refuses
 where the anchor shows another plan of the standing revision and this machine holds no record of it. An aborted revision the anchor
-shows stays in the printed history. A run state in the body that is damaged or belongs to another branch counts as none. The section is that heading, then the ledger — its
-`# Ledger — <slug>` title line dropped, every other byte untouched — wrapped between a
-`<!-- scope-run-state -->` line and a `<!-- /scope-run-state -->` line. `adopt --root <run-root>`
+shows stays in the printed history. A run state in the body that is damaged or belongs to another branch counts as none. A section
+heading that stands twice makes `publish` refuse. In a Markdown body the section is the `## Run state` heading, then the ledger. The
+ledger loses its `# Ledger — <slug>` title line. Every other byte stays, between a `<!-- scope-run-state -->` line and a
+`<!-- /scope-run-state -->` line. `adopt --root <run-root>`
 reads a whole anchor body on stdin, takes the payload between those two markers, reconstructs the title
 from the payload's own `**Branch:**` line, validates the result against the same schema (`Stage` against
 the known set, every table row's 7 columns), and writes `<run-root>/ledger.md`.
@@ -1402,7 +1406,21 @@ the known set, every table row's 7 columns), and writes `<run-root>/ledger.md`.
 count in the run digest as `adopted` (**An adopted run**, above). It writes `<run-root>/fetch-pending`, except for a `shipped` run. The ledger is its
 last write. For a `shipped` run it then removes a leftover `fetch-pending`. A `trace.jsonl` that cannot be read refuses before anything is written.
 
-The payload's boundary is marked, never inferred. `adopt` disregards every heading in the body — the
+`published [--component <name>]` prints `stage: …`, `step: …`, and `anchor: …` of the run state an anchor body on stdin
+holds. It prints `none` where the body holds none, and refuses a damaged one. It needs no run root and writes nothing.
+`publish --history-file <path>` names a second anchor body, whose aborted revisions join the printed history and whose newer
+plan refuses the publish. `/superdev:plan` uses it for the epic a revision creates.
+
+**An ADF anchor body** (ADR 0368, INV-0287) goes into every verb that reads or writes the run state in the place of a Markdown
+one. `anchorBody` of `plugin/lib/run-state.js` gives both forms one interface, and `readAnchorBody` also names other
+repositories' sections on stderr where the repository's own one is absent. `plugin/lib/adf-run-state.js` finds and replaces
+the own section. `--component` on a Markdown body is refused, except by `dod-sync`, and by `dod-line` with `--tag-file`,
+where it names the owner of a criterion. A JSON object, array, or `null` that is no ADF document is refused. So is a text
+that begins as a JSON object and does not parse (`adfOrMarkdown` of `plugin/lib/adf-paragraph.js`). Where the repository's own section is absent from a document, the
+verb names on stderr a run-state block at the root that no run-state section owns. `tests/scope-publish-adopt.test.js` and
+`tests/scope-follow.test.js` hold the cases.
+
+The payload's boundary is marked, never inferred. In a Markdown body, `adopt` disregards every heading. The
 markers alone bound the payload, so a bare or fenced `#`-led line inside it, an unrelated markdown table
 in a later section, or prose reusing `**Degraded:**`/`**Unresolved:**`/`**Deferred:**` elsewhere on the
 anchor plays no part in the extraction and triggers no refusal. `lib/md-sections.js`'s `merge()` still finds and
@@ -1449,7 +1467,7 @@ fixture happens to exercise the drift.
 `kb-patch.js` is the deterministic half of a staged page's `action: patch`. It reads a live
 knowledge-base page and a staged page carrying **one section**, prints the merged markdown on
 stdout, and writes nothing. `/superdev:publish-kb` runs the same `merge()` in process through `publish-kb.js`, and `scope.js publish`
-runs it on the `## Run state` section of an anchor body.
+runs it on the `## Run state` section of a Markdown anchor body.
 `agents/doc-writer.md` stages the section and writes to no backend (ADR 0023). The merge lives
 in code rather than in the command's prose so that a reader-facing page is not edited by a model
 reading it. Its rules (`maskFencedLines`, `merge`, `headingKeyOf`) live in `plugin/lib/md-sections.js`, and `kb-patch.js` is their CLI.

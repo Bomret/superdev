@@ -6,13 +6,13 @@
 const path = require('path');
 const { fail, readPresent } = require('./refusal.js');
 const { takeOption, takeRootOption, takeSwitch } = require('./options.js');
-const { parseDodLineReadings, dodCriterionLines, dodSectionRange, renderJudgedLine, adfDodLines, judgeAdfLine, shown, DOD_LINE_RE, QUALIFIED_TAG_RE } = require('./dod-line.js');
-const { readCriterionLine, pairCriteria } = require('./dod-compare.js');
+const { parseDodLineReadings, dodCriterionLines, dodSectionRange, renderJudgedLine, adfDodLines, judgeAdfLine, shown, DOD_LINE_RE } = require('./dod-line.js');
+const { readCriterionLine, pairCriteria, refsOf, foreignTo } = require('./dod-compare.js');
 const { localPathScrubber } = require('./local-paths.js');
 const { maskFencedLines } = require('./md-sections.js');
 const { visible } = require('./printable.js');
 const { parseAdf, isAdfDocument } = require('./adf-paragraph.js');
-const { checkVerdictWrite } = require('./run-state.js');
+const { readAnchorBody, checkVerdictWrite } = require('./run-state.js');
 
 // An anchor body (domain shape): `lines`, the texts of its `## Definition of Done` section, or of the whole body where it
 // has none; `judge(i, reading, label, note)`, which rewrites line `i`; and `print()`, the body as it then reads. Judge the
@@ -63,7 +63,7 @@ function prepareDodSync(args) {
     if (!dod.length) fail(`dod-sync: ${file} holds no criterion line`);
     if (!stdinRaw.trim()) fail('dod-sync: the body on stdin is empty');
     if (!adf && isAdfDocument(stdinRaw)) fail('dod-sync: the body on stdin is an ADF document, so give --adf');
-    checkVerdictWrite('dod-sync', root, stdinRaw);
+    checkVerdictWrite('dod-sync', root, readAnchorBody(stdinRaw, 'dod-sync', adf ? component : undefined));
     const body = (adf ? adfBody : markdownBody)(stdinRaw, localPathScrubber(root));
     const anchor = body.lines.flatMap((line, i) => (DOD_LINE_RE.test(line) ? [read(line, i)] : []));
     if (!anchor.length) fail('dod-sync: the body on stdin holds no checklist line');
@@ -76,11 +76,7 @@ function prepareDodSync(args) {
     // What a dod.md line's report names: the text, and with a component the tag too, which must match there.
     const textOf = (c) => (component === undefined ? c.text : c.key);
     const ambiguousTexts = new Set(dod.filter((d) => ambiguous.has(d)).map(textOf));
-    const refsOf = (c) => c.tag.split(/,\s*/).filter((t) => /\d/.test(t));
-    const ownRefs = new Set(dod.flatMap(refsOf));
-    // Another repository's line on a shared anchor: a qualifier plainTag left, or slice refs none of which dod.md carries.
-    const foreign = (c) => component !== undefined
-      && (QUALIFIED_TAG_RE.test(c.tag) || (refsOf(c).length > 0 && !refsOf(c).some((r) => ownRefs.has(r))));
+    const foreign = component === undefined ? () => false : foreignTo(new Set(dod.flatMap(refsOf)));
     for (const a of anchor) {
       const d = partner.get(a);
       // An ambiguous line whose text, with a component its tag too, an ambiguous dod.md line holds is named by that line's report.

@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0368](0368-jira-anchors-carry-one-run-state-section-per-repository.md),
+under which the comparison of plan revisions also holds on an Atlassian Document Format body.
+
 **Amends:** [ADR 0004](0004-plan-append-semantics.md), whose append refuses every feature past `planned` and creates
 new records alone. [ADR 0042](0042-run-state-is-mirrored-to-the-scope-anchor.md), whose `publish` prints the run-state
 section alone and leaves the merge into the anchor body to `kb-patch.js`, and whose publish is always best-effort.

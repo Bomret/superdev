@@ -241,8 +241,8 @@ authoritative. An anchor line **pairs** with a `dod.md` line by criterion text a
 - **Several candidates** → the lines are ambiguous, and none of them pairs.
 - **The merge's first pass.** `dod-merge` first pairs lines as written, runs of whitespace aside. An anchor line pairs
   with the one `dod.md` line that holds its criterion and tag. Anchor lines written alike share that one line.
-  **Differing tags** counts the lines of each side before this pass. `dod-merge` takes no component: the lines left
-  over pair as with no Repository component, and a qualified tag counts as a tag of its own.
+  **Differing tags** counts the lines of each side before this pass. `dod-merge`'s `--component` names the run-state section
+  of `--anchor-body` alone: the lines left over pair as with no Repository component, and a qualified tag counts as a tag of its own.
 
 **A shared anchor.** Applies to every pairing but `dod-merge`'s, and to every anchor sync and anchor tick, when
 `docs/agents/issue-tracker.md` configures a Repository component (`plan-contract.md` → *A shared anchor*). A line pairs
@@ -259,7 +259,7 @@ verdict and the note of `dod.md`. The line keeps its own criterion text and tag.
 stays as it is. A `dod.md` line with no verdict is not copied.
 
 - **A body that is a structured document** (`plan-contract.md` → *Structured bodies*) → the producer is
-  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-sync --adf --root <run-root>`. It runs once on the whole document, and it also replaces a store document's edit
+  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-sync --adf --root <run-root>`, with `--component <component>` where a Repository component is configured. It runs once on the whole document, and it also replaces a store document's edit
   of one line.
 - **The report.** The verb names on stderr, with tag and criterion, each line of these kinds, all left unchanged: a
   `dod.md` line with no anchor line, an ambiguous one, and a line judged on the anchor alone. The report of the command that ran the sync
@@ -286,11 +286,11 @@ revision opened again. The refusal is a failed edit: report it once, and go on. 
 the first sync after this machine followed the revision (`run-state.md`'s `## Following a run another machine moved on`)
 writes the ones that still stand.
 
-- **`dod-line` finds the run** by the branch the section names, in the repository of its working directory. Run it from a
-  checkout of that repository.
-- **A body with no such section** → it shows no revision. `dod-line` then makes no check.
-- **A body handed with `--adf`** → no verb reads its section. `dod-sync --adf` refuses only while a plan revision stands in
-  this run, and `dod-line --adf` makes no check.
+- **The section** is this repository's own one. A newer plan in another repository's section stops nothing.
+- **`dod-line` finds the run** by the branch the section names, in the repository of its working directory, or with `--adf`
+  in the repository of `--checkout`. Run it without `--adf` from a checkout of that repository.
+- **A body with no such section, or with a damaged one** → it shows no revision, and a damaged one is named on stderr.
+  `dod-line` then makes no check, and `dod-sync` refuses only while a plan revision stands in this run.
 
 **An unpaired line.** Applies to a `dod.md` line that pairs with no anchor line, an ambiguous one included. It is never
 counted as a verdict disagreement and never retried by the anchor sync. It needs a hand-sync of the anchor's criterion

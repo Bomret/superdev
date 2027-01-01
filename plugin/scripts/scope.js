@@ -466,14 +466,18 @@ function run(argv, cwd, stdinJson) {
       break;
     case 'publish': {
       const root = takeRoot(args);
-      libRunState().verbPublish(root, stdinJson);
+      libRunState().verbPublish(root, args, stdinJson);
       break;
     }
     case 'adopt': {
       const root = takeRoot(args);
-      libRunState().verbAdopt(root, stdinJson, args.includes('--shipped'));
+      libRunState().verbAdopt(root, args, stdinJson);
       break;
     }
+    // No --root: published reads three facts of the run state an anchor body on stdin carries, no ledger, no store call (ADR 0368).
+    case 'published':
+      libRunState().verbPublished(args, stdinJson);
+      break;
     case 'trace':
       verbTrace(takeRoot(args), args);
       break;
@@ -745,7 +749,7 @@ function isBulletStdinInvocation(argv) {
 
 // `--help` / `-h` asks for usage unless it is the value of a flag that takes one or the text of a bullet
 // verb (`unresolved add -h`): those are data, and usage text standing in for them would be written on.
-const VALUE_FLAGS = ['--sha', '--root', '--range', '--exit', '--branch', '--tip', '--slice', '--match', '--match-file', '--prefix-file', '--tag-file', '--checkout', '--qualify', '--slices-file', '--edges-file', '--note', '--note-file', '--verdict', '--map-file', '--base', '--ci-head', '--ci-file', '--remote', '--lock', '--kind', '--last', '--stage', '--range-base', '--also', '--merge', '--target', '--repair', '--tag', '--since', '--listed', '--read', '--timeout', '--grace', '--at', '--start', '--component', '--gate', '--path', '--mode', '--version', '--filter', '--anchor', '--state', '--session', '--reason', '--run', '--agent', '--question-file', '--message-file', '--tree', '--yes', '--wait', '--title-file', '--deadline', '--deploy-file', '--ending', '--failed', '--source', '--check', '--file', '--returns', '--commit', '--after-answer', '--heading', '--text-file', '--add-after', '--ref', '--dod-file'];
+const VALUE_FLAGS = ['--sha', '--root', '--range', '--exit', '--branch', '--tip', '--slice', '--match', '--match-file', '--prefix-file', '--tag-file', '--checkout', '--qualify', '--slices-file', '--edges-file', '--note', '--note-file', '--verdict', '--map-file', '--base', '--ci-head', '--ci-file', '--remote', '--lock', '--kind', '--last', '--stage', '--range-base', '--also', '--merge', '--target', '--repair', '--tag', '--since', '--listed', '--read', '--timeout', '--grace', '--at', '--start', '--component', '--gate', '--path', '--mode', '--version', '--filter', '--anchor', '--state', '--session', '--reason', '--run', '--agent', '--question-file', '--message-file', '--tree', '--yes', '--wait', '--title-file', '--deadline', '--deploy-file', '--ending', '--failed', '--source', '--check', '--file', '--returns', '--commit', '--after-answer', '--heading', '--text-file', '--history-file', '--add-after', '--ref', '--dod-file'];
 // How many values a flag of VALUE_FLAGS takes: `--repair` reads two (`open|closed <key>`), every other flag one.
 const flagArity = (flag) => (flag === '--repair' ? 2 : 1);
 // Whether `flag` takes values in `argv`: `--wait` takes one only for `consent record`, and is a boolean of `ci`.
@@ -790,7 +794,7 @@ const isConductStdinInvocation = (argv) => {
 };
 
 // The verbs `run()` hands the whole stdin text to. `needsStdin` in `main()` names their forms that read no stdin, and every further call that reads it.
-const STDIN_VERBS = ['init', 'publish', 'adopt', 'follow', 'dod-line', 'dod-tags', 'dod-check', 'dod-own', 'dod', 'dod-merge', 'ci', 'section', 'route', 'dod-sync', 'body-section', 'adf'];
+const STDIN_VERBS = ['init', 'publish', 'adopt', 'published', 'follow', 'dod-line', 'dod-tags', 'dod-check', 'dod-own', 'dod', 'dod-merge', 'ci', 'section', 'route', 'dod-sync', 'body-section', 'adf'];
 
 function main() {
   const argv = process.argv.slice(2);

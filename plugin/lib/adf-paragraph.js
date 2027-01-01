@@ -29,6 +29,19 @@ function isAdfDocument(raw) {
   }
 }
 
+// The ADF document `raw` holds, or null where `raw` is Markdown, for a verb that reads either. Refuses, through `parseAdf`, a JSON
+// object, an array, or `null` that is no ADF document, and a text that begins as a JSON object and does not parse: a store's error
+// answer or a cut-off document.
+function adfOrMarkdown(raw, verb) {
+  let value;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return /^\s*\{\s*"/.test(raw) ? parseAdf(raw, verb) : null;
+  }
+  return typeof value === 'object' ? parseAdf(raw, verb) : null;
+}
+
 // Every paragraph below `nodes`, at any depth, in document order.
 function paragraphsOf(nodes, found = []) {
   for (const node of nodes) {
@@ -130,4 +143,4 @@ function replaceRange(paragraph, from, to, insert) {
   paragraph.content = out;
 }
 
-module.exports = { issueKeys, parseAdf, isAdfDocument, paragraphsOf, sectionNodes, paragraphLines, inlineNodes, replaceRange };
+module.exports = { issueKeys, parseAdf, isAdfDocument, adfOrMarkdown, paragraphsOf, sectionNodes, paragraphText, paragraphLines, inlineNodes, replaceRange };

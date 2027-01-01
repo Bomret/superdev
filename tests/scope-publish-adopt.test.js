@@ -1,8 +1,9 @@
 'use strict';
 
 // Suite for plugin/scripts/scope.js's `publish` and `adopt` verbs: the anchor's published run-state snapshot
-// (ADR 0042), its markers, the refusals, and the real fold into an anchor body. The shared directory, `call`,
-// and the init payload come from tests/scope-setup.js.
+// (ADR 0042), its markers, the refusals, and the real fold into an anchor body, and the same for an ADF document and its
+// sections per Repository component, with the `published` verb that reads either form (ADR 0368). The shared directory,
+// `call`, and the init payload come from tests/scope-setup.js, the ADF nodes from tests/adf-nodes.js.
 
 const { test } = require('node:test');
 const assert = require('node:assert');
@@ -11,6 +12,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { tmp, call, cli, sliceJson, scopePath, run, writeDod } = require('./scope-setup');
 const { publishText } = require(scopePath);
+const { br, card, doc, heading, link, node, p, text } = require('./adf-nodes');
 
 let r;
 
@@ -44,7 +46,7 @@ test('publish|adopt round trip on a minimal ledger — Stage, Branch, Anchor, an
   );
 });
 
-test('The same round trip on a ledger carrying every header line — Stage, Branch, Anchor, Degraded, Unresolved, Deferred, Docs — plus a slice table.', () => {
+test('The same round trip on a ledger carrying the Stage, Branch, Anchor, Degraded, Unresolved, Deferred, Minors, Docs, PR, and Deploy header lines, plus a slice table.', () => {
   assert.ok(call(['init', 'feat/publish-full', 'planned'], sliceJson).ok);
   const fullRoot = path.join(tmp, '.superdev', 'scopes', 'publish-full');
   const F = ['--root', fullRoot];
@@ -594,3 +596,239 @@ for (const [label, [parts, want]] of Object.entries(PRINTED)) {
     assert.ok(!fs.existsSync(path.join(root, 'ledger.md')), 'adopt writes nothing on that refusal');
   });
 }
+
+// --- an ADF anchor body (ADR 0368) ---
+
+const ledgerOf = (root) => fs.readFileSync(path.join(root, 'ledger.md'), 'utf8');
+const ok = (result) => { assert.ok(result.ok, result.err); return result.out; };
+// A run of its own on a fresh branch `feat/<slug>`, its ledger with a note in every list.
+const adfRun = (slug) => {
+  const root = path.join(tmp, '.superdev', 'scopes', slug);
+  ok(call(['init', `feat/${slug}`, 'planned'], sliceJson));
+  for (const list of ['degraded', 'unresolved', 'deferred', 'related']) ok(call([list, 'add', `${list}: "q" \\d+ \\\\ a|b \`code\` \`\`\` ä→🎉`, '--root', root]));
+  return root;
+};
+// The document `publish` prints for the run at `root` from the document `body`.
+const publishAdf = (root, body, ...args) => JSON.parse(ok(call(['publish', '--root', root, ...args], JSON.stringify(body))));
+let adopts = 0;
+// Adopts `body` into an empty run root named for `slug`: the call's result and the root.
+const adoptInto = (slug, body, ...args) => {
+  const root = writeDod(path.join(tmp, `adf-adopted-${adopts++}`, slug));
+  return { root, r: call(['adopt', '--root', root, ...args], typeof body === 'string' ? body : JSON.stringify(body)) };
+};
+const adopted = (slug, body, ...args) => { const { root, r: result } = adoptInto(slug, body, ...args); ok(result); return ledgerOf(root); };
+
+const code = (value, attrs) => ({ type: 'codeBlock', ...(attrs ? { attrs } : {}), content: [text(value)] });
+// An anchor description with the node types an edit must leave alone.
+const around = () => [
+  p('Intro ', { type: 'mention', attrs: { id: '712020:x', text: '@Ann' } }, br, card('https://x.example/browse/AB-1')),
+  node('panel', p(text('A ', 'strong'), text('site', link('https://x.example')))),
+  { type: 'futureNode', attrs: { a: [1, null] }, content: [{ type: 'unknownInline', attrs: {} }] },
+  heading(2, 'Definition of Done'),
+  p('[ ] One — 01'),
+];
+
+test('ADF: a ledger with the Stage, Branch, Anchor, Degraded, Unresolved, Deferred, Related, Minors, Docs, PR, Deploy, and Step headers makes the trip through an ADF body as through a Markdown one.', () => {
+  const root = adfRun('adf-trip');
+  for (const args of [['minors', 'add', '02'], ['docs', 'set', 'inline'], ['pr', 'set', '789'], ['deploy', 'set', 'pve', 'deployed'], ['step', 'set', 'implement']]) {
+    ok(call([...args, '--root', root]));
+  }
+  const body = publishAdf(root, doc(...around()));
+  assert.deepStrictEqual(body.content.slice(0, -2), around(), 'every other node stays');
+  assert.deepStrictEqual(body.content.at(-2), heading(2, 'Run state'));
+  const markdown = adopted('adf-trip', ok(call(['publish', '--root', root], '# Anchor\n')));
+  assert.match(markdown, /a\|b `code` ``` ä→🎉/);
+  assert.strictEqual(adopted('adf-trip', body), markdown);
+});
+
+test('ADF: two components publish in turn onto one document, each adopts its own section alone, and a name matches only itself.', () => {
+  const [web, api] = [adfRun('adf-web'), adfRun('adf-api')];
+  ok(call(['step', 'set', 'implement', '--root', api]));
+  const names = ['Web', 'Web API'];
+  let body = doc(...around());
+  for (const _ of [1, 2]) {
+    body = publishAdf(web, body, '--component', names[0]);
+    body = publishAdf(api, body, '--component', names[1]);
+  }
+  assert.strictEqual(body.content.length, around().length + 4, 'one section each');
+  const [own, plain] = [adopted('adf-web', publishAdf(web, doc())), adopted('adf-api', publishAdf(api, doc()))];
+  assert.strictEqual(adopted('adf-web', body, '--component', 'Web'), own);
+  assert.strictEqual(adopted('adf-api', body, '--component', 'Web API'), plain);
+  // Pattern characters in a name are text.
+  const { r: refused } = adoptInto('adf-web', body, '--component', 'W.*');
+  assert.match(refused.err, /no "Run state \(W\.\*\)" section, only "Run state \(Web\)", "Run state \(Web API\)"/);
+  // The section with no name is another one too.
+  assert.match(adoptInto('adf-web', body).r.err, /no "Run state" section, only /);
+  assert.match(adoptInto('adf-web', doc(...around())).r.err, /no "Run state" section$/);
+  assert.strictEqual(adopted('adf-web', publishAdf(web, body, '--component', '(a|b)+'), '--component', '(a|b)+'), own);
+});
+
+test('ADF: a damaged, a `shipped`, or a `closed` section of another component changes no result of the own one.', () => {
+  const root = adfRun('adf-beside');
+  const own = ['--component', 'Web'];
+  const body = publishAdf(root, doc(...around()), ...own);
+  const expected = adopted('adf-beside', body, ...own);
+  const payload = body.content.at(-1).content[0].text;
+  const others = {
+    'no block': [], 'no closing marker': [code('<!-- scope-run-state -->')], 'the heading twice': [heading(2, 'Run state (API)')],
+    shipped: [code(payload.replace('**Stage:** planned', '**Stage:** shipped'))], closed: [code(payload.replace('**Stage:** planned', '**Stage:** closed'))],
+  };
+  for (const [label, rest] of Object.entries(others)) {
+    for (const where of ['before', 'after']) {
+      const section = [heading(2, 'Run state (API)'), ...rest];
+      const both = doc(...(where === 'before' ? [...section, ...body.content] : [...body.content, ...section]));
+      assert.strictEqual(adopted('adf-beside', both, ...own), expected, `${label}, ${where}`);
+      assert.deepStrictEqual(publishAdf(root, both, ...own), both, `${label}, ${where}: a second publish changes nothing`);
+    }
+  }
+});
+
+test('ADF: publish names the other sections on stderr only where it got no component.', () => {
+  const root = adfRun('adf-names');
+  const body = JSON.stringify(publishAdf(root, doc(), '--component', 'Web\u202e'));
+  const publish = (...args) => require('./spawn-verdict').spawnDecided(process.execPath, [scopePath, 'publish', '--root', root, ...args], { input: body, encoding: 'utf8' }, 'publish');
+  const plain = publish();
+  assert.strictEqual(plain.status, 0, plain.stderr);
+  assert.match(plain.stderr, /"Run state \(Web\)"/);
+  assert.strictEqual(JSON.parse(plain.stdout).content.length, 4);
+  assert.strictEqual(publish('--component', 'API').stderr, '');
+});
+
+// `published` through the real CLI: its exit status and both streams.
+const published = (body, ...args) => require('./spawn-verdict').spawnDecided(process.execPath, [scopePath, 'published', ...args],
+  { cwd: tmp, input: typeof body === 'string' ? body : JSON.stringify(body), encoding: 'utf8' }, 'scope.js published');
+const facts = (body, ...args) => { const run = published(body, ...args); assert.strictEqual(run.status, 0, run.stderr); return run.stdout; };
+
+test('ADF: published and publish name on stderr a root-level run-state block that no run-state section owns.', () => {
+  const root = adfRun('adf-unowned');
+  const [head, block] = publishAdf(root, doc(), '--component', 'Web').content;
+  const note = /holds a run-state block that no run-state section owns/;
+  const publish = (body) => require('./spawn-verdict').spawnDecided(process.execPath, [scopePath, 'publish', '--root', root, '--component', 'Web'],
+    { input: JSON.stringify(body), encoding: 'utf8' }, 'publish');
+  const unowned = {
+    'a heading at another level': doc(heading(3, 'Run state (Web)'), block),
+    'a trailing space': doc(heading(2, 'Run state (Web) '), block),
+    'no heading': doc(block),
+    'after a level-1 heading': doc(heading(2, 'Run state (API)'), heading(1, 'After'), block),
+  };
+  for (const [label, body] of Object.entries(unowned)) {
+    const read = published(body, '--component', 'Web');
+    assert.deepStrictEqual([read.status, read.stdout], [0, 'none\n'], label);
+    assert.match(read.stderr, note, label);
+    const written = publish(body);
+    assert.strictEqual(written.status, 0, written.stderr);
+    assert.match(written.stderr, note, label);
+    assert.deepStrictEqual(JSON.parse(written.stdout), doc(...body.content, head, block), label);
+  }
+  for (const body of [doc(heading(2, 'Run state (API)'), heading(3, 'Log'), block), doc(head, block), doc(code('npm i'))]) {
+    assert.doesNotMatch(published(body, '--component', 'Web').stderr + publish(body).stderr, note);
+  }
+});
+
+test('published prints the stage, the step, and the anchor of a Markdown and an ADF body, and `none` where no run state stands.', () => {
+  const root = adfRun('adf-facts');
+  const both = () => [ok(call(['publish', '--root', root], '# Anchor\n')), publishAdf(root, doc(...around()))];
+  for (const body of both()) assert.strictEqual(facts(body), 'stage: planned\nstep: none\nanchor: #187\n');
+  ok(call(['step', 'set', 'implement', '--root', root]));
+  for (const body of both()) assert.strictEqual(facts(body), 'stage: planned\nstep: implement\nanchor: #187\n');
+  const [markdown, adf] = both().map((b) => (typeof b === 'string' ? b : JSON.stringify(b)));
+  for (const body of [markdown, adf]) {
+    assert.match(facts(body.replace('**Stage:** planned', '**Stage:** shipped')), /^stage: shipped\n/);
+    // A closed run's payload is read whatever schema it follows.
+    const closed = body.replace('**Stage:** planned', '**Stage:** closed').replace('| todo |', '| gone |').replace(/\*\*Anchor:\*\* #187[^\n\\]*/, '');
+    assert.strictEqual(facts(closed), 'stage: closed\nstep: implement\nanchor: none\n');
+  }
+  for (const body of ['', '# Anchor\n\nText.\n', doc(...around()), doc()]) assert.strictEqual(facts(body), 'none\n');
+  const other = published(publishAdf(root, doc(), '--component', 'Web'), '--component', 'API');
+  assert.deepStrictEqual([other.status, other.stdout], [0, 'none\n']);
+  assert.match(other.stderr, /"Run state \(Web\)"/);
+});
+
+test('Each damaged form of the own section is refused by adopt and published, and a publish puts it right, except the heading twice.', () => {
+  const root = adfRun('adf-damaged');
+  const good = publishAdf(root, doc());
+  const [head, block] = good.content;
+  const payload = block.content[0].text;
+  const [open, close] = ['<!-- scope-run-state -->', '<!-- /scope-run-state -->'];
+  const forms = {
+    'no block': [[head, p('gone')], /holds no code block/],
+    'an unmarked block alone': [[head, code('npm i')], /holds no code block/],
+    'two blocks': [[head, block, block], /holds 2 code blocks/],
+    'no opening marker': [[head, code(payload.replace(`${open}\n`, ''))], /no "<!-- scope-run-state -->" marker/],
+    'no closing marker': [[head, code(payload.replace(`\n${close}`, ''))], /no "<!-- \/scope-run-state -->" marker/],
+    'the opening marker twice': [[head, code(`${open}\n${payload}`)], /2 times/],
+    'the closing marker twice': [[head, code(`${payload}\n${close}`)], /2 times/],
+    'the markers reversed': [[head, code(`${close}\n**Stage:** planned\n${open}`)], /appears before/],
+    'an unknown slice status': [[head, code(payload.replace('| todo |', '| gone |'))], /unknown status "gone"/],
+    'no stage': [[head, code(payload.replace('**Stage:** planned\n', ''))], /no \*\*Stage:\*\* line/],
+    'no branch': [[head, code(payload.replace(/\*\*Branch:.*\n/, ''))], /no \*\*Branch:\*\* line/],
+    'the heading twice': [[head, block, head, block], /heading "Run state" 2 times/],
+  };
+  for (const [label, [nodes, reason]] of Object.entries(forms)) {
+    const body = doc(p('before'), ...nodes, heading(1, 'After'), block);
+    const { root: into, r: refused } = adoptInto('adf-damaged', body);
+    assert.match(refused.err || '', reason, label);
+    assert.ok(!fs.existsSync(path.join(into, 'ledger.md')), `${label}: nothing is written`);
+    const read = published(body);
+    assert.ok(read.status !== 0 && read.stdout === '' && reason.test(read.stderr), `${label}: ${read.stdout}${read.stderr}`);
+    if (label === 'the heading twice') {
+      const again = call(['publish', '--root', root], JSON.stringify(body));
+      assert.ok(!again.ok && reason.test(again.err) && again.out === '', label);
+      continue;
+    }
+    const kept = nodes.slice(1).filter((n) => n.type === 'paragraph' || n.content[0].text === 'npm i');
+    assert.deepStrictEqual(publishAdf(root, body), doc(p('before'), head, block, ...kept, heading(1, 'After'), block), label);
+  }
+  // On Markdown, a heading with no marker under it is damaged too.
+  const bare = published('# Anchor\n\n## Run state\n\nlost\n');
+  assert.ok(bare.status !== 0 && bare.stdout === '' && /no "<!-- scope-run-state -->" marker/.test(bare.stderr), bare.stderr);
+});
+
+test('ADF: a text paragraph and an unmarked code block in the section stay, split text nodes and unknown attributes are read, and markers elsewhere are no run state.', () => {
+  const root = adfRun('adf-healthy');
+  const [head, block] = publishAdf(root, doc()).content;
+  const payload = block.content[0].text;
+  const split = { type: 'codeBlock', attrs: { language: null, localId: 'x' }, content: [text(payload.slice(0, 40)), text(payload.slice(40))] };
+  const body = doc(...around(), head, p('Read me'), code('npm i'), split, p('**Anchor:** x'), heading(3, 'Sub'));
+  assert.strictEqual(adopted('adf-healthy', body), ledgerOf(root));
+  assert.match(facts(body), /^stage: planned\n/);
+  assert.deepStrictEqual(publishAdf(root, body), doc(...around(), head, block, p('Read me'), code('npm i'), p('**Anchor:** x'), heading(3, 'Sub')));
+  const elsewhere = doc(block, node('panel', head, block), heading(3, 'Run state'), block);
+  assert.strictEqual(facts(elsewhere), 'none\n');
+  assert.deepStrictEqual(publishAdf(root, elsewhere), doc(...elsewhere.content, head, block));
+});
+
+test('ADF: a publish over an anchor that shows a plan revision this run lacks is refused and prints no document.', () => {
+  const root = adfRun('adf-newer');
+  const body = JSON.stringify(publishAdf(root, doc(), '--component', 'Web'));
+  const newer = body.replace('**Branch:**', '**Revisions:** begun 0a1b2c3d, finished 0a1b2c3d\\n**Branch:**');
+  assert.notStrictEqual(newer, body);
+  const refused = call(['publish', '--root', root, '--component', 'Web'], newer);
+  assert.ok(!refused.ok && /shows a plan revision/.test(refused.err) && refused.out === '', JSON.stringify(refused));
+  // Another component's newer plan is none of this run's.
+  ok(call(['publish', '--root', root, '--component', 'API'], newer));
+});
+
+test('publish, adopt, and published refuse JSON that is no ADF document, a component on Markdown, and an unknown argument, and take every other text as Markdown.', () => {
+  const root = adfRun('adf-input');
+  const calls = (body, ...args) => [
+    call(['publish', '--root', root, ...args], body), adoptInto('adf-input', body, ...args).r,
+    call(['published', ...args], body),
+  ];
+  const json = ['null', '[]', '[1]', '{}', '{"type":"doc"}', '{"type":"doc","version":1,"content":[{"ty', ' {\n  "type": "doc",', '{"errorMessages":["Issue does not exist"],"errors":{}}'];
+  for (const body of json) {
+    for (const result of calls(body)) assert.ok(!result.ok && /no ADF document/.test(result.err) && result.out === '', `${body}: ${JSON.stringify(result)}`);
+  }
+  for (const result of calls('# Anchor\n', '--component', 'Web')) assert.ok(!result.ok && /--component/.test(result.err), JSON.stringify(result));
+  for (const body of ['# Anchor\n', '{"type":"doc","version":1,"content":[]}']) {
+    for (const args of [['--component', ''], ['--component', ' '], ['--component'], ['--frob'], ['extra']]) {
+      for (const result of calls(body, ...args)) assert.ok(!result.ok && /--component|unrecognized argument/.test(result.err), `${args}: ${JSON.stringify(result)}`);
+    }
+  }
+  for (const lead of ['[a link](https://x.example)', '[ ] a checkbox', '{braces}', '42', '"quoted"']) {
+    const body = ok(call(['publish', '--root', root], `${lead}\n`));
+    assert.ok(body.startsWith(`${lead}\n`), body);
+    assert.match(ok(call(['published'], body)), /^stage: planned/);
+    assert.strictEqual(adopted('adf-input', body), ledgerOf(root));
+  }
+});

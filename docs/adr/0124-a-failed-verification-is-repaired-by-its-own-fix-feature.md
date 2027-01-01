@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0368](0368-jira-anchors-carry-one-run-state-section-per-repository.md),
+under which a Jira anchor carries the snapshot.
+
 **Amends:** [ADR 0083](0083-a-shipped-scope-takes-no-append.md), whose remedy for follow-up work on a
 shipped feature deadlocks when that feature holds a criterion observed false, and whose two shipped
 signals miss a feature shipped on another machine, and

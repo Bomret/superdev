@@ -10,7 +10,7 @@ const { parseDodLineReadings, renderJudgedLine, collapseWhitespace, readOptionFi
 const { readCriterionLine, pairCriteria } = require('./dod-compare.js');
 const { fail, readPresent } = require('./refusal.js');
 const { takeOption } = require('./options.js');
-const { readPublished } = require('./run-state.js');
+const { readAnchorBody, readPublished } = require('./run-state.js');
 const { withRunLock, writeSealed } = require('./run-digest.js');
 
 // `base` decides the criteria, their order, and their tags. A base checklist line pairs first with the one line of
@@ -95,12 +95,14 @@ function handedOverIn(root, body) {
 // anchor gave the criterion a new owner (`handedOverIn`). An absent `dod.md` is written from the anchor with no verdict kept; a `dod.md`
 // present but unreadable refuses (`readPresent`), so its verdicts are never overwritten. The read, the write, and the reseal of
 // `dod.md`'s digest run inside one hold of the run's lock (lib/run-digest.js). `--anchor-body <path>` holds the anchor's whole body: a
-// switch hands it, because this machine does not know yet which slices merged elsewhere.
+// switch hands it, with `--component` for the repository's own section of an ADF document, because this machine does not know yet which slices merged elsewhere.
 function verbDodMerge(root, args, anchorText) {
   const bodyFile = takeOption(args, '--anchor-body', 'dod-merge: ');
+  const component = takeOption(args, '--component', 'dod-merge: ');
+  if (component !== undefined && bodyFile === undefined) fail('dod-merge: --component goes with --anchor-body');
   if (args.length) fail(`dod-merge: unrecognized argument "${args[0]}"`);
   if (!anchorText.trim()) fail('dod-merge needs the Definition of Done on stdin');
-  const body = bodyFile === undefined ? undefined : readOptionFile('--anchor-body', bodyFile);
+  const body = bodyFile === undefined ? undefined : readAnchorBody(readOptionFile('--anchor-body', bodyFile), 'dod-merge', component);
   fs.mkdirSync(root, { recursive: true });
   const { kept } = withRunLock(root, () => {
     const local = readPresent(path.join(root, 'dod.md'), 'utf8');
