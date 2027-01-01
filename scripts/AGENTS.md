@@ -1412,10 +1412,8 @@ plan refuses the publish. `/superdev:plan` uses it for the epic a revision creat
 
 **An ADF anchor body** (ADR 0368, INV-0287) goes into every verb that reads or writes the run state in the place of a Markdown
 one. `anchorBody` of `plugin/lib/run-state.js` gives both forms one interface, and `readAnchorBody` also names other
-repositories' sections on stderr where the repository's own one is absent. `plugin/lib/adf-run-state.js` finds the own section: the level-2 heading `Run state`, or `Run state
-(<component>)` with `--component <name>`, and the first root `codeBlock` with a marker line before the next level-1 or level-2
-heading. A publish leaves one such block directly after the heading, drops further marked blocks, and leaves every other
-node as it is. It refuses a heading that stands twice. `--component` on a Markdown body is refused, except by `dod-sync`, and by `dod-line` with `--tag-file`,
+repositories' sections on stderr where the repository's own one is absent. `plugin/lib/adf-run-state.js` finds and replaces
+the own section. `--component` on a Markdown body is refused, except by `dod-sync`, and by `dod-line` with `--tag-file`,
 where it names the owner of a criterion. Input that parses as JSON and is no ADF document is refused and never read as
 Markdown (`adfOrMarkdown` of `plugin/lib/adf-paragraph.js`). `tests/scope-publish-adopt.test.js` and
 `tests/scope-follow.test.js` hold the cases.
