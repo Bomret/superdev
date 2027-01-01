@@ -876,6 +876,8 @@ test('The extra-section offer names each place in the repository\'s own document
   const cites = block(SETUP, '**What still cites it.**');
   assert.ok(cites.includes('Applies to each offer of **An extra section on re-run**') && cites.includes('when the offer is made'), 'after the edits this run already made');
   assert.ok(cites.includes('`docs/agents/`') && cites.includes('root instruction file') && cites.includes('Another section of the same document counts'), 'where it searches');
+  assert.ok(cites.includes('a citation of the section in this document') && cites.includes('the section\'s heading') && cites.includes('the bold name of each call'), 'what it searches for');
+  assert.ok(cites.includes('is no citation'), 'a like-named section elsewhere and plain prose stay out');
   assert.ok(cites.includes('its file and line') && cites.includes('no longer resolves'), 'what the operator reads before the choice');
   assert.ok(cites.includes('No citation found') && cites.includes('Change no citation'), 'the empty case, and no edit of its own');
 });
