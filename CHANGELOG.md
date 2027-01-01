@@ -1,3 +1,17 @@
+# [0.157.0](https://github.com/Bomret/superdev/compare/v0.156.0...v0.157.0) (2027-01-01)
+
+
+### Bug Fixes
+
+* **forgejo:** read code-host listings until an empty page ([#1265](https://github.com/Bomret/superdev/issues/1265)) ([b60c9b3](https://github.com/Bomret/superdev/commit/b60c9b32bcb3537cf91936e96a363a394f648a75)), closes [#884](https://github.com/Bomret/superdev/issues/884)
+* **reproduction-per-defect:** give each defect of a fix feature its own reproduction ([16dea43](https://github.com/Bomret/superdev/commit/16dea43af8b136ace3e03155e0aa272492b44b6a)), closes [#1266](https://github.com/Bomret/superdev/issues/1266)
+* **status:** hide the degraded notes of a closed run ([#1269](https://github.com/Bomret/superdev/issues/1269)) ([cbf1540](https://github.com/Bomret/superdev/commit/cbf15400ab39399be1f0f977dc6cd58ce7509f87))
+
+
+### Features
+
+* **setup:** name the citations of a section a re-run offers to delete ([#1267](https://github.com/Bomret/superdev/issues/1267)) ([20b4a3d](https://github.com/Bomret/superdev/commit/20b4a3df4a03ec4c7537651209713d7f2477335d)), closes [#1123](https://github.com/Bomret/superdev/issues/1123)
+
 # [0.156.0](https://github.com/Bomret/superdev/compare/v0.155.0...v0.156.0) (2027-01-01)
 
 

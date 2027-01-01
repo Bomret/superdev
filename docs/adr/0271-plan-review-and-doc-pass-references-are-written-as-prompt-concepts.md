@@ -8,6 +8,9 @@ command on a `behavior` slice, and
 [ADR 0265](0265-fresh-context-agents-check-a-plans-slices-and-a-brainstorms-direction.md), whose readiness finding for
 a slice that three or more other slices depend on now exempts a `fix` feature's reproduction slice.
 
+**Amended by:** [ADR 0371](0371-each-defect-of-a-fix-feature-has-its-own-reproduction.md), which gives each defect of a
+`fix` feature its own reproduction and limits the dependency to the slices that repair the same defect.
+
 ## Context
 
 ADR 0270 governs a reference file once the glossary's **Prompt concept** entry lists it, and its first scope listed
