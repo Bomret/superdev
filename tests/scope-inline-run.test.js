@@ -153,6 +153,13 @@ test('A patch base cannot take names the conflicting file, and the undo leaves t
   assert.strictEqual(git(f.repo, 'branch', '--list', 'fix/small'), '', 'no scope branch stays');
   assert.strictEqual(git(f.tree, 'status', '--porcelain'), status, 'the inline worktree stays as it was');
 });
+test('The listing prints a new non-ASCII file under the name The content takes.', () => {
+  const f = fixture();
+  write(f.tree, { 'né.txt': 'new\n' });
+  f.values.file = [...f.values.file, 'né.txt'];
+  assert.ok(content(f).includes('né.txt'), 'the listing prints the name as it is');
+});
+
 
 test('A refused commit keeps the changes staged, and the stated commit command lands the slice once the refusal is settled.', () => {
   const f = fixture();

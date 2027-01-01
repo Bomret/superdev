@@ -105,7 +105,7 @@
 
 ## 6. The second look
 
-**The second look.** Applies once the closing run is green or recorded as `not run`, before any exit report. Judge the four conditions of `## 1. The criterion` again, against the real diff: `git -C <tree> diff <cut>` and every untracked file `git -C <tree> ls-files --others --exclude-standard` lists.
+**The second look.** Applies once the closing run is green or recorded as `not run`, before any exit report. Judge the four conditions of `## 1. The criterion` again, against the real diff: `git -C <tree> diff <cut>` and every untracked file `git -C <tree> -c core.quotePath=false ls-files --others --exclude-standard` lists.
 
 - **All four hold** → `## 7. The successful exit`.
 - **One fails** → `## 8. The stopped exit`.
@@ -119,9 +119,9 @@
 ```sh
 GIT_INDEX_FILE=<index> git -C <tree> read-tree HEAD
 GIT_INDEX_FILE=<index> git -C <tree> add -u
-GIT_INDEX_FILE=<index> git -C <tree> ls-files --others --exclude-standard
-git -C <tree> diff --cached --name-only --no-renames --diff-filter=A HEAD
-git -C <tree> ls-files --others --ignored --exclude-standard --directory
+GIT_INDEX_FILE=<index> git -C <tree> -c core.quotePath=false ls-files --others --exclude-standard
+git -C <tree> -c core.quotePath=false diff --cached --name-only --no-renames --diff-filter=A HEAD
+git -C <tree> -c core.quotePath=false ls-files --others --ignored --exclude-standard --directory
 ```
 
 - **The third and the fourth command** → the new files that no commit holds. Read each one. Take it when you find it to be source, a test, or documentation of the work.
@@ -134,6 +134,8 @@ git -C <tree> ls-files --others --ignored --exclude-standard --directory
 GIT_INDEX_FILE=<index> git -C <tree> add -f -- <file>...
 GIT_INDEX_FILE=<index> git -C <tree> write-tree
 ```
+
+- **A command of The listing or The content fails** → run none after it, and keep the branch. Tell the operator git's output in one line as the reason, ask none of the questions below, and go on to **The disposal**.
 
 **What keeps the branch.** Applies once `<content>` is known. Take the rows in order. The first one that holds is the reason: tell it to the operator in one line, ask none of the questions below, and go on to **The disposal**.
 

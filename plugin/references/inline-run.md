@@ -15,6 +15,7 @@
 **The work still reads as shown.** Applies first. Run `inline-offramp.md`'s **The listing** and **The content** again with a new `<index>`.
 
 - **Another tree id, or a `<left-out>` file the question did not name** → the work changed while the question waited. Open no run, and go back to `inline-offramp.md`'s `## 5. The closing checks`.
+- **A command of either fails** → open no run, and take `## 4. A stop before the ticket` with git's output as the cause. Undo nothing.
 
 **Open the run.** Applies once the work reads as shown. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" open <scope-branch> --base <base> --remote <remote> --session ${CLAUDE_SESSION_ID}`, with `<base>` and `<remote>` as `${CLAUDE_PLUGIN_ROOT}/skills/plan/SKILL.md` §2's **Opening the run** takes them. Act on the first line it prints.
 
@@ -74,7 +75,7 @@ git -C <main> worktree remove --force <tree>
 git -C <main> branch -D <branch>
 ```
 
-- **A path is missing from the commit, or `<left-out>` holds a file** → run neither command. Name the path or the file, and both commands for later.
+- **A listing fails, a path is missing from the commit, or `<left-out>` holds a file** → run neither command. Name the failure, the path, or the file, and both commands for later.
 - **A command fails** → report it once with the command that finishes it, and go on.
 
 **Start implement.** Applies last. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step clear --root <run-root>` and `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun remove --session ${CLAUDE_SESSION_ID}`. Tell the operator `<anchor>`, `<scope-branch>`, and everything an item above reported. Then call the Skill tool with `superdev:implement` and `<anchor>` as its argument, as `response-shapes.md`'s **The start of an inline run** states.
