@@ -540,9 +540,8 @@ bucket: a run on another machine, never the recommended move, because the survey
 live. A stranded run root is a
 run whose stage is short of `shipped`, that matches no open anchor, and that is not live in another
 session. It ranks as the most expensive item in the table, where an
-untriaged item ranks last: it is the furthest from finishing, and it is the one bucket the survey caps
-rather than printing whole, since a store with real reporters holds more of them than the rest of the
-table put together. It reads the store where the ledger report above it
+untriaged item ranks last, because it is the furthest from finishing. The survey prints every untriaged
+item, oldest first. It reads the store where the ledger report above it
 reads the runs, and it shows an unreleased plan, an anchor nobody
 decomposed, a triage record, and an untriaged item. A survey resolves an ambiguity toward showing the
 row (ADR 0049). It writes nothing and sits outside the implement
