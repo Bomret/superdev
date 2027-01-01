@@ -370,7 +370,7 @@ _Avoid: "backlog", "deferred Minors" (a deferred finding states an **Enhancement
 **Blocking finding**: a review finding whose reviewer names a concrete case with one of these effects: it loses work, merges something wrongly, breaks a Definition-of-Done criterion, stops a user in normal use, exposes a secret, or lets someone do what they may not. Red test evidence is one too. Reviewers grade it Critical or Important (ADR 0361, INV-0284).
 _Avoid: "serious finding", "must-fix" (neither names the test)_
 
-**Harmless finding**: a review finding that is no **Blocking finding**. Reviewers grade it Minor. It starts no review round and becomes no **Triage record**, and the run fixes it in the **Closing batch** or names it in the report (ADR 0361, INV-0094).
+**Harmless finding**: a review finding that is no **Blocking finding**. Reviewers grade it Minor. It starts no review round and becomes no **Triage record**, and the run fixes it in the **Closing batch** or names it in the report, as a **One-reader review** always does (ADR 0361, ADR 0370, INV-0094).
 _Avoid: "nit", "nice to have"_
 
 **Closing batch**: the one fix a run makes of all its **Harmless findings**, after the blocking ones and inside the scope review. One reviewer reads it once and raises what it broke. A break is fixed or the change is taken back, in at most three cycles (ADR 0361).
@@ -393,6 +393,9 @@ _Avoid: "findings file", "review report" (the report is what the operator reads)
 
 **Delta review**: a scope review that reads only what changed since the **Reviewed tip** and its **Reach**. It reads a base merge as its conflict resolution plus the reach of the base's own changes inside the scope's files. Every other criterion keeps its recorded verdict. When the Definition of Done changes, the review judges every criterion again and opens only the code each one needs (ADR 0273, ADR 0359, INV-0201).
 _Avoid: "incremental review", "diff review"_
+
+**One-reader review**: the scope review of a change that is **Small work**. One **Final-reviewer** reads its code and its tests and applies the over-engineering lens. Its **Harmless findings** are named in the report and not fixed. A reader that reports the change as not small turns it into the normal review (ADR 0370, INV-0288).
+_Avoid: "light review", "quick review" (the reader is as strong as in any review)_
 
 **Covered tip**: the ledger's record of the scope tip the chain's gates last covered. It is the tip a scope review judged, a finding standing or not, or the tip a doc pass ended at after it started from a covered tip. `/superdev:ship` merges a tip only when it equals the covered tip or every first-parent commit past the record is a clean merge of base. `scope.js merge` refuses every other tip (ADR 0354). ADR 0299 and INV-0215 state the rule.
 _Avoid: "reviewed head", "approved tip", "gated tip"_
@@ -796,12 +799,12 @@ The subagents the controller dispatches. Each runs in isolated context and only 
 **Implementer**: builds **one** slice test-first (TDD), the laziest version that works. Never merges.
 _Avoid: "developer", "coder"_
 
-**Test-reviewer**: the second reviewer of a scope's first full review. It reads the changed test files beside **Final-reviewer**, which reads the code, and judges whether each test proves what its name claims. It is read-only and runs no test (ADR 0359).
+**Test-reviewer**: the second reviewer of a scope's first full review, absent from a **One-reader review**. It reads the changed test files beside **Final-reviewer**, which reads the code, and judges whether each test proves what its name claims. It is read-only and runs no test (ADR 0359).
 
 **Slice-reviewer**: per-slice correctness gate (full tier, `behavior` slices). It verifies against the slice's acceptance, reads the slice's recorded runs in the run trace, and reads the produced artifact, hunting uncovered input. It runs no test.
 _Avoid: "reviewer" (unqualified, so say which)_
 
-**Simplicity-reviewer**: the over-engineering reviewer. It names what to delete and what a standard-library or native feature replaces; its findings are advisory and gate nothing. Read-only. `/superdev:review` alone dispatches it. In a `full` run the first `slice-reviewer` pass over each `behavior` slice applies the same lens itself. The warranted cuts join that review's findings as harmless ones (ADR 0138, ADR 0361). `/superdev:review` then skips the dispatch on a full-tier scope whose every slice is `behavior`. `final-reviewer`'s Brevity axis covers the cross-slice case there. A full-tier scope with a `mechanical` or `docs` slice gets the whole-scope dispatch a `lite` scope gets (ADR 0210). `lite` has no per-slice review, so `/superdev:review`'s whole-scope dispatch is the only pass it gets (ADR 0037).
+**Simplicity-reviewer**: the over-engineering reviewer. It names what to delete and what a standard-library or native feature replaces; its findings are advisory and gate nothing. Read-only. `/superdev:review` alone dispatches it. In a `full` run the first `slice-reviewer` pass over each `behavior` slice applies the same lens itself. The warranted cuts join that review's findings as harmless ones (ADR 0138, ADR 0361). A **One-reader review** has none, because its reader applies the lens (ADR 0370). `/superdev:review` also skips the dispatch on a full-tier scope whose every slice is `behavior`. `final-reviewer`'s Brevity axis covers the cross-slice case there. A full-tier scope with a `mechanical` or `docs` slice gets the whole-scope dispatch a `lite` scope gets (ADR 0210). `lite` has no per-slice review, so `/superdev:review`'s whole-scope dispatch is the only pass it gets (ADR 0037).
 _Avoid: "the simplicity review" unqualified (name the tier, because which site runs is what differs); "linter", "critic"_
 
 **Doc-writer**: reconciles the in-repo docs (the AGENTS.md tree) and the knowledge base with the merged code, removing stale text. Run by `/document`.

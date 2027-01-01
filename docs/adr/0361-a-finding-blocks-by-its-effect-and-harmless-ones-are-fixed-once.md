@@ -2,6 +2,8 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0370](0370-a-small-change-gets-one-reader.md), which lists the harmless findings of a small change and fixes none.
+
 **Amends:** [ADR 0098](0098-the-fix-loop-fixes-every-finding-and-only-correctness-holds-the-stage.md) and
 [ADR 0256](0256-an-attended-scope-review-fixes-every-finding-without-asking.md), whose cycles carry every finding.
 [ADR 0174](0174-minor-only-verdicts-batch-their-fixes-and-continue-warm.md), whose Minor sweep gives way to the closing

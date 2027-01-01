@@ -2,6 +2,8 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0370](0370-a-small-change-gets-one-reader.md), which gives a small change one reviewer.
+
 **Amends:** [ADR 0273](0273-every-scope-re-review-continues-warm-and-a-repeat-review-reads-the-delta.md), whose reviewed
 tip was recorded on a clean exit alone and whose fresh reviewer after a failed resume read the whole range.
 
