@@ -67,7 +67,7 @@ Rare branches live in files of their own, each read only when its branch fires: 
 
 **The one-reader review.** Applies to a change **The size of the change** finds small. Dispatch one `superdev:final-reviewer` with the inputs of **The dispatch of `final-reviewer`** and no listed files, and no other reviewer, whatever the `simplicity:` line reads. Its verdict on the criteria, its blocking findings, and its re-reviews take the rules of every other review.
 
-- **Tell it** that it is the change's only reader, that the tests and the over-engineering lens are its work, and that it answers the size question on its `Size:` line, `not small` with the failed condition included.
+- **Tell it** that it is the change's only reader and that the tests and the over-engineering lens are its work.
 - **The commits for the cuts**: on `delta`, hand the non-merge commits as full commits. Cuts cover those alone.
 - **A `Size:` line that reads `not small`, or a report without one** → **A `not small` answer**.
 - **Files it names as unread** → **The parts of a first full review** decides, on `delta` as well. That part reader has the tests and the lens for its files, re-judges only the criteria they touch, and gets no size question.
