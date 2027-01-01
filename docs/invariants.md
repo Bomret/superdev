@@ -427,7 +427,7 @@ Class: process
 Concepts: Inline doc pass, Ledger, Tier
 Statement: A `**Docs:**` record stands only for the commits its pass saw. On a live run that is no test-only scope, `/superdev:document` dispatches no doc-writer only when the record reads `inline@<sha>`, every commit after `<sha>` on the scope branch's first-parent chain is a conflict-free merge of the base branch, the inline pass's list of docs it changed or judged current is present and well-formed, and no `docs`-tagged Definition-of-Done line is open. Every other live run dispatches the doc-writer, a run whose every changed path is a test-path file and whose Definition of Done holds no line the doc pass settles excepted, which gets no doc pass (ADR 0252). An owed doc pass dispatches the doc-writer in every case (ADR 0370). A failed or unbounded read of that state dispatches the writer. A review fix loop that lands commits clears the record. A full-tier run never writes one (ADR 0301).
 Breaks: silently
-Check: tests/scope-docs-fresh.test.js judges the freshness verdict; final-reviewer's invariant compliance judges the dispatch
+Check: tests/scope-docs-fresh.test.js judges the freshness verdict; tests/scope-docs-owed.test.js judges the owed doc pass's record; final-reviewer's invariant compliance judges the dispatch
 Paths: plugin/references/implement-lite.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/run-handoff.md, plugin/references/doc-pass.md, plugin/scripts/scope.js, plugin/lib/ledger-records.js, plugin/lib/covered-tip.js, plugin/lib/docs-fresh.js
 
 ### INV-0051
@@ -2233,5 +2233,5 @@ Class: process
 Concepts: Covered tip, Carried consent, Chain start
 Statement: `/superdev:ship` starts the scope review on its own only on an attended run with merge consent whose covered-tip gate names uncovered commits, and at most once per recorded consent. The claim of that start is recorded before the start, and a run trace that is missing, unreadable, or edited outside `scope.js` reads as spent. In every other case ship refuses and starts nothing (ADR 0370).
 Breaks: silently
-Check: the suite of the verb that records the claim — one start per recorded consent, a new start after a new consent, and spent on an untrusted trace; final-reviewer's invariant compliance judges ship's exits
+Check: tests/scope-consent-review.test.js — one start per recorded consent, a new start after a new consent, and spent on an untrusted trace; final-reviewer's invariant compliance judges ship's exits
 Paths: plugin/agents/ship-step.md, plugin/scripts/scope.js, plugin/lib/**, plugin/references/step-dispatch.md, plugin/references/response-shapes.md
