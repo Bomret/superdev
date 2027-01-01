@@ -4,7 +4,7 @@
 
 **Amended by:** [ADR 0252](0252-a-scope-that-changes-only-test-paths-gets-no-doc-pass.md), which skips the doc pass for a scope that changes only test-path files. [ADR 0301](0301-a-fresh-inline-doc-pass-spares-the-doc-writer.md) spares the writer again after an inline doc pass that still covers the scope tip, and hands the reader that pass's own list.
 
-**Amended by:** [ADR 0372](0372-a-removal-needs-proof.md), which settles a doc-writer that gives no report when asked again: in the main pass, the docs it judged current are unknown, or the run reconciles inline. A pass that left only deletions has an empty file list too, when the list holds no doc and no staged page.
+**Amended by:** [ADR 0372](0372-a-removal-needs-proof.md), which settles a doc-writer that gives no report when asked again. Outside a fix round, either the docs it judged current are unknown, or the run reconciles inline. A pass that left only deletions has an empty file list too, when the list holds no doc and no staged page.
 
 **Amends:** [ADR 0031](0031-the-lite-tier-writes-its-own-documentation.md): an inline doc pass no longer spares the doc-writer.
 

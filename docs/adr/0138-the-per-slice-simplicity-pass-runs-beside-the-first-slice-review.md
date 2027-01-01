@@ -4,7 +4,7 @@
 
 **Amended by:** [ADR 0361](0361-a-finding-blocks-by-its-effect-and-harmless-ones-are-fixed-once.md), under which a warranted cut is harmless, starts no fix cycle, and waits for the closing batch.
 
-**Amended by:** [ADR 0372](0372-a-removal-needs-proof.md), which judges a cut against the requirements and a claim of no use too, and names a declined cut with the condition it fails and the rule, requirement, or use behind it.
+**Amended by:** [ADR 0372](0372-a-removal-needs-proof.md), which also judges a cut against the requirements and against a claim of no use. It names a declined cut with the condition it fails and the rule, requirement, or use behind it.
 
 **Amends:** [ADR 0037](0037-the-full-tier-skips-the-whole-scope-over-engineering-pass.md).
 
