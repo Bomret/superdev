@@ -92,7 +92,7 @@ The writer commits its doc changes on the current branch, each message per `comm
 - **The dispatch left a commit or a staged page** → take the docs it changed from those, and hand them to §4's reader. §5's report says that the writer gave no report and that the docs it judged current are unknown.
 - **It left neither** → no pass ran. Reconcile inline in every posture, `--unattended` and `--conducted` included. Of §4's **A denied `doc-writer`**, only the rules for the reconcile and its report lists apply, with no degraded entry and no block. Every other rule of this file on a denied writer's inline reconcile holds for this one too. In a fix round, §4's or §8's, the reconcile takes what the dispatch handed and dispatches no reader: §5 reports each finding it leaves unresolved, and §8 judges its lines again.
 
-**The edits a silent writer left.** Applies to every writer dispatch. Note `git status --porcelain` in the writer's checkout before the dispatch. Before the cases of **A reply that is no report**, take each uncommitted edit there: commit each correct edit the writer made, which then counts as the writer's commit, and revert each wrong one.
+**The edits a silent writer left.** Applies to every writer dispatch. Note `git status --porcelain` in the writer's checkout before the dispatch. Where the second reply is no report, or none comes, take each uncommitted edit there before the cases of **A reply that is no report**: commit each correct edit the writer made, which then counts as the writer's commit, and revert each wrong one.
 
 - **An edit that stood before the dispatch, or one you cannot attribute to the writer** → leave it as it stands, and name it in §5's report.
 

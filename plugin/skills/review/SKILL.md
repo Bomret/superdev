@@ -163,7 +163,7 @@ Review a change end to end. §1 decides the mode before any dispatch.
 
 - **The documented rules.** The cut honours the rules the repository documents for itself: its `AGENTS.md` or `CLAUDE.md` files, its `docs/agents/` configuration, and its invariant register. A repository that documents none meets this condition.
 - **The requirements.** The cut removes nothing the work is required to have. On a slice review and a scope review, the Definition of Done and each slice's `spec` and `acceptance` state that. On an ad-hoc review, §1's `acceptance` states it, and a review without one meets this condition.
-- **A claim of no use.** Applies to a finding `${CLAUDE_PLUGIN_ROOT}/references/simplicity-lens.md`'s `## A claim of no use` covers. Repeat its named search yourself, and add each way to reach the code that it left out. The condition holds when the search confirms the claim and no caller outside the repository is possible, as one is for a published API.
+- **A claim of no use.** Applies to a finding `${CLAUDE_PLUGIN_ROOT}/references/simplicity-lens.md`'s `## A claim of no use` covers. Repeat its named search yourself, and add each way to reach the code that it left out. The condition holds when the search confirms the claim and no caller outside the repository is possible. A published API allows one.
 
 What follows from the verdict:
 
