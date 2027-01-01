@@ -51,7 +51,7 @@ Applies to every dispatch.
 
 Applies to every dispatch.
 
-One line per finding: `L<line>: <tag> <what>. <replacement>.` Use `<file>:L<line>: ...` for a multi-file diff. A finding `## A claim of no use` covers adds `Searched: <terms>.` at its end.
+One line per finding: `L<line>: <tag> <what>. <replacement>. [Searched: <terms>.]` Use `<file>:L<line>: ...` for a multi-file diff.
 
 - `delete:` dead or unused code. Replacement: nothing.
 - `stdlib:` a hand-rolled thing the standard library ships. Name the function.

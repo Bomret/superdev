@@ -87,12 +87,12 @@ The writer commits its doc changes on the current branch, each message per `comm
 
 **A reply that is no report.** Applies to every writer dispatch, the fix round's included, whose reply lacks the docs it changed, or lacks the docs it judged current and a reason for judging none. Ask the same writer once for its full report, through `SendMessage`. The first case below that fits decides a second such reply, or none.
 
-- **§4's fix round** → every finding its commits and staged pages do not settle goes to §5's report as unresolved.
-- **§8's `docs` fix round left a commit** → judge its lines again, as §8 states.
+- **§4's fix round left a commit or a staged page** → every finding those do not settle goes to §5's report as unresolved.
+- **§8's `docs` fix round left a commit or a staged page** → judge its lines again, as §8 states.
 - **The dispatch left a commit or a staged page** → take the docs it changed from those, and hand them to §4's reader. §5's report says that the writer gave no report and that the docs it judged current are unknown.
-- **It left neither** → no pass ran. Reconcile inline in every posture, `--unattended` and `--conducted` included. Of §4's **A denied `doc-writer`**, only the rules for the reconcile and its report lists apply, with no degraded entry and no block. Every other rule of this file on a denied writer's inline reconcile holds for this one too.
+- **It left neither** → no pass ran. Reconcile inline in every posture, `--unattended` and `--conducted` included. Of §4's **A denied `doc-writer`**, only the rules for the reconcile and its report lists apply, with no degraded entry and no block. Every other rule of this file on a denied writer's inline reconcile holds for this one too. In a fix round, §4's or §8's, the reconcile takes what the dispatch handed and dispatches no reader: §5 reports each finding it leaves unresolved, and §8 judges its lines again.
 
-**The edits a silent writer left.** Applies before the cases of **A reply that is no report**, to each uncommitted edit in the writer's checkout. Commit each correct edit the writer made, which then counts as the writer's commit. Revert each wrong one.
+**The edits a silent writer left.** Applies to every writer dispatch. Note `git status --porcelain` in the writer's checkout before the dispatch. Before the cases of **A reply that is no report**, take each uncommitted edit there: commit each correct edit the writer made, which then counts as the writer's commit, and revert each wrong one.
 
 - **An edit that stood before the dispatch, or one you cannot attribute to the writer** → leave it as it stands, and name it in §5's report.
 
@@ -111,7 +111,7 @@ The writer commits its doc changes on the current branch, each message per `comm
 - the `docs/agents/documentation.md` path
 - the commit range: on a live run, the scope's own commits, which hold the writer's commits too, so the reader's writing-standard pass judges every doc line the scope added. On an ad-hoc run, `<first>^..<last>` of the writer's commits, or of your inline reconcile's after a denied writer, covering both passes. An ad-hoc pass that committed nothing has no range: say in the dispatch that it carries none.
 
-**An empty file list.** Applies when the writer judged no doc relevant and the file list holds no doc and no staged page. Make no reader dispatch. §5 relays the writer's reason and says the reader had no in-repo doc to test.
+**An empty file list.** Applies when the file list holds no doc and no staged page, and the writer judged no doc relevant or the pass left only deletions. Make no reader dispatch. §5 relays the writer's reason, or names the deletions where there is none, and says the reader had no in-repo doc to test.
 
 **A `none:` list.** Applies to the fresh path when `docs fresh` printed a `none: <reason>` line after `fresh`. With no staged page, make no reader dispatch, and §5 relays that reason with `Unread: not run — <reason>`. With staged pages, the reader tests the staged pages alone.
 
@@ -150,7 +150,7 @@ The writer commits its doc changes on the current branch, each message per `comm
 - each prescriptive text the code contradicts, naming `/superdev:plan`, and each comment that is right where the code is wrong
 - the KB pages written to `docs/kb/` or **staged**, and under which action, or that the KB pass was none or skipped
 - every outline entry the writer added to the KB config, with its reason
-- the reader test's result, on every doc pass: the reader's tally and its `not checked:` lines, with the findings left unresolved after the fix round, each claim the writer kept as unverified included; or, on an empty file list, the writer's reason and that the reader had no in-repo doc to test; or a denied reader's degraded entry; then the Unread line below
+- the reader test's result, on every doc pass: the reader's tally and its `not checked:` lines, with the findings left unresolved after the fix round, each claim the writer kept as unverified included; or, on an empty file list, what §4's **An empty file list** relays; or a denied reader's degraded entry; then the Unread line below
 - the **writing standard** that applied, or that none did
 - each size note (`dispatch-sizing.md`'s `## The note`), above the Unread line
 - on a live run whose stage reads `shipped` or `closed`, every open `docs` line

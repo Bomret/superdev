@@ -58,7 +58,7 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 
 **A degraded leg.** Applies to a leg dispatch the permission classifier denies, or a leg whose own report names its pass degraded. Name that leg **degraded** in §3's report with the reason it gives, the classifier's refusal or the leg's own stated cause, and continue with the remaining legs. Apply `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Degraded passes` report half only, and write no ledger entry: this command holds no run root.
 
-**An empty leg.** Applies to a leg that finds nothing to report and whose Unread line reads `none`, or the config leg with no finding. It is no degraded pass: it contributes an empty section in §3, and the sweep continues. A leg with no findings and unread paths is no empty leg: its section says no finding was found in what it read.
+**An empty leg.** Applies to a leg that finds nothing to report, returns no `not checked:` line, and whose Unread line reads `none`, or the config leg with no finding. It is no degraded pass: it contributes an empty section in §3, and the sweep continues. A leg with no findings that has unread paths or a `not checked:` line is no empty leg: its section says no finding was found in what it read.
 
 ## 3. Merge and rank, attributed by leg
 
@@ -69,7 +69,7 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 [relayed verbatim, or "(none)" / "(no finding in what was read)" / "(degraded — <reason>)"]
 
 ### Docs — /superdev:document audit --chained
-[the reader's findings, most-severe-first, or "(none)" / "(no finding in what was read)" / "(degraded — <reason>)"]
+[the reader's findings, most-severe-first, or "(none)" / "(no finding in what was read)" / "(degraded — <reason>)", then each "not checked:" line]
 
 ### Tests — /superdev:review-tests --chained
 [the cost findings and the gap findings, each ranked and fact/judgment labelled, then the observations, or "(none)" / "(no finding in what was read)" / "(degraded — <reason>)"]
