@@ -1,7 +1,7 @@
 'use strict';
 
 // Suite for plugin/scripts/scope.js's owed doc pass (ADR 0370, INV-0050): `docs owe`, `docs owed`, and `docs settle` on the
-// ledger's `**Docs owed:**` line, its independence from the `**Docs:**` record, its refusals, and its round trip through
+// ledger's `**Docs owed:**` line, its independence from the `**Docs:**` record, its refusals, its `status` note, and its round trip through
 // `publish` and `adopt`. The shared directory, `call`, `cli`, and the init payload come from tests/scope-setup.js.
 
 const { test } = require('node:test');
@@ -54,6 +54,19 @@ test('docs settle removes every reason and succeeds with none; docs set and docs
   assert.ok(call(['docs', 'settle', ...R]).ok);
   assert.strictEqual(call(['docs', 'owed', ...R]).out, 'none');
   assert.strictEqual(call(['get', 'docs', ...R]).out, 'inline@abc', 'settle leaves the Docs record');
+});
+
+test('status lists the owed reasons of a run as one docs owed note, at shipped too, and none once they are settled.', () => {
+  const R = freshRun('owed-status');
+  const note = () => call(['status']).out.split('\n').filter((l) => l.startsWith('| owed-status | docs owed |'));
+  assert.deepStrictEqual(note(), [], 'no reason, no note');
+  for (const t of ['a.md: the verb list', 'b.md']) assert.ok(call(['docs', 'owe', ...R], t).ok);
+  const row = `| owed-status | docs owed | ${dated('a.md: the verb list')}, ${dated('b.md')} |`;
+  assert.deepStrictEqual(note(), [row]);
+  assert.ok(call(['stage', 'set', 'shipped', ...R]).ok);
+  assert.deepStrictEqual(note(), [row], 'a shipped run keeps the note');
+  assert.ok(call(['docs', 'settle', ...R]).ok);
+  assert.deepStrictEqual(note(), []);
 });
 
 test('docs owe, owed, and settle refuse an argument they do not know, and docs owed refuses a run with no ledger.', () => {
