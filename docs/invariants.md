@@ -686,10 +686,10 @@ Paths: plugin/references/implement-full.md, plugin/references/implement-lite.md
 
 Class: process
 Concepts: Depends-on, Slice
-Statement: A `depends-on` edge is written only where a slice cannot be green without the other.
+Statement: A `depends-on` edge is written only where a slice cannot be green without the other. The one exception is in a `fix` feature: a `behavior` slice that repairs a defect depends on the slice that reproduces the same defect, and never for that reason on the reproduction of another defect (ADR 0371).
 Breaks: silently
 Check: none — a judgment
-Paths: plugin/skills/plan/**
+Paths: plugin/skills/plan/**, plugin/references/plan-authoring.md, plugin/agents/slice-readiness-reviewer.md
 
 ### INV-0083
 
