@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0368](0368-jira-anchors-carry-one-run-state-section-per-repository.md),
+under which each repository publishes its own snapshot to a shared anchor.
+
 **Amended by:** [ADR 0305](0305-cross-repository-gates-and-qualified-deploy-lines.md), under which a shared anchor carries
 one qualified Deploy line per repository. [ADR 0310](0310-a-repository-records-its-sibling-repositories.md) amends it
 too: conduct and status also see a shared anchor through the repository's recorded siblings. Under
