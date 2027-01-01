@@ -89,7 +89,7 @@ The writer commits its doc changes on the current branch, each message per `comm
 
 - **A fix round** → every finding its commits and staged pages do not settle goes to §5's report as unresolved.
 - **The dispatch left a commit or a staged page** → take the docs it changed from those, and hand them to §4's reader. §5's report says that the writer gave no report and that the docs it judged current are unknown.
-- **It left neither** → no pass ran. Reconcile inline, as §4's **A denied `doc-writer`** states.
+- **It left neither** → no pass ran. Reconcile inline in every posture, `--unattended` and `--conducted` included. Of §4's **A denied `doc-writer`**, only the rules for the reconcile and its report lists apply, with no degraded entry and no block.
 
 **The knowledge-base pass.** Applies to a remote KB backend. The writer stages every page, and nothing in this command writes to the backend. `/superdev:publish-kb` sends the staged pages later.
 
