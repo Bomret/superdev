@@ -75,6 +75,7 @@ After the paraphrase, list every finding. Each finding names the slice and the l
 ```
 
 - **A misplaced reproduction** also names the defect. Its slice-id position reads `plan` where no slice carries that defect's command. A finding on a `spec` that leaves its defects open names that slice and no defect.
+- **A finding on a Definition-of-Done line that belongs to no single slice** reads `plan` in its slice-id position.
 - Where you find nothing, write `No readiness findings.` under `### Findings`.
 - A return without `### Paraphrase` is no result.
 - Each size note on a child of yours (`${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md`'s `## The note`) follows the findings.
