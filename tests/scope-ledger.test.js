@@ -1861,7 +1861,7 @@ test('status counts only Staged pages and names a note, an unknown action, a fol
 });
 
 // A repo whose every run is closed with no note left prints one line saying no run is open.
-test('A closed scope gets no row, but its notes still print: they are the last copy before the reap.', () => {
+test('A closed scope gets no row and no degraded note, but its other notes still print; a shipped scope keeps its degraded note.', () => {
   const done = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-selftest-closed-'));
   made.push(done);
   const doneRoot = path.join(done, '.superdev', 'scopes', 'gone');
@@ -1888,6 +1888,11 @@ test('A closed scope gets no row, but its notes still print: they are the last c
   assert.ok(statusIn(done).endsWith('| gone | deferred | split a \\| b (2026-10-30) |'), 'a `|` in a note escapes, so the row stays whole');
   fs.writeFileSync(path.join(doneRoot, 'ledger.md'), closedLedger(''), 'utf8');
   assert.strictEqual(statusIn(done), 'No open superdev runs in this repo.', 'only closed scopes with no notes print one line');
+  const degraded = closedLedger('**Degraded:**\n- reader denied (2026-10-30)\n');
+  fs.writeFileSync(path.join(doneRoot, 'ledger.md'), degraded, 'utf8');
+  assert.strictEqual(statusIn(done), 'No open superdev runs in this repo.', 'a closed scope prints no degraded note');
+  fs.writeFileSync(path.join(doneRoot, 'ledger.md'), degraded.replace('**Stage:** closed', '**Stage:** shipped'), 'utf8');
+  assert.ok(statusIn(done).endsWith('| gone | degraded | reader denied (2026-10-30) |'), 'a shipped scope prints its degraded note');
   fs.rmSync(done, { recursive: true, force: true });
 });
 

@@ -277,10 +277,11 @@ scope (stage, slice count, tally per slice status), then a second table, `| Run 
 row per note. A `|` in a note's detail is escaped. A scope name or slice title is escaped for
 markdown, and a file name prints as code. A scope whose
 ledger stage reads `shipped` prints a row with no slice count and no tally, and no blocked note. A scope whose
-ledger stage reads `closed` prints no row. When every run root is closed and carries no note, `status` prints
+ledger stage reads `closed` prints no row. When every run root is closed and has no note to print, `status` prints
 `No open superdev runs in this repo.`
 `hooks/scope-prune.js` (ADR 0007) is about to reap that run root, so per-slice detail is no longer
-work in flight. Its `**Degraded:**` line, its `**Unresolved:**` line, its `**Deferred:**` line, its `**Related:**` line, its `**Minors:**` line, its
+work in flight. Its `**Degraded:**` line does not print either: it asks for no act once `/superdev:wrap-up` has run, and
+`get degraded` reads it until the reap. A `shipped` scope's `**Degraded:**` line prints. The closed scope's `**Unresolved:**` line, its `**Deferred:**` line, its `**Related:**` line, its `**Minors:**` line, its
 `**Docs owed:**` line, and its staged-page notes still print, because each is otherwise recorded nowhere else. Its `**Revision:**` note and
 its `**Deploy:**` note print too. `deferred add`
 carries no `clear` counterpart: a defect stops being true once a run re-verifies the scope green, while

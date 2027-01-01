@@ -135,10 +135,11 @@ function verbStatus(cwd) {
       straysShown.add(scope);
     }
   }
-  function pushRecords(scope, lines) {
+  function pushRecords(scope, lines, stage) {
     const revision = getHeader(lines, 'Revision');
     if (revision) note(scope, 'plan revision', `begun ${visible(revision)}, not finished: /superdev:plan, Revise`);
     for (const [label, header] of [['degraded', 'Degraded'], ['unresolved', 'Unresolved'], ['deferred', 'Deferred'], ['related', 'Related'], ['minors', 'Minors'], ['docs owed', 'Docs owed']]) {
+      if (stage === 'closed' && header === 'Degraded') continue;
       const bullets = readBullets(lines, header);
       if (bullets.length) note(scope, label, bullets.join(', '));
     }
@@ -168,13 +169,14 @@ function verbStatus(cwd) {
       // run root once the TTL elapses (ADR 0106); a `shipped` one waits for
       // `/superdev:wrap-up` to close it. Neither is work in flight: a shipped scope's row carries no tally
       // and no blocked list, and a closed scope gets no row at all. Every record `pushRecords` prints is a
-      // deliberate exception, and so are the staged-page notes. A degraded pass or an unresolved defect is
+      // deliberate exception, and so are the staged-page notes. A closed scope prints no degraded note: it asks
+      // for no act once wrap-up has run, and `get degraded` reads it until the reap. A shipped scope's degraded pass, or an unresolved defect, is
       // otherwise recorded only in the pull-request body (scope-findings `## Degraded passes`, `## Unresolved
       // defects`). So is a deferred finding, the one record naming work nobody has planned yet (ADR 0035). A page
       // nobody publishes is invisible everywhere else (ADR 0023). A finished scope is where any of them waits.
       if (stage === 'shipped' || stage === 'closed') {
         if (stage === 'shipped') row(scope, stageCell);
-        pushRecords(scope, lines);
+        pushRecords(scope, lines, stage);
         pushPendingAndStrays(scope);
         continue;
       }
@@ -186,7 +188,7 @@ function verbStatus(cwd) {
       }
       row(scope, stageCell, [slices.length, counts.todo, counts['in-progress'], counts['in-review'], counts.blocked, counts.merged]);
       if (blocked.length) note(scope, 'blocked', blocked.join(', '));
-      pushRecords(scope, lines);
+      pushRecords(scope, lines, stage);
       pushPendingAndStrays(scope);
     } catch {
       row(scope, 'ledger unreadable');
@@ -211,7 +213,7 @@ function verbStatus(cwd) {
   if (rows.length) out.push('| Run | Stage | Slices | todo | in-progress | in-review | blocked | merged |', '|---|---|---|---|---|---|---|---|', ...rows);
   if (rows.length && notes.length) out.push('');
   if (notes.length) out.push('| Run | Note | Detail |', '|---|---|---|', ...notes);
-  // Every run root is closed and carries no note: nothing is left to show.
+  // Every run root is closed and has no note to print: nothing is left to show.
   if (out.length === 0) out.push('No open superdev runs in this repo.');
   console.log(out.join('\n'));
 }
