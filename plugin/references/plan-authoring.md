@@ -37,6 +37,23 @@ deploy it needs. The scope review notes it `ceiling:`, and `/superdev:verify-shi
 - **A post-merge runbook's outcome** is written as a live-system criterion. The runbook's steps go in the delivering
   slice's `spec`, never in the criterion.
 
+**A match with a reference artifact.** Applies to each design, mockup, or specification the operator says the result
+must match. Write one criterion that the result matches everything the artifact shows. Name each agreed difference in
+that criterion as an exception.
+
+```
+- [ ] Every relaunched page matches the relaunch mockup, except the footer, which keeps its current links — 02, 03
+```
+
+- **The artifact's path or URL** → goes in the `spec` of each slice that builds a part of it.
+
+**A criterion destructive to observe.** Applies to a criterion whose observation would undo a release, lose data, or
+interrupt a running system, such as "a failover works". Word it as what a dry run or a test on the branch shows. A
+`Release risk:` rollback line follows **Rollback path** instead.
+
+- **No dry run or test shows the behaviour** → word it as the outcome of a rehearsal that a person runs on staging. It
+  is then a live-system criterion that names the rehearsal in place of the deploy.
+
 ### The reachability criterion
 
 **The `Reachable:` line.** Applies to every feature's Definition of Done, on every change type. It carries at least

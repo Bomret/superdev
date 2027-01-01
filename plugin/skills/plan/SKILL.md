@@ -170,6 +170,12 @@ A new-feature plan loads none of these references.
 
 **What the interview pins.** Applies to every plan. Pin the problem (from the user's perspective), the solution shape, the constraints, and the **global Definition of Done**: checkable acceptance criteria for the whole feature. State the Definition of Done and every per-slice `acceptance` as **observable, user-facing behaviour**, never as gameable proxy counts such as coverage %, line count, or lint score.
 
+**A reference artifact.** Applies to every plan whose intent names a design, a mockup, or a specification that the result could match. Before the derive dispatch, ask once whether the result must match it or only takes inspiration from it. State the answer in the problem statement.
+
+- **The intent already says which**, such as "golden master" → skip the question.
+- **A match** → ask which differences are intended, and write the criterion by `${CLAUDE_PLUGIN_ROOT}/references/plan-authoring.md`'s **A match with a reference artifact**.
+- **Inspiration** → write no match criterion.
+
 **A vague intent.** Applies to an intent with no clear problem and no checkable success criteria. Suggest `/superdev:brainstorm` first.
 
 **Third-party claims.** Applies whenever the interview leans on a claim about how a third-party library, product, or service behaves. Read `${CLAUDE_PLUGIN_ROOT}/references/doc-verification.md` and apply it. Verify the claim against official docs before it enters the Definition of Done, a slice's `spec`, or an ADR.
