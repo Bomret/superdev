@@ -40,8 +40,9 @@ docs to a knowledge base. It needs no other plugin.
   the test cases a fix affects. For a failed CI check, the fixer reads the check's own output to find the failing test. Where it
   finds none, the review asks you. A repository without a named CI check runs the full suite once in a cycle when a
   red record names no failed test file. The cycles carry only findings that change the merge decision. One
-  closing batch then fixes the harmless ones, and one reviewer reads it once. A small change gets one reviewer in
-  all, and its harmless findings stand in the report.
+  closing batch then fixes the harmless ones, and one reviewer reads it once. A change that is small work, by the four
+  conditions [Commands](#commands) states, gets one reviewer. The harmless findings that reviewer raises stay in the
+  report. Further reviewers join when it answers that the change is not small, or leaves files unread.
 - The chain continues through docs, pull request, merge, deploy, and verification. Each chain command starts
   the next one in the same turn at its clean exit. Implement runs on through review and document to
   submit-pr. On an attended run, submit-pr asks once whether to ship, unless you approved the merge ahead of

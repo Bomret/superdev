@@ -179,7 +179,8 @@ root, derived from the id and never written into the bullet.
 `/superdev:review` clears it when a fix cycle lands commits. `/superdev:document` reads it through `docs fresh` to skip
 its writer: on a live run that is no test-only scope, a `fresh` verdict with no `docs` line open dispatches no
 doc-writer, and every other run dispatches it. Either way the doc-reader gets the scope's own commits as its commit
-range. A scope that changes only test paths gets no doc pass. **The owed doc pass** below overrides both.
+range. A scope that changes only test paths gets no doc pass. While a doc pass is owed, neither the `fresh` skip nor the
+test-only skip applies, as `document-procedure.md`'s **The owed doc pass** states.
 
 **The owed doc pass.** Applies to `**Docs owed:**`. The scope review adds a reason where its commits need a doc pass
 (`review-scope-mode.md`'s **The owed doc pass**).

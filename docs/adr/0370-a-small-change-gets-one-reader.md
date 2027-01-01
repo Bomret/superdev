@@ -26,8 +26,8 @@ submission even where a document became wrong.
    A harmless finding an earlier review or a slice review left open still goes to the closing batch. Blocking findings take the
    usual fix cycles.
 5. On an attended run with merge consent, ship answers uncovered commits by starting the scope review, whatever their size. It does so
-   once per recorded consent. A clean review starts ship again, and ship asks once where the pull request changes
-   the deployment terms or the named checks, because the stop came before ship had shown them. An unattended run, a conducted run, and every other
+   once per recorded consent. A clean review starts ship again. Ship asks once where the pull request changes
+   the deployment terms or the named checks. The stop came before ship had shown them. An unattended run, a conducted run, and every other
    uncovered reason keep the refusal.
 6. On a review after a doc pass, the reader names the documents the commits made wrong. A named document, or a reader that
    cannot tell, starts the doc pass, at an open pull request too. The run records an owed doc pass until one has run, so an interrupted
@@ -35,7 +35,7 @@ submission even where a document became wrong.
    Submit-pr and ship refuse while one is owed.
    The chain goes on without a doc pass only when none is owed.
 
-Rejected: a limit on files or lines, or the count of `behavior` slices, because a one-line change can break a contract and a long rename can be harmless.
+Rejected: a limit on files or lines, or the count of `behavior` slices. A one-line change can break a contract, and a long rename can be harmless.
 Rejected: a weaker model for small changes, because the recorded verdict is not read again.
 
 ## Consequences
