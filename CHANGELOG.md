@@ -1,3 +1,15 @@
+# [0.156.0](https://github.com/Bomret/superdev/compare/v0.155.0...v0.156.0) (2027-01-01)
+
+
+### Bug Fixes
+
+* **status:** list every untriaged item ([dfc35de](https://github.com/Bomret/superdev/commit/dfc35de9a0562046b45625e2e7be0bc7081fd266))
+
+
+### Features
+
+* **setup:** ask for a sibling's missing checkout path on a re-run ([6e13469](https://github.com/Bomret/superdev/commit/6e13469baece5edc6d67e2f0557cb937d6e85fa6)), closes [#798](https://github.com/Bomret/superdev/issues/798) [#799](https://github.com/Bomret/superdev/issues/799)
+
 # [0.155.0](https://github.com/Bomret/superdev/compare/v0.154.0...v0.155.0) (2027-01-01)
 
 
