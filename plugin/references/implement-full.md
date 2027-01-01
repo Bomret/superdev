@@ -140,9 +140,8 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    Wrap the dispatch in the after-step pair, `scope-findings.md`'s `## The after-step check`, with the id `<slice id>-build`.
 
    `agents/implementer.md` owns the rest, and the dispatch restates none of it: `## Scope of the work`, `### Defect
-   repair` (a `fix` change type starts a `behavior` slice at `references/diagnosis.md`, unless its `spec` says that it repairs no
-   defect), `### Running tests`, `### A dependency you add`, `### Edit
-   tools`, `## A failing test your slice did not cause`, `## Documentation`, `## Self-check`, and `## Report`.
+   repair`, `### Running tests`, `### A dependency you add`, `### Edit tools`, `## A failing test your slice did not
+   cause`, `## Documentation`, `## Self-check`, and `## Report`.
 
    **Pilot the first wave.** Applies to a fresh scope with nothing merged yet. Dispatch a single slice first and take
    it through review and merge before you fill the cap. From the next wave on, fill the cap.
