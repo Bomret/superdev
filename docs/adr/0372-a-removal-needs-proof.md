@@ -24,7 +24,7 @@ A pass removes nothing on a claim it could not prove, and it reports that claim.
 rules below. It adds no rule for any other removal.
 
 1. **A cut is warranted only when it meets every condition.**
-   - It honours the rules the repository documents for itself. A repository that documents none meets this condition.
+   - It honors the rules the repository documents for itself. A repository that documents none meets this condition.
    - It removes nothing the work is required to have. The Definition of Done and each slice's `spec` and `acceptance`
      state that, and on an ad-hoc review its `acceptance` does. An ad-hoc review without one meets this condition.
    - It rests on no unconfirmed claim of no use. This condition covers only a cut that claims that code has no caller, no
