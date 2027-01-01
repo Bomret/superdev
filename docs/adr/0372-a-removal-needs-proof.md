@@ -58,5 +58,5 @@ This record leaves when a warranted cut is fixed to ADR 0228, ADR 0361, and ADR 
 ## Consequences
 
 A cut that claims no use costs a second search. Code whose use nobody could rule out stays, and the report names it.
-Where a doc-writer left changes but no report, the docs it judged current go untested, and the report says that they are
-unknown.
+Where a doc-writer in the main pass left changes but no report, the docs it judged current go untested, and the report
+says that they are unknown.
