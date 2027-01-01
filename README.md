@@ -164,7 +164,8 @@ work runs in its own worktree on an `inline/<slug>` branch. superdev asks how to
 close the work once it is done, its checks pass, and the chain can take it. The question shows the criteria the work will
 be judged by. You can keep the branch and commit and merge
 it yourself. Or you can close the work through the chain. superdev files a ticket, commits the work, and starts
-`/superdev:implement`. That command goes on to the review and a pull request. Before that yes, the work has no ticket, scope
+`/superdev:implement`. That command goes on to the review and a pull request. A repository with the `push-only` posture
+gets its branch pushed and no pull request. Before that yes, the work has no ticket, scope
 branch, or pull request.
 Work that starts from an existing issue assigns that issue to you, and asks first when somebody else holds it.
 An ad-hoc review offers to fix its findings inline, on a `review-fix/` branch, when the fix of each Critical and

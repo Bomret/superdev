@@ -170,7 +170,8 @@ GIT_INDEX_FILE=<index> git -C <tree> write-tree
 
 - Every criterion of the draft.
 - Each record wrap-up closes, each intent record or local intent file that closes now, each record or file that stays with what is left, and each record already closed.
-- That a yes files a ticket, commits the work, releases it, and starts implement, which pushes and opens a draft pull request.
+- That a yes files a ticket, commits the work, releases it, and starts implement, which pushes the scope branch.
+- When the pull request opens, as the one case that holds in this repository. Where the `## CI` section of `docs/agents/verification.md` names a check, a draft opens before the review. Where it names none, the pull request opens after the review and the documentation pass. Where the posture in `docs/agents/code-management.md` is `push-only` or the repository has no remote, the run opens none.
 - That abandoning the run deletes its branch.
 - Each file of `<left-out>` by name as left out, and that the inline worktree stays while it holds one.
 - Each entry of `<ignored>` as ignored, and that it goes with the worktree.
