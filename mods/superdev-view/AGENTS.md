@@ -47,7 +47,7 @@ mod never asks the slice store for a name: `/superdev:setup` writes it into the 
 Below it, the path line names the main working tree, without the trailing `/.superdev`, and with the home
 directory as `~`. A long path is cut at its start.
 
-The overview is a column of collapsible cards: Brainstorm, Scopes, Pending knowledge-base pages, Design
+The overview is a column of collapsible cards: Brainstorm, Scopes, Pending KB pages, Design
 sketches, and DoD drafts. Each card has a rounded, dim border. Its header shows the open mark and the
 section name on the left, and the section's value on the right: the active and closed scope counts for
 Scopes, the item count for the other cards. In a narrow pane the name gives up width, and the value
@@ -66,7 +66,9 @@ time of the trace's last `step` record. A closed scope with no `trace.jsonl`, or
 shows the five most recently closed scopes. A fold below them shows the rest on a press and folds them
 again, and its state lives in the `sections` atom like a card's. The other
 cards draw one row per item, the label on the left and its value on the right. A Design sketches row has a label
-and no value. A Brainstorm item with a
+and no value. The Pending KB pages card groups its rows by scope. Each group opens with the scope's name as one
+dim line, cut at its end, and its rows sit indented below. A row's label is the page title, and its value is the
+staged action, drawn only when that is not `upsert`. A Brainstorm item with a
 `**Status: …**` line draws that text on a second row. When the session checkout
 (`git rev-parse --show-toplevel`) is another tree than the main working tree, the DoD drafts and Design sketches
 cards also list that checkout's own `.superdev/dod-draft-*.md` and `.superdev/design/*.html` files. For a slug
