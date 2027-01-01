@@ -9,8 +9,6 @@ const { fail } = require('./refusal.js');
 const { paragraphText } = require('./adf-paragraph.js');
 const { printable } = require('./printable.js');
 
-const codeText = (block) => (block.content || []).map((node) => (typeof node?.text === 'string' ? node.text : '')).join('');
-
 const sectionName = (component) => (component === undefined ? 'Run state' : `Run state (${component})`);
 const SECTION_NAME_RE = /^Run state(?: \([^]+\))?$/;
 const quoted = (name) => `"${printable(name)}"`;
@@ -26,7 +24,7 @@ function runStateSection(doc, component, isMarker) {
   const others = titles.filter((title) => title !== name && SECTION_NAME_RE.test(title)).map(quoted);
   const end = nodes.findIndex((n, i) => i > starts[0] && n?.type === 'heading' && n.attrs?.level <= 2);
   const blocks = starts.length ? nodes.slice(starts[0] + 1, end < 0 ? nodes.length : end)
-    .filter((n) => n?.type === 'codeBlock' && codeText(n).split(/\r?\n/).some(isMarker)) : [];
+    .filter((n) => n?.type === 'codeBlock' && paragraphText(n).split(/\r?\n/).some(isMarker)) : [];
   const shown = `anchor body's ${quoted(name)} section`;
   const checkOnce = () => {
     if (starts.length > 1) fail(`anchor body carries the heading ${quoted(name)} ${starts.length} times — which run state is meant cannot be resolved`);
@@ -39,7 +37,7 @@ function runStateSection(doc, component, isMarker) {
       checkOnce();
       if (!blocks.length) fail(`${shown} holds no code block with a run-state marker`);
       if (blocks.length > 1) fail(`${shown} holds ${blocks.length} code blocks with a run-state marker — which run state is meant cannot be resolved`);
-      return codeText(blocks[0]);
+      return paragraphText(blocks[0]);
     },
     replace(text) {
       checkOnce();
