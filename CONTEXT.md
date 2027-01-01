@@ -154,8 +154,11 @@ _Avoid: "quick fix", "auto-fix"_
 **Small work**: work that meets four conditions, whatever its kind. What to do is clear, with no design decision open. It fits one session and one diff the operator can review in one go. It needs no new ADR, invariant, or target-architecture change. One revert undoes it (ADR 0346, INV-0272).
 _Avoid: "trivial change" (a small fix can need care), "tiny scope" (a **Tiny slice** is a different rule)_
 
-**Inline off-ramp**: the attended exit `/superdev:brainstorm` and `/superdev:plan` offer when the work is **Small work**: it leaves the superdev chain and runs in the current session, in its own worktree on its own branch, with no slice store record, scope branch, or pull request.
+**Inline off-ramp**: the attended exit `/superdev:brainstorm` and `/superdev:plan` offer when the work is **Small work**: it leaves the superdev chain and runs in the current session, in its own worktree on its own branch. Its work has no slice store record, scope branch, or pull request unless the operator makes it an **Inline run**.
 _Avoid: "express path", "quick mode", "skip superdev", "inline tier" (the lite tier still runs the whole chain)_
+
+**Inline run**: the run the **Inline off-ramp**'s successful exit sets up on the operator's yes, a single-slice run whose slice is already built when `/superdev:implement` starts on it (ADR 0369, INV-0206).
+_Avoid: "inline handover" (a **Handover push** is a push between machines), "adopted branch" (adopt reads a run from its anchor)_
 
 **Fix worktree**: the worktree an **Inline fix** works in, `.superdev/review-fixes/<short SHA>/` under the main working tree. Review removes it at its end when it is clean, keeps and names it when it is dirty, and keeps the branch either way. A stop before any commit deletes a clean worktree and its branch, and keeps both when the worktree is dirty. It is no run root: no ledger, no run lock, and no run trace (ADR 0228).
 
@@ -637,7 +640,7 @@ _Avoid: "shared rule", "common rule"_
 **Moved rule name**: the bold name a **Store-generic rule** carried in a store document before its generic contract took it over. The contract heading that states the rule names it, so a citation of the name resolves there when the store document states no such rule. A store document that still carries the rule under that name holds a moved rule `/superdev:setup` offers to remove (ADR 0339, ADR 0348).
 _Avoid: "pointer", "placeholder", "redirect"_
 
-**Slice store**: the backend where a feature's plan and slices live: an issue tracker. Configured in two documents: `docs/agents/issue-tracker.md`, the **store document**, holds the calls every command makes, and `docs/agents/issue-tracker-plan.md`, the **plan document**, holds the calls only `/superdev:plan` makes (issue creation, the anchor-line writes, the assignee, the tag rewrite, append mode, and the plan revision). Each has its own seed: `issue-tracker-<backend>.md` and `issue-tracker-<backend>-plan.md`.
+**Slice store**: the backend where a feature's plan and slices live: an issue tracker. Configured in two documents: `docs/agents/issue-tracker.md`, the **store document**, holds the calls every command makes, and `docs/agents/issue-tracker-plan.md`, the **plan document**, holds the calls only `/superdev:plan` and the setup of an **Inline run** make (issue creation, the anchor-line writes, the assignee, the tag rewrite, append mode, and the plan revision). Each has its own seed: `issue-tracker-<backend>.md` and `issue-tracker-<backend>-plan.md`.
 _Avoid: "issue tracker" as the concept name (that is one backend), "database"_
 
 **Repository component**: the slice-store value that marks an issue as this repository's, for a store several repositories share — a Jira component, set on every issue superdev creates and required by every query it runs. Optional: a store one repository owns names none. Recorded in `docs/agents/issue-tracker.md`.
