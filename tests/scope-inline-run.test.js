@@ -117,6 +117,7 @@ test('The setup puts every change of the inline work, and nothing else, on a bra
 
   assert.match(ok(open(f), 'open'), /^cut/);
   const start = git(f.scopetree, 'rev-parse', 'HEAD');
+  assert.strictEqual(start, git(f.repo, 'rev-parse', 'main'), "the scope branch is cut from base, not from the operator's branch");
   ok(sh(f.repo, commands('inline-run.md', '**Carry the work.**', f.values)), 'the carry');
   fs.writeFileSync(path.join(f.runRoot, 'commit-message'), `fix(small): repair it\n\n#7\n\nCompleted slice: slice/small/01 from ${start}\n`);
   ok(sh(f.repo, commands('inline-run.md', '**Commit the work.**', f.values)), 'the commit');
