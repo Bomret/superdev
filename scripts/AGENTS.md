@@ -615,7 +615,8 @@ exits 0 when every line reads deleted or gone or nothing is recorded, and exits 
 `tests/scope-prototype-push.test.js` holds the cases.
 
 `open <type>/<slug> --base <base-ref> [--remote <remote>] [--lock <nonce>] [--session <id>]` sets up or rejoins a `/superdev:plan` run
-(ADR 0185). `/superdev:plan` §2 calls it at the first capture that crystallises, and §6 calls it again. With no ledger, or
+(ADR 0185). `/superdev:plan` §2 calls it at the first capture that crystallises, and §6 calls it again. The setup of an
+inline run calls it for its own cut (`plugin/references/inline-run.md`). With no ledger, or
 a `closed` one, it cuts the branch from `<base-ref>` into `<run-root>/scopetree` by `plugin/references/scope-branch.md`'s
 `## Cutting the scope branch` and prints `cut`. Where the name exists, `judgeContainment` decides: a contained branch is
 attached to the scopetree, checked clean, reset to the base it was judged against, and prints `reused`. A `planned`
@@ -1068,7 +1069,8 @@ compatibility, consumer compatibility, and production visibility that no criteri
 risk:` names, and for each line whose rightmost tag segment starts `scope (` or `docs (` but fails the qualified
 form, naming the line. A problem line otherwise quotes only references and category names. It also refuses empty input, and
 input with an unterminated fenced code block, checking nothing.
-`/superdev:plan` runs it with `--plan` on the drafted anchor body before any store write, and the scope review
+`/superdev:plan` runs it with `--plan` on the drafted anchor body before any store write. The inline off-ramp runs it so
+on the ticket it drafts. The scope review
 runs it without `--plan` in its anchor sync on input built from the store's Definition-of-Done lines and Absorbs
 line, again before each stage write. `tests/scope-dod-check.test.js` holds its cases.
 

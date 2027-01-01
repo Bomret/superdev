@@ -288,7 +288,8 @@ The verb applies the one-hour bound and the future-date reading `scope.js open` 
 - The `planned`-stage window: two implement invocations that both enter while the stage reads `planned` both proceed.
   Only the stage's advance to `implementing` in `run-init.md` closes it.
 
-**Plan's check.** Applies to `/superdev:plan`, which checks through `scope.js open` and not through the liveness check.
+**Plan's check.** Applies to `/superdev:plan` and to the setup of an inline run (`inline-run.md`). Each checks through
+`scope.js open` and not through the liveness check.
 Each plan run writes a nonce of its own into the lock, `plan <nonce>`, and passes it back on its later calls. `open`
 stops with `locked` on a live lock (under an hour old, or held by a listed session) that names another nonce: with no live ledger, on any such lock; on a
 `planned` ledger, only while the ledger's step stands.

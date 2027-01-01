@@ -1,9 +1,9 @@
 # Slice store plan writes: Forgejo / Codeberg Issues
 
-The calls the planning step makes on Forgejo / Codeberg Issues and no other step makes: creating a plan's
-issues, writing the anchor lines, extending a feature, and changing its plan. This document is filled in with the values of
-`docs/agents/issue-tracker.md`, whose calls and *tea conventions* (**Edit an issue's body**, **Read a
-slice**, **Create a missing label**, label ids, **Read every label write back**) it uses.
+The calls that file planned work on Forgejo / Codeberg Issues: creating a plan's issues, writing the anchor
+lines, extending a feature, and changing its plan. This document is filled in with the values of
+`docs/agents/issue-tracker.md`, whose calls and *tea conventions* (**Edit an issue's body**, **Read a slice**,
+**Create a missing label**, label ids, **Read every label write back**) it uses.
 
 Only the automated workflow uses this document, and it gives no permission to create or edit an issue
 unasked.

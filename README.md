@@ -161,7 +161,12 @@ A command that takes an issue accepts `#12`, `12`, `owner/repo#12`, an issue URL
 Small work of any kind, a bug fix included, can leave the chain. Work is small when nothing about it is undecided and one
 review covers it. It also needs no new ADR, invariant, or target-architecture change, and one revert undoes it. Brainstorm
 and a new plan offer to do such work inline before the interview starts, or later when only the interview shows it. The
-work runs in its own worktree on an `inline/<slug>` branch, with no slice store record, scope branch, or pull request.
+work runs in its own worktree on an `inline/<slug>` branch. superdev asks how to
+close the work once it is done, its checks pass, and the chain can take it. The question shows the criteria the work will
+be judged by. You can keep the branch and commit and merge
+it yourself. Or you can close the work through the chain. superdev files a ticket, commits the work, and starts
+`/superdev:implement`. That command goes on to the review and a pull request. Before that yes, the work has no ticket, scope
+branch, or pull request.
 Work that starts from an existing issue assigns that issue to you, and asks first when somebody else holds it.
 An ad-hoc review offers to fix its findings inline, on a `review-fix/` branch, when the fix of each Critical and
 Important one is small work.

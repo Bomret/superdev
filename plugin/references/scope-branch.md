@@ -122,7 +122,8 @@ to the execution playbook. `/superdev:plan`'s `scope.js open` computes the same 
   branch -m <branch> <branch>-<date>` as the remedy. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`; **`--conducted` → relayed stop**, per its
   `## Conducted`.
 
-**Plan's cut.** Applies to `/superdev:plan`. Its cut is `scope.js open`, which applies the `fresh` rule in
+**Plan's cut.** Applies to `/superdev:plan` and to the setup of an inline run (`inline-run.md`). Its cut is
+`scope.js open`, which applies the `fresh` rule in
 `lib/plan-open.js` and prints `not-contained`, `dirty`, or `held` where the rule stops. Plan acts on the printed
 outcome. Its containment refetch takes the remote as `scope.js contained` does: `--remote` where given, else the
 `Remote:` value of `docs/agents/code-management.md`, else none, which refetches nothing and judges against the local

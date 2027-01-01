@@ -318,6 +318,34 @@ test('Each writer of a repository document reaches neutral-text.md where it comp
   for (const [rel, lead] of writers) assert.ok(block(rel, lead).includes('neutral-text.md'), `${rel} ${lead} names neutral-text.md`);
 });
 
+test('The successful exit of inline work asks the handover question before the disposal, and a stopped exit does not (ADR 0369).', () => {
+  const text = shipped('references/inline-offramp.md');
+  const order = ['\n## 6. The second look', '\n## 7. The successful exit', '\n**The handover question.**', '\n**The disposal.**', '\n## 8. The stopped exit'];
+  const at = order.map((lead) => text.indexOf(lead));
+  assert.ok(at.every((n, i) => n > (i ? at[i - 1] : -1)), `in order: ${at}`);
+  assert.ok(!text.slice(at[4]).includes('inline-run.md'), 'stopped work reaches no setup');
+  const question = block('references/inline-offramp.md', '**The handover question.**');
+  assert.ok(question.includes('inline-run.md'), 'a yes reads the setup');
+  assert.ok(question.includes('unambiguous yes'), 'only an unambiguous yes acts');
+  const shows = block('references/inline-offramp.md', '**What the question shows.**');
+  for (const part of ['criterion', 'wrap-up closes', 'files a ticket', 'commits', 'releases', 'draft pull request', 'abandoning the run deletes its branch', 'left out', 'ignored']) {
+    assert.ok(shows.includes(part), `the question shows: ${part}`);
+  }
+});
+
+test('The check after the yes stops on another tree id or an unnamed left-out file, so a new file the work takes opens the run (ADR 0369).', () => {
+  const check = block('references/inline-run.md', '**The work still reads as shown.**');
+  assert.ok(check.includes('- **Another tree id, or a `<left-out>` file the question did not name**'), check);
+});
+
+test('Brainstorm and plan start implement on an inline run through the Skill tool, and no rule from implement on names one (ADR 0369).', () => {
+  assert.ok(block('references/inline-run.md', '**Start implement.**').includes('call the Skill tool with `superdev:implement`'), 'the setup starts implement');
+  assert.ok(block('references/response-shapes.md', '**The start of an inline run.**').includes('**Start implement**'), 'the chain start points to it');
+  for (const step of ['implement', 'review', 'document', 'submit-pr', 'ship', 'verify-ship', 'wrap-up']) {
+    assert.ok(!shipped(`skills/${step}/SKILL.md`).includes('inline-run.md'), `skills/${step}/SKILL.md holds no rule for an inline run`);
+  }
+});
+
 test('A writer rewrites a tool name in text it touches and leaves untouched text and an accepted ADR as they stand (ADR 0348).', () => {
   const standing = block('references/neutral-text.md', '**Standing text.**');
   assert.ok(/paragraph you edit/.test(standing) && standing.includes('with plain words'), 'a touched paragraph is rewritten in plain words');

@@ -1,8 +1,8 @@
 # Slice store: GitHub Issues
 
 Slices live as GitHub issues, one slice per issue. Use the GitHub REST API, or the `gh` CLI where it is
-installed and authenticated. This document holds the calls every step makes. The calls only the planning
-step makes, creating issues and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`.
+installed and authenticated. This document holds the calls every step makes. The calls that file planned work,
+creating issues and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`.
 
 ## Configuration (fill in at setup)
 
@@ -186,7 +186,7 @@ Only the automated workflow uses this section, and it gives no permission to rel
 The signal is the label **`released`** on the scope anchor. It is not the `ready` label, which the dispatch
 swaps to `in-progress`.
 
-- **Apply** (the planning step, on a release):
+- **Apply** (the step that files the plan, on a release):
   `POST /repos/<owner>/<repo>/issues/<number>/labels` with `{ "labels": ["released"] }`. Read the labels
   back from that call's response, the anchor's whole label set: one without `released` is a failed apply,
   reported naming the anchor.
