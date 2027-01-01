@@ -73,7 +73,8 @@ test('A process the command leaves behind past a normal end keeps its output: th
   verif(`(sleep 0.5; echo left-behind; touch ${k}/wrote) & echo main`, 'true');
   const r = bash(`node ${scopePath} test full; for i in $(seq ${VERDICT_WINDOW_MS / 20}); do [ -f ${k}/wrote ] && { echo wrote; exit 0; }; sleep 0.02; done; echo missing`);
   assert.match(r.stdout, /left-behind/, 'the survivor\'s line reaches the caller: ' + r.stdout + r.stderr);
-  assert.equal(r.stdout.trim().split('\n').pop(), 'wrote', 'the survivor ran on past its write: ' + r.stdout + r.stderr);
+  // The driver and the verb's output relay write to the same pipe in no fixed order, so match the driver's whole line anywhere.
+  assert.match(r.stdout, /^wrote$/m, 'the survivor ran on past its write: ' + r.stdout + r.stderr);
 });
 
 test('A TERM trap that writes while the verb is dead has its line reach the caller, and a runner that ignores SIGTERM and writes past the watcher\'s 5 s window is not ended by a broken pipe.', () => {
@@ -86,6 +87,7 @@ test('A TERM trap that writes while the verb is dead has its line reach the call
   assert.match(r.stdout, /trapped/, 'the trap\'s line reaches the caller: ' + r.stdout + r.stderr);
   assert.match(r.stdout, /late-line/, 'the late writer\'s line reaches the caller: ' + r.stdout + r.stderr);
   assert.match(r.stdout, /cleaned/, 'the trap finished: ' + r.stdout + r.stderr);
-  assert.equal(r.stdout.trim().split('\n').pop(), 'late', 'the late writer survived its write: ' + r.stdout + r.stderr);
+  // As above, the driver's line can arrive before `late-line`.
+  assert.match(r.stdout, /^late$/m, 'the late writer survived its write: ' + r.stdout + r.stderr);
 });
 
