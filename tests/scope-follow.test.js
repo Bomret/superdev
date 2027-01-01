@@ -1602,13 +1602,19 @@ for (const [name, write] of [['the sync', syncAdf], ['a tick', tickAdf]]) {
     written(write(f, f.a, adf(before, 'Web'), ['--component', 'App']), /holds only "Run state \(Web\)"/);
     written(write(f, f.a, adf(before, 'Web').replace('<!-- /scope-run-state -->', ''), WEB), /no "<!-- \/scope-run-state -->" marker/);
     written(write(f, f.a, adf(before.replace('| 02 |', '| ../02 |'), 'Web'), WEB), /slice id "\.\.\/02" is refused/);
+    const refused = (repo, body, args, what) => {
+      const r = write(f, repo, body, args);
+      assert.deepStrictEqual([r.status, r.stdout], [1, ''], `${what}: ${r.stderr}`);
+      assert.match(r.stderr, /plan revision/, what);
+    };
+    handOver(f, { finish: false });
+    refused(f.a, adf(publish(f.b), 'Web'), WEB, 'a revision begun elsewhere');
+    refused(f.b, adf(before, 'Web'), WEB, 'a revision that stands here');
+    run(f.b, ['revise', 'abort']);
     handOver(f);
     const after = publish(f.b);
-    for (const [body, args] of [[adf(after), []], [adf(after, 'Web', ...foreign(before)), WEB]]) {
-      const r = write(f, f.a, body, args);
-      assert.deepStrictEqual([r.status, r.stdout], [1, ''], r.stderr);
-      assert.match(r.stderr, /shows a plan revision/);
-    }
+    refused(f.a, adf(after), [], 'a revision finished elsewhere');
+    refused(f.a, adf(after, 'Web', ...foreign(before)), WEB, 'beside other sections');
   });
 }
 
