@@ -6,6 +6,9 @@
 [ADR 0285](0285-several-repositories-share-one-scope-anchor.md), under which no two repositories publish a snapshot to
 one anchor. [ADR 0356](0356-a-plan-is-revised-until-its-pull-request-opens.md), under which no verb reads the history of
 plan revisions in an Atlassian Document Format (ADF) body.
+[ADR 0110](0110-the-local-file-slice-store-is-removed.md) and
+[ADR 0124](0124-a-failed-verification-is-repaired-by-its-own-fix-feature.md), whose dated amendments state that every Jira
+store is snapshot-less.
 
 **Context.** ADR 0042 states that ADF has no node for the heading or the fence markers a snapshot needs. ADF has both a
 `heading` and a `codeBlock` node. A run on a Jira anchor publishes nothing, so another machine cannot resume it (#1129).
@@ -30,10 +33,10 @@ text of that node is the payload the Markdown stores hold, markers included.
 **Considered options.**
 
 - *An issue entity property.* It needs no edit of the description. It lost because it holds 32768 bytes, about half of
-  what a description takes, and a person who reads the issue is not shown it in any documented place.
+  what a description takes. A person who reads the issue is also not shown it in any documented place.
 - *A snapshot on unshared anchors alone.* It keeps one section per anchor. It lost because an anchor can become shared
-  while a run is live, so every read and write would first have to ask whether the anchor is shared, and a run on a
-  shared anchor would stay bound to one machine.
+  while a run is live. Every read and write would first ask whether the anchor is shared. A run on a shared anchor would
+  also stay bound to one machine.
 
 **Consequences.** The snapshots of all repositories on one anchor share the size limit of its description. Two
 repositories that write at the same moment can lose one of the two edits, as with every edit of an anchor body. The next

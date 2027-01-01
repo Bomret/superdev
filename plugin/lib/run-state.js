@@ -36,8 +36,8 @@ const { runStateSection } = require('./adf-run-state.js');
 // looked like ledger data, which made an unrelated table or a stray "**Degraded:**" mention
 // elsewhere on the anchor permanently un-adoptable — a truncated ledger is itself a well-formed
 // ledger, so nothing in the payload distinguishes the two cases. A marked boundary removes the
-// question rather than answering it: in a Markdown body `adopt` disregards every heading, and in an ADF document a
-// heading only finds the section (adf-run-state.js), so the two markers alone bound the payload. The markers land in the
+// question rather than answering it. The two markers alone bound the payload. In a Markdown body `adopt` disregards
+// every heading, and in an ADF document a heading only finds the section (adf-run-state.js). The markers land in the
 // slice store, so they name no tool (ADR 0343, INV-0269).
 const RUN_STATE_OPEN = '<!-- scope-run-state -->';
 const RUN_STATE_CLOSE = '<!-- /scope-run-state -->';
@@ -58,10 +58,10 @@ const markdownSection = (text) => `## Run state\n${text}`;
 // The Markdown section of the run at `root`, with no history to keep.
 const publishText = (root) => markdownSection(markedText(readLines(root)));
 
-// --- an anchor body (domain shape): `markdown`, its form; `present`, whether it holds a run state of the caller's; `others`, the
-// quoted names of the run states of other repositories; `payload()`, the ledger lines between the markers, or a refusal; and
-// `publish(text)`, the whole body with `text`, a payload with its markers, as its run state. Every reader and writer of the
-// published state takes one.
+// --- an anchor body (domain shape) has these members. Every reader and writer of the published state takes one.
+// `markdown` is its form. `present` says whether it holds a run state of the caller's. `others` holds the quoted names of the
+// run states of other repositories. `payload()` returns the ledger lines between the markers, or refuses. `publish(text)`
+// returns the whole body with `text`, a payload with its markers, as its run state.
 
 // The anchor body `raw`, Markdown or an ADF document, told apart by content. `component` names the caller's section of an ADF
 // document (INV-0287). A Markdown body holds one run state, so a component is refused there. Where the caller's section is absent
@@ -167,7 +167,8 @@ function noteDamage(verb, body) {
 
 // Refuses `verb`, a write of verdicts onto the anchor `body` by the run at `root`, unless that run holds the anchor's newest plan. An
 // older run, and one whose revision is not finished, can hold the verdict of a criterion the revision opened again. A run root with
-// no ledger holds no plan, so it passes, and so does a damaged run state, whose damage goes to stderr.
+// no ledger holds no plan, so it passes. A damaged run state goes to stderr and shows no plan
+// revision to compare. An unfinished revision of the run still refuses.
 function checkVerdictWrite(verb, root, body) {
   noteDamage(verb, body);
   if (!fs.existsSync(ledgerPath(root))) return;
@@ -177,7 +178,8 @@ function checkVerdictWrite(verb, root, body) {
 }
 
 // The same check for a caller that names no run root: the branch the body publishes names the run, which stands under the main
-// working tree of `cwd`. A body with no readable run state, whose damage goes to stderr, and a run with no root here, pass.
+// working tree of `cwd`. A body that names no branch passes, and any damage in it goes to stderr. A run with no root here
+// passes too.
 function checkTickedBody(verb, cwd, body) {
   let slug;
   try {

@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0368](0368-jira-anchors-carry-one-run-state-section-per-repository.md),
+under which a Jira anchor carries the snapshot.
+
 **Amends:** [ADR 0106](0106-verifying-and-closing-a-shipped-scope-are-separate-human-only-commands.md).
 
 **Supersedes:** [ADR 0048](0048-a-local-store-triage-record-needs-its-scope-to-ship.md).

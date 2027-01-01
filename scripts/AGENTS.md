@@ -994,7 +994,7 @@ changes no line. The verb refuses:
 - An inline `--match` or `--note`
 - An unknown argument
 - A flag with no value, or a value that starts with `--`
-- A `--component` without `--tag-file`
+- A `--component` without `--tag-file`, unless `--adf` is given
 - An `--adf` beside `--root`, or `--adf` with input that is no ADF document
 - A note holding a newline or a U+2028 or U+2029 separator.
 
@@ -1396,9 +1396,9 @@ reads the anchor body on stdin and prints the whole new body, with the ledger as
 refuses, printing no body, where the anchor shows a plan revision, or a step of one, that the ledger lacks. It also refuses
 where the anchor shows another plan of the standing revision and this machine holds no record of it. An aborted revision the anchor
 shows stays in the printed history. A run state in the body that is damaged or belongs to another branch counts as none. A section
-heading that stands twice makes `publish` refuse. In a Markdown body the section is the `## Run state` heading, then the ledger. Its
-`# Ledger — <slug>` title line dropped, every other byte untouched — wrapped between a
-`<!-- scope-run-state -->` line and a `<!-- /scope-run-state -->` line. `adopt --root <run-root>`
+heading that stands twice makes `publish` refuse. In a Markdown body the section is the `## Run state` heading, then the ledger. The
+ledger loses its `# Ledger — <slug>` title line. Every other byte stays, between a `<!-- scope-run-state -->` line and a
+`<!-- /scope-run-state -->` line. `adopt --root <run-root>`
 reads a whole anchor body on stdin, takes the payload between those two markers, reconstructs the title
 from the payload's own `**Branch:**` line, validates the result against the same schema (`Stage` against
 the known set, every table row's 7 columns), and writes `<run-root>/ledger.md`.
@@ -1407,7 +1407,7 @@ count in the run digest as `adopted` (**An adopted run**, above). It writes `<ru
 last write. For a `shipped` run it then removes a leftover `fetch-pending`. A `trace.jsonl` that cannot be read refuses before anything is written.
 
 `published [--component <name>]` prints `stage: …`, `step: …`, and `anchor: …` of the run state an anchor body on stdin
-holds, `none` where it holds none, and refuses a damaged one. It needs no run root and writes nothing.
+holds. It prints `none` where the body holds none, and refuses a damaged one. It needs no run root and writes nothing.
 `publish --history-file <path>` names a second anchor body, whose aborted revisions join the printed history and whose newer
 plan refuses the publish. `/superdev:plan` uses it for the epic a revision creates.
 
@@ -1415,8 +1415,8 @@ plan refuses the publish. `/superdev:plan` uses it for the epic a revision creat
 one. `anchorBody` of `plugin/lib/run-state.js` gives both forms one interface, and `readAnchorBody` also names other
 repositories' sections on stderr where the repository's own one is absent. `plugin/lib/adf-run-state.js` finds and replaces
 the own section. `--component` on a Markdown body is refused, except by `dod-sync`, and by `dod-line` with `--tag-file`,
-where it names the owner of a criterion. Input that parses as JSON and is no ADF document is refused and never read as
-Markdown (`adfOrMarkdown` of `plugin/lib/adf-paragraph.js`). Where the repository's own section is absent from a document, the
+where it names the owner of a criterion. A JSON object, array, or `null` that is no ADF document is refused. So is a text
+that begins as a JSON object and does not parse (`adfOrMarkdown` of `plugin/lib/adf-paragraph.js`). Where the repository's own section is absent from a document, the
 verb names on stderr a run-state block at the root that no run-state section owns. `tests/scope-publish-adopt.test.js` and
 `tests/scope-follow.test.js` hold the cases.
 
