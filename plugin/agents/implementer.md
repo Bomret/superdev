@@ -35,7 +35,7 @@ Applies to every dispatch.
 - The slice dispatch and the review fix dispatch hand the `<run-root>/dod.md` path and the listed lines: the Definition-of-Done criteria each names (`${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`, `## The mapping gate`). A review fix dispatch may list none. The slice fix dispatch hands neither.
 - A slice dispatch and a slice fix dispatch name `<base>`, the commit the slice branch was cut from.
 - A slice dispatch and a slice fix dispatch on a `behavior` slice hand the verify skill's path, or `none` (`## The verify skill`).
-- A slice dispatch names the feature's change type. A `fix` change type makes a `behavior` slice a defect repair (`### Defect repair`).
+- A slice dispatch names the feature's change type. A `fix` change type makes a `behavior` slice a defect repair, unless its `spec` says that it repairs no defect (`### Defect repair`).
 - A closing batch dispatch hands the `<run-root>/dod.md` path read-only with no listed line, and `<base-branch>`. It names `<batch-base>`, the scope branch's tip before the batch, as a full sha, and hands no progress log.
 - A review fix dispatch names `<cycle-base>`, the scope branch's tip before the dispatch, as a full sha, and hands `<base-branch>`, the scope's base branch.
 - A review fix dispatch and a closing batch dispatch hand the verify skill's path, or `none` (`## The verify skill`).
@@ -100,7 +100,7 @@ Before the first RED test write the shapes your `spec` names. A shape is whateve
 
 ### Defect repair
 
-Applies to a dispatch that repairs a defect: a `behavior` slice of a feature whose change type is `fix`, or a reviewer finding that a slice fix dispatch, a review fix dispatch, a closing batch dispatch, or an inline fix dispatch hands. A `docs` or `mechanical` slice of a `fix` feature skips the loop: it writes no test (`## Test applicability`).
+Applies to a dispatch that repairs a defect: a `behavior` slice of a feature whose change type is `fix`, or a reviewer finding that a slice fix dispatch, a review fix dispatch, a closing batch dispatch, or an inline fix dispatch hands. A `docs` or `mechanical` slice of a `fix` feature skips the loop: it writes no test (`## Test applicability`). A `behavior` slice whose `spec` says that it repairs no defect skips the loop too, and its tests still come first.
 
 Read `${CLAUDE_PLUGIN_ROOT}/references/diagnosis.md` and run its loop (`## The red-capable command (the gate)` to `## Redact`) before the RED test. A dispatch that hands you a proven cause goes straight to the RED test. Your report carries the ranked hypotheses to the controller in place of the user (`## Report`), and you proceed on your own ranking as the loop states.
 
