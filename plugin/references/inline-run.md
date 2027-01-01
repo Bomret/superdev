@@ -14,7 +14,7 @@
 
 **The work still reads as shown.** Applies first. Run `inline-offramp.md`'s **The listing** and **The content** again with a new `<index>`.
 
-- **Another tree id, or a new file the question did not name** → the work changed while the question waited. Open no run, and go back to `inline-offramp.md`'s `## 5. The closing checks`.
+- **Another tree id, or a `<left-out>` file the question did not name** → the work changed while the question waited. Open no run, and go back to `inline-offramp.md`'s `## 5. The closing checks`.
 
 **Open the run.** Applies once the work reads as shown. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" open <scope-branch> --base <base> --remote <remote> --session ${CLAUDE_SESSION_ID}`, with `<base>` and `<remote>` as `${CLAUDE_PLUGIN_ROOT}/skills/plan/SKILL.md` §2's **Opening the run** takes them. Act on the first line it prints.
 

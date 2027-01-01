@@ -333,6 +333,11 @@ test('The successful exit of inline work asks the handover question before the d
   }
 });
 
+test('The check after the yes stops on another tree id or an unnamed left-out file, so a new file the work takes opens the run (ADR 0369).', () => {
+  const check = block('references/inline-run.md', '**The work still reads as shown.**');
+  assert.ok(check.includes('- **Another tree id, or a `<left-out>` file the question did not name**'), check);
+});
+
 test('Brainstorm and plan start implement on an inline run through the Skill tool, and no rule from implement on names one (ADR 0369).', () => {
   assert.ok(block('references/inline-run.md', '**Start implement.**').includes('call the Skill tool with `superdev:implement`'), 'the setup starts implement');
   assert.ok(block('references/response-shapes.md', '**The start of an inline run.**').includes('Skill tool'), 'the chain start states it');
