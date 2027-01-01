@@ -18,6 +18,8 @@
 
 **Context above the card.** Applies to every card. Put the context and the evidence in prose above the card, in the same message. The card carries the question and its options alone.
 
+**A lone pick.** Applies to a question on a card that takes several, one, or no picks and has exactly one item to offer. A card needs at least two options. Ask it single-select with two options: one picks the item, and the other picks none. Each keeps the meaning the asking file gives a pick and a missing pick.
+
 **A registered question.** Applies to a question whose text a verb recorded before it is asked: the ship question, which the step agent registers with `scope.js consent pending` before its marker. Ask that text unchanged, and use the recorded yes label `Yes, ship it` unchanged. The question is one short sentence and its labels are short, so it always fits a card. Asked in prose, where `AskUserQuestion` is absent or denied, its yes is `Yes, ship it` typed as the reply. On an attended run, read an answer in other words by `merge-approval.md` before it counts as a no.
 
 ## No card

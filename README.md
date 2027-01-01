@@ -181,7 +181,7 @@ scope caused.
 
 superdev asks its interview questions in prose. Each one states the recommended answer and its reason, and you
 answer in your own words. superdev keeps the click card for short questions with fixed options, such as the release
-question or the permission mode. A question whose options are findings, drafts, or records goes in prose.
+question or the permission mode. A question whose options name findings, drafts, or records rarely fits a card, so it usually goes in prose.
 
 To have superdev ask every question in prose, add a deny rule that names `AskUserQuestion` alone:
 
