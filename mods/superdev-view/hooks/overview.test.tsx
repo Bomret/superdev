@@ -34,7 +34,7 @@ test('the overview draws framed cards in order, Scopes open, the others closed, 
     expect((await ui.findAll({ type: 'Svg' })).length > 0).toBe(surface !== 'terminal')
     expect(await buttons(ui)).toEqual(['section-brainstorm', 'section-scopes', 'section-kb', 'section-design', 'section-drafts'])
     expect((await ui.findAll({ type: 'Markdown' })).map(m => [m.key, m.props.text])).toEqual([['scope-a', '[a](https://superdev.invalid/scope/a)'], ['scope-c', '[c](https://superdev.invalid/scope/c)']])
-    expect((await ui.find({ key: 'section-kb' }))?.text).toMatch(/Pending knowledge-base pages$/)
+    expect((await ui.find({ key: 'section-kb' }))?.text).toMatch(/Pending KB pages$/)
     for (const [id, value] of [['brainstorm', '1'], ['scopes', '1 active · 1 closed'], ['kb', '1'], ['design', '1'], ['drafts', '1']]) {
       const card = await ui.find({ key: `card-${id}` })
       expect([card?.props.borderStyle, card?.props.borderDimColor]).toEqual(['round', true])
@@ -52,16 +52,41 @@ test('pressing a section header opens or closes it, and the state survives a sco
   for (const surface of SURFACES) {
     const ui = await $.ui.mount({ plugin: 'superdev-view', surface, ...PANE })
     await ui.press({ key: 'section-kb' })
-    expect([(await ui.find({ key: 'kb-a-p.md' }))?.text, (await ui.find({ key: 'kb-a-p.md-value' }))?.text]).toEqual(['Page', 'patch · scope a'])
+    expect([(await ui.find({ key: 'kb-a-p.md' }))?.text, (await ui.find({ key: 'kb-a-p.md-value' }))?.text]).toEqual(['Page', 'patch'])
     await ui.press({ key: 'section-scopes' })
     expect(await ui.find({ key: 'scope-a' })).toBeUndefined()
     await ui.press({ key: 'section-scopes' })
     await ui.press(scopeLink('a'))
     await ui.press({ key: 'back' })
-    expect([(await ui.find({ key: 'kb-a-p.md' }))?.text, (await ui.find({ key: 'kb-a-p.md-value' }))?.text]).toEqual(['Page', 'patch · scope a'])
+    expect([(await ui.find({ key: 'kb-a-p.md' }))?.text, (await ui.find({ key: 'kb-a-p.md-value' }))?.text]).toEqual(['Page', 'patch'])
     expect(await ui.find({ key: 'scope-a' })).toBeDefined()
     await ui.press({ key: 'section-kb' })
     expect(await ui.find({ type: 'Text', text: /Page/ })).toBeUndefined()
+    await ui.unmount()
+  }
+})
+
+test('the pending KB pages card names each scope once above its pages, and a page shows its action only when that is not upsert', async ($, on) => {
+  const K = `${R}/kb-pending`
+  const page = (title: string, action: string) => `---\ntitle: ${title}\naction: ${action}\n---\nbody`
+  fakeRepo(on, {
+    [`${K}/a/one.md`]: page('One', 'upsert'), [`${K}/a/two.md`]: page('Two', 'delete'), [`${K}/b/one.md`]: page('One', 'patch'),
+  }, {
+    [R]: [dir('kb-pending')], [K]: [dir('a'), dir('b')], [`${K}/a`]: [file('one.md'), file('two.md')], [`${K}/b`]: [file('one.md')],
+  })
+  await $.command.run(runCommand)
+  for (const surface of SURFACES) {
+    const ui = await $.ui.mount({ plugin: 'superdev-view', surface, ...PANE })
+    await ui.press({ key: 'section-kb' })
+    expect((await ui.find({ key: 'value-kb' }))?.text).toBe('3')
+    const card = (await ui.find({ key: 'card-kb' }))?.text ?? ''
+    expect(card.replace(/\s+/g, '')).toMatch(/aOneTwodeletebOnepatch$/)
+    for (const scope of ['a', 'b']) {
+      const heading = await ui.find({ type: 'Text', text: new RegExp(`^${scope}$`) })
+      expect([heading?.props.dimColor, heading?.props.wrap]).toEqual([true, 'truncate-end'])
+    }
+    expect(await ui.find({ key: 'kb-a-one.md-value' })).toBeUndefined()
+    await ui.press({ key: 'section-kb' })
     await ui.unmount()
   }
 })

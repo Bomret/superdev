@@ -511,7 +511,14 @@ export const register: Register = on => {
             ] : []),
           ]
         })}
-        {kb.length > 0 && section('kb', 'Pending knowledge-base pages', String(kb.length), false, () => kb.map(p => item(`kb-${p.scope}-${p.file}`, p.title, `${p.action} · scope ${p.scope}`)))}
+        {kb.length > 0 && section('kb', 'Pending KB pages', String(kb.length), false, () => [...new Set(kb.map(p => p.scope))].map(scope => (
+          <Box key={`kb-scope-${scope}`} flexDirection="column">
+            <Text dimColor wrap="truncate-end">{scope}</Text>
+            <Box flexDirection="column" paddingLeft={2}>
+              {kb.filter(p => p.scope === scope).map(p => item(`kb-${scope}-${p.file}`, p.title, p.action === 'upsert' ? undefined : p.action))}
+            </Box>
+          </Box>
+        )))}
         {designs.length > 0 && section('design', 'Design sketches', String(designs.length), false, () => designs.map(d => item(`design-${d}`, d)))}
         {snap.drafts.length > 0 && section('drafts', 'DoD drafts', String(snap.drafts.length), false, () => snap.drafts.map(d => item(`draft-${d.slug}`, d.slug, `${d.dod.total} criteria`)))}
       </Box>
