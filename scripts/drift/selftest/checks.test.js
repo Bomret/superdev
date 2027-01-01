@@ -100,7 +100,7 @@ module.exports = ({ assert, fs, path, fixture, realRoot }) => {
     ],
     'no-offer-start': [
       { source: 'skills/x/SKILL.md', line: 3 },
-      'skills/x/SKILL.md:3 names `start_session` or the offer marker line — superdev starts no session and makes no offer (ADR 0253)',
+      'plugin/skills/x/SKILL.md:3 names `start_session` or the offer marker line — superdev starts no session and makes no offer (ADR 0253)',
     ],
     'retired-scope-terms': [
       { source: 'skills/x/SKILL.md', line: 5 },
@@ -116,7 +116,7 @@ module.exports = ({ assert, fs, path, fixture, realRoot }) => {
     ],
     'no-base-branch-commit': [
       { source: 'skills/x/SKILL.md', line: 9 },
-      'skills/x/SKILL.md:9 instructs a commit, a push, or a merge to the base branch — no superdev command reaches the base branch that way (INV-0001, docs/invariants.md)',
+      'plugin/skills/x/SKILL.md:9 instructs a commit, a push, or a merge to the base branch — no superdev command reaches the base branch that way (INV-0001, docs/invariants.md)',
     ],
     'conduct-permission-modes': [
       { source: 'skills/conduct/SKILL.md', line: 4 },
