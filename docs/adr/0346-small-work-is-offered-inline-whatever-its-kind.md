@@ -4,6 +4,9 @@
 
 **Amended by:** [ADR 0362](0362-inline-work-claims-the-record-it-started-from.md).
 
+**Amended by:** [ADR 0369](0369-finished-inline-work-can-become-an-ordinary-run.md), whose successful exit can hand the
+work to the chain.
+
 **Amends:** [ADR 0228](0228-an-ad-hoc-review-fixes-a-minor-only-remainder-inline.md), whose inline fix takes a Minor-only
 remainder.
 

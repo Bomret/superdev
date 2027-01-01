@@ -573,7 +573,8 @@ never serves as the signal.
 `docs/agents/issue-tracker.md`'s own `## Release` section for the backend's signal and the calls that set and read it.
 
 - **`/superdev:plan`** asks, once the plan is written, whether to release it now or leave that to a human later, and
-  applies the signal on a release.
+  applies the signal on a release. An inline run's setup applies it without asking, because the yes that opened the
+  setup is the release (`inline-run.md`).
 - **`/superdev:implement`** builds a released feature. An unreleased one stops the run and asks the user to confirm
   it anyway.
 - **`/superdev:status`** groups an anchor carrying no release signal as `unreleased`.
@@ -691,8 +692,8 @@ as a feature's identity or argument, and the store document maps the anchor refe
 ## Issue-backend mapping (general)
 
 **One issue per slice.** Applies to a slice store that is an issue tracker. Map the fields as this list states. The exact
-commands and vocabulary live in the active `docs/agents/issue-tracker.md`, and the calls only `/superdev:plan` makes
-(issue creation, the anchor-line writes, append mode, the plan revision) in `docs/agents/issue-tracker-plan.md`.
+commands and vocabulary live in the active `docs/agents/issue-tracker.md`, and the calls that file planned
+work (issue creation, the anchor-line writes, append mode, the plan revision) in `docs/agents/issue-tracker-plan.md`.
 
 - `id` ↔ the issue key/number (record the mapping in the plan or ledger so `depends-on` can reference real keys).
 - `title` ↔ issue title.
@@ -798,6 +799,10 @@ Format (ADF). The store document states the calls, and this rule holds whatever 
 **The store-generic rules of a plan's writes.** Applies to every issue-tracker plan document, the
 `docs/agents/issue-tracker-plan.md` its `-plan` seed writes. Each plan call states its backend's commands, fields, and
 quirks, and leaves the rest to the sections below.
+
+**Who makes them.** Applies to every rule of this file that names `/superdev:plan` as the writer of an anchor, its
+lines, or its slice. The rule binds the setup of an inline run too (`inline-run.md`), which files one single-slice
+feature through the same calls. Append mode, a plan revision, and a repair stay `/superdev:plan`'s alone.
 
 ### Writing slices
 

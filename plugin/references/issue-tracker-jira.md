@@ -1,8 +1,8 @@
 # Slice store: Jira
 
-Slices live as Jira issues, one slice per issue. This seed targets **Jira Cloud's `/rest/api/3`** and
-drives it with `curl`. This document holds the calls every step makes. The calls only the planning step
-makes, creating issues and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`.
+Slices live as Jira issues, one slice per issue. This seed targets **Jira Cloud's `/rest/api/3`** and drives
+it with `curl`. This document holds the calls every step makes. The calls that file planned work, creating
+issues and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`.
 
 ## Configuration (fill in at setup)
 
@@ -338,7 +338,7 @@ Only the automated workflow uses this section, and it gives no permission to rel
 
 The signal is the **release label** from *Configuration* on the scope anchor.
 
-- **Apply** (the planning step, on a release): `PUT <base>/rest/api/3/issue/<key>` with
+- **Apply** (the step that files the plan, on a release): `PUT <base>/rest/api/3/issue/<key>` with
   `{ "update": { "labels": [{ "add": "<released>" }] } }`. Then read `GET
   <base>/rest/api/3/issue/<key>?fields=labels` back: an anchor without `<released>` is a failed apply,
   reported naming the anchor.

@@ -1,8 +1,7 @@
 # Slice store plan writes: GitHub Issues
 
-The calls `/superdev:plan` makes on `Bomret/superdev` and no other command makes. It uses the calls of
-`docs/agents/issue-tracker.md` (**Edit an issue's body**, **Read a slice**, **Create a missing label**,
-**Read every label write back**).
+The calls that file planned work on `Bomret/superdev`. This document uses the calls of
+`docs/agents/issue-tracker.md` (**Edit an issue's body**, **Read a slice**, **Create a missing label**, **Read every label write back**).
 
 Only the automated workflow uses this document, and it gives no permission to create or edit an issue
 unasked.

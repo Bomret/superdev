@@ -79,12 +79,18 @@ exit prints its Next block and starts nothing.
 **A typed command.** Applies to a chain command the operator typed on a live scope. It chains on from there, exactly
 as one its predecessor started.
 
-**A start by dispatch.** Applies to every start: each successor runs as a step agent (`step-dispatch.md`).
+**The start of an inline run.** Applies to `/superdev:brainstorm` and `/superdev:plan` at the end of `inline-run.md`'s
+setup, the one exit on which either starts a chain command. That file's **Start implement** makes the start, with no
+question first. The started command owns the last message, and the starter prints no Next block.
+
+- **A start that fails** → print the Next block with `/superdev:implement <anchor reference>` in the fence.
+
+**A start by dispatch.** Applies to every start of a successor: each one runs as a step agent (`step-dispatch.md`).
 The start is the main loop's foreground dispatch of `superdev:<step>-step`, with the arguments the starter's marker
 or Next block carries and the failure rules `step-dispatch.md`'s `## The marker` states, and it calls no Skill tool.
 
-**How it starts.** Applies to every start. Run these steps in order, as the first action of the closing, ahead of any
-`mcp__ccd_turn__wrap_up` call and of any closing text, and with no question first:
+**How it starts.** Applies to every start of a successor. Run these steps in order, as the first action of the closing, ahead of
+any `mcp__ccd_turn__wrap_up` call and of any closing text, and with no question first:
 
 1. The starter closes its own step, with `step clear` or the stage write its skill names. Implement then makes its
    handover and publishes its run state. After a review or document step the main loop does both (`step-dispatch.md`'s
@@ -126,16 +132,24 @@ always has a bullet once the brainstorm reached §4, and the Next block is alway
 
 ## The inline exit
 
-**The exit.** Applies to the closing message of `/superdev:brainstorm` and `/superdev:plan` after inline work reached
-`references/inline-offramp.md`'s `## 7. The successful exit`. Close with these parts, in this order.
+**The exit.** Applies to the closing message of `/superdev:brainstorm` and `/superdev:plan` when inline work ended at
+`references/inline-offramp.md`'s `## 7. The successful exit` and its branch is kept. Close with these parts, in this order.
 
 1. **One opening line.** The verdict, the worktree path, and the branch.
 2. **The exit report.** One one-line bullet per item of that section's report. **The brainstorm part** below comes
    first.
 3. **The Next block**, per `## The Next block`, in its no-successor variant. It names no superdev command.
 
-**The brainstorm part.** Applies to an inline exit and a stopped inline exit of `/superdev:brainstorm`, between the
-opening line and the report.
+**A setup that stopped after the ticket.** Applies to the closing message after `references/inline-run.md`'s `## 5. A
+stop after the ticket`. Close with these parts, in this order.
+
+1. **One opening line.** The ticket's reference, the scope branch, and what stopped the setup.
+2. **The exit report.** One one-line bullet per item of that section's exit. **The brainstorm part** below comes first.
+3. **The Next block**, per `## The Next block`, with the repair as its `First:` line and `/superdev:implement <anchor
+   reference>` in the fence.
+
+**The brainstorm part.** Applies to every exit of `## The inline exit` and `## The stopped inline exit` that
+`/superdev:brainstorm` closes with, between the opening line and the report.
 
 - **An offer taken at its §6** → sections 2 to 6 of `## The brainstorm report`.
 - **An offer taken before its §1** → one line in their place: no interview, no intent file, and no intent challenge.

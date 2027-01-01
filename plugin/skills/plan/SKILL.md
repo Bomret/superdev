@@ -11,7 +11,7 @@ argument-hint: "[an intent, an issue reference, or nothing]"
 Applies to every start. You turn an intent into **independently-green vertical slices** with explicit dependencies, written to the slice store, ready for `/superdev:implement`. The run is interactive and needs the user's judgment.
 
 - **The store document**: `docs/agents/issue-tracker.md`, the slice store's configuration: the calls every command makes.
-- **The plan document**: `docs/agents/issue-tracker-plan.md`, the store calls only this command makes: creating issues, the anchor lines, the assignee, the tag rewrite, append mode, and the plan revision.
+- **The plan document**: `docs/agents/issue-tracker-plan.md`, the store calls that file planned work: creating issues, the anchor lines, the assignee, the tag rewrite, append mode, and the plan revision.
 - **The Scope name**: the feature's change type plus its slug, `<type>/<slug>`, which the scope anchor carries on its `**Scope:**` line (`${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md` → *Scope name*). It names the scope branch, the run root, and the ledger. The feature itself is named by the scope anchor's store reference, which the store assigns at create.
 - **A capture**: a glossary term in `CONTEXT.md`, an ADR in `docs/adr/`, an invariant in `docs/invariants.md`, or the **Target architecture** in `docs/architecture.md`, written the moment it crystallises.
 - **A marked target**: a `docs/architecture.md` that carries the marker `${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s **The marker** states. A file there without it is an **unmarked file**.
@@ -46,7 +46,7 @@ Applies to every start. You turn an intent into **independently-green vertical s
 
 **Removing the lock.** Applies to every message this command ends on with a Next block. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun remove --session ${CLAUDE_SESSION_ID}` before the Next block, so every exit removes the pre-run lock.
 
-**Closing.** Applies to every message this command ends on: the last act, every refusal and stop before or after `open`, the inline off-ramp, and any other end with a Next block. Close it per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block` and `## The chain start`. After a successful worktree cut on §1's inline off-ramp, close it per that file's `## The inline exit` or `## The stopped inline exit` instead, whichever exit the inline work reached. An interview turn that ends on a question to the operator is no exit: end it on the question, with no Next block and no next command.
+**Closing.** Applies to every message this command ends on: the last act, every refusal and stop before or after `open`, the inline off-ramp, and any other end with a Next block. Close it per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block` and `## The chain start`. After a successful worktree cut on §1's inline off-ramp, close it per that file's `## The inline exit` or `## The stopped inline exit` instead, whichever exit the inline work reached. An inline run closes per its **The start of an inline run**. An interview turn that ends on a question to the operator is no exit: end it on the question, with no Next block and no next command.
 
 **Asking.** Applies to every question this command asks the operator, the interview's and the plan kind's included. Read `${CLAUDE_PLUGIN_ROOT}/references/question-form.md` before the first, and ask each in the form it gives.
 
@@ -211,7 +211,7 @@ A new-feature plan loads none of these references.
 
 - **Once the cut succeeded** → ignore the result of any running derive dispatch, and write no draft.
 
-**The inline settle.** Applies to the successful exit's settling of a seeded intent record or a ready local intent file. Run **Settling the seeded intent** of §6 with these changes:
+**The inline settle.** Applies to a seeded intent record or a ready local intent file when the successful exit keeps the inline branch. An inline run settles both by `${CLAUDE_PLUGIN_ROOT}/references/inline-run.md`'s **Settle the records** instead. Run **Settling the seeded intent** of §6 with these changes:
 
 - Resolve every dropped direction, with its horizon, and every `Load-bearing commitment` it carried out loud first.
 - File no scope.

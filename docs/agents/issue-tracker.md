@@ -3,7 +3,7 @@
 Slices live as GitHub issues in `Bomret/superdev`, one slice per issue.
 Every host call goes through the `gh` CLI, authenticated through its own login (`gh auth status`): a
 subcommand where one performs the operation, `gh api` where none does. This document holds the calls
-every command makes. The calls only `/superdev:plan` makes live in `docs/agents/issue-tracker-plan.md`.
+every command makes. The calls that file planned work live in `docs/agents/issue-tracker-plan.md`.
 
 ## Configuration
 
@@ -177,8 +177,8 @@ Only the automated workflow uses this section, and it gives no permission to rel
 The signal is the label **`released`** on the scope anchor. It is not the
 `ready` label, which the dispatch swaps to `in-progress`.
 
-- **Apply** (`/superdev:plan`, on a release): `gh issue edit <n> --repo Bomret/superdev --add-label
-  released`, then read it back (*gh conventions*).
+- **Apply** (`/superdev:plan` or the setup of an inline run, on a release): `gh issue edit <n>
+  --repo Bomret/superdev --add-label released`, then read it back (*gh conventions*).
 - **Read** (`/superdev:implement`, `/superdev:status`): the anchor's own `labels`, which the listing or
   **Read a slice** that found the anchor already returned. No extra call.
 - **Remove** (`/superdev:plan`, on an append the user declines): `gh issue edit <n> --repo
