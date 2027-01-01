@@ -603,9 +603,8 @@ declares itself snapshot-less there.
 
 **Moved rule name:** The section is machine-owned
 
-**The section is machine-owned.** Applies to the anchor's `## Run state` section. Keep an operator note outside it: the
-next publish replaces a subsection an operator adds to a Markdown body. In a structured body the heading and the run-state
-block alone are machine-owned (`run-state.md`'s **The `## Run state` section is machine-owned**).
+**The section is machine-owned.** Applies to the anchor's `## Run state` section. Keep an operator note outside it
+(`run-state.md`'s **The `## Run state` section is machine-owned**).
 
 ## Definition of Done ticks
 
