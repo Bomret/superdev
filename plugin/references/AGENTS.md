@@ -93,7 +93,7 @@ compare a configured document with it. The comparison lists and offers the docum
 extra sections (ADR 0350).
 A slice-store backend has two seeds: `issue-tracker-<backend>.md` becomes `docs/agents/issue-tracker.md`, the store
 document every command reads, and `issue-tracker-<backend>-plan.md` becomes `docs/agents/issue-tracker-plan.md`, the
-calls that file planned work, which `/superdev:plan` and an inline run's setup make (issue creation, the anchor-line writes, the absorbed-record connect, the assignee, the tag rewrite, append mode, the plan revision).
+calls that file planned work (issue creation, the anchor-line writes, the absorbed-record connect, the assignee, the tag rewrite, append mode, the plan revision).
 Both state their backend's calls, fields, and quirks, and name no plugin file. The generic contracts state every
 store-generic rule, and `plan-contract.md`'s `## Cited store rules` leads a command to them.
 `scope.js moved-rules` lists the moved rules a configured document still carries in full, and `/superdev:setup` offers them as seed gaps (ADR 0339).
