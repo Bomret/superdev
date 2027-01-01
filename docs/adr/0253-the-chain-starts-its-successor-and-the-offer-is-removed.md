@@ -22,6 +22,9 @@ whose wrap-up ends the chain on its Next block and makes no offer.
 **Amended by:** [ADR 0268](0268-the-repair-loop-after-a-ship-refusal-chains-to-ship.md), which lets review and document on a
 scope at `submitted` start their successor, and start ship under carried consent.
 
+**Amended by:** [ADR 0369](0369-finished-inline-work-can-become-an-ordinary-run.md), under which plan starts implement at
+the end of an inline run's setup.
+
 ## Context
 
 Every covered command ends with an offer to start its successor (ADR 0157). In the Claude desktop app the
