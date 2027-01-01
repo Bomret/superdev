@@ -148,8 +148,7 @@ test('Afk consent alone prints spent and records nothing.', () => {
   const runId = ok(call(['afk', 'init', '--mode', 'auto', '--deadline', '60', '--version', '1.0.0', '--anchor', '#7:feat/alpha'], '', s.top)).trim().split(' ')[1];
   ok(call(['afk', 'anchor', '#7', '--run', runId, '--state', 'running', '--session', SESSION], '', s.top));
   assert.strictEqual(ok(run(s, ['consent', '--session', SESSION])), 'afk');
-  step(s, 'set', 'ship');
-  step(s, 'clear');
+  block(s);
   assert.strictEqual(claim(s), 'spent');
   assert.strictEqual(claims(s), 0);
 });
