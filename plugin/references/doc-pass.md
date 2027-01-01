@@ -140,6 +140,12 @@ leave it as it stands.
 - **A comment that is right where the code is wrong** → a code defect. Leave both, and report it by `file:line` with
   what the code does instead.
 
+**A claim marked `unverified:`.** Applies to each `unverified:` finding of the doc-reader, on a doc and on a staged page
+alike. The mark says that the official documentation was unreachable. It is no evidence against the claim. Leave the
+claim as it stands, and list it in the report as unverified, by `file:line`.
+
+- **The code contradicts the claim** → correct it by **Descriptive text only** above.
+
 **What the pass leaves alone.** Applies to every correction. Leave each of these as it stands:
 
 - a comment a tool reads, such as a lint suppression, a type directive, a build tag, and a doctest;

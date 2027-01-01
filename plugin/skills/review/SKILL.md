@@ -159,10 +159,16 @@ Review a change end to end. §1 decides the mode before any dispatch.
 
 **The `simplicity-reviewer` dispatch.** Applies to every dispatch of `superdev:simplicity-reviewer`. Hand it the same git range. `${CLAUDE_PLUGIN_ROOT}/references/simplicity-lens.md` owns the lens.
 
-**The warranted cut**. Applies to every cut the simplicity lens recommends, through `simplicity-reviewer` in both modes, the one reader of a scope's small change, or a slice's first review in the implement chain. Warrant a cut only when it honours the rules the repository documents for itself: its `AGENTS.md` or `CLAUDE.md` files, its `docs/agents/` configuration, and its invariant register. A repository that documents none leaves the cut to your judgment alone. This is the rule `${CLAUDE_PLUGIN_ROOT}/references/implement-full.md` applies per slice.
+**The warranted cut**. Applies to every cut the simplicity lens recommends, through `simplicity-reviewer` in both modes, the one reader of a scope's small change, or a slice's first review in the implement chain. Warrant a cut only when every condition below holds. This is the rule `${CLAUDE_PLUGIN_ROOT}/references/implement-full.md` applies per slice.
+
+- **The documented rules.** The cut honours the rules the repository documents for itself: its `AGENTS.md` or `CLAUDE.md` files, its `docs/agents/` configuration, and its invariant register. A repository that documents none meets this condition.
+- **The requirements.** The cut removes nothing the work is required to have. On a slice review and a scope review, the Definition of Done and each slice's `spec` and `acceptance` state that. On an ad-hoc review, §1's `acceptance` states it, and a review without one meets this condition.
+- **A claim of no use.** Applies to a finding `${CLAUDE_PLUGIN_ROOT}/references/simplicity-lens.md`'s `## A claim of no use` covers. Repeat its named search yourself, and add each way to reach the code that it left out. The condition holds when the search confirms the claim and no caller outside the repository is possible, as one is for a published API.
+
+What follows from the verdict:
 
 - **A warranted cut** joins the findings as a Minor finding. It blocks nothing on its own, and is settled where the review's other Minor findings are.
-- **A declined cut** is named in §3's report with the rule it would break, and is not fixed.
+- **A declined cut** is named in §3's report with the condition it fails and the rule, requirement, or use behind it, and is not fixed.
 
 **The skip rules.** Applies to every review. Evaluate them in this order.
 
@@ -201,7 +207,7 @@ Review a change end to end. §1 decides the mode before any dispatch.
 file:line · what's wrong · for a blocking one, its concrete case · how to fix (if not obvious)
 
 ### Over-engineering cuts
-[the simplicity lens's findings, from simplicity-reviewer or a scope's one reader, each marked warranted or declined — a declined cut with the rule it would break; omit this section if neither applied the lens]
+[the simplicity lens's findings, from simplicity-reviewer or a scope's one reader, each marked warranted or declined — a declined cut with the condition it fails; omit this section if neither applied the lens]
 net: -<N> lines possible   (zero included; "net: +<N> lines possible" when a clearer shrink: makes the cuts add more lines than they remove; "Lean already" if nothing to cut)
 
 ### Assessment

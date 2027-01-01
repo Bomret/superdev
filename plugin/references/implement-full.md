@@ -233,7 +233,7 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
 
    **Warranted cuts.** Applies to the cuts a first review lists under `### Simplicity`. Warrant each recommended cut by
    `${CLAUDE_PLUGIN_ROOT}/skills/review/SKILL.md` §2's warranted-cut concept, and name each cut you decline in the
-   slice's report with the rule it would break. Each warranted cut joins the review's findings as a Minor.
+   slice's report with the condition it fails. Each warranted cut joins the review's findings as a Minor.
    - A re-review gets no over-engineering pass.
    - No implementer runs on a slice after its last review. Every change to it, a cut included, lands in a fix cycle a
      re-review reads, or in the scope review's closing batch. A

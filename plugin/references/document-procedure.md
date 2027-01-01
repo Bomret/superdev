@@ -85,6 +85,12 @@ The skill's entry takes the flags out of `$ARGUMENTS` and refuses the two postur
 
 The writer commits its doc changes on the current branch, each message per `commit-messages.md`. A refused commit is reported with git's own output in §5's report. A denied writer's inline reconcile takes the same targets, doc notes, and owed reasons and commits the same way.
 
+**A reply that is no report.** Applies to every writer dispatch, the fix round's included, whose reply lacks the docs it changed, or lacks the docs it judged current and a reason for judging none. Ask the same writer once for its full report, through `SendMessage`. The first case below that fits decides a second such reply, or none.
+
+- **A fix round** → every finding its commits and staged pages do not settle goes to §5's report as unresolved.
+- **The dispatch left a commit or a staged page** → take the docs it changed from those, and hand them to §4's reader. §5's report says that the writer gave no report and that the docs it judged current are unknown.
+- **It left neither** → no pass ran. Reconcile inline, as §4's **A denied `doc-writer`** states.
+
 **The knowledge-base pass.** Applies to a remote KB backend. The writer stages every page, and nothing in this command writes to the backend. `/superdev:publish-kb` sends the staged pages later.
 
 **`.gitignore`.** Applies before this section's skip, its freshness check, and its writer dispatch. Add `.superdev/` to the repository's `.gitignore` when it is absent.
@@ -139,7 +145,7 @@ The writer commits its doc changes on the current branch, each message per `comm
 - each prescriptive text the code contradicts, naming `/superdev:plan`, and each comment that is right where the code is wrong
 - the KB pages written to `docs/kb/` or **staged**, and under which action, or that the KB pass was none or skipped
 - every outline entry the writer added to the KB config, with its reason
-- the reader test's result, on every doc pass: the reader's tally with the findings left unresolved after the fix round; or, on an empty file list, the writer's reason and that the reader had no in-repo doc to test; or a denied reader's degraded entry; then the Unread line below
+- the reader test's result, on every doc pass: the reader's tally and its `not checked:` lines, with the findings left unresolved after the fix round, each claim the writer kept as unverified included; or, on an empty file list, the writer's reason and that the reader had no in-repo doc to test; or a denied reader's degraded entry; then the Unread line below
 - the **writing standard** that applied, or that none did
 - each size note (`dispatch-sizing.md`'s `## The note`), above the Unread line
 - on a live run whose stage reads `shipped` or `closed`, every open `docs` line

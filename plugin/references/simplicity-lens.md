@@ -21,6 +21,16 @@ Applies to every dispatch.
 
 Assess the diff itself, never the implementer's narrative for why the complexity is warranted. Flag machinery that does not earn its keep in the code you can see, however the dispatch explains it.
 
+## A claim of no use
+
+Applies to every finding that claims that code has no caller, no use, or no setter, or that counts its callers.
+
+Search the whole repository for every way to reach the code before you report the finding. End the finding with `Searched: <terms>.`, the names you searched for. A way the search left out makes the claim a guess.
+
+- **A public name that leads to it**: a wrapper, an export, an overload, or an extension method.
+- **A place that sets or writes its value.**
+- **Its name in text**: configuration, reflection, generated code, a script, or a document.
+
 ## Clarity is not bloat
 
 Applies to every dispatch.
@@ -54,7 +64,7 @@ Examples:
 - `L12-38: shrink: 27-line validator class. "@" in email is one line; real validation is the confirmation mail.`
 - `L4: native: moment.js imported for one format call. Intl.DateTimeFormat, 0 deps.`
 - `repo.py:L88: yagni: AbstractRepository with one implementation. Inline it until a second exists.`
-- `L52-71: delete: formatLegacy has no caller. Nothing replaces it.`
+- `L52-71: delete: formatLegacy has no caller. Nothing replaces it. Searched: formatLegacy, legacyFormatter, format.legacy.`
 
 ## Scoring
 

@@ -369,7 +369,7 @@ line per bullet `scope.js get deferred` prints, an earlier invocation's included
 
 **The fix list.** Applies when a blocking finding is open, a criterion is broken, §4.2 found red evidence, or a related item stands. Report every finding per §3 first, the harmless ones included. The fix list is every blocking finding, attended, `--unattended`, and `--conducted` alike: Critical and Important findings, broken criteria, red-evidence findings, and related items. §4.7 runs over it without asking whether to fix.
 
-- **A harmless finding stays out of it**, a warranted cut included, and waits in the review log for §4.7's **The closing batch**, except one §2's **The one reader's harmless findings** settles. A declined cut goes to neither: the report names it with the rule it would break.
+- **A harmless finding stays out of it**, a warranted cut included, and waits in the review log for §4.7's **The closing batch**, except one §2's **The one reader's harmless findings** settles. A declined cut goes to neither: the report names it with the condition it fails.
 
 **The criterion question.** Applies to an attended review whose fix list holds an unmet criterion (a broken line, or one a cycle leaves unticked), before the first fix dispatch that would list it. Ask one question per such criterion, as a `step: question` line: fix it, accept it as unmet with the operator's own reason, or confirm it holds with the operator's own observation. Wait for the answer the main loop sends back, and ask the next criterion after it. This is the one decision point where a fresh `accepted:` note or operator `met:` note gets written (`${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s `## The note rule`).
 
