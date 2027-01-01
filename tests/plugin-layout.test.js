@@ -340,7 +340,7 @@ test('The check after the yes stops on another tree id or an unnamed left-out fi
 
 test('Brainstorm and plan start implement on an inline run through the Skill tool, and no rule from implement on names one (ADR 0369).', () => {
   assert.ok(block('references/inline-run.md', '**Start implement.**').includes('call the Skill tool with `superdev:implement`'), 'the setup starts implement');
-  assert.ok(block('references/response-shapes.md', '**The start of an inline run.**').includes('Skill tool'), 'the chain start states it');
+  assert.ok(block('references/response-shapes.md', '**The start of an inline run.**').includes('**Start implement**'), 'the chain start points to it');
   for (const step of ['implement', 'review', 'document', 'submit-pr', 'ship', 'verify-ship', 'wrap-up']) {
     assert.ok(!shipped(`skills/${step}/SKILL.md`).includes('inline-run.md'), `skills/${step}/SKILL.md holds no rule for an inline run`);
   }

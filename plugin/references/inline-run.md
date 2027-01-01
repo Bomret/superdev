@@ -78,7 +78,7 @@ git -C <main> branch -D <branch>
 - **A listing fails, a path is missing from the commit, or `<left-out>` holds a file** → run neither command. Name the failure, the path, or the file, and both commands for later.
 - **A command fails** → report it once with the command that finishes it, and go on.
 
-**Start implement.** Applies last. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step clear --root <run-root>` and `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun remove --session ${CLAUDE_SESSION_ID}`. Tell the operator `<anchor>`, `<scope-branch>`, and everything an item above reported. Then call the Skill tool with `superdev:implement` and `<anchor>` as its argument, as `response-shapes.md`'s **The start of an inline run** states.
+**Start implement.** Applies last. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step clear --root <run-root>` and `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun remove --session ${CLAUDE_SESSION_ID}`. Tell the operator `<anchor>`, `<scope-branch>`, and everything an item above reported. Then call the Skill tool with `superdev:implement` and `<anchor>` as its argument. `response-shapes.md`'s **The start of an inline run** states what follows.
 
 ## 4. A stop before the ticket
 

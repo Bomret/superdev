@@ -80,8 +80,8 @@ exit prints its Next block and starts nothing.
 as one its predecessor started.
 
 **The start of an inline run.** Applies to `/superdev:brainstorm` and `/superdev:plan` at the end of `inline-run.md`'s
-setup, the one exit on which either starts a chain command. Start `/superdev:implement <anchor reference>` through the Skill
-tool, with no question first. The started command owns the last message, and the starter prints no Next block.
+setup, the one exit on which either starts a chain command. That file's **Start implement** makes the start, with no
+question first. The started command owns the last message, and the starter prints no Next block.
 
 - **A start that fails** → print the Next block with `/superdev:implement <anchor reference>` in the fence.
 
