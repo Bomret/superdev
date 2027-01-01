@@ -111,7 +111,7 @@ function quotedState(records) {
 function reviewStartFree(records, from) {
   const start = lastSubmit(records);
   const given = records.findLastIndex((r, i) => r.kind === 'consent' && r.op === 'record' && (r.source === 'quoted' ? !voided(records, i) : i > start));
-  return given >= from && given >= 0 && sinceSubmit(records).ship === 'blocked' && judge(records, true) !== 'none'
+  return given >= from && sinceSubmit(records).ship === 'blocked' && judge(records, true) !== 'none'
     && !records.slice(given).some((r) => r.kind === 'consent' && r.op === 'review');
 }
 
