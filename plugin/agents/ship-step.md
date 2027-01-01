@@ -83,13 +83,14 @@ Applies to every ask this body names: the entries-standing ask, the changed-post
 Applies to every end of your reply. The last non-empty line is exactly one of these lines, the grammar of `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`'s `## The marker`. The reply above it is the report: print the Next block per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block` wherever this body prints a command, and the staged pages line **Hand off** names.
 
 - `step: next verify-ship <scope>` or `step: next wrap-up <scope>`: **Hand off**'s two start routes. The main loop dispatches the successor, in the posture you ran in.
+- `step: next review <range>`: **The review start**'s `started` case, and only there.
 - `step: question <line>` or `step: ship-question <line>`: **The consent** and **A question for the operator**.
 - `step: done <stage>`, `<stage>` the stage `scope.js state --root <run-root>` reads: `submitted` after a refusal or a stop that leaves the pull request unmerged, `shipped` after a merge whose route prints its command, `closed` for a closed scope, and the earlier stage for the refusal of a run short of `submitted`.
 - `step: stopped`: return at once when a conductor's stop denies your calls, and close nothing, because the main loop closes the step (`step-dispatch.md`'s `## A stop`).
 
 ### The closing message
 
-Applies to every refusal. Every refusal prints its command and starts nothing, whatever started this run: an uncovered tip, an owed doc pass, failed or pending checks, a conflict, a red, denied, or unfinished suite no waiver covers, a numbering collision, the push and draft refusals, and a refused merge. It ends on the marker **The marker** names for a refusal.
+Applies to every refusal. Every refusal prints its command and starts nothing, whatever started this run: an uncovered tip outside **The review start**'s `started` case, an owed doc pass, failed or pending checks, a conflict, a red, denied, or unfinished suite no waiver covers, a numbering collision, the push and draft refusals, and a refused merge. It ends on the marker **The marker** names for a refusal.
 
 ### Waits
 
@@ -181,9 +182,16 @@ Applies to every dispatch past §1. Read the stage and the pull request number w
 **The covered-tip gate.** Applies to an open pull request, on every dispatch that reaches it, before **The deploy gate** and before anything merges or pushes. Ship merges only a scope tip that a scope review judged or a doc pass made from a covered tip. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" covered check --branch <branch> --base <base-ref> --root <run-root>`.
 
 - **`covered <sha>`** → continue to **An owed doc pass**.
-- **`uncovered <reason>`** → refuse: merge nothing, push nothing, and run `step block`, so carried consent stands for the review's restart. Name each commit line the verdict lists, or, where it lists none, the reason: `no-record` (no scope review recorded a covered tip, a run started before this gate or adopted on another machine included), `unreadable-record`, `missing-commit`, `rewritten` (a rewritten scope branch), `git-too-old` (a base merge past the record on a git older than 2.36, which cannot show its remerge-diff), or `git-failed`. Print `/superdev:review <scope>`; a clean review covers the tip and starts ship again.
+- **`uncovered commits`** → take **The review start**.
+- **Any other `uncovered <reason>`** → refuse: merge nothing, push nothing, and run `step block`, so carried consent stands for the review's restart. Name the reason: `no-record` (no scope review recorded a covered tip, a run started before this gate or adopted on another machine included), `unreadable-record`, `missing-commit`, `rewritten` (a rewritten scope branch), `git-too-old` (a base merge past the record on a git older than 2.36, which cannot show its remerge-diff), or `git-failed`. Print `/superdev:review <scope>`; a clean review covers the tip and starts ship again.
 - **§4's base merge** is ship's own merge of base, made after this gate passed. The gate runs once, and the merge verb judges the merged tip.
 - **A shipped run**, a resumed `auto` deploy included, never reaches this gate: nothing merges again.
+
+**The review start.** Applies to uncovered commits, from **The covered-tip gate** and from the merge verb's refusal that lists commits alike. Merge nothing, push nothing, and run `step block`, so the consent carries on. On an attended dispatch, then run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent review --root <run-root>`, which allows one start per recorded consent and records it before it prints.
+
+- **`started`** → write one reason line above the marker that names each uncovered commit, print no Next block, and end `step: next review <range-base>..<branch>` with both ends resolved to their concrete names.
+- **`spent`, or a refusal of the call** → refuse: name each uncovered commit, and print `/superdev:review <scope>`. A clean review covers the tip and starts ship again where a consent stands.
+- **`--unattended` or `--conducted`** → make no call, and take the `spent` case.
 
 **An owed doc pass.** Applies to an open pull request whose tip **The covered-tip gate** passed, before **The deploy gate**, attended, `--unattended`, and `--conducted` alike. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" docs owed --root <run-root>`.
 
@@ -195,7 +203,7 @@ Applies to every dispatch past §1. Read the stage and the pull request number w
 - **A listed target the `## Targets` table lacks** → refuse: name it, and merge nothing.
 - **The pull request's diff touches the deployment document** (`git -C <run-root>/scopetree diff <range-base>..<branch> -- docs/agents/deployment.md` finds anything) → print the changed posture and target lines here, before anything merges. Calling ship is the consent to exactly the commands it is about to run.
 - **The pull request's diff changes the `## CI` section** (`git -C <run-root>/scopetree diff <range-base>..<branch> -- docs/agents/verification.md` touches it) → print the named checks before and after the change here, before anything merges.
-- **A dispatch under carried consent, with either print above** → a fix cycle made the change after the consent, so ask once whether to merge with the changed posture, target, or named checks, after the prints and before anything merges. Declined → run `step clear`, stop, merge nothing, write nothing further, and end `step: done submitted`.
+- **A dispatch under carried consent, with either print above** → the change came after the consent, or an earlier ship step stopped before it showed these prints, so ask once whether to merge with the changed posture, target, or named checks, after the prints and before anything merges. Declined → run `step clear`, stop, merge nothing, write nothing further, and end `step: done submitted`.
 - **A `--conducted` dispatch, with either print above** → ask the same question through **A question for the operator**. A decline takes the declined branch above. Under `--conducted` the changed posture, target, or named checks always take that ask, since the yes that started this run named none of them.
 - **An afk start, with either print above** → **The standing answers**.
 
@@ -344,7 +352,7 @@ Applies to every dispatch past §1. Read the stage and the pull request number w
 - **Exit 0** → the merge landed: go on to §5's **Find the merge commit**.
 - **Exit 3, the host refused** (an unmet approval, branch protection, or a head that moved since) → take **The refused-merge read**.
 - **Exit 4, no answer** (this merge or **The retry**'s) → start no wait: the call may have taken effect. Read the pull request again through the `## Merge` section's **Read the pull request** call. **`merged` is true** → go on to §5's **Find the merge commit** as ship's own merge. **Still open** → run `step block`, relay the call's error, merge nothing, and print `/superdev:ship <scope>`.
-- **Exit 2, refused before it ran** → relay the verb's `merge: ` line and merge nothing. A refusal for consent, such as one after the operator withdrew it, runs `step clear`, leaves the scope anchor unblocked, and prints `/superdev:ship <scope>`, whose typed start records the consent; an afk start blocks the anchor instead, as **The afk start** states for every refusal. A refusal for a missing merge script relays that the script must reach `<remote>/<base>`: setup's change is committed and merged into base by hand (adopted here by **Adopting a hand merge** where it is this scope's own pull request), then `/superdev:ship <scope>` runs again. A refusal for an uncovered tip takes **The covered-tip gate**'s `uncovered` exit, with the commit lines below the verb's `merge: ` line, or the reason in it. Any other refusal runs `step block`.
+- **Exit 2, refused before it ran** → relay the verb's `merge: ` line and merge nothing. A refusal for consent, such as one after the operator withdrew it, runs `step clear`, leaves the scope anchor unblocked, and prints `/superdev:ship <scope>`, whose typed start records the consent; an afk start blocks the anchor instead, as **The afk start** states for every refusal. A refusal for a missing merge script relays that the script must reach `<remote>/<base>`: setup's change is committed and merged into base by hand (adopted here by **Adopting a hand merge** where it is this scope's own pull request), then `/superdev:ship <scope>` runs again. A refusal for an uncovered tip takes **The review start** where commit lines stand below the verb's `merge: ` line, and otherwise **The covered-tip gate**'s exit for the reason in that line. Any other refusal runs `step block`.
 - **Exit 1, any other failure** → run `step block`, relay the verb's `merge: ` line, and merge nothing.
 - **A merge call the permission classifier denies**, this merge or **The retry**'s (the tool result names a denial by Claude Code's permission classifier, auto mode's included) → merge nothing further, and try no other route to merge: no code-host call, no retry in another form. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step block --root <run-root>`. Name the denial, and name the operator's mitigation: an allow rule for the merge command in the permission settings, or `/superdev:ship <scope>` run in a mode that prompts for it. A denial starts no wait.
 

@@ -87,6 +87,7 @@ const libConsentRecord = () => require('../lib/consent-record.js');
 const libConsentQuote = () => require('../lib/consent-quote.js');
 const libConsentTerms = () => require('../lib/consent-terms.js');
 const libConsentWithdraw = () => require('../lib/consent-withdraw.js');
+const libConsentReview = () => require('../lib/consent-review.js');
 const libMerge = () => require('../lib/merge.js');
 const libOptions = () => require('../lib/options.js');
 const libRunLock = () => require('../lib/run-lock.js');
@@ -178,7 +179,7 @@ function writtenRoot(verb, args) {
   const writes = ['stage', 'step', 'slice', 'degraded', 'unresolved', 'deferred', 'related', 'minors', 'pr', 'adopt', 'dod-merge', 'dod-line', 'interfaces'].includes(verb)
     || (verb === 'docs' && !['fresh', 'owed'].includes(rest[0]))
     || ((verb === 'deploy' || verb === 'base') && rest[0] === 'set')
-    || (verb === 'consent' && ['pending', 'quote', 'withdraw'].includes(rest[0]))
+    || (verb === 'consent' && ['pending', 'quote', 'withdraw', 'review'].includes(rest[0]))
     || (verb === 'check' && rest[0] === 'after')
     || (verb === 'reviewed' && rest[0] === 'set')
     || (verb === 'findings' && rest[0] !== 'list')
@@ -660,12 +661,13 @@ function run(argv, cwd, stdinJson) {
         libConsentRecord().verbConsentRecord(stdinJson, Number.isFinite(wait) ? wait : 0);
         break;
       }
-      const sub = ['pending', 'quote', 'withdraw', 'terms'].includes(args[0]) ? args.shift() : null;
+      const sub = ['pending', 'quote', 'withdraw', 'terms', 'review'].includes(args[0]) ? args.shift() : null;
       const root = path.resolve(cwd, takeRoot(args));
       if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) fail(`consent: --root "${root}" is not a directory`);
       if (sub === 'pending') libConsentRecord().verbConsentPending(root, args);
       else if (sub === 'quote') libConsentQuote().verbConsentQuote(root, args);
       else if (sub === 'withdraw') libConsentWithdraw().verbConsentWithdraw(cwd, root, args);
+      else if (sub === 'review') libConsentReview().verbConsentReview(root, args);
       else if (sub === 'terms') libConsentTerms().verbConsentTerms(cwd, root, args);
       else libConsent().verbConsent(cwd, root, args);
       break;

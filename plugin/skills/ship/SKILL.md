@@ -33,4 +33,5 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 
 - **An `asked` start in the operator's plain words.** On an attended run, take `${CLAUDE_PLUGIN_ROOT}/references/merge-approval.md`'s **A ship start in plain words** before the dispatch.
 - **The ship question.** The agent ends `step: ship-question <line>` where it holds no consent on an `asked` start, and on a conducted start. The step agent registers it before the marker, with the yes label `Yes, ship it`. `step-dispatch.md`'s `## The ship question` asks it, and its **The answer** states how the operator's yes, on its card, typed, or in their own words, reaches the merge.
+- **The review start.** The agent ends `step: next review <range>` on an attended run whose tip holds commits no review covered, once per recorded consent (`scope.js consent review`). **A next** dispatches it, and a clean review starts ship again.
 - **The routes.** The agent ends `step: next verify-ship <scope>` or `step: next wrap-up <scope>`, which **A next** dispatches, or prints `/superdev:plan` and ends `step: done shipped`.
