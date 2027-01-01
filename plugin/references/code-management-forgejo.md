@@ -100,8 +100,9 @@ esac
 - **Find every pull request of a head branch**, to learn whether a branch already has one: `tea api -i
   '/repos/{owner}/{repo}/pulls?state=all&page=<p>&limit=50'` with `--login <login> --repo <owner>/<repo>`, through every
   page until one returns no entries, a short page ending nothing here either. Keep the entries whose `head.ref` is the
-  branch and whose `head.repo.full_name` is `<owner>/<repo>`, and take `number`, `state`, `merged`, `draft`, `head.sha`, `title`, and
-  `html_url`. An old one of a reused branch name is listed too, so compare each `head.sha` with the branch's own commits.
+  branch and whose `head.repo.full_name` is `<owner>/<repo>`, and take `number`, `state`, `merged`, `draft`,
+  `head.sha`, `title`, and `html_url`. An old one of a reused branch name is listed too, so compare each `head.sha` with
+  the branch's own commits.
   A page that answers anything but 200 is a failed listing and never "none".
 - **`<tested-tip-sha>` above is never read from the host.** It is the local tip of the branch whose tests passed, or whose
   local suite result the operator waived for that commit, resolved with `git rev-parse <branch>`. The host's own head
@@ -124,7 +125,9 @@ while :; do
   tea api -i --login <login> --repo <owner>/<repo> "/repos/{owner}/{repo}/commits/<sha>/status?page=$p&limit=50" > "$r" 2> "$h" || { cat "$h" >&2; exit 1; }
   grep -Eq '^HTTP/[0-9.]+ 200([^0-9]|$)' "$h" || { cat "$h" >&2; exit 1; }
   jq -r '(.statuses // [])[] | [.context, .status, (.target_url // "")] | @tsv' "$r" >> "$c"
-  [ "$(jq '.statuses | length' "$r")" -eq 0 ] && break
+  n=$(jq '.statuses | length' "$r")
+  [ -n "$n" ] || { cat "$h" >&2; exit 1; }
+  [ "$n" -eq 0 ] && break
   p=$((p + 1))
 done
 cat "$c"
@@ -135,6 +138,7 @@ cat "$c"
 - **The HTTP status.** `tea api` exits 0 on a 4xx or 5xx answer, so the script reads the status line `-i` writes to
   `"$h"`: anything but 200 is a failed read, which prints the answer on stderr and exits 1. A `tea api` call that
   exits non-zero itself fails the read the same way, its error printed on stderr.
+  A 200 answer with an empty body fails the read too.
 - **No statuses.** A commit with none can answer `"statuses": null`, which the script reads as an empty list.
 - **The state.** A Forgejo commit status names its state `status`, one of `pending`, `success`, `error`, `failure`,
   `warning`, or `skipped`.
