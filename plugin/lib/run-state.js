@@ -25,7 +25,7 @@ const { adfOrMarkdown } = require('./adf-paragraph.js');
 const { runStateSection } = require('./adf-run-state.js');
 
 // scope.js performs no store I/O here — slice-store I/O stays in-agent (ADR 0022). `publish`
-// renders the ledger as a single `## Run state` section of the anchor body it is given; `adopt` reverses that,
+// renders the ledger as a single run-state section of the anchor body it is given; `adopt` reverses that,
 // reconstructing a ledger from a whole anchor body. The ledger stays the single source of truth; the snapshot is a
 // mirror.
 //
@@ -36,8 +36,8 @@ const { runStateSection } = require('./adf-run-state.js');
 // looked like ledger data, which made an unrelated table or a stray "**Degraded:**" mention
 // elsewhere on the anchor permanently un-adoptable — a truncated ledger is itself a well-formed
 // ledger, so nothing in the payload distinguishes the two cases. A marked boundary removes the
-// question rather than answering it: `adopt` disregards every heading in the body, so heading
-// structure carries no meaning for it, and the two markers alone bound the payload. The markers land in the
+// question rather than answering it: in a Markdown body `adopt` disregards every heading, and in an ADF document a
+// heading only finds the section (adf-run-state.js), so the two markers alone bound the payload. The markers land in the
 // slice store, so they name no tool (ADR 0343, INV-0269).
 const RUN_STATE_OPEN = '<!-- scope-run-state -->';
 const RUN_STATE_CLOSE = '<!-- /scope-run-state -->';

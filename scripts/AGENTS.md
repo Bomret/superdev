@@ -1392,10 +1392,11 @@ otherwise. A `planned` re-init keeps the open step. Each chain skill writes and 
 
 `publish` and `adopt` (ADR 0042) mirror the ledger to the scope anchor's **published snapshot**, and
 neither performs store I/O: slice-store I/O stays in-agent (ADR 0022). `publish --root <run-root>`
-reads the anchor body on stdin and prints the whole new body, with the ledger as its one `## Run state` section (ADR 0356). It
+reads the anchor body on stdin and prints the whole new body, with the ledger as its one run-state section (ADR 0356). It
 refuses, printing no body, where the anchor shows a plan revision, or a step of one, that the ledger lacks. It also refuses
 where the anchor shows another plan of the standing revision and this machine holds no record of it. An aborted revision the anchor
-shows stays in the printed history. A run state in the body that is damaged or belongs to another branch counts as none. The section is that heading, then the ledger — its
+shows stays in the printed history. A run state in the body that is damaged or belongs to another branch counts as none. A section
+heading that stands twice makes `publish` refuse. In a Markdown body the section is the `## Run state` heading, then the ledger. Its
 `# Ledger — <slug>` title line dropped, every other byte untouched — wrapped between a
 `<!-- scope-run-state -->` line and a `<!-- /scope-run-state -->` line. `adopt --root <run-root>`
 reads a whole anchor body on stdin, takes the payload between those two markers, reconstructs the title
@@ -1415,10 +1416,11 @@ one. `anchorBody` of `plugin/lib/run-state.js` gives both forms one interface, a
 repositories' sections on stderr where the repository's own one is absent. `plugin/lib/adf-run-state.js` finds and replaces
 the own section. `--component` on a Markdown body is refused, except by `dod-sync`, and by `dod-line` with `--tag-file`,
 where it names the owner of a criterion. Input that parses as JSON and is no ADF document is refused and never read as
-Markdown (`adfOrMarkdown` of `plugin/lib/adf-paragraph.js`). `tests/scope-publish-adopt.test.js` and
+Markdown (`adfOrMarkdown` of `plugin/lib/adf-paragraph.js`). Where the repository's own section is absent from a document, the
+verb names on stderr a run-state block at the root that no run-state section owns. `tests/scope-publish-adopt.test.js` and
 `tests/scope-follow.test.js` hold the cases.
 
-The payload's boundary is marked, never inferred. `adopt` disregards every heading in the body — the
+The payload's boundary is marked, never inferred. In a Markdown body, `adopt` disregards every heading. The
 markers alone bound the payload, so a bare or fenced `#`-led line inside it, an unrelated markdown table
 in a later section, or prose reusing `**Degraded:**`/`**Unresolved:**`/`**Deferred:**` elsewhere on the
 anchor plays no part in the extraction and triggers no refusal. `lib/md-sections.js`'s `merge()` still finds and
@@ -1465,7 +1467,7 @@ fixture happens to exercise the drift.
 `kb-patch.js` is the deterministic half of a staged page's `action: patch`. It reads a live
 knowledge-base page and a staged page carrying **one section**, prints the merged markdown on
 stdout, and writes nothing. `/superdev:publish-kb` runs the same `merge()` in process through `publish-kb.js`, and `scope.js publish`
-runs it on the `## Run state` section of an anchor body.
+runs it on the `## Run state` section of a Markdown anchor body.
 `agents/doc-writer.md` stages the section and writes to no backend (ADR 0023). The merge lives
 in code rather than in the command's prose so that a reader-facing page is not edited by a model
 reading it. Its rules (`maskFencedLines`, `merge`, `headingKeyOf`) live in `plugin/lib/md-sections.js`, and `kb-patch.js` is their CLI.
