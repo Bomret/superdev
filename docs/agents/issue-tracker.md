@@ -26,8 +26,8 @@ every command makes. The calls only `/superdev:plan` makes live in `docs/agents/
 ## Field mapping (slice to GitHub)
 
 - `id` maps to the issue **number** (`#<n>`). The run ledger records the slice-id to `#<n>` mapping.
-- `title` maps to the issue title, `spec` to the issue body ("What to build"), and `acceptance` to a
-  `- [ ]` checklist in the body.
+- `title` maps to the issue title, `spec` to the issue body's `## What to build` section, and `acceptance` to
+  the `- [ ]` checklist of its `## Acceptance` section.
 - `test-applicability` maps to a label: `behavior`, `mechanical`, or `docs`.
 - `depends-on` maps to a native **`blocked_by` relationship**, one per blocker. The epic link is the
   sub-issue relation, a different relation from blocking. No `**Depends on:**` body line is written or
