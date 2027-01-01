@@ -39,9 +39,10 @@ rules below. It adds no rule for any other removal.
 4. **A doc-writer without a report is asked once more.** A reply is no report when it lacks the docs the writer changed,
    or lacks the docs it judged current and a reason for judging none. A second such reply, or none, is settled by what the
    writer left. Its uncommitted edits come first. A correct one is committed and counts as the writer's commit, and a
-   wrong one is reverted.
-   - **A commit or a staged page, in the main pass** → the reader tests what the writer changed. The report says that the
-     writer gave no report and that the docs it judged current are unknown.
+   wrong one is reverted. An edit that stood before the dispatch, or one that nobody can attribute to the writer, stays
+   and is named in the report.
+   - **A commit or a staged page, in the main pass** → the reader tests each remaining doc the writer changed. The report
+     says that the writer gave no report and that the docs it judged current are unknown.
    - **Neither, in the main pass** → the run reconciles the docs inline, in every posture. The reader tests the docs that
      reconcile changed or judged current.
    - **The fix round after the reader's findings** → each finding that stays open is reported as unresolved.
@@ -50,11 +51,12 @@ rules below. It adds no rule for any other removal.
 
    No reader follows a fix round.
 5. **A pass that left only deletions has an empty file list** when the list holds no doc and no staged page. It dispatches
-   no reader, and the report names the deletions.
+   no reader. The report relays the writer's reason, or names the deletions where there is none.
 
 ADR 0361 still decides when a warranted cut is fixed.
 
 ## Consequences
 
 A cut that claims no use costs a second search. Code whose use nobody could rule out stays, and the report names it.
-After a doc-writer without a report, the docs it judged current go untested, and the report says so.
+Where a doc-writer left changes but no report, the docs it judged current go untested, and the report says that they are
+unknown.
