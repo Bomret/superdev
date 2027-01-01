@@ -1,3 +1,12 @@
+## [0.157.1](https://github.com/Bomret/superdev/compare/v0.157.0...v0.157.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **kb-card-by-scope:** group pending knowledge-base pages by scope in the superdev-view pane ([7217cf1](https://github.com/Bomret/superdev/commit/7217cf147cdad3902a0428b27469ade40ef50968)), closes [#1270](https://github.com/Bomret/superdev/issues/1270)
+* **lone-pick-card:** ask a pick list with one item as two options on a card ([#1274](https://github.com/Bomret/superdev/issues/1274)) ([6d89b9b](https://github.com/Bomret/superdev/commit/6d89b9b4a63583ba637f6ab036a06e230bc095a6))
+* **unproven-removals:** keep code and claims a pass cannot prove wrong ([b7feb74](https://github.com/Bomret/superdev/commit/b7feb74390b08acbbab3ff166c5fd24748d57425)), closes [#1272](https://github.com/Bomret/superdev/issues/1272)
+
 # [0.157.0](https://github.com/Bomret/superdev/compare/v0.156.0...v0.157.0) (2027-01-01)
 
 
