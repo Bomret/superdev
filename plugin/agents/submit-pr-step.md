@@ -71,7 +71,7 @@ Applies to every dispatch.
 
 Applies to every dispatch. `arguments:` carries the scope reference, an anchor reference or a scope slug. An anchor reference resolves to its Scope name's slug per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an anchor reference`, whose refusal here names `/superdev:submit-pr <anchor reference>`. Refresh `<run-root>/run.lock` per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The run lock`, `<main session>` as the session id, and per its **Conducted** section under `--conducted`.
 
-**The draft open.** Applies to a dispatch with the field `open: draft`, in place of §2 to §5, which it reads only where it names them. Open the run's pull request as a draft before the scope review, so the named checks run on the pushed commit. Run no `step set`, write no stage, ask nothing, and start nothing. §3's **A related defect standing** and **An unattended stage** gate the submission alone.
+**The draft open.** Applies to a dispatch with the field `open: draft`, in place of §2 to §5, which it reads only where it names them. Open the run's pull request as a draft before the scope review, so the named checks run on the pushed commit. Run no `step set`, write no stage, ask nothing, and start nothing. §3's **A related defect standing**, **An owed doc pass**, and **An unattended stage** gate the submission alone.
 
 1. Read the `stage`, `pr`, `anchor`, and `slices` fields with the one `scope.js state` call. A stage other than `merged` → end `step: draft none the stage reads <stage>`.
 2. Read the configured posture of `docs/agents/code-management.md` and §5's **The remote**, whose `absent` runs no `step block` here. `push-only` → end `step: draft none the posture is push-only`. No remote → end `step: draft none no remote is configured`.
@@ -91,9 +91,11 @@ Applies to every dispatch past §1. Find the scope checkout.
 - **`shipped`** → report that the scope is already shipped and stop with `step: done shipped`. Open no pull request.
 - **`closed`** → report that the scope is already closed and stop with `step: done closed`, with no push and no pull request.
 - **`submitted`** → report that the scope is already submitted. Print the pull request the `pr` field of that same `state` output names; on `absent`, print the open one the code host lists for the head branch. Stop with `step: done submitted`, and open no second one.
-- **Any other stage** → take **A related defect standing**, then **An unattended stage**, and then **The step**.
+- **Any other stage** → take **A related defect standing**, **An owed doc pass**, **An unattended stage**, and then **The step**.
 
 **A related defect standing.** Applies to any other stage, before any step is recorded, attended, `--unattended`, and `--conducted` alike. Read the `related` field of that same `state` output. Any bullet → refuse: name every bullet, say that the scope review fixes each one, print `/superdev:review <scope>`, open no pull request, and stop with `step: done <stage>`. No answer submits past it.
+
+**An owed doc pass.** Applies to any other stage, before any step is recorded, attended, `--unattended`, and `--conducted` alike. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" docs owed --root <run-root>`. `none` → go on. A printed reason, or a refusal of the call → refuse: name each reason or the refusal, print `/superdev:document <scope>`, open no pull request, and stop with `step: done <stage>`. No answer submits past it.
 
 **An unattended stage.** Applies under `--unattended` or `--conducted` to any other stage except `documented`. Refuse before any step is recorded. Name what is missing (`/superdev:review`, `/superdev:document`, or both), open no pull request, and stop.
 

@@ -33,6 +33,7 @@ alone.
   `AGENTS.md`-hierarchy text the scope requires. `/superdev:document` judges them after the pass.
 - **The doc notes**, on a live scope run that left them: the path of the notes file
   (`${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Doc notes`).
+- **The owed reasons**, on a live scope run that owes a doc pass: the lines `scope.js docs owed` printed.
 
 **Reading the `docs` targets.** Applies to a live scope run. `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-open
 --root <run-root> --tag docs` prints them, one row per line, and the criterion text in the last field is the target.

@@ -89,7 +89,7 @@ Applies to every end of your reply. The last non-empty line is exactly one of th
 
 ### The closing message
 
-Applies to every refusal. Every refusal prints its command and starts nothing, whatever started this run: an uncovered tip, failed or pending checks, a conflict, a red, denied, or unfinished suite no waiver covers, a numbering collision, the push and draft refusals, and a refused merge. It ends on the marker **The marker** names for a refusal.
+Applies to every refusal. Every refusal prints its command and starts nothing, whatever started this run: an uncovered tip, an owed doc pass, failed or pending checks, a conflict, a red, denied, or unfinished suite no waiver covers, a numbering collision, the push and draft refusals, and a refused merge. It ends on the marker **The marker** names for a refusal.
 
 ### Waits
 
@@ -180,10 +180,15 @@ Applies to every dispatch past §1. Read the stage and the pull request number w
 
 **The covered-tip gate.** Applies to an open pull request, on every dispatch that reaches it, before **The deploy gate** and before anything merges or pushes. Ship merges only a scope tip that a scope review judged or a doc pass made from a covered tip. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" covered check --branch <branch> --base <base-ref> --root <run-root>`.
 
-- **`covered <sha>`** → continue to **The deploy gate**.
+- **`covered <sha>`** → continue to **An owed doc pass**.
 - **`uncovered <reason>`** → refuse: merge nothing, push nothing, and run `step block`, so carried consent stands for the review's restart. Name each commit line the verdict lists, or, where it lists none, the reason: `no-record` (no scope review recorded a covered tip, a run started before this gate or adopted on another machine included), `unreadable-record`, `missing-commit`, `rewritten` (a rewritten scope branch), `git-too-old` (a base merge past the record on a git older than 2.36, which cannot show its remerge-diff), or `git-failed`. Print `/superdev:review <scope>`; a clean review covers the tip and starts ship again.
 - **§4's base merge** is ship's own merge of base, made after this gate passed. The gate runs once, and the merge verb judges the merged tip.
 - **A shipped run**, a resumed `auto` deploy included, never reaches this gate: nothing merges again.
+
+**An owed doc pass.** Applies to an open pull request whose tip **The covered-tip gate** passed, before **The deploy gate**, attended, `--unattended`, and `--conducted` alike. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" docs owed --root <run-root>`.
+
+- **`none`** → continue to **The deploy gate**.
+- **A printed reason, or a refusal of the call** → refuse: merge nothing, push nothing, and run `step block`, so carried consent stands and the doc pass starts ship again. Name each reason or the refusal, and print `/superdev:document <scope>`. No answer merges past it.
 
 **The deploy gate.** Applies to an open pull request, before anything merges. Read the deployment document from the scope branch's tip (`git -C <run-root>/scopetree show <branch>:docs/agents/deployment.md`) and the anchor's `**Deploy:**` line per `docs/agents/issue-tracker.md`. On a shared anchor read only this repository's `**Deploy (<component>):**` line, and report a missing own line as a gap to fix on the anchor, merging nothing. §4 runs this gate again at the merged tip whenever its merge moves the tip.
 

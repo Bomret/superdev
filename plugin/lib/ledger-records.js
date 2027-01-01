@@ -3,7 +3,7 @@
 // ledger-records.js: the verbs that record one fact on a ledger header or bullet line, `degraded`, `unresolved`, `deferred`, `related`, `minors`, `docs`, `pr`, and `deploy`.
 
 const { fail } = require('./refusal.js');
-const { printable } = require('./printable.js');
+const { printable, readBack } = require('./printable.js');
 const { underRunLock } = require('./run-digest.js');
 const { localPathScrubber } = require('./local-paths.js');
 const { checkSliceId, ledgerPath, readLines, writeLines, headerRe, getHeader, insertHeader, readBullets, tableRowIndexes, splitRow } = require('./ledger.js');
@@ -229,7 +229,7 @@ function verbDocs(root, sub, value) {
     writeLines(root, lines);
     return true;
   }
-  if (sub !== 'set') fail(`unknown docs subcommand "${sub}" — use set|clear`);
+  if (sub !== 'set') fail(`unknown docs subcommand "${sub}" — use set|clear|owe|owed|settle`);
   if (!value) fail('docs set needs a value');
   // `Docs` is a TOKEN_HEADERS entry: `get docs` reads back only the first whitespace-delimited
   // token, so a value with internal whitespace would write something `get docs` can never round-trip.
@@ -242,6 +242,22 @@ function verbDocs(root, sub, value) {
   writeLines(root, insertHeader(lines, 'Docs', value));
   return true;
 }
+
+// `**Docs owed:**` carries the owed doc pass (ADR 0370, INV-0050): one bullet per reason the scope review gave for a doc pass the
+// run still needs. `owe` adds the reason on stdin, and `settle` removes them all once a doc pass completed. `docs clear` leaves
+// them, because the `**Docs:**` record states what a pass covered and this line states what none has covered yet.
+function verbDocsOwe(root, reason) {
+  const text = reason.replace(/\r?\n$/, '');
+  addBullet(root, 'Docs owed', 'docs owe', text.trim() && text, { noun: 'reason on stdin', dedupe: true });
+}
+
+// Prints each owed reason, or `none`. Writes nothing. An unreadable ledger is refused and never reads as `none`.
+function verbDocsOwed(root) {
+  const owed = readBullets(readLines(root), 'Docs owed');
+  console.log(owed.length ? owed.map(readBack).join('\n') : 'none');
+}
+
+const verbDocsSettle = (root) => clearBullets(root, 'Docs owed');
 
 // pr set: `**PR:**` records the pull request number `/superdev:submit-pr` opened or took over, the moment it knows
 // it, so `/superdev:ship` reads it back instead of a code-host lookup by head branch — a reused branch
@@ -360,5 +376,6 @@ module.exports = {
   BULLET_STDIN_SUBS, DENIAL_PREFIX, RESET_PREFIX, denialCount, withDate, insertBullet,
   resolveBulletText, verbDeployGet, readDeployRecord, checkDocsValue, checkPrValue, checkDeployValue,
   verbDegraded: underRunLock(verbDegraded), verbUnresolved: underRunLock(verbUnresolved), verbDeferred: underRunLock(verbDeferred),
-  verbRelated: underRunLock(verbRelated), verbMinors: underRunLock(verbMinors), verbDocs: underRunLock(verbDocs), verbPr: underRunLock(verbPr), verbDeploySet: underRunLock(verbDeploySet),
+  verbRelated: underRunLock(verbRelated), verbMinors: underRunLock(verbMinors), verbDocs: underRunLock(verbDocs),
+  verbDocsOwe: underRunLock(verbDocsOwe), verbDocsOwed, verbDocsSettle: underRunLock(verbDocsSettle), verbPr: underRunLock(verbPr), verbDeploySet: underRunLock(verbDeploySet),
 };

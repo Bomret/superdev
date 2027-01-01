@@ -241,13 +241,14 @@ Test run: [pass | fail | not run | denied — degraded pass]
 Ready to merge? [Yes | No | With fixes]
 Reasoning: [1–2 sentences]
 Size: [small | not small — <the failed condition>; only where `### The size answer` applies]
+Documents: [none | <document and place> — <what is wrong there> | cannot tell — <why>; one `Documents:` line per document; only where `### The documents answer` applies]
 [each size note on a child of yours, per `dispatch-sizing.md`'s `## The note`; omit when there is none]
 Unread: [none | <path>, <path>, … — the last line; `Unread (<base>..<head>): …` on a scope dispatch]
 ```
 
 - Acknowledge what is done well. Give a clear verdict.
 - `Test run: fail` makes the verdict `Ready to merge? No`, a failing file run included. A red suite is disqualifying on its own, and the axes never outvote it.
-- A `doc pass` verdict weighs nothing against `Ready to merge?`, because the doc pass still runs before the pull request.
+- A `doc pass` verdict weighs nothing against `Ready to merge?`, because the doc pass that follows settles the line.
 - `### Observations` carries no grade and weighs nothing against `Ready to merge?`.
 - `### Cuts` carries no grade and weighs nothing against `Ready to merge?`. The controller warrants or declines each cut.
 - `### Ceiling` carries no grade, because the Issues format has a *what's wrong* field and a ceiling note has none.
@@ -302,6 +303,17 @@ Applies to a scope dispatch that says you are the change's only reader, and to n
 Answer on the `Size:` line whether the change is small: it meets all four conditions of `${CLAUDE_PLUGIN_ROOT}/references/inline-offramp.md`'s `## 1. The criterion`, read against the real diff. Write `not small` with the failed condition as soon as one fails. Finish your review whole with either answer.
 
 - A change a base merge brought in counts toward no condition. The merge's own conflict resolution counts.
+
+### The documents answer
+
+Applies to a scope dispatch, and to each message that continues you, that asks which documents your subject made wrong.
+
+Name every document your subject made wrong, one `Documents:` line each with its place, or write `Documents: none`. A document is any text the doc pass owns: the repository's docs, a code comment, and a knowledge-base page. Search for it through your subject's **Reach**, the test files of the subject included.
+
+- **With listed files** the subject of this answer is the whole range where the dispatch says so. Read the other files' diff for it.
+- **A knowledge-base page outside the repository** → name it where the subject changes what its outline entry in `docs/agents/knowledge-base.md` says the page covers.
+- **Cannot tell** → write `Documents: cannot tell — <why>` in place of a guess.
+- The answer weighs nothing against `Ready to merge?`. A wrong document that is also a finding stands in both places.
 
 ### Slices and plan
 

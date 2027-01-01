@@ -168,7 +168,7 @@ function takeRoot(args) {
 }
 
 // The run root a verb writes to, or null for a verb that only reads (`get`, `state`, `publish`, `trace`, `status`,
-// `base resolve`, `deploy get`, `reviewed check`, `findings list`, `covered check`, `docs fresh`, `revise writes`, `revise check`) or writes no file the digest seals (`discard`, `push`, `handover`, `fetch-run`, `slice-branches`, `wip`). `follow` checks its root itself, right before `--apply` writes. `init` and `open` find their
+// `base resolve`, `deploy get`, `reviewed check`, `findings list`, `covered check`, `docs fresh`, `docs owed`, `revise writes`, `revise check`) or writes no file the digest seals (`discard`, `push`, `handover`, `fetch-run`, `slice-branches`, `wip`). `follow` checks its root itself, right before `--apply` writes. `init` and `open` find their
 // root themselves: `init` checks it in `lib/ledger-lifecycle.js`'s `verbInit`, and `open` in `lib/plan-open.js`'s `verbOpen`, once for every path it takes; `test` checks it in its own verb.
 // Every other verb of this CLI that writes to a run names its root with `--root`, and is checked here, once.
 function writtenRoot(verb, args) {
@@ -176,7 +176,7 @@ function writtenRoot(verb, args) {
   if (at < 0) return null;
   const rest = args.filter((_, i) => i !== at && i !== at + 1);
   const writes = ['stage', 'step', 'slice', 'degraded', 'unresolved', 'deferred', 'related', 'minors', 'pr', 'adopt', 'dod-merge', 'dod-line', 'interfaces'].includes(verb)
-    || (verb === 'docs' && rest[0] !== 'fresh')
+    || (verb === 'docs' && !['fresh', 'owed'].includes(rest[0]))
     || ((verb === 'deploy' || verb === 'base') && rest[0] === 'set')
     || (verb === 'consent' && ['pending', 'quote', 'withdraw'].includes(rest[0]))
     || (verb === 'check' && rest[0] === 'after')
@@ -306,6 +306,15 @@ function run(argv, cwd, stdinJson) {
       if (args[0] === 'restart') {
         if (args.length > 1) fail(`docs restart: unrecognized argument "${args[1]}"`);
         libDocsRestart().verbDocsRestart(root);
+        break;
+      }
+      // The owed doc pass (ADR 0370, INV-0050): `owe` takes its reason from stdin, and `owed` writes nothing.
+      if (['owe', 'owed', 'settle'].includes(args[0])) {
+        if (args.length > 1) fail(`docs ${args[0]}: unrecognized argument "${args[1]}"`);
+        const records = libLedgerRecords();
+        if (args[0] === 'owe') records.verbDocsOwe(root, stdinJson);
+        else if (args[0] === 'owed') records.verbDocsOwed(root);
+        else records.verbDocsSettle(root);
         break;
       }
       libLedgerRecords().verbDocs(root, args[0], args[1]);
@@ -807,7 +816,7 @@ function main() {
   const ciWait = argv[0] === 'ci' && argv.includes('--wait');
   // `dod-line --root` reads the run's dod.md, never stdin.
   const dodLineRoot = argv[0] === 'dod-line' && argv.includes('--root');
-  const needsStdin = (STDIN_VERBS.includes(argv[0]) && !ciWait && !dodLineRoot) || isBulletStdinInvocation(argv) || isConductStdinInvocation(argv) || argv[0] === 'gate' || (argv[0] === 'revise' && !(helpTarget(argv)[1] === 'replace' && argv.includes('--snapshot-less')) && ['replace', 'plan', 'published', 'check', 'apply'].includes(helpTarget(argv)[1])) || (argv[0] === 'wip' && helpTarget(argv)[1] === 'commit') || (argv[0] === 'suite' && helpTarget(argv)[1] === 'waive') || (argv[0] === 'findings' && helpTarget(argv)[1] === 'add') || (argv[0] === 'consent' && argv[1] === 'record');
+  const needsStdin = (STDIN_VERBS.includes(argv[0]) && !ciWait && !dodLineRoot) || isBulletStdinInvocation(argv) || isConductStdinInvocation(argv) || argv[0] === 'gate' || (argv[0] === 'revise' && !(helpTarget(argv)[1] === 'replace' && argv.includes('--snapshot-less')) && ['replace', 'plan', 'published', 'check', 'apply'].includes(helpTarget(argv)[1])) || (argv[0] === 'wip' && helpTarget(argv)[1] === 'commit') || (argv[0] === 'suite' && helpTarget(argv)[1] === 'waive') || (argv[0] === 'findings' && helpTarget(argv)[1] === 'add') || (argv[0] === 'docs' && helpTarget(argv)[1] === 'owe') || (argv[0] === 'consent' && argv[1] === 'record');
   // A refusal prints its message and exits nonzero; any other error is a bug and propagates. The message may quote store,
   // ledger, host, or caller text, so it prints through `printableLines` (INV-0216).
   const settle = (e) => {

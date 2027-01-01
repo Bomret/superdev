@@ -59,25 +59,31 @@ The skill's entry takes the flags out of `$ARGUMENTS` and refuses the two postur
 - a stage write
 - `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step block --root <run-root>`
 
-**The skip.** Applies to a test-only scope, after `.gitignore` below. List the changed paths with `git diff --name-only <range-base>..<branch>` in the scope checkout. Make no writer dispatch, no reader dispatch, and no staged page. Say in one line that the doc pass was skipped because the scope changes only test paths. Skip §4, and take §5's report as **The skipped pass** states. Then run §8's stage write, which records the stage and clears the step as every pass does. Every other live run, an empty range and a run with a `docs`-tagged line included, goes on to **The fresh inline pass**.
+**The owed doc pass.** Applies to every live run, after `.gitignore` below and before **The skip**. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" docs owed --root <run-root>`. The scope review records there why the run still needs a doc pass.
 
-**The fresh inline pass.** Applies to every live run that is no test-only scope, after `.gitignore` below. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" docs fresh --root <run-root> --branch <branch> --base <base-ref>`, `<base-ref>` exactly as §8's **The covered advance** defines it, and `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-open --root <run-root> --tag docs`.
+- **`none`** → the run owes no doc pass: go on to **The skip**.
+- **A printed reason, or a refusal of the call** → the run owes one: make the writer dispatch below, whatever the changed paths and `docs fresh` say. Say in one line that an owed doc pass sent it there.
+
+**The skip.** Applies to a test-only scope that owes no doc pass, after `.gitignore` below. List the changed paths with `git diff --name-only <range-base>..<branch>` in the scope checkout. Make no writer dispatch, no reader dispatch, and no staged page. Say in one line that the doc pass was skipped because the scope changes only test paths. Skip §4, and take §5's report as **The skipped pass** states. Then run §8's stage write, which records the stage and clears the step as every pass does. Every other live run, an empty range and a run with a `docs`-tagged line included, goes on to **The fresh inline pass**.
+
+**The fresh inline pass.** Applies to every live run that is no test-only scope and owes no doc pass, after `.gitignore` below. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" docs fresh --root <run-root> --branch <branch> --base <base-ref>`, `<base-ref>` exactly as §8's **The covered advance** defines it, and `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-open --root <run-root> --tag docs`.
 
 - **The first prints `fresh` and the second exits 0 with no open line** → the **fresh path**: make no writer dispatch. Keep the lines after `fresh`, the judged-current list, for §4 and §5. Say in one line that the doc-writer was skipped because the inline doc pass still covers the scope tip.
 - **Any `stale` verdict, a refused `docs fresh`, a refused `dod-open`, or an open `docs` line** → make the writer dispatch below, the open lines as its targets. Say in one line which of these sent it there.
 
-**The writer dispatch.** Applies to an ad-hoc start and to every live run that is no test-only scope and not on the fresh path. Make a writer dispatch. Name `${CLAUDE_PLUGIN_ROOT}/references/doc-pass.md` in it as the pass the writer performs, and describe the pass in no words of your own.
+**The writer dispatch.** Applies to an ad-hoc start, to a live run that owes a doc pass, and to every other live run that is no test-only scope and not on the fresh path. Make a writer dispatch. Name `${CLAUDE_PLUGIN_ROOT}/references/doc-pass.md` in it as the pass the writer performs, and describe the pass in no words of your own.
 
 - the range: the git range, the area, or "full"; for a range, a reminder to start from `git diff --stat` and `git log` over it
 - the two config file paths
 - the staging path
 - on a live run, every open `docs` line, verbatim, as targets the pass must make true
 - on a live run whose `<run-root>/doc-notes.md` exists, its absolute path, as places the pass must check (`${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Doc notes`)
+- on a live run that owes a doc pass, each reason `docs owed` printed, verbatim as quoted data, as a place the pass must check
 - on a live run, the scope checkout as its working directory
 - on a live run, the change type, the prefix of the ledger's `**Branch:**` line, and the scope anchor's store reference, for its commit messages (`${CLAUDE_PLUGIN_ROOT}/references/commit-messages.md`)
 - where the KB config carries `- **Hierarchy:** links`, that it stages each page's parent link as `references/doc-pass.md`'s knowledge-base pass states
 
-The writer commits its doc changes on the current branch, each message per `commit-messages.md`. A refused commit is reported with git's own output in §5's report. A denied writer's inline reconcile takes the same targets and doc notes and commits the same way.
+The writer commits its doc changes on the current branch, each message per `commit-messages.md`. A refused commit is reported with git's own output in §5's report. A denied writer's inline reconcile takes the same targets, doc notes, and owed reasons and commits the same way.
 
 **The knowledge-base pass.** Applies to a remote KB backend. The writer stages every page, and nothing in this command writes to the backend. `/superdev:publish-kb` sends the staged pages later.
 
@@ -117,7 +123,7 @@ The writer commits its doc changes on the current branch, each message per `comm
 
 ## 5. Report
 
-**The skipped pass.** Applies to a test-only scope. The report is §3's one line, each line of `<run-root>/doc-notes.md` as a place left open where that file exists, and `Unread: not run — the scope changes only test paths`. Relay nothing else.
+**The skipped pass.** Applies to a test-only scope that owed no doc pass. The report is §3's one line, each line of `<run-root>/doc-notes.md` as a place left open where that file exists, and `Unread: not run — the scope changes only test paths`. Relay nothing else.
 
 **The Unread line.** Applies to every report that relays the reader: §5's relay, the unchained audit's report, and the `audit --chained` return. End it with the reader's `Unread:` line (`${CLAUDE_PLUGIN_ROOT}/agents/doc-reader.md`'s `### The Unread line`), whatever the finding list holds, an empty list included.
 
@@ -129,7 +135,7 @@ The writer commits its doc changes on the current branch, each message per `comm
 
 - the `AGENTS.md` files and docs updated, and the stale text removed
 - the corrections the range did not cause, in a list of their own
-- each doc note's outcome, where the dispatch handed the notes
+- the outcome of each doc note and of each owed reason the dispatch handed
 - each prescriptive text the code contradicts, naming `/superdev:plan`, and each comment that is right where the code is wrong
 - the KB pages written to `docs/kb/` or **staged**, and under which action, or that the KB pass was none or skipped
 - every outline entry the writer added to the KB config, with its reason
@@ -213,6 +219,8 @@ An `accepted:` `docs` line stays exactly as it stands.
 | anything else, or no line | write `documented-unreviewed`, then run `step clear` |
 
 A pass in which the writer changed nothing still counts. Each branch above ends in its closer.
+
+**The owed reasons' end.** Applies to every row of the stage write's table, after **The covered advance** and right before that row's stage write or closer. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" docs settle --root <run-root>`, because a doc pass has run. Every other exit leaves the reasons standing: an open `docs` line, an untick, and a standing entry or related defect.
 
 **The covered advance.** Applies to the stage write's third branch at the rows that write `documented` or `documented-unreviewed`, and at the `submitted` and `documented` rows that leave the line, before that row's stage write or `step clear`. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" covered advance --start <doc-start> --branch <branch> --base <base-ref> --root <run-root>`. `<base-ref>` is `refs/remotes/<remote>/<base>`, or the local `refs/heads/<base>` where `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` prints `absent`, `<base>` being the value `config base` prints, `absent` reading as `main`.
 
