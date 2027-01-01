@@ -130,7 +130,7 @@ It reads `Unread: none` only when every part does.
 **The round.** Applies without `--chained`.
 
 - **A dead or ignored test** → a fact. It reaches the intent with no question asked.
-- **Every other finding** → one question per audit that has judgments, per `question-form.md`, each taking several, one, or no picks: cost findings ranked highest cost first, gap findings ranked by risk. Each question offers the highest-ranked findings it can hold and says in its text that a picked finding means the operator disagrees. On a card, both questions go in one call, each multi-select. No judgments in either audit → ask nothing.
+- **Every other finding** → one question per audit that has judgments, per `question-form.md`, each taking several, one, or no picks: cost findings ranked highest cost first, gap findings ranked by risk. Each question offers the highest-ranked findings it can hold and says in its text that a picked finding means the operator disagrees. On a card, both questions go in one call, each multi-select, and a question with one finding follows `question-form.md`'s **A lone pick**. No judgments in either audit → ask nothing.
 - **A picked cost finding** → ask on its own what the test is there for. The operator names what it proves that nothing else does → drop it. Otherwise it survives, labelled `disputed`, carrying what they said.
 - **A picked gap finding** → ask on its own where the case is covered, or why it needs no test. The operator names either → drop it. Otherwise it survives, labelled `disputed`, carrying what they said.
 - **Findings past either question's capacity** → they reach the intent labelled `unconfirmed`.
