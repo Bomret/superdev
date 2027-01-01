@@ -70,7 +70,7 @@ function anchorBody(raw, verb, component) {
   if (component !== undefined && !component.trim()) fail(`${verb}: --component needs a component name`);
   const doc = adfOrMarkdown(raw, verb);
   if (!doc) {
-    if (component !== undefined) fail(`${verb}: --component names a section of an ADF document, and the body on stdin is Markdown`);
+    if (component !== undefined) fail(`${verb}: --component names a section of an ADF document, and the body is Markdown`);
     return { markdown: true, present: hasRunState(raw), others: [], payload: () => extractRunState(raw), publish: (text) => merge(raw, markdownSection(text)) };
   }
   const section = runStateSection(doc, component, isMarker);

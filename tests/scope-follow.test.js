@@ -1687,7 +1687,7 @@ test('Each verb that reads the published state refuses JSON that is no ADF docum
       assert.ok(status !== 0 && out === '' && /no ADF document/.test(err), `${name} ${body}: ${status} ${out}${err}`);
     }
     const [status, out, err] = read(call(publish(f.b), WEB));
-    assert.ok(status !== 0 && out === '' && /--component names a section of an ADF document/.test(err), `${name}: ${status} ${out}${err}`);
+    assert.ok(status !== 0 && out === '' && /--component names a section of an ADF document, and the body is Markdown/.test(err), `${name}: ${status} ${out}${err}`);
   }
   for (const write of [syncOn, tickOn]) assert.match(write(f.a, '{"errorMessages":["gone"]}').stderr, /no ADF document/);
 });
