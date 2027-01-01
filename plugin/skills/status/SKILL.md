@@ -180,7 +180,7 @@ Applies to every triage record and untriaged item. Read every open anchor's Abso
 
 ## Claims
 
-Applies once the listings answered. Read the claim of each open anchor, each triage record no open anchor's Absorbs line names, each open intent record, and each untriaged item the table shows, per `${CLAUDE_PLUGIN_ROOT}/references/assignee.md`'s `## Claim`, resolving the operator once per survey and reading the assignees through the store document's **Read an issue's assignees** call.
+Applies once the listings answered. Read the claim of each open anchor, each triage record no open anchor's Absorbs line names, each open intent record, and each untriaged item, per `${CLAUDE_PLUGIN_ROOT}/references/assignee.md`'s `## Claim`, resolving the operator once per survey and reading the assignees through the store document's **Read an issue's assignees** call.
 
 - **An anchor, a triage record, or an intent record claimed by someone else** → its row is `claimed`, naming its assignees, unless an earlier bucket fits it first.
 - **An untriaged item claimed by someone else** → it stays `untriaged`.
@@ -223,7 +223,7 @@ Applies to the report after the ledger report. Print one line naming the local t
 - **Every item.** Every item `## Buckets` names appears as a row.
 - **One row per scope.** A scope with a run root is one row carrying its stage, and its slice detail stays in the ledger report.
 - **Running without anchor.** A `running` row with no anchor shows its scope name in the store-reference column, and a pre-run holder with no matched record and no live run lock line for its session shows its session id there.
-- **Untriaged cap.** Print at most 5 `untriaged` rows, oldest first, each with its age; age shows on no other bucket. Above 5, a line above the table names the total and how many show, for example `14 untriaged items, showing the 5 oldest.`
+- **Untriaged rows.** Print every `untriaged` row, oldest first, each with its age; age shows on no other bucket.
 - **Order.** Sort by the bucket table's order, then by store reference, except `untriaged` by age. Print only buckets with rows.
 
 ## Recommend one move
@@ -237,4 +237,4 @@ Rank the eligible rows by these rules:
 - **Stranded.** A stranded run root is the most expensive item in the backlog. It ranks right after `blocked`.
 - **One command away.** Every `awaiting …` row, `merge unrecorded`, and `needs repair` come next after `stranded` and before `in flight`, in the table's order.
 - **Last.** An `untriaged` item ranks last.
-- **Never the move.** A `running`, `elsewhere`, `claimed`, or `absorbed` row, and an `untriaged` row claimed by someone else, is never the move. When every other row is one of these, the line names why no move is recommended, such as every remaining anchor being claimed by someone else. Where the **Untriaged cap** also leaves items out, that line says that further untriaged items are not shown.
+- **Never the move.** A `running`, `elsewhere`, `claimed`, or `absorbed` row, and an `untriaged` row claimed by someone else, is never the move. When every other row is one of these, the line names why no move is recommended, such as every remaining anchor being claimed by someone else.
