@@ -68,6 +68,13 @@ again, and its state lives in the `sections` atom like a card's. The other
 cards draw one row per item, the label on the left and its value on the right. A Design sketches row has a label
 and no value.
 
+A Design sketches row's name is a Markdown link like a scope row's, and a press on it opens the sketch's page in the
+system's default app for the file. `opener` in `hooks/register.tsx` holds the command for macOS, Linux, and Windows.
+The pane runs no command on WSL, on an unknown system, in a hosted session, in a session on another machine, or from the
+mobile surface. In each of these cases, and when the command fails, a toast shows the page's path. On Linux
+the command reports only a missing `xdg-open`, because `xdg-open` runs in the background. A plain SSH session is
+not detected, so the command runs on the remote host. The press writes no file.
+
 The Pending KB pages card groups its rows by scope. Each group opens with one dim line that holds the scope's name.
 A name that is too long is cut at its end. The rows of the group sit indented below that line. A row's label is the
 page title, and the row's value is the staged action, drawn only when that is not `upsert`.

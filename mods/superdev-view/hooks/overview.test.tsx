@@ -101,7 +101,7 @@ test('a design sketch row has nothing on its right, and a DoD draft row has its 
   await first.unmount()
   for (const surface of SURFACES) {
     const ui = await $.ui.mount({ plugin: 'superdev-view', surface, ...PANE })
-    expect((await ui.find({ key: 'design-sk' }))?.text).toBe('sk')
+    expect((await ui.find({ key: 'design-sk' }))?.text).toBe('[sk](https://superdev.invalid/design/sk)')
     expect(await ui.find({ key: 'design-sk-value' })).toBeUndefined()
     expect([(await ui.find({ key: 'draft-x' }))?.text, (await ui.find({ key: 'draft-x-value' }))?.text]).toEqual(['x', '2 criteria'])
     await ui.unmount()

@@ -25,6 +25,8 @@ const tally = (all: { status: string }[]) => {
 // The address a scope row's link carries: never opened, only matched by the pane's own press handler. The slug charset
 // needs no escaping in a Markdown link.
 const scopeHref = (name: string) => `https://superdev.invalid/scope/${name}`
+// A design sketch row's link address, never opened either: a press runs `openPage`.
+const designHref = (name: string) => `https://superdev.invalid/design/${name}`
 // How many closed scopes the Scopes card shows before its fold.
 const CLOSED_SHOWN = 5
 const share = (n: number, total: number) => (total === 0 ? 0 : Math.round((n / total) * 100))
@@ -137,6 +139,27 @@ async function store($: EngineInterface, next: Snapshot): Promise<void> {
   if (JSON.stringify(await read($, snapshot)) !== JSON.stringify(next)) await update($, snapshot, () => next)
 }
 
+// The command that opens `page` in its default app, null on a system the pane opens nothing on. `xdg-open` can run as
+// long as the browser it starts, so it goes to the background and only its absence reads as a failure. PowerShell reads
+// the page from the environment, so no character of the path is parsed as code.
+function opener(platform: string | undefined, page: string): { argv: string[]; env?: Record<string, string> } | null {
+  switch (platform) {
+    case 'macos': return { argv: ['open', page] }
+    case 'linux': return { argv: ['sh', '-c', 'command -v xdg-open >/dev/null || exit 1; xdg-open "$1" >/dev/null 2>&1 &', 'sh', page] }
+    case 'windows': return { argv: ['powershell.exe', '-NoProfile', '-Command', 'Start-Process -FilePath $env:SKETCH_PAGE'], env: { SKETCH_PAGE: page.replaceAll('/', '\\') } }
+    default: return null
+  }
+}
+// Opens a design sketch's page on the operator's machine. Where the command would run on another machine, where there is
+// none, and where it fails, a toast shows the page's path instead.
+async function openPage($: EngineInterface, page: string, surface: string): Promise<void> {
+  const info = await $.session.info()
+  const isElsewhere = info.isHosted || info.isWorkspaceRemote || surface === 'mobile'
+  const command = isElsewhere ? null : opener(info.platform, page)
+  const r = command && (await $.process.run(command.argv, { env: command.env }).catch(() => null))
+  if (r?.exitCode !== 0) $.ui.toast(`Design sketch: ${page}`)
+}
+
 // One git call in `cwd`, undefined when it cannot start.
 const git = ($: EngineInterface, args: string[], cwd: string) => $.process.run(['git', ...args], { cwd }).catch(() => undefined)
 // One git call's trimmed output in `cwd`, or null when it fails.
@@ -190,10 +213,10 @@ async function sessionCheckout($: EngineInterface, cwd: string, main: string): P
   return (await $.fs.exists(dir).catch(() => false)) ? dir : null
 }
 
-// One `.superdev` folder's Design sketches (null with no `design/` folder) and DoD drafts, from its top-level entries.
-async function sketchesAndDrafts($: EngineInterface, root: string, top: Map<string, string>): Promise<{ designs: string[] | null; drafts: Draft[] }> {
+// One `.superdev` folder's Design sketches, each name with its page's path (null with no `design/` folder), and DoD drafts, from its top-level entries.
+async function sketchesAndDrafts($: EngineInterface, root: string, top: Map<string, string>): Promise<{ designs: Record<string, string> | null; drafts: Draft[] }> {
   const designs = top.get('design') === 'dir'
-    ? (await $.fs.list(`${root}/design`).catch(() => [])).filter(f => f.kind === 'file' && f.name.endsWith('.html')).map(f => f.name.replace(/\.html$/, ''))
+    ? Object.fromEntries((await $.fs.list(`${root}/design`).catch(() => [])).filter(f => f.kind === 'file' && f.name.endsWith('.html')).map(f => [f.name.replace(/\.html$/, ''), `${root}/design/${f.name}`]))
     : null
   const drafts: Draft[] = await Promise.all(
     [...top].filter(([n, k]) => k === 'file' && /^dod-draft-.+\.md$/.test(n)).map(async ([n]) => ({
@@ -251,9 +274,9 @@ async function scanOnce($: EngineInterface): Promise<void> {
   // A linked worktree's own drafts and sketches join the main tree's, its copy winning a slug both hold.
   const checkout = await sessionCheckout($, cwd, main)
   const theirs = checkout === null ? null : await $.fs.list(checkout).then(l => sketchesAndDrafts($, checkout, new Map(l.map(t => [t.name, t.kind])))).catch(() => null)
-  const designs = theirs?.designs ? [...new Set([...(own.designs ?? []), ...theirs.designs])] : own.designs
+  const pages = theirs?.designs ? { ...own.designs, ...theirs.designs } : own.designs
   const drafts = theirs ? [...new Map([...own.drafts, ...theirs.drafts].map(x => [x.slug, x])).values()] : own.drafts
-  await store($, { root, assignees, intents, scopes, kbPending, designs, drafts })
+  await store($, { root, assignees, intents, scopes, kbPending, designs: pages && Object.keys(pages), designPages: pages ?? undefined, drafts })
 }
 
 // At most one scan runs at a time. A request while one runs queues one follow-up, which starts once the running scan
@@ -416,6 +439,10 @@ export const register: Register = on => {
     const intents = snap.intents ?? []
     const kb = snap.kbPending ?? []
     const designs = snap.designs ?? []
+    const openDesign = async (name: string) => {
+      const page = snap.designPages?.[name]
+      if (page !== undefined) await openPage($, page, e.surface)
+    }
 
     return (
       <Box flexDirection="column" gap={1}>
@@ -519,7 +546,12 @@ export const register: Register = on => {
             </Box>
           </Box>
         )))}
-        {designs.length > 0 && section('design', 'Design sketches', String(designs.length), false, () => designs.map(d => item(`design-${d}`, d)))}
+        {designs.length > 0 && section('design', 'Design sketches', String(designs.length), false, () => designs.map(d => (
+          // The name is a link like a scope row's, and a press opens the page.
+          <Box key={`design-${d}-row`} flexShrink={1} minWidth={0}>
+            <Markdown key={`design-${d}`} text={`[${d}](${designHref(d)})`} onLinkPress={() => openDesign(d)} />
+          </Box>
+        )))}
         {snap.drafts.length > 0 && section('drafts', 'DoD drafts', String(snap.drafts.length), false, () => snap.drafts.map(d => item(`draft-${d.slug}`, d.slug, `${d.dod.total} criteria`)))}
       </Box>
     )
