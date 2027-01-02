@@ -5,6 +5,9 @@
 **Amended by:** [ADR 0243](0243-the-tier-counts-behavior-slices-and-the-controller-builds-tiny-slices.md), under which
 the tier counts only `behavior` rows and a `full` run with a `docs` or `mechanical` row counts as authored.
 
+**Amended by:** [ADR 0375](0375-the-orchestrator-judges-the-tier-and-the-ledger-records-it.md), under which the
+tier is recorded and a `full` run that holds a slice built at `lite` counts as authored.
+
 ## Context
 
 `references/scope-mode.md`'s `## Degraded passes` blocks an unattended run whenever the permission

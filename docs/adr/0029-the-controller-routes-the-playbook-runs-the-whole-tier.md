@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0375](0375-the-orchestrator-judges-the-tier-and-the-ledger-records-it.md), under which run
+init runs before the tier is judged, and the playbook is read after it.
+
 ## Context
 
 `commands/implement.md` used to hold three things end to end: the run's opening (write the DoD, create

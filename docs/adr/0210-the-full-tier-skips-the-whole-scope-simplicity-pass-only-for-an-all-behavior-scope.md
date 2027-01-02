@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0375](0375-the-orchestrator-judges-the-tier-and-the-ledger-records-it.md), under which the
+skip also needs a run that holds no slice built at `lite`.
+
 **Amends:** [ADR 0037](0037-the-full-tier-skips-the-whole-scope-over-engineering-pass.md): the skip
 holds only where every slice had a per-slice pass.
 
