@@ -75,8 +75,8 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
   summary.
 - **`**Tier:** <lite|full> — <reason>`** — the run's execution tier, which `/superdev:implement` judged, or `unjudged —
   <reason>` in its place. Its rules are in **The tier record**.
-- **`**Built at lite:** <id>[, <id>]`** — the slices started or built at the `lite` tier. Its rules are in **The slices
-  built at lite**.
+- **`**Built at lite:** <id>[, <id>]`** — the slices started or built at the `lite` tier, or started before any
+  readable record. Its rules are in **The slices built at lite**.
 - **`**Degraded:**`** — the run's degrade record, per `scope-findings.md`'s `## Degraded passes`.
 - **`**Unresolved:**`** — the run's unresolved-defect record, per `scope-findings.md`'s `## Unresolved defects`.
 - **`**Deferred:**`** — the run's deferred-finding record, per `scope-findings.md`'s `## Deferred findings`.
@@ -193,7 +193,7 @@ run's tier**). `init` writes none, and one over a `planned` ledger drops a stand
   slice, so the local `full` stands.
 
 **The slices built at lite.** Applies to `**Built at lite:**`. It names every slice that was started or built while the
-record read `lite`, each once. A named slice stays named, also where the run finishes it at `full` or a plan revision edits
+record read `lite`, and each slice started before any readable record, each once. A named slice stays named, also where the run finishes it at `full` or a plan revision edits
 it, until a revision drops it. A ledger without the line names none.
 
 - `slice <id> in-progress`, and a `slice <id> merged` that moves the row there, add the slice while the record reads

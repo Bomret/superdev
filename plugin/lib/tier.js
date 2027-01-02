@@ -113,7 +113,8 @@ function unjudge(lines, dropped) {
 const startedSlices = (lines) => tableRowIndexes(lines).map((i) => splitRow(lines[i]))
   .filter((c) => c.length === 7 && c[5] !== 'todo' && !(c[5] === 'merged' && c[6] === '—')).map((c) => c[0]);
 
-// The ids on the `**Built at lite:**` line, the slices that were started or built while the record read `lite`.
+// The ids on the `**Built at lite:**` line, the slices that were started or built while the record read `lite`, or started before any
+// readable record.
 const builtAtLite = (lines) => (getHeader(lines, BUILT) || '').split(', ').filter(Boolean);
 
 // `lines` with `ids` on that line, each named once. Only a plan revision takes an id off (`unjudge`).
