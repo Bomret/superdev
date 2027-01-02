@@ -635,7 +635,7 @@ function verbGet(root, field) {
     console.log(tierField(readLines(root)));
     return;
   }
-  const names = { stage: 'Stage', branch: 'Branch', anchor: 'Anchor', docs: 'Docs', pr: 'PR', reviewed: 'Reviewed', covered: 'Covered', revision: 'Revision', revisions: 'Revisions', revised: 'Revised' };
+  const names = { stage: 'Stage', branch: 'Branch', anchor: 'Anchor', 'built-at-lite': 'Built at lite', docs: 'Docs', pr: 'PR', reviewed: 'Reviewed', covered: 'Covered', revision: 'Revision', revisions: 'Revisions', revised: 'Revised' };
   const name = names[field];
   if (!name) fail(`unknown field "${field}" — use ${GET_FIELDS.join('|')}`);
   const v = getHeader(readLines(root), name);
@@ -646,7 +646,7 @@ function verbGet(root, field) {
 // `verbGet` itself, so the two cannot drift. A slice row that does not carry the 7 columns is named under `malformed`
 // and every other row and field still prints. List fields stay arrays in `--json`, `failed` as the failed test files; the others are one string.
 // `GET_FIELDS` is the one field list: `get`'s refusal names it and `state` reads each member.
-const GET_FIELDS = ['stage', 'step', 'branch', 'anchor', 'tier', 'docs', 'pr', 'reviewed', 'covered', 'slices', 'unresolved', 'degraded', 'deferred', 'related', 'minors', 'denials', 'suite', 'failed', 'waived', 'revision', 'revisions', 'revised'];
+const GET_FIELDS = ['stage', 'step', 'branch', 'anchor', 'tier', 'built-at-lite', 'docs', 'pr', 'reviewed', 'covered', 'slices', 'unresolved', 'degraded', 'deferred', 'related', 'minors', 'denials', 'suite', 'failed', 'waived', 'revision', 'revisions', 'revised'];
 const STATE_LISTS = ['unresolved', 'degraded', 'deferred', 'related', 'minors', 'failed'];
 function verbState(root, json) {
   const read = (field) => {

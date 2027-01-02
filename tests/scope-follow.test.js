@@ -364,6 +364,17 @@ test('Following takes the published tier, and a published tier no writer wrote i
   assert.strictEqual(run(f.a, ['get', 'tier']), 'full — one slice rewrites the login\n');
 });
 
+test('Following takes the published list of slices built at lite, and a list with an id outside the slice table is unknown and changes nothing.', () => {
+  const f = fixture();
+  run(f.b, ['tier', 'set', 'full', '--reason', 'one slice rewrites the login']);
+  const body = land(f, { stage: ['merged'] });
+  const r = follow(f, body.replace('**Built at lite:** 01, 02', '**Built at lite:** 01, 99'), ['--apply']);
+  assert.match(r.lines[0], /^unknown the published state cannot be read: .*Built at lite/);
+  assert.strictEqual(run(f.a, ['get', 'built-at-lite']), 'absent\n');
+  assert.strictEqual(follow(f, body, ['--apply']).lines[0], 'followed merged');
+  assert.strictEqual(run(f.a, ['get', 'built-at-lite']), '01, 02\n');
+});
+
 test('Following overwrites no ledger kept earlier.', () => {
   const f = fixture();
   const old = ledger(f);

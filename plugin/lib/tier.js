@@ -1,17 +1,18 @@
 'use strict';
 
-// tier.js: the run's recorded execution tier, which `tier set` writes to the ledger's `**Tier:**` line and every reader takes from there, and the simplicity skip (INV-0055, INV-0056).
+// tier.js: the run's recorded execution tier, which `tier set` writes to the ledger's `**Tier:**` line and every reader takes from there, the slices built at lite on its `**Built at lite:**` line, and the simplicity skip (INV-0055, INV-0056).
 
 const { fail } = require('./refusal.js');
 const { printable, visible } = require('./printable.js');
 const { takeOption } = require('./options.js');
 const { underRunLock } = require('./run-digest.js');
 const { localPathScrubber } = require('./local-paths.js');
-const { readLines, writeLines, insertHeader, tableRowIndexes, splitRow } = require('./ledger.js');
+const { readLines, writeLines, getHeader, setHeader, insertHeader, tableRowIndexes, splitRow } = require('./ledger.js');
 
 const TIERS = ['lite', 'full'];
 const TYPES = ['behavior', 'mechanical', 'docs'];
 const LABEL = '**Tier:**';
+const BUILT = 'Built at lite';
 const RECORD_RE = /^(lite|full) — (\S.*)$/;
 
 // A record whose value opens with the word `full`, however damaged the rest is.
@@ -47,26 +48,28 @@ function rowFault(rows) {
   return odd ? `slice ${visible(odd.cells[0])} has type "${printable(odd.cells[3])}", outside behavior, mechanical, docs` : '';
 }
 
-// The tier of the run at `root`: `{ tier: 'full'|'lite', reason, allBehavior }`, or `{ tier: 'unknown', reason }`. A fault of the record comes
+// The tier of the run at `root`: `{ tier: 'full'|'lite', reason, reviewedPerSlice }`, or `{ tier: 'unknown', reason }`. `reviewedPerSlice` holds
+// for a `full` run whose every row, whatever its status, is `behavior` and that names no slice built at lite. A fault of the record comes
 // before one of the rows, so a reason that names a slice row leaves the record readable. Reads the ledger only.
 function tierOf(root) {
   const lines = readLines(root);
   const record = tierRecord(lines);
   const rows = tableRowIndexes(lines).map((i) => ({ raw: lines[i].trim(), cells: splitRow(lines[i]) }));
   const fault = record.fault || rowFault(rows);
-  return fault ? { tier: 'unknown', reason: fault } : { ...record, allBehavior: rows.every((r) => r.cells[3] === 'behavior') };
+  if (fault) return { tier: 'unknown', reason: fault };
+  return { ...record, reviewedPerSlice: record.tier === 'full' && !builtAtLite(lines).length && rows.every((r) => r.cells[3] === 'behavior') };
 }
 
 // `tier --root <run-root>` prints `tier: full|lite|unknown`, `simplicity: skip|dispatch`, and `reason:`, the recorded reason or, for
-// `unknown`, the fault. The simplicity reviewer is skipped only for a `full` run whose every row, whatever its status, is `behavior`.
+// `unknown`, the fault. The simplicity reviewer is skipped only for a run that is `reviewedPerSlice`.
 function verbTier(root, args) {
   if (args.length) fail(`tier: unrecognized argument "${args[0]}"`);
   const t = tierOf(root);
-  console.log([`tier: ${t.tier}`, `simplicity: ${t.tier === 'full' && t.allBehavior ? 'skip' : 'dispatch'}`, `reason: ${printable(t.reason)}`].join('\n'));
+  console.log([`tier: ${t.tier}`, `simplicity: ${t.reviewedPerSlice ? 'skip' : 'dispatch'}`, `reason: ${printable(t.reason)}`].join('\n'));
 }
 
 // `tier set <lite|full> --reason <text> --root <run-root>` records the tier on one line, in place of every record that stands. It refuses
-// `lite` where one of those reads `full`. The reason is stored with the local-path placeholders (INV-0276), because the snapshot publishes it.
+// `lite` where one of those reads `full`. Where no readable record stood, nothing tells how the slices past `todo` were built, so it names them as built at lite. The reason is stored with the local-path placeholders (INV-0276), because the snapshot publishes it.
 function verbTierSet(root, args) {
   const reason = takeOption(args, '--reason', 'tier set: ');
   const [value, extra] = args;
@@ -79,13 +82,34 @@ function verbTierSet(root, args) {
   const standing = recordIndexes(lines);
   if (value === 'lite' && standing.some((i) => READS_FULL.test(valueOf(lines[i])))) fail('tier set: this run is recorded as full, and tier set moves no run from full to lite');
   const record = `${value} — ${localPathScrubber(root)(reason.trim())}`;
-  if (!standing.length) {
-    writeLines(root, insertHeader(lines, 'Tier', record));
-    return;
-  }
-  lines[standing[0]] = `${LABEL} ${record}`;
-  writeLines(root, lines.filter((_, i) => !standing.slice(1).includes(i)));
+  const unjudged = tierRecord(lines).fault ? startedSlices(lines) : [];
+  let next = lines;
+  if (standing.length) {
+    lines[standing[0]] = `${LABEL} ${record}`;
+    next = lines.filter((_, i) => !standing.slice(1).includes(i));
+  } else insertHeader(lines, 'Tier', record);
+  writeLines(root, withBuiltAtLite(next, unjudged));
 }
+
+// The ids of the rows past `todo`, without a `merged` row that records no range, which the store reported as merged before the run.
+const startedSlices = (lines) => tableRowIndexes(lines).map((i) => splitRow(lines[i]))
+  .filter((c) => c.length === 7 && c[5] !== 'todo' && !(c[5] === 'merged' && c[6] === '—')).map((c) => c[0]);
+
+// The ids on the `**Built at lite:**` line, the slices that were started or built while the record read `lite`.
+const builtAtLite = (lines) => (getHeader(lines, BUILT) || '').split(', ').filter(Boolean);
+
+// `lines` with `ids` on that line, each named once. No writer takes an id off.
+function withBuiltAtLite(lines, ids) {
+  const named = builtAtLite(lines);
+  const value = [...new Set([...named, ...ids])].join(', ');
+  if (!ids.some((id) => !named.includes(id))) return lines;
+  return named.length ? setHeader(lines, BUILT, value) : insertHeader(lines, BUILT, value);
+}
+
+// `lines` with the slice `id` named where the record reads `lite` and a write of `status` over `before` starts or merges it. A repeated
+// `in-progress` counts, because work at lite follows it. A repeated `merged` does not: it can give a range to a slice the store reported as merged.
+const markBuilt = (lines, id, before, status) =>
+  tierRecord(lines).tier === 'lite' && (status === 'in-progress' || (status === 'merged' && before !== 'merged')) ? withBuiltAtLite(lines, [id]) : lines;
 
 // The value `get tier` prints: the record, `absent`, or `unknown` with the fault.
 function tierField(lines) {
@@ -93,4 +117,4 @@ function tierField(lines) {
   return r.absent ? 'absent' : r.fault ? `unknown — ${r.fault}` : `${r.tier} — ${printable(r.reason)}`;
 }
 
-module.exports = { verbTier, verbTierSet: underRunLock(verbTierSet), tierOf, tierRecord, tierField };
+module.exports = { verbTier, verbTierSet: underRunLock(verbTierSet), tierOf, tierRecord, tierField, markBuilt };
