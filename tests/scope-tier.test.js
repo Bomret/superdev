@@ -135,6 +135,12 @@ test('The simplicity reviewer is skipped only on a full record whose every row i
   assert.strictEqual(tier([LITE], [B, B, B, B])[1], 'simplicity: dispatch');
 });
 
+test('A full run of behavior slices alone that holds a slice built at lite gets the simplicity reviewer.', () => {
+  const rows = [['behavior', 'merged'], B];
+  assert.deepStrictEqual(tier([FULL, '**Built at lite:** 01'], rows).slice(0, 2), ['tier: full', 'simplicity: dispatch']);
+  assert.deepStrictEqual(tier([FULL], rows).slice(0, 2), ['tier: full', 'simplicity: skip']);
+});
+
 test('Under a readable record, no rows, a malformed row, and a type outside the three are unknown, each naming its cause.', () => {
   for (const [rows, cause] of [
     [[], /no slice rows/],
@@ -189,6 +195,24 @@ test('A slice the store reported as merged at run init is not named, by a tier r
   ok(root, 'tier', 'set', 'lite', '--reason', 'small slices');
   ok(root, 'slice', '01', 'merged', '--range', RANGE);
   assert.strictEqual(built(root), 'absent');
+});
+
+test('A tier record on a run with no readable one names each slice past todo, a merged row without a range excepted, and one over a readable record names none.', () => {
+  const rows = ['todo', 'in-progress', 'in-review', 'blocked', 'merged'].map((status) => ['behavior', status]);
+  rows.push(`| 06 | #6 | t6 | behavior | — | merged | ${RANGE} |`);
+  for (const tiers of [[], ['**Tier:** full'], [LITE, LITE]]) {
+    for (const value of ['lite', 'full']) {
+      if (value === 'lite' && tiers.includes('**Tier:** full')) continue;
+      const root = rootWith([...tiers, '**Built at lite:** 06'], rows);
+      ok(root, 'tier', 'set', value, '--reason', 'judged again');
+      assert.strictEqual(built(root), '06, 02, 03, 04', `${value} over ${tiers}`);
+    }
+  }
+  for (const tiers of [[LITE], [FULL]]) {
+    const root = rootWith(tiers, rows);
+    ok(root, 'tier', 'set', 'full', '--reason', 'judged again');
+    assert.strictEqual(built(root), 'absent', tiers.join());
+  }
 });
 
 test('Refusals: no --root, a missing ledger, a stray argument.', () => {
