@@ -1395,7 +1395,9 @@ one of `plan`, `implement`, `review`, `document`, `submit`, `ship`, `verify-ship
 stage write to a new value completes the open step and appends a `step` record with `op` `clear`, and a same-value
 stage write leaves it. `step set` appends a record on every call, so a repeated step is a new start. `step set
 --session <id>` also names that session as the run lock's holder once `claude agents --json` lists it, and every other
-`step set`, `step clear`, `step block`, and stage move strips the holder (INV-0244, ADR 0329). `step block` takes no
+`step set`, `step clear`, `step block`, and stage move strips the holder (INV-0244, ADR 0329). `step clear` and a stage
+move then leave the line `last=<session id>`, the id taken from `CLAUDE_CODE_SESSION_ID`. `step set` and `step block`
+remove it (ADR 0374). A suite that compares a lock's bytes sets or unsets that variable for the call. `step block` takes no
 argument and leaves the ledger as it is. It appends a record naming the step when a step is open and appends nothing
 otherwise. A `planned` re-init keeps the open step. Each chain skill writes and clears its own step (ADR 0140).
 

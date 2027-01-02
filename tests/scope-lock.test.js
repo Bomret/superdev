@@ -144,7 +144,8 @@ const template = templateOnce((dir) => {
 }, 'scope-lock-template-');
 
 // A repository, and a `bin` directory holding the fake `claude` (`mode` picks its answer: `list` prints `list.json`, `fail`, `junk`,
-// `empty`, or `hang`, which records its pid in `pid` and sleeps) and a link to git alone, for the `absent` PATH.
+// `empty`, or `hang`, which records its pid in `pid` and sleeps) and a link to git alone, for the `absent` PATH. A call sees no
+// `CLAUDE_CODE_SESSION_ID` of the session that runs the suite, only what the case puts into `f.env`.
 function fixture() {
   const copy = copyFixture(template(), 'scope-lock-');
   dirs.push(copy);
@@ -168,7 +169,8 @@ function fixture() {
   f.lock = path.join(f.root, 'run.lock');
   f.age = (ms) => { const t = (Date.now() - ms) / 1000; fs.utimesSync(f.lock, t, t); };
   f.run = (argv, { absent = false } = {}) => {
-    const env = { ...process.env, PATH: absent ? only : bin + path.delimiter + process.env.PATH };
+    const { CLAUDE_CODE_SESSION_ID, ...rest } = process.env;
+    const env = { ...rest, ...f.env, PATH: absent ? only : bin + path.delimiter + process.env.PATH };
     const r = spawnDecided(process.execPath, [scopePath, ...argv], { cwd: repo, encoding: 'utf8', env }, 'scope.js ' + argv[0]);
     return { status: r.status, out: r.stdout.trim(), err: r.stderr.trim(), word: r.stdout.split('\n')[0] };
   };
@@ -476,6 +478,139 @@ test('step set --session in a run root with no run.lock succeeds and creates non
   const r = f.set('review', ['--session', SID]);
   assert.strictEqual(r.status, 0, r.err);
   assert.ok(!fs.existsSync(f.lock));
+});
+
+// ---- The line `last=<session id>` a step's end leaves (INV-0244, INV-0245, ADR 0374) ----
+
+const CLOSERS = { 'step clear': ENDS['step clear'], 'stage set': ENDS['stage set'] };
+const body = (f) => fs.readFileSync(f.lock, 'utf8');
+
+for (const [name, end] of Object.entries(CLOSERS)) {
+  test(`${name} leaves the first line and one lowercase last= line, over a holder lock, over implement's own lock, and after an earlier closer`, () => {
+    const f = implementing();
+    f.listing(SID);
+    f.env = { CLAUDE_CODE_SESSION_ID: SID.toUpperCase() };
+    f.set('implement', ['--session', SID]);
+    assert.strictEqual(end(f).status, 0);
+    assert.strictEqual(body(f), `plan ${f.nonce}\nlast=${SID}\n`, 'over a holder lock');
+    f.env = { CLAUDE_CODE_SESSION_ID: OTHER };
+    assert.strictEqual(f.run(['step', 'clear', '--root', f.root]).status, 0);
+    assert.strictEqual(body(f), `plan ${f.nonce}\nlast=${OTHER}\n`, 'a second closer in a row leaves one line');
+
+    const own = implementing();
+    own.env = { CLAUDE_CODE_SESSION_ID: SID };
+    own.set('implement');
+    fs.writeFileSync(own.lock, 'implement abc\n');
+    assert.strictEqual(end(own).status, 0);
+    assert.strictEqual(body(own), `implement abc\nlast=${SID}\n`, 'over a lock without a holder');
+  });
+
+  test(`${name} without a session id in its environment writes no last= line and removes an earlier one`, () => {
+    for (const env of [{}, { CLAUDE_CODE_SESSION_ID: '' }, { CLAUDE_CODE_SESSION_ID: 'not-a-uuid' }]) {
+      const f = implementing();
+      f.env = env;
+      fs.writeFileSync(f.lock, `implement abc\nlast=${SID}\n`);
+      assert.strictEqual(end(f).status, 0);
+      assert.strictEqual(body(f), 'implement abc\n', JSON.stringify(env));
+    }
+  });
+}
+
+test('step block writes no last= line and removes an earlier one', () => {
+  const f = implementing();
+  f.env = { CLAUDE_CODE_SESSION_ID: SID };
+  f.set('review');
+  fs.writeFileSync(f.lock, 'implement abc\n');
+  f.run(['step', 'block', '--root', f.root]);
+  assert.strictEqual(body(f), 'implement abc\n');
+  fs.writeFileSync(f.lock, `implement abc\nlast=${SID}\n`);
+  f.run(['step', 'block', '--root', f.root]);
+  assert.strictEqual(body(f), 'implement abc\n');
+});
+
+test('a same-stage or refused stage set and a refused step set leave a last= line; a successful step set removes it, with a holder or without', () => {
+  const f = implementing();
+  f.listing(SID);
+  f.env = { CLAUDE_CODE_SESSION_ID: OTHER };
+  const line = `implement abc\nlast=${SID}\n`;
+  fs.writeFileSync(f.lock, line);
+  assert.strictEqual(f.run(['stage', 'set', 'implementing', '--root', f.root]).status, 0);
+  assert.notStrictEqual(f.run(['stage', 'set', 'planned', '--root', f.root]).status, 0);
+  assert.notStrictEqual(f.set('nonsense').status, 0);
+  assert.strictEqual(body(f), line);
+  assert.strictEqual(f.set('review').status, 0);
+  assert.strictEqual(body(f), 'implement abc\n', 'no holder recorded');
+  fs.writeFileSync(f.lock, line);
+  assert.strictEqual(f.set('review', ['--session', SID]).status, 0);
+  assert.strictEqual(body(f), `implement abc\ncommand=review\nstep=review\nsession=${SID}\n`, 'a holder recorded');
+});
+
+test('writing and removing the last= line keeps an old lock\'s mtime where no trace record refreshes it, so the lock stays stale', () => {
+  const f = implementing();
+  f.env = { CLAUDE_CODE_SESSION_ID: SID };
+  f.run(['step', 'clear', '--root', f.root]);
+  fs.writeFileSync(f.lock, 'implement abc\n');
+  for (const [env, want] of [[{ CLAUDE_CODE_SESSION_ID: SID }, `implement abc\nlast=${SID}\n`], [{}, 'implement abc\n']]) {
+    f.env = env;
+    f.age(2 * HOUR);
+    const before = fs.statSync(f.lock).mtimeMs;
+    assert.strictEqual(f.run(['step', 'clear', '--root', f.root]).status, 0);
+    assert.strictEqual(body(f), want);
+    assert.strictEqual(Math.round(fs.statSync(f.lock).mtimeMs), Math.round(before));
+    assert.strictEqual(f.verb().out, 'proceed stale 120m');
+  }
+});
+
+test('a closer with a session id creates no lock, and leaves a symbolic link and a directory alone', () => {
+  for (const end of Object.values(CLOSERS)) {
+    const make = () => { const f = implementing(); f.env = { CLAUDE_CODE_SESSION_ID: SID }; return f; };
+    const absent = make();
+    fs.rmSync(absent.lock);
+    assert.strictEqual(end(absent).status, 0);
+    assert.ok(!fs.existsSync(absent.lock));
+
+    const linked = make();
+    const target = path.join(linked.copy, 'target.lock');
+    fs.writeFileSync(target, 'plan abc\n');
+    fs.rmSync(linked.lock);
+    fs.symlinkSync(target, linked.lock);
+    assert.strictEqual(end(linked).status, 0);
+    assert.ok(fs.lstatSync(linked.lock).isSymbolicLink());
+    assert.strictEqual(fs.readFileSync(target, 'utf8'), 'plan abc\n');
+
+    const dir = make();
+    fs.rmSync(dir.lock);
+    fs.mkdirSync(dir.lock);
+    assert.strictEqual(end(dir).status, 0);
+    assert.deepStrictEqual(fs.readdirSync(dir.lock), []);
+  }
+});
+
+test('a last= line changes no lock text, no abandon token, and no nonce, and a repeated open and a revise begin write a lock without it', () => {
+  const f = implementing();
+  f.listing(OTHER);
+  withStage(f, 'planned');
+  f.age(2 * HOUR);
+  const plain = f.abandon();
+  assert.match(plain.out, /^token [0-9a-f]+$/m);
+  fs.writeFileSync(f.lock, `plan ${f.nonce}\nlast=${SID}\n`);
+  f.age(2 * HOUR);
+  assert.strictEqual(f.abandon().out, plain.out);
+  withStage(f, 'implementing');
+  f.age(10 * 60 * 1000);
+  assert.strictEqual(f.verb().out, `live 10m implementing plan ${f.nonce}`);
+  withStage(f, 'planned');
+  const again = f.open(['--lock', f.nonce]);
+  assert.strictEqual(again.word, 'existing', again.out + again.err);
+  assert.strictEqual(body(f), `plan ${f.nonce}\n`);
+
+  const r = implementing();
+  r.listing(SID);
+  r.run(['step', 'clear', '--root', r.root]);
+  fs.writeFileSync(r.lock, `implement abc\nlast=${OTHER}\n`);
+  const begun = r.run(['revise', 'begin', '--root', r.root, '--session', SID]);
+  assert.strictEqual(begun.status, 0, begun.err);
+  assert.strictEqual(body(r), `revise ${SID}\ncommand=plan\nstep=plan\nsession=${SID}\n`);
 });
 
 test('live: the stage and the lock content print no control or invisible character.', () => {

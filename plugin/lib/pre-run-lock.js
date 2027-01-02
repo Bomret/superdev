@@ -1,7 +1,8 @@
 'use strict';
 
 // pre-run-lock.js: the `prerun` verb family, the pre-run lock a brainstorm or a plan writes from its start (`.superdev/locks/<session>.lock`
-// in the main checkout) and the one listing of every lock that names a holder, pre-run and run locks alike (CONTEXT.md **Pre-run lock**,
+// in the main checkout) and the one listing of every lock that names a holder, pre-run and run locks alike, and of every run lock between
+// two steps whose last session still works (ADR 0374, CONTEXT.md **Pre-run lock**,
 // **Lock holder**, ADR 0322, INV-0244, INV-0245). `write`, `record`, and `remove` print one line and exit 0 where they cannot write.
 
 const fs = require('fs');
@@ -117,11 +118,40 @@ function remove(cwd, session) {
   return null;
 }
 
-// One verdict, owner, and detail line per lock that names a holder, in the order the usage text states.
+// The statuses `claude agents --json` gives a session that still works.
+const WORKING = ['busy', 'waiting'];
+
+// The locks of `entries` whose run is between two steps (ADR 0374): a run lock with no holder whose `last` session is not `own`, holds no
+// lock of its own, and is listed with a status of `WORKING`. Of several locks that name one session, the newest by mtime alone counts.
+// `sessions` is the judge's one reading of the session list, taken only where a lock is left to judge.
+function betweenSteps(entries, own, sessions) {
+  const holders = new Set(entries.map((e) => e.held.session || e.stem));
+  const newest = new Map();
+  for (const e of entries) {
+    const { session, last, mtimeMs } = e.held;
+    if (e.stem || session || !last || last === own || holders.has(last)) continue;
+    const other = newest.get(last);
+    if (!other || mtimeMs > other.held.mtimeMs) newest.set(last, e);
+  }
+  if (!newest.size) return new Set();
+  const { statuses } = sessions();
+  return new Set([...newest.values()].filter((e) => statuses && WORKING.includes(statuses.get(e.held.last))));
+}
+
+// One verdict, owner, and detail line per lock that names a holder or is between two steps, in the order the usage text states.
 function list(cwd, session) {
   const tree = mainTree(cwd);
   const own = SESSION_ID_RE.test(session) ? session.toLowerCase() : null;
-  const paths = [];
+  const entries = [];
+  // `stem` is a pre-run lock's file name without its extension, which names the session where the lock has no holder line.
+  const add = (p, stem) => {
+    try {
+      const held = readLock(p, 'prerun');
+      if (held) entries.push({ p, held, stem: stem.toLowerCase() });
+    } catch {
+      // A lock that cannot be read prints no line.
+    }
+  };
   const names = (dir, only) => {
     try {
       return fs.readdirSync(dir, { withFileTypes: true }).filter(only).map((d) => d.name).sort();
@@ -130,36 +160,32 @@ function list(cwd, session) {
     }
   };
   const lockDir = locksDir(tree);
-  for (const n of names(lockDir, (d) => d.isFile() && d.name.endsWith('.lock'))) paths.push(path.join(lockDir, n));
+  for (const n of names(lockDir, (d) => d.isFile() && d.name.endsWith('.lock'))) add(path.join(lockDir, n), n.slice(0, -'.lock'.length));
   const scopes = scopesDirFor(tree);
-  for (const n of names(scopes, (d) => d.isDirectory())) paths.push(path.join(scopes, n, 'run.lock'));
+  for (const n of names(scopes, (d) => d.isDirectory())) add(path.join(scopes, n, 'run.lock'), '');
   const judge = lockJudge();
   const cell = (v) => shownValue(v).replace(/\|/g, ' ');
-  for (const p of paths) {
-    let held;
-    try {
-      held = readLock(p, 'prerun');
-    } catch {
-      continue;
-    }
-    if (!held || !held.session) continue;
+  const between = betweenSteps(entries, own, judge.sessions);
+  for (const e of entries) {
+    const { p, held } = e;
+    if (!held.session && !between.has(e)) continue;
+    const session = held.session || held.last;
     const value = (key) => {
-      const l = held.holderLines.find((x) => x.startsWith(`${key}=`));
+      const l = held.session && held.holderLines.find((x) => x.startsWith(`${key}=`));
       return l ? l.slice(key.length + 1) : '';
     };
     // /superdev:status matches each record against the store's listings, so it prints through `readBack` (INV-0216).
-    const records = held.holderLines.filter((l) => l.startsWith('record=')).map((l) => readBack(l.slice('record='.length)).replace(/\|/g, ' ').trim()).filter(Boolean);
-    const verdict = judge(held);
+    const records = (held.session ? held.holderLines : []).filter((l) => l.startsWith('record=')).map((l) => readBack(l.slice('record='.length)).replace(/\|/g, ' ').trim()).filter(Boolean);
     const listed = judge.sessions();
-    const name = (listed.names && listed.names.get(held.session)) || '';
+    const name = (listed.names && listed.names.get(session)) || '';
     console.log([
-      verdict.live ? 'live' : 'dead',
-      held.session === own ? 'own' : 'other',
+      !held.session ? 'between' : judge(held).live ? 'live' : 'dead',
+      session === own ? 'own' : 'other',
       `${Math.round(held.age / 60000)}m`,
       cell(value('command')) || '-',
       cell(value('step')) || '-',
       records.join(',') || '-',
-      held.session,
+      session,
       // /superdev:status compares the lock path with the paths it resolves itself (INV-0216).
       readBack(p).replace(/\|/g, ' '),
       // A session name's tab or line break prints as a space, and every other unsafe character as an escape.
