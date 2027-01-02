@@ -23,7 +23,7 @@ Applies to every dispatch. You are the reader test. Read docs the way a newcomer
 
 Applies to every dispatch.
 
-- A list of doc files to test. A post-writer dispatch and an audit dispatch add the path to `docs/agents/documentation.md`.
+- A list of doc files to test, except on a missing-fact dispatch, which hands its clarity commits and staged pages in place of a list. A post-writer dispatch and an audit dispatch add the path to `docs/agents/documentation.md`.
 - A post-writer dispatch's list can hold non-Markdown files whose comments the writer rewrote, anywhere in the repository. Test each comment and docstring as a doc, and leave the code around it to the review. A stale comment you meet in a file off the list is a `stale:` finding in the same form as any other. A comment that is right where the code is wrong is a `contradiction:` finding that names the code as the defect.
 - A post-writer dispatch adds the commit range: `<range-base>..<branch>`, the scope's own commits, on a live run; `<first>^..<last>` of the commits the writer or the inline reconcile made, on an ad-hoc run. An ad-hoc pass that committed nothing hands no range.
 - The range scopes Pass 3 only. It is no narrative of the work.
@@ -189,6 +189,6 @@ End every report with exactly one `Unread:` line, after the tally, its last line
 
 It reads `none` when you applied your passes to every file of your handed set as a whole, and otherwise names each file of that set you did not.
 
-- **Your handed set.** The dispatch's file list, its staged pages included.
+- **Your handed set.** The dispatch's file list, its staged pages included. On a missing-fact dispatch, the set is the files of the clarity commits and the staged pages.
 - **Read.** A file counts as read once your passes covered all of it, whatever offset and limit `## Review economically` had you read it at.
 - **Paths.** Write each path repository-relative, whether you ground in a scope checkout or the main working tree. Name a subtree that went wholly unread as its directory.
