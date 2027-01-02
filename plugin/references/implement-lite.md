@@ -123,9 +123,12 @@ per `scope-mode.md`'s `## Unattended`; **`--conducted` → relayed stop**, per i
 **Commit and record.** Applies to every slice as it goes green. Commit on the scope branch in the scopetree, the
 message per `${CLAUDE_PLUGIN_ROOT}/references/commit-messages.md` with the change type and the slice's store reference,
 and move the ledger with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" slice <id> <status>
---root <run-root>`: `todo` → `in-progress` → `merged`. `merged` means committed to the scope branch. Update the tracker
-status too, skipping `in-review`.
+--root <run-root>`: `todo` → `in-progress` → `merged`. `merged` means committed to the scope branch.
 
+- **The store status** → move the slice's issue at the same points, as `skills/implement/SKILL.md`'s **The slice
+  status** states, skipping `in-review`. At `merged`, run the store document's **Close an issue** call, which removes
+  the status label and closes the issue. A single-slice feature's lone issue follows that skill's **The anchor
+  status** instead.
 - **A refused commit** → report git's own output and stop, the slice left `in-progress`, per `commit-messages.md`'s
   `## A refused commit or merge`. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`; **`--conducted` →
   relayed stop**, per its `## Conducted`.
