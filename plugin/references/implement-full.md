@@ -6,8 +6,8 @@ except a one-file one, and you build a **tiny slice** yourself (DAG loop step 2)
 subagents, and integrate serially; honor the controller's **Invariants** and **Issue status** map throughout.
 
 - **Your own scopetree edits.** You implement no slice in the scopetree. Your commits there are the base step's
-  renumber and citation commits (`## Bring in the base`), merge-conflict resolutions (DAG loop step 4), and a moved
-  design doc from `run-init.md`'s **Move dirty design docs**.
+  renumber, citation, and unfinished-work commits (`## Bring in the base`), merge-conflict resolutions (DAG loop step 4),
+  and a moved design doc from `run-init.md`'s **Move dirty design docs**.
 - **The end.** Once every slice is `merged`, read
   `${CLAUDE_PLUGIN_ROOT}/references/run-handoff.md` as your last step.
 
@@ -88,8 +88,8 @@ reviewer is a second review, never this send-back.
 ## Interface file (per scope)
 
 **The interface file.** Applies to every run. `<run-root>/interfaces.md` is the record of the cross-slice interfaces
-the merged slices decided: function signatures, endpoints, CLI commands, and types later slices build on. The slice
-merge commits are its source, and `scope.js interfaces` is its only writer. Pass the file's path in every dispatch
+the merged slices decided: function signatures, endpoints, CLI commands, and types later slices build on. Its source is
+each slice merge commit and the last commit of each slice built at `lite`, and `scope.js interfaces` is its only writer. Pass the file's path in every dispatch
 (DAG loop step 2), and read it on resume.
 
 **Rebuild it.** Applies after each slice merge (step 4) and on resume. Run `node

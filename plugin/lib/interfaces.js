@@ -1,7 +1,7 @@
 'use strict';
 
-// interfaces.js: the `interfaces` verb, which rebuilds `<run-root>/interfaces.md` from the interface blocks of the
-// scope's slice merge commits (ADR 0353) and prints each landed slice with its range (ADR 0354).
+// interfaces.js: the `interfaces` verb, which rebuilds `<run-root>/interfaces.md` from the interface blocks of the commits that
+// land the scope's slices (ADR 0353, ADR 0375) and prints each landed slice with its range (ADR 0354).
 //
 // Two body lines alone show a landed slice: `Merged slice:` on a merge commit, and `Completed slice:` on the last commit of a
 // slice built on the scope branch (`references/commit-messages.md`'s `## A slice merge's body` and `## A completed slice's
@@ -102,7 +102,7 @@ function landedSlices(cwd, root, base) {
 function verbInterfaces(cwd, root, base) {
   const scope = path.basename(root);
   const { slices, unclosed } = landedSlices(cwd, root, base);
-  for (const id of unclosed) console.error(`interfaces: slice ${visible(id)}'s merge message has no "${CLOSE}" line — its interfaces are not recorded`);
+  for (const id of unclosed) console.error(`interfaces: slice ${visible(id)}'s commit message has no "${CLOSE}" line — its interfaces are not recorded`);
   const text = [`# Interfaces — ${scope}`, ...[...slices].filter(([, { block }]) => block.length).map(([id, { block }]) => `\n## ${id}\n${block.join('\n')}`)].join('\n') + '\n';
   writeFileAtomic(path.join(root, 'interfaces.md'), text);
   for (const [id, { range }] of slices) console.log(`merged ${readBack(id)} ${range}`);

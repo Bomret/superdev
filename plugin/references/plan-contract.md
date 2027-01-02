@@ -175,7 +175,8 @@ closes it to `done` after verification, and a failed close changes nothing.
 **Moved rule name:** Lite execution tier
 
 **The execution tier.** Applies to every run. `/implement` judges one tier for the whole run from the size and the risk of
-all its slices (`skills/implement/SKILL.md`'s **Judging the tier**), and the run's ledger records it with its reason.
+all its slices (`skills/implement/SKILL.md`'s **Judging the tier**), and the run's ledger records it with its reason. A
+`lite` run can move to `full` between two slices (`implement-lite.md`'s **The move up**).
 Every reader takes the recorded tier, which `scope.js tier --root <run-root>` prints. A tier that is missing or cannot be
 read is `unknown`, and each reader then takes its strictest answer. The tier is never a plan field: a plan saves a
 recommendation alone (`### The recommended tier line`).

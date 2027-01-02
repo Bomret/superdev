@@ -287,7 +287,8 @@ no stage, step, or slice row changes because of it.
 
 ## Unfinished work at a stop
 
-**The commit.** Applies to every final handover of a step that ends before it is done. The main session
+**The commit.** Applies to every final handover of a step that ends before it is done, and, for the scopetree alone, to
+the base step's **The unfinished lite slice of a full run**. The main session
 lists the run's worktrees with the first call below. It then commits each `ready` one with the second call.
 
 ```sh
@@ -410,8 +411,12 @@ scope branch no longer holds the base tip (`review-scope-mode.md`'s **The moved 
      → block**, per `scope-mode.md`'s `## Unattended`; **`--conducted` → relayed stop**, per its `## Conducted`.
    - **The lite exception** (`scope.js tier --root <run-root>` prints `tier: lite`): the scopetree is dirty, no merge
      is unfinished, and a slice is `in-progress` → skip the whole base step, name the skip in the report, and leave
-     the work to the playbook's `## Resume`. The next invocation brings the base in. At the full tier any dirty
-     scopetree stops.
+     the work to the playbook's `## Resume`. The next invocation brings the base in.
+   - **The unfinished lite slice of a full run** (that verb prints `tier: full`): the scopetree is dirty, no merge is
+     unfinished, and an unmerged slice that `scope.js get built-at-lite --root <run-root>` names is `in-progress`, or
+     `scope.js get revised --root <run-root>` names it too → the changes are that slice's work, the `in-progress` one's
+     where several fit. Commit them in the scopetree as `## Unfinished work at a stop` states, and then make this check
+     again. What that commit leaves out stops here as anything else does.
 2. **Fetch the remote base.** Run `GIT_TERMINAL_PROMPT=0 git ls-remote <remote> refs/heads/<base>`, whose printed
    commit is `<tip>`, then `GIT_TERMINAL_PROMPT=0 git fetch <remote> refs/heads/<base>`, each through the Bash tool with
    its `timeout` set to 120000 ms. A call the timeout killed carries no verdict and counts as failed, as does a listing
