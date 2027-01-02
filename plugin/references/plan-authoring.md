@@ -209,8 +209,8 @@ src/
 collision — every other file is touched by one slice, or by slices the graph already orders.
 ````
 
-- **Never an instruction** → no slice `spec` gains a file path, and an implementer that touches a file the map did not
-  predict has done nothing wrong.
+- **Never an instruction** → no slice `spec` gains a file path from the map, and an implementer that touches a file the
+  map did not predict has done nothing wrong.
 
 ### When to write them
 
