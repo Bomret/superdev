@@ -72,8 +72,7 @@ the stated language.
 **Two destinations.** Applies to a text that goes to the slice store and is copied into a pull request. Instead of the
 pull request's language under **The language**, write it once, in the slice store's language, and copy it as recorded.
 
-- **A ledger bullet or a criterion's note** → such a text.
-- **A criterion's text** → identical wherever a copy of it stands.
+- **A ledger bullet, a criterion's note, or a criterion's text** → such a text, identical wherever a copy of it stands.
 - **A follow-up line** → it reaches only the pull request, so it takes the pull request's language.
 
 **The title of a pull request.** Applies to a pull request's title, also where you compose it from a scope anchor's
