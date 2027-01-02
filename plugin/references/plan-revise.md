@@ -149,8 +149,8 @@ to the store before it.
    missing heading → `plan-authoring.md`'s **An edit by section**.
 4. **Show.** Present every added, edited, and dropped slice with its `depends-on`, every new, reworded, reopened, and
    removed criterion, and each removed one's non-goal line. Name each `accepted` verdict and each verdict the operator
-   observed that ends. Show every difference from item 3, each changed title, type, and dependency as old and new, the
-   recommended tier as §5's **The breakdown** shows it, and the tier line where `revise check` printed one.
+   observed that ends. Show every difference from item 3, each changed title, type, and dependency as old and new, and
+   the recommended tier as §5's **The breakdown** shows it.
 5. **Ask once** whether to write this. An unambiguous yes goes to item 6. A change → back to item 1. A no → **An abort**
    below. Once it succeeded, say that the plan stands as it was, that the merge consents `revise begin` ended stay ended,
    and end on `/superdev:implement <anchor reference>`.
@@ -342,7 +342,7 @@ abort**.
 
 Applies once the publish is done.
 
-1. **Say what changed**: the slices added, edited, and dropped, the criteria open again, and the tier where it changed.
+1. **Say what changed**: the slices added, edited, and dropped, and the criteria open again.
 2. **Say that every merge approval given before this revision has ended**, an unattended batch's included, and that the
    merge needs a new one.
 3. **The release question** of `skills/plan/SKILL.md` §6, as for an append. On a shared anchor the signal stays on either

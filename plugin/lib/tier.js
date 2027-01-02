@@ -1,18 +1,45 @@
 'use strict';
 
-// tier.js: the `tier` verb, the execution tier and the simplicity skip read from the ledger's slice rows. It reads the ledger and writes nothing; the tier is never stored (INV-0056).
+// tier.js: the run's recorded execution tier, which `tier set` writes to the ledger's `**Tier:**` line and every reader takes from there, and the simplicity skip (INV-0055, INV-0056).
 
 const { fail } = require('./refusal.js');
 const { printable, visible } = require('./printable.js');
-const { readLines, tableRowIndexes, splitRow } = require('./ledger.js');
+const { takeOption } = require('./options.js');
+const { underRunLock } = require('./run-digest.js');
+const { localPathScrubber } = require('./local-paths.js');
+const { readLines, writeLines, insertHeader, tableRowIndexes, splitRow } = require('./ledger.js');
 
+const TIERS = ['lite', 'full'];
 const TYPES = ['behavior', 'mechanical', 'docs'];
-// The one threshold: more than this many `behavior` rows is the full tier.
-const FULL_OVER = 3;
+const LABEL = '**Tier:**';
+const RECORD_RE = /^(lite|full) — (\S.*)$/;
+
+// A record whose value opens with the word `full`, however damaged the rest is.
+const READS_FULL = /^[^a-z]*full\b/i;
+
+const recordIndexes = (lines) => lines.flatMap((l, i) => (l.startsWith(LABEL) ? [i] : []));
+const valueOf = (line) => line.slice(LABEL.length).trim();
+
+// What makes `reason` no reason a record can hold, or ''.
+function reasonFault(reason) {
+  if (/[\n\v\f\r\u0085\u2028\u2029]/.test(reason)) return 'the reason must not contain a line break';
+  return printable(reason).trim() ? '' : 'the reason is empty';
+}
+
+// The tier on record as `{ tier, reason }`, or `{ fault }` naming what is missing or unreadable, with `absent` where no record stands.
+// `tier set` writes no value this refuses, and an adopted or followed snapshot passes the same check.
+function tierRecord(lines) {
+  const values = recordIndexes(lines).map((i) => valueOf(lines[i]));
+  if (!values.length) return { absent: true, fault: 'no tier record in the ledger' };
+  if (values.length > 1) return { fault: `${values.length} tier records in the ledger, where one may stand` };
+  const m = values[0].match(RECORD_RE);
+  if (!m || reasonFault(m[2])) return { fault: `unreadable tier record: ${printable(values[0]) || 'empty'}` };
+  return { tier: m[1], reason: m[2] };
+}
 
 // The first reason the rows leave the tier `unknown`: no rows, a row without the 7 columns, or a type outside the three; '' where
 // none applies.
-function unknownReason(rows) {
+function rowFault(rows) {
   if (!rows.length) return 'no slice rows in the ledger';
   const bad = rows.find((r) => r.cells.length !== 7);
   if (bad) return `malformed slice row: ${printable(bad.raw)}`;
@@ -20,29 +47,50 @@ function unknownReason(rows) {
   return odd ? `slice ${visible(odd.cells[0])} has type "${printable(odd.cells[3])}", outside behavior, mechanical, docs` : '';
 }
 
-// `tier --root <run-root>` prints `tier: full|lite|unknown`, `simplicity: skip|dispatch`, and, for `unknown`, a third
-// `reason:` line naming the row or the absence. `full` is more than 3 `behavior` rows and `lite` is 3 or fewer; `mechanical` and
-// `docs` rows never count and a row of any status does. The simplicity reviewer is skipped only for a `full` run whose every row is
-// `behavior` (INV-0055). A row that does not carry the 7 columns, a type outside the three (matched case-sensitively), or
-// no rows is `unknown`.
+// The tier of the run at `root`: `{ tier: 'full'|'lite', reason, allBehavior }`, or `{ tier: 'unknown', reason }`. A fault of the record comes
+// before one of the rows, so a reason that names a slice row leaves the record readable. Reads the ledger only.
+function tierOf(root) {
+  const lines = readLines(root);
+  const record = tierRecord(lines);
+  const rows = tableRowIndexes(lines).map((i) => ({ raw: lines[i].trim(), cells: splitRow(lines[i]) }));
+  const fault = record.fault || rowFault(rows);
+  return fault ? { tier: 'unknown', reason: fault } : { ...record, allBehavior: rows.every((r) => r.cells[3] === 'behavior') };
+}
+
+// `tier --root <run-root>` prints `tier: full|lite|unknown`, `simplicity: skip|dispatch`, and `reason:`, the recorded reason or, for
+// `unknown`, the fault. The simplicity reviewer is skipped only for a `full` run whose every row, whatever its status, is `behavior`.
 function verbTier(root, args) {
   if (args.length) fail(`tier: unrecognized argument "${args[0]}"`);
   const t = tierOf(root);
-  if (t.tier === 'unknown') {
-    console.log(['tier: unknown', 'simplicity: dispatch', `reason: ${t.reason}`].join('\n'));
+  console.log([`tier: ${t.tier}`, `simplicity: ${t.tier === 'full' && t.allBehavior ? 'skip' : 'dispatch'}`, `reason: ${printable(t.reason)}`].join('\n'));
+}
+
+// `tier set <lite|full> --reason <text> --root <run-root>` records the tier on one line, in place of every record that stands. It refuses
+// `lite` where one of those reads `full`. The reason is stored with the local-path placeholders (INV-0276), because the snapshot publishes it.
+function verbTierSet(root, args) {
+  const reason = takeOption(args, '--reason', 'tier set: ');
+  const [value, extra] = args;
+  if (!TIERS.includes(value)) fail(`tier set takes ${TIERS.join(' or ')}, not "${printable(value)}"`);
+  if (extra !== undefined) fail(`tier set: unrecognized argument "${printable(extra)}"`);
+  if (reason === undefined) fail('tier set needs --reason <text>');
+  const fault = reasonFault(reason);
+  if (fault) fail(`tier set: ${fault}`);
+  const lines = readLines(root);
+  const standing = recordIndexes(lines);
+  if (value === 'lite' && standing.some((i) => READS_FULL.test(valueOf(lines[i])))) fail('tier set: this run is recorded as full, and tier set moves no run from full to lite');
+  const record = `${value} — ${localPathScrubber(root)(reason.trim())}`;
+  if (!standing.length) {
+    writeLines(root, insertHeader(lines, 'Tier', record));
     return;
   }
-  console.log([`tier: ${t.tier}`, `simplicity: ${t.tier === 'full' && t.allBehavior ? 'skip' : 'dispatch'}`].join('\n'));
+  lines[standing[0]] = `${LABEL} ${record}`;
+  writeLines(root, lines.filter((_, i) => !standing.slice(1).includes(i)));
 }
 
-// The tier of the run at `root`: `{ tier: 'full'|'lite', allBehavior }`, or `{ tier: 'unknown', reason }`. Reads the ledger only.
-const tierOf = (root) => tierOfLines(readLines(root));
-function tierOfLines(lines) {
-  const rows = tableRowIndexes(lines).map((i) => ({ raw: lines[i].trim(), cells: splitRow(lines[i]) }));
-  const reason = unknownReason(rows);
-  if (reason) return { tier: 'unknown', reason };
-  const behavior = rows.filter((r) => r.cells[3] === 'behavior').length;
-  return { tier: behavior > FULL_OVER ? 'full' : 'lite', allBehavior: behavior === rows.length };
+// The value `get tier` prints: the record, `absent`, or `unknown` with the fault.
+function tierField(lines) {
+  const r = tierRecord(lines);
+  return r.absent ? 'absent' : r.fault ? `unknown — ${r.fault}` : `${r.tier} — ${printable(r.reason)}`;
 }
 
-module.exports = { verbTier, tierOf, tierOfLines };
+module.exports = { verbTier, verbTierSet: underRunLock(verbTierSet), tierOf, tierRecord, tierField };

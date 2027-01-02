@@ -110,11 +110,12 @@ test('An added, an edited, and a dropped slice and a changed dependency give the
   assert.ok(!fs.existsSync(path.join(f.root, 'revision.json')));
 });
 
-test('A changed tier is printed, and no tier is stored.', () => {
+test('A revision that changes the number of slices prints no tier, and the ledger keeps the recorded one.', () => {
   const f = run();
+  ok(f.on(['tier', 'set', 'lite', '--reason', 'small slices']));
   begin(f);
-  assert.match(apply(f, { slices: [...SAME(), slice('04')] }), /^tier: lite -> full$/m);
-  assert.doesNotMatch(fs.readFileSync(path.join(f.root, 'ledger.md'), 'utf8'), /lite|full/);
+  assert.strictEqual(apply(f, { slices: [...SAME(), slice('04')] }), 'added 04');
+  assert.strictEqual(get(f, 'tier'), 'lite — small slices');
 });
 
 test('Each envelope that breaks a rule is refused by check and apply, naming the slice, and changes no file.', () => {

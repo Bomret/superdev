@@ -70,7 +70,7 @@ compaction, or an interruption mid-loop. Reconcile state with the steps below, t
    - **The `merged` write** takes the slice off the list.
 
    **A slice the lite tier started.** Applies to an unmerged slice with commits of its own on `<branch>`
-   (`scope-branch.md`'s **A lite slice's commits**), once a revision or a changed slice set brought the run to this tier.
+   (`scope-branch.md`'s **A lite slice's commits**), on a run whose ledger records this tier.
    The commits stay where they are and count as the slice's. Commit the scopetree's uncommitted work of the slice first, as
    `commit-messages.md`'s `## A work-in-progress commit` states. Cut the slice's branch from `<branch>`, and take the first
    parent of the slice's oldest commit as `<base>`, for its dispatch, its review, and its recorded range.

@@ -1,7 +1,8 @@
 'use strict';
 
-// Suite for plugin/scripts/scope.js's `tier` verb: the execution tier and the simplicity skip, read from the ledger's slice rows.
-// The verb only reads, so every case writes its own ledger in one temporary directory.
+// Suite for plugin/scripts/scope.js's `tier` and `tier set` verbs (INV-0055, INV-0056): the recorded tier with its reason, what makes
+// it `unknown`, and the simplicity skip, read from the ledger's tier record and its slice rows. Every case writes its own ledger in one
+// temporary directory.
 
 const { test, after } = require('node:test');
 require('./fixture-git');
@@ -14,73 +15,150 @@ const { call } = require('./scope-setup');
 const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'scope-tier-')));
 after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-const HEAD = ['# Run state', '', '**Stage:** implement', '', '| id | issue | title | type | depends-on | status | range |', '|----|-------|-------|------|------------|--------|-------|'];
+const TABLE = ['| id | issue | title | type | depends-on | status | range |', '|----|-------|-------|------|------------|--------|-------|'];
+const FULL = '**Tier:** full — one slice rewrites the login';
+const LITE = '**Tier:** lite — small slices in one module';
+const B = ['behavior'];
 let n = 0;
-// A run root whose ledger holds the given `[type, status]` rows (a string is one raw row line).
-const rootWith = (rows) => {
+// A run root whose ledger holds the `tiers` lines and the given `[type, status]` rows (a string is one raw row line).
+const rootWith = (tiers, rows) => {
   const root = path.join(dir, 'run' + n++);
   fs.mkdirSync(root);
   const body = rows.map((r, i) => (typeof r === 'string' ? r : `| ${String(i + 1).padStart(2, '0')} | #${i + 1} | t${i + 1} | ${r[0]} | — | ${r[1] || 'todo'} | — |`));
-  fs.writeFileSync(path.join(root, 'ledger.md'), [...HEAD, ...body, ''].join('\n'));
+  fs.writeFileSync(path.join(root, 'ledger.md'), ['# Run state', '', '**Stage:** implementing', ...tiers, '', ...TABLE, ...body, ''].join('\n'));
   return root;
 };
-const tier = (rows) => {
-  const root = rootWith(rows);
-  const r = call(['tier', '--root', root]);
-  assert.ok(r.ok, 'tier should not refuse: ' + r.err);
-  return r.out.split('\n');
+const ok = (root, ...argv) => {
+  const r = call([...argv, '--root', root]);
+  assert.ok(r.ok, `${argv.join(' ')} should not refuse: ${r.err}`);
+  return r.out;
 };
-const B = ['behavior'];
+const tier = (tiers, rows) => ok(rootWith(tiers, rows), 'tier').split('\n');
+const ledger = (root) => fs.readFileSync(path.join(root, 'ledger.md'), 'utf8');
+const records = (root) => ledger(root).split('\n').filter((l) => l.startsWith('**Tier:**'));
 
-test('Up to three behavior rows are lite; four are full', () => {
-  assert.deepStrictEqual(tier([B, B, B]).slice(0, 2), ['tier: lite', 'simplicity: dispatch'], '3 behavior rows are lite');
-  assert.deepStrictEqual(tier([B, B, B, B]).slice(0, 2), ['tier: full', 'simplicity: skip'], '4 all-behavior rows are full with the skip');
-  assert.deepStrictEqual(tier([B]).slice(0, 2), ['tier: lite', 'simplicity: dispatch'], 'one behavior row is lite');
+test('tier set records each tier with its reason, and tier, get tier, and state show it.', () => {
+  for (const value of ['lite', 'full']) {
+    const root = rootWith([], [B, B]);
+    ok(root, 'tier', 'set', value, '--reason', 'one slice rewrites the login');
+    assert.deepStrictEqual(records(root), [`**Tier:** ${value} — one slice rewrites the login`]);
+    assert.deepStrictEqual(ok(root, 'tier').split('\n'), [`tier: ${value}`, `simplicity: ${value === 'full' ? 'skip' : 'dispatch'}`, 'reason: one slice rewrites the login']);
+    assert.strictEqual(ok(root, 'get', 'tier'), `${value} — one slice rewrites the login`);
+    assert.ok(ok(root, 'state').split('\n').includes(`tier: ${value} — one slice rewrites the login`));
+  }
 });
 
-test('mechanical and docs rows never count, and a full tier holding one dispatches the simplicity reviewer.', () => {
-  assert.deepStrictEqual(tier([B, B, B, ['mechanical'], ['docs']]).slice(0, 2), ['tier: lite', 'simplicity: dispatch'], 'mechanical and docs rows do not count');
-  assert.deepStrictEqual(tier([B, B, B, B, ['mechanical']]).slice(0, 2), ['tier: full', 'simplicity: dispatch'], 'a mixed full run does not skip simplicity');
-  assert.deepStrictEqual(tier([B, B, B, B, ['docs']]).slice(0, 2), ['tier: full', 'simplicity: dispatch'], 'a docs row blocks the skip');
+test('tier set refuses another value, a missing, empty, or blank reason, a reason with a line break, a stray argument, and lite over a recorded full, and changes nothing.', () => {
+  const root = rootWith([FULL], [B]);
+  const before = ledger(root);
+  for (const argv of [
+    ['medium', '--reason', 'r'], ['Full', '--reason', 'r'], ['unknown', '--reason', 'r'], ['--reason', 'r'],
+    ['full'], ['full', '--reason'], ['full', '--reason', ''], ['full', '--reason', ' \t'], ['full', '--reason', '\u200b'],
+    ...['\n', '\r', '\u2028', '\u2029'].map((br) => ['full', '--reason', `a${br}b`]),
+    ['full', 'extra', '--reason', 'r'],
+    ['lite', '--reason', 'small slices'],
+  ]) {
+    assert.ok(!call(['tier', 'set', ...argv, '--root', root]).ok, JSON.stringify(argv));
+    assert.strictEqual(ledger(root), before, JSON.stringify(argv));
+  }
 });
 
-test('Rows of every status count, merged ones included.', () => {
-  assert.deepStrictEqual(tier([['behavior', 'merged'], ['behavior', 'merged'], ['behavior', 'done'], ['behavior', 'todo']]).slice(0, 2), ['tier: full', 'simplicity: skip'], 'merged rows count');
+test('tier set gives a recorded tier a new reason and moves lite to full, on the one line.', () => {
+  const root = rootWith([LITE], [B]);
+  for (const value of ['lite', 'full', 'full']) {
+    ok(root, 'tier', 'set', value, '--reason', 'judged again');
+    assert.deepStrictEqual(records(root), [`**Tier:** ${value} — judged again`]);
+  }
 });
 
-test('A run of only mechanical and docs rows has 3 or fewer behavior rows: lite.', () => {
-  assert.deepStrictEqual(tier([['mechanical'], ['docs']]), ['tier: lite', 'simplicity: dispatch'], 'zero behavior rows is lite');
+// Each record no reader can take, with the cause `tier` names.
+const DAMAGED = [
+  [['**Tier:**'], /unreadable tier record/],
+  [['**Tier:** lite'], /unreadable tier record: lite/],
+  [['**Tier:** lite — '], /unreadable tier record/],
+  [['**Tier:** lite - small slices'], /unreadable tier record/],
+  [['**Tier:** Lite — small slices'], /unreadable tier record/],
+  [['**Tier:** medium — small slices'], /unreadable tier record: medium/],
+  [['**Tier:** lite — small\u2028slices'], /unreadable tier record: lite — smallslices/],
+  [['**Tier:** lite — \u200b'], /unreadable tier record/],
+  [[LITE, LITE], /2 tier records/],
+  [[LITE, FULL], /2 tier records/],
+];
+
+test('A ledger with no record, a malformed one, or two is unknown, and tier names the cause.', () => {
+  for (const [lines, cause] of [[[], /no tier record/], ...DAMAGED]) {
+    const root = rootWith(lines, [B, B]);
+    const out = ok(root, 'tier').split('\n');
+    assert.deepStrictEqual(out.slice(0, 2), ['tier: unknown', 'simplicity: dispatch'], lines.join());
+    assert.match(out[2], cause);
+    assert.strictEqual(out.length, 3);
+    if (lines.length) assert.match(ok(root, 'get', 'tier'), /^unknown — /);
+    else assert.strictEqual(ok(root, 'get', 'tier'), 'absent');
+  }
 });
 
-test('unknown: no rows, a malformed row, a type outside the three (case-sensitive), each naming its cause.', () => {
-  const none = tier([]);
-  assert.deepStrictEqual(none.slice(0, 2), ['tier: unknown', 'simplicity: dispatch'], 'no rows is unknown');
-  assert.ok(/no slice rows/.test(none[2]), 'the reason names the absence: ' + none[2]);
+test('tier set leaves one clean record in place of a malformed or a doubled one.', () => {
+  for (const [lines] of DAMAGED) {
+    const root = rootWith([...lines, '**Docs:** inline'], [B]);
+    const rest = ledger(root).split('\n').filter((l) => !l.startsWith('**Tier:**'));
+    ok(root, 'tier', 'set', 'full', '--reason', 'judged again');
+    assert.deepStrictEqual(records(root), ['**Tier:** full — judged again'], lines.join());
+    assert.deepStrictEqual(ledger(root).split('\n').filter((l) => !l.startsWith('**Tier:**')), rest);
+  }
 });
 
-test('a malformed row is unknown', () => {
-  const bad = tier([B, B, B, B, '| 05 | #5 | broken | behavior | — |']);
-  assert.deepStrictEqual(bad.slice(0, 2), ['tier: unknown', 'simplicity: dispatch'], 'a malformed row is unknown');
-  assert.ok(bad[2].includes('| 05 | #5 | broken | behavior | — |'), 'the reason names the malformed row: ' + bad[2]);
+test('tier set refuses lite over a malformed or a doubled record of which one line reads full, and takes it over any other.', () => {
+  for (const lines of [[LITE, FULL], [FULL, LITE], ['**Tier:** full'], ['**Tier:** Full — big'], ['**Tier:** `full` - big']]) {
+    const root = rootWith(lines, [B]);
+    const before = ledger(root);
+    assert.ok(!call(['tier', 'set', 'lite', '--reason', 'small slices', '--root', root]).ok, lines.join());
+    assert.strictEqual(ledger(root), before);
+  }
+  for (const lines of [[LITE, LITE], ['**Tier:** lite - the full set is small'], ['**Tier:**']]) {
+    const root = rootWith(lines, [B]);
+    ok(root, 'tier', 'set', 'lite', '--reason', 'small slices');
+    assert.deepStrictEqual(records(root), ['**Tier:** lite — small slices']);
+  }
 });
 
-test('A test-applicability outside the three, or cased differently, is unknown and named', () => {
-  const cased = tier([B, B, B, B, ['Behavior']]);
-  assert.deepStrictEqual(cased.slice(0, 2), ['tier: unknown', 'simplicity: dispatch'], '`Behavior` is unknown');
-  assert.ok(/05/.test(cased[2]) && cased[2].includes('Behavior'), 'the reason names the row and its type: ' + cased[2]);
-  assert.strictEqual(tier([B, B, B, B, ['feature']])[0], 'tier: unknown', 'a type outside the three is unknown');
+test('Two ledgers with the same rows print the tier each one records, whatever the number of slices.', () => {
+  for (const rows of [[B], [B, B, B, B, B]]) {
+    assert.strictEqual(tier([LITE], rows)[0], 'tier: lite');
+    assert.strictEqual(tier([FULL], rows)[0], 'tier: full');
+  }
 });
 
-test('Refusals: no --root, a missing ledger.', () => {
+test('The simplicity reviewer is skipped only on a full record whose every row is behavior, rows of every status included.', () => {
+  assert.strictEqual(tier([FULL], [['behavior', 'merged'], B])[1], 'simplicity: skip');
+  assert.strictEqual(tier([FULL], [B, ['mechanical', 'merged']])[1], 'simplicity: dispatch');
+  assert.strictEqual(tier([FULL], [B, ['docs']])[1], 'simplicity: dispatch');
+  assert.strictEqual(tier([LITE], [B, B, B, B])[1], 'simplicity: dispatch');
+});
+
+test('Under a readable record, no rows, a malformed row, and a type outside the three are unknown, each naming its cause.', () => {
+  for (const [rows, cause] of [
+    [[], /no slice rows/],
+    [[B, '| 05 | #5 | broken | behavior | — |'], /\| 05 \| #5 \| broken \| behavior \| — \|/],
+    [[B, ['Behavior']], /slice 02 has type "Behavior"/],
+    [[['feature']], /slice 01 has type "feature"/],
+  ]) {
+    const out = tier([FULL], rows);
+    assert.deepStrictEqual(out.slice(0, 2), ['tier: unknown', 'simplicity: dispatch']);
+    assert.match(out[2], cause);
+  }
+});
+
+test('Refusals: no --root, a missing ledger, a stray argument.', () => {
   assert.ok(!call(['tier']).ok, 'tier needs --root');
   assert.ok(!call(['tier', '--root', path.join(dir, 'absent')]).ok, 'tier refuses a root with no ledger');
+  assert.ok(!call(['tier', 'extra', '--root', rootWith([FULL], [B])]).ok);
 });
 
-test('The verb writes nothing: the run root\'s files are byte-identical after a call.', () => {
-  const root = rootWith([B, B]);
+test('tier writes nothing: the run root\'s files are byte-identical after a call.', () => {
+  const root = rootWith([LITE], [B, B]);
   const snap = () => fs.readdirSync(root).map((f) => [f, fs.readFileSync(path.join(root, f), 'utf8')]);
   const before = snap();
-  call(['tier', '--root', root]);
+  ok(root, 'tier');
   assert.deepStrictEqual(snap(), before, 'tier wrote no file in the run root');
 });
 
@@ -90,7 +168,7 @@ test('A reason quoting a ledger cell or row prints no control or invisible chara
     [[[`x${EVIL}y`]], 'slice 01 has type "xy"'],
     [[`| 0${EVIL}5 | #5 | broken |`], '| 05 | #5 | broken |'],
   ]) {
-    const out = tier(rows);
+    const out = tier([FULL], rows);
     assert.strictEqual(out[0], 'tier: unknown');
     assert.ok(out[2].includes(want), JSON.stringify(out[2]));
     assert.ok(!/[\u0000-\u001f\u007f-\u009f\u200b]/.test(out[2]), JSON.stringify(out[2]));
@@ -98,8 +176,7 @@ test('A reason quoting a ledger cell or row prints no control or invisible chara
 });
 
 test('The reason shows an invisible character of a slice id as an escape.', () => {
-  const root = rootWith([B]);
-  const ledger = path.join(root, 'ledger.md');
-  fs.writeFileSync(ledger, fs.readFileSync(ledger, 'utf8').replace('| 01 |', '| 0\u200b1 |').replace('| behavior |', '| odd |'));
-  assert.ok(call(['tier', '--root', root]).out.includes('slice 0\\u{200b}1 has type "odd"'));
+  const root = rootWith([FULL], [['odd']]);
+  fs.writeFileSync(path.join(root, 'ledger.md'), ledger(root).replace('| 01 |', '| 0\u200b1 |'));
+  assert.ok(ok(root, 'tier').includes('slice 0\\u{200b}1 has type "odd"'));
 });

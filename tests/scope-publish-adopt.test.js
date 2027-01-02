@@ -186,6 +186,22 @@ test('adopt: a `**Minors:**` bullet that is no id in the payload\'s slice table 
   assert.ok(call(['adopt', '--root', badMinorRoot], badMinorBody('- 01')).ok, 'adopt with a Minors bullet naming a table id succeeds');
 });
 
+test('adopt: a `**Tier:**` line `tier set` would not have written refuses, and writes nothing; the recorded one reaches the adopting machine.', () => {
+  const root = path.join(tmp, 'adopted-elsewhere', 'tiers');
+  const body = (tier) =>
+    `## Run state\n\n<!-- scope-run-state -->\n\n**Stage:** implementing\n**Branch:** feat/tiers\n**Anchor:** #1 — anchor\n${tier}\n\n` +
+    '| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n' +
+    '| 01 | #2 | one | behavior | — | todo | — |\n<!-- /scope-run-state -->\n';
+  writeDod(root);
+  for (const tier of ['**Tier:** medium — r', '**Tier:** full', '**Tier:** full — ', '**Tier:**', '**Tier:** full — a\u2028b', '**Tier:** full — a\n**Tier:** full — a']) {
+    r = call(['adopt', '--root', root], body(tier));
+    assert.ok(!r.ok && /tier record|more than one \*\*Tier:\*\* line/.test(r.err), `${tier}: ${r.err}`);
+    assert.ok(!fs.existsSync(path.join(root, 'ledger.md')), tier);
+  }
+  assert.ok(call(['adopt', '--root', root], body('**Tier:** full — one slice rewrites the login')).ok);
+  assert.strictEqual(call(['tier', '--root', root]).out, 'tier: full\nsimplicity: skip\nreason: one slice rewrites the login');
+});
+
 let existingRoot, existingBefore, validBody;
 test('adopt: a refusal shows no control or bidirectional character of the payload it quotes.', () => {
   const root = path.join(tmp, 'adopt-printable', 'publish-minimal');

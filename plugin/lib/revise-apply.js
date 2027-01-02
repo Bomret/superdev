@@ -14,7 +14,6 @@ const { takeOption } = require('./options.js');
 const { headerRe, getHeader, setHeader, insertHeader, readLines, writeLines, splitLines, tableRowIndexes, splitRow, sanitizeCell } = require('./ledger.js');
 const { readSliceSpec, sliceRow, anchorLine } = require('./ledger-lifecycle.js');
 const { sliceStarts } = require('./slice-start.js');
-const { tierOfLines } = require('./tier.js');
 const { maskFencedLines } = require('./md-sections.js');
 const { parseDodLineReadings, renderJudgedLine, collapseWhitespace, dodSectionRange, readOptionFile, shown, DOD_LINE_RE } = require('./dod-line.js');
 const { withRunLock, writeSealed } = require('./run-digest.js');
@@ -216,7 +215,6 @@ function verbReviseApply(cwd, root, sub, args, stdin) {
   const openedBefore = record.elsewhere ? reopenedBefore(lines) : () => false;
   const dod = judgeDod(local, file, envelope.reopened, openedBefore, judged, refuse);
   const next = newLedger(lines, envelope, judged);
-  const [before, after] = [lines, next].map((l) => tierOfLines(l).tier);
 
   if (sub === 'apply') {
     withRunLock(root, () => {
@@ -235,7 +233,6 @@ function verbReviseApply(cwd, root, sub, args, stdin) {
     ...envelope.edited.map((id) => `edited ${readBack(id)}`),
     ...envelope.dropped.map((id) => `dropped ${readBack(id)}`),
     ...envelope.reopened.map((text) => `reopened ${shown(text)}`),
-    ...(before === after ? [] : [`tier: ${before} -> ${after}`]),
   ];
   if (out.length) console.log(out.join('\n'));
 }

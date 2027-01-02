@@ -1,6 +1,7 @@
 # Run init
 
-Applies to both execution playbooks (`implement-full.md`, `implement-lite.md`), which read this as their first step.
+Applies to `/superdev:implement`, which runs it before it judges the tier, makes its entry's publish, and reads the
+tier's playbook (`skills/implement/SKILL.md`'s **The run's tier** and **The playbook**).
 
 ## Run init — definition of done + ledger (always first)
 
@@ -272,7 +273,8 @@ read: stop and report it.
   implementing --root <run-root>`. Then continue at step 8.
 - **`planned` with no slice row** → **The empty planned ledger**.
 - **`implementing`, `merged`, `reviewed`, `documented`, `documented-unreviewed`, or `submitted`** → skip `init`, take
-  **The fetch**, and go to your playbook. Its **Resume** section reconciles the ledger against the slices git holds.
+  **The fetch**, and continue at step 8. Your playbook's **Resume** section reconciles the ledger against the slices git
+  holds.
 
 **The empty planned ledger.** Applies to a `planned` ledger with no slice row, local or just adopted. Check the store
 for this feature's slices (`docs/agents/issue-tracker.md`'s own read call).

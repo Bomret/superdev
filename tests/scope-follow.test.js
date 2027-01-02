@@ -350,6 +350,20 @@ test('Following brings the branches and worktrees to the other machine\'s, takes
   assert.deepStrictEqual(follow(f, body).lines, ['current']);
 });
 
+test('Following takes the published tier, and a published tier no writer wrote is unknown and changes nothing.', () => {
+  const f = fixture();
+  run(f.a, ['tier', 'set', 'lite', '--reason', 'small slices']);
+  run(f.b, ['tier', 'set', 'full', '--reason', 'one slice rewrites the login']);
+  const body = land(f, { stage: ['merged'] });
+  for (const bad of ['**Tier:** medium — r', '**Tier:** full']) {
+    const r = follow(f, body.replace(/^\*\*Tier:\*\*.*$/m, bad), ['--apply']);
+    assert.match(r.lines[0], /^unknown the published state cannot be read: .*tier record/);
+    assert.strictEqual(run(f.a, ['get', 'tier']), 'lite — small slices\n');
+  }
+  assert.strictEqual(follow(f, body, ['--apply']).lines[0], 'followed merged');
+  assert.strictEqual(run(f.a, ['get', 'tier']), 'full — one slice rewrites the login\n');
+});
+
 test('Following overwrites no ledger kept earlier.', () => {
   const f = fixture();
   const old = ledger(f);

@@ -275,6 +275,15 @@ test('init: a ledger at stage `planned` (no slice has run) is overwritten rather
   assert.ok(/overwrit/i.test(r.out), 'init reports the overwrite on stdout: ' + r.out);
 });
 
+test('init: no ledger it writes holds a tier, one rebuilt over a `planned` ledger with a record included.', () => {
+  const plannedTier = ['--root', path.join(tmp, '.superdev', 'scopes', 'planned-tier')];
+  assert.ok(call(['init', 'feat/planned-tier', 'planned'], sliceJson).ok);
+  assert.strictEqual(call(['get', 'tier', ...plannedTier]).out, 'absent');
+  assert.ok(call(['tier', 'set', 'full', '--reason', 'one large slice', ...plannedTier]).ok);
+  assert.ok(call(['init', 'feat/planned-tier', 'planned'], sliceJson).ok);
+  assert.strictEqual(call(['get', 'tier', ...plannedTier]).out, 'absent');
+});
+
 test('init: once a scope moves off `planned`, a ledger.md that already exists is refused (the real double-init signal).', () => {
   writeDod(root);
   assert.ok(call(['stage', 'set', 'implementing', '--root', root]).ok);

@@ -17,7 +17,7 @@ after(() => {
   for (const d of made) fs.rmSync(d, { recursive: true, force: true });
 });
 
-const FIELDS = ['stage', 'step', 'branch', 'anchor', 'docs', 'pr', 'reviewed', 'covered', 'slices', 'unresolved', 'degraded', 'deferred', 'related', 'minors', 'denials', 'suite', 'failed', 'waived', 'revision', 'revisions', 'revised'];
+const FIELDS = ['stage', 'step', 'branch', 'anchor', 'tier', 'docs', 'pr', 'reviewed', 'covered', 'slices', 'unresolved', 'degraded', 'deferred', 'related', 'minors', 'denials', 'suite', 'failed', 'waived', 'revision', 'revisions', 'revised'];
 const RECORDS = '**Suite:** green @ abc123 whole\n**Failed:** a.test.js b.test.js @ abc123\n**Waived:** ship abc123\n**Revision:** 2026-08-06T10:00:00.000Z\n**Revisions:** begun 0a1b2c3d\n**Revised:** 01\n';
 const LISTS =['slices', 'unresolved', 'degraded', 'deferred', 'related', 'minors', 'failed'];
 
@@ -37,6 +37,7 @@ test('A run fixture carrying every ledger field initialises', () => {
   R = ['--root', root];
   for (const a of [
     ['step', 'set', 'review'],
+    ['tier', 'set', 'lite', '--reason', 'small slices'],
     ['docs', 'set', 'done'],
     ['pr', 'set', '#42'],
     ['unresolved', 'add', 'first, with a comma'],
