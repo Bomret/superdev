@@ -401,11 +401,11 @@ repository's directory, which holds no `docs/agents/`, and not against this chec
 ## A resumed `claude -p` session keeps its session id
 
 A conducted command writes `conducted <session id>` into its run lock, and a session the conductor resumes with
-`claude -p --resume <id>` reads the lock back and compares it with its own session id (`references/scope-mode.md`'s
-**Resuming**). The comparison holds only while a resumed headless session keeps the id it started with.
+`claude -p --resume <id>` reads the lock back and compares its first line with its own session id
+(`references/scope-mode.md`'s **Resuming**). The comparison holds only while a resumed headless session keeps the id it started with.
 
-**Mitigation (implemented):** none needed. Any lock content other than `conducted <own session id>` makes the resumed
-session stop and report a takeover, so a changed id would stop the run, never write into another's run.
+**Mitigation (implemented):** none needed. A lock's first line other than `conducted <own session id>` makes the
+resumed session stop and report a takeover, so a changed id would stop the run, never write into another's run.
 
 **Fix required at:** none. The behaviour is what the conductor needs.
 
