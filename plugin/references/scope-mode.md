@@ -262,11 +262,9 @@ nearest and written `<n>m`:
 
 - **`proceed planned`** → stage `planned`, any lock age: `/superdev:plan` cut this and nobody has implemented a slice
   yet. Proceed.
-- **`proceed absent`** and **`proceed stale <age>`** → no lock, a lock an hour old or older, or a lock whose holder session
-  `claude agents --json` no longer lists, at any other stage.
-  Proceed.
-- **`live <age> <stage> <lock content>`** → a lock under an hour old at any other stage, a lock dated in the future
-  included, or a lock whose holder session `claude agents --json` lists: a live implement run. Attended: name the lock's age and content and the ledger's stage, and
+- **`proceed absent`** → no lock, at any other stage. Proceed.
+- **`proceed stale <age>`** → a lock that **Liveness by mtime** below reads as dead, at any other stage. Proceed.
+- **`live <age> <stage> <lock content>`** → a lock that the same rule reads as live, at any other stage: a live implement run. Attended: name the lock's age and content and the ledger's stage, and
   ask whether to continue, per `question-form.md`: only an unambiguous yes continues (its **An acting question**). Unattended: block, per `## Unattended`. Conducted: a relayed stop, per `## Conducted`.
 - **A lock that is no regular file, or cannot be read**, at any stage, `planned` included → the verb refuses with one
   line naming it. Surface that line and stop.
@@ -291,7 +289,7 @@ The verb applies the one-hour bound and the future-date reading `scope.js open` 
 **Plan's check.** Applies to `/superdev:plan` and to the setup of an inline run (`inline-run.md`). Each checks through
 `scope.js open` and not through the liveness check.
 Each plan run writes a nonce of its own into the lock, `plan <nonce>`, and passes it back on its later calls. `open`
-stops with `locked` on a live lock (under an hour old, or held by a listed session) that names another nonce: with no live ledger, on any such lock; on a
+stops with `locked` on a live lock (**Liveness by mtime** below) that names another nonce: with no live ledger, on any such lock; on a
 `planned` ledger, only while the ledger's step stands.
 
 **The lock before the step.** Applies to every command that writes or refreshes the lock and records a step, except
@@ -333,7 +331,7 @@ stage, leave one line `last=<session id>` after the lock's first line. The id is
   - of the locks whose `last=` line names that session, this one has the newest mtime.
 
 **Liveness by mtime.** Applies to every reader of the lock. The lock's mtime marks the run as live across the whole
-chain, and a lock older than an hour is dead. A lock naming a holder (`session=<id>` after its first line) is the exception: it is live exactly while a readable `claude agents --json` lists that id, however old, and dead once its holder is no longer listed, however young. A listing that fails, hangs past its bound, or cannot be read leaves the lock to its mtime. Every record `appendTrace` writes to the run's `trace.jsonl` refreshes it too; that refresh creates no lock and
+chain: a lock under an hour old is live, one dated in the future included, and an older lock is dead. A lock naming a holder (`session=<id>` after its first line) is the exception: it is live exactly while a readable `claude agents --json` lists that id, however old, and dead once its holder is no longer listed, however young. A listing that fails, hangs past its bound, cannot be read, or names no session leaves the lock to its mtime. Every record `appendTrace` writes to the run's `trace.jsonl` refreshes it too; that refresh creates no lock and
 leaves its content as it is.
 
 ## The scope's range base
