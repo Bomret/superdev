@@ -136,8 +136,7 @@ unchanged.
 - everything **What the pass leaves alone** lists, a changelog included.
 
 **The audit's clarity findings.** Applies to the audit's fix round, also one you make inline, which hands `clarity:`
-findings. Correct every other finding first, and then make a clarity edit for each `clarity:` finding. Change no other
-text for clarity.
+findings. Make a clarity edit for each `clarity:` finding. Change no other text for clarity.
 
 - **A `clarity:` finding you do not fix** → the report names it as unresolved, with the reason.
 - **A finding on a live knowledge-base page** → stage the page as `## Pass 2 — knowledge base` states. A page whose new
