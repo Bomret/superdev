@@ -171,7 +171,7 @@ scopetree, while the scope is in your context. The `full` tier runs no inline pa
   split as `doc-pass.md`'s **The commits** states. Each message follows `commit-messages.md` with the change type and
   the scope anchor's store reference. A refused commit stops as **Commit and record** states.
 - **The report.** Name what `doc-pass.md` directs into the report in the run's own report, the list of corrections the
-  range did not cause and each clarity edit on a staged page included.
+  range did not cause included.
 
 **Write the judged-current list.** Applies once the pass's last commit is in, its clarity commit included, or once the
 pass found nothing to commit.
