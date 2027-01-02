@@ -251,9 +251,9 @@ stopped.
 **The suite record.** Applies to `**Suite:**`, `**Rerun:**`, and `**Failed:**`.
 
 - **`**Suite:**`** holds the last full-suite run's result and the commit it ran on. The result is `green`,
-  `red`, `denied` (a run the permission classifier denied), or `none` (no test command configured; or
-  `/superdev:review`'s invalidation of a submitted tip, which `/superdev:ship`'s refusal keys on). The record carries no
-  kind. A trailing ` whole` an earlier release wrote reads back and backs no evidence.
+  `red`, `denied` (a run the permission classifier denied), or `none`
+  (`/superdev:review`'s invalidation of a submitted tip, which `/superdev:ship`'s refusal keys on). The record carries
+  no kind. A trailing ` whole` an earlier release wrote reads back and backs no evidence.
 - **Reading and writing `**Suite:**`.** `get suite` prints `<result> <sha>`, or nothing on a ledger with no record.
   `suite set <result> <sha>` writes it and refuses a sha that does not resolve to a commit in the repository.
   `suite reusable` also writes it when it accepts a passing run at the tip.
