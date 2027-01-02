@@ -1,3 +1,16 @@
+# [0.158.0](https://github.com/Bomret/superdev/compare/v0.157.1...v0.158.0) (2027-01-02)
+
+
+### Bug Fixes
+
+* **status-between-steps:** show a run between two steps as running ([#1281](https://github.com/Bomret/superdev/issues/1281)) ([439670d](https://github.com/Bomret/superdev/commit/439670d598afc04b2996acdaa43d436c73e90629))
+
+
+### Features
+
+* **named-artifact-criteria:** pin a match with a named artifact and word destructive criteria safely ([e1c3cb3](https://github.com/Bomret/superdev/commit/e1c3cb386b02884e26b1bb69a4238503f3877a58)), closes [#1278](https://github.com/Bomret/superdev/issues/1278)
+* **tighten-docs:** make docs clearer where a run finds a named defect ([#1286](https://github.com/Bomret/superdev/issues/1286)) ([da73fef](https://github.com/Bomret/superdev/commit/da73fefb826501dc02ec1504694e43bc942d2d85)), closes [#1282](https://github.com/Bomret/superdev/issues/1282) [#1283](https://github.com/Bomret/superdev/issues/1283) [#1284](https://github.com/Bomret/superdev/issues/1284)
+
 ## [0.157.1](https://github.com/Bomret/superdev/compare/v0.157.0...v0.157.1) (2027-01-01)
 
 
