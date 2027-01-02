@@ -172,7 +172,7 @@ function lastHeaderLineIndex(lines, names) {
 
 // The ledger's header lines. An absent one is inserted after the last present entry of this list
 // (`insertHeader`), so placement does not depend on which verb writes the header.
-const APPENDED_HEADERS = ['Stage', 'Revision', 'Revisions', 'Revised', 'Step', 'Branch', 'Anchor', 'Docs', 'PR', 'Suite', 'Rerun', 'Failed', 'Base', 'Deploy', 'Reviewed', 'Covered', 'Waived'];
+const APPENDED_HEADERS = ['Stage', 'Revision', 'Revisions', 'Revised', 'Step', 'Branch', 'Anchor', 'Tier', 'Built at lite', 'Docs', 'PR', 'Suite', 'Rerun', 'Failed', 'Base', 'Deploy', 'Reviewed', 'Covered', 'Waived'];
 
 // The bullets under the `**<name>:**` header line: the `- ` lines directly below it, without that prefix. An absent
 // header, and a header with no bullet, give an empty list.

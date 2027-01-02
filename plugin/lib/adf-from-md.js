@@ -24,7 +24,7 @@ const { inlineNodes } = require('./adf-paragraph.js');
 const { fenceOpener, fenceCloses } = require('./md-sections.js');
 
 // The bold label that opens an anchor line.
-const ANCHOR_LABEL = '\\*\\*(?:Scope|Blocked by feature|Deploy(?: \\([^()\\n]*\\))?|Repairs|Absorbs|Intent|Structural|Gate|Gate cleared):';
+const ANCHOR_LABEL = '\\*\\*(?:Scope|Blocked by feature|(?:Deploy|Recommended tier)(?: \\([^()\\n]*\\))?|Repairs|Absorbs|Intent|Structural|Gate|Gate cleared):';
 const ANCHOR = new RegExp(`^\\s*${ANCHOR_LABEL}\\*\\*`);
 const CHECKLIST = /^\s*-\s+\[[ xX]\](?:\s|$)/;
 const HEADING = /^ {0,3}(#{1,6})(?=[ \t]|$)/;

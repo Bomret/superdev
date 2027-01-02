@@ -1,6 +1,6 @@
 # Run init
 
-Applies to both execution playbooks (`implement-full.md`, `implement-lite.md`), which read this as their first step.
+Applies to `/superdev:implement`, per `skills/implement/SKILL.md`'s **Run init**.
 
 ## Run init — definition of done + ledger (always first)
 
@@ -191,8 +191,9 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adopt --root <run-root> < <anchor-
   `fetch-pending` (`run-state.md`'s **An adopted run**). A local `trace.jsonl` stays with its digest. A run root without
   one holds no consent.
 - **Untrusted prose.** `adopt` copies the anchor's `**Anchor:**`, `**Degraded:**`, `**Unresolved:**`,
-  `**Deferred:**`, and `**Related:**` prose verbatim into `ledger.md`, and refuses a `**Minors:**` bullet that is no id in the payload's
-  slice table. `/superdev:review` and `/superdev:submit-pr` read that prose into the pull-request title and body.
+  `**Deferred:**`, `**Related:**`, and `**Tier:**` prose verbatim into `ledger.md`, and refuses a `**Minors:**` bullet that is no id in
+  the payload's slice table. `tier` and `get tier` print the tier's reason to the controller and the reviewers. `/superdev:review` and
+  `/superdev:submit-pr` read the other prose into the pull-request title and body.
 - **A refusal** (a malformed marker pair, a schema failure, a `closed` stage, or another refusal) → report the reason
   once and run `init`. `adopt` wrote nothing. An `adopt` refusal naming stage `shipped` takes **The shipped stop**
   instead.
@@ -272,7 +273,8 @@ read: stop and report it.
   implementing --root <run-root>`. Then continue at step 8.
 - **`planned` with no slice row** → **The empty planned ledger**.
 - **`implementing`, `merged`, `reviewed`, `documented`, `documented-unreviewed`, or `submitted`** → skip `init`, take
-  **The fetch**, and go to your playbook. Its **Resume** section reconciles the ledger against the slices git holds.
+  **The fetch**, and continue at step 8. Your playbook's **Resume** section reconciles the ledger against the slices git
+  holds.
 
 **The empty planned ledger.** Applies to a `planned` ledger with no slice row, local or just adopted. Check the store
 for this feature's slices (`docs/agents/issue-tracker.md`'s own read call).

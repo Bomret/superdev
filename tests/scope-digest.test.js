@@ -187,6 +187,20 @@ test('#dod-line: `dod-line --root` checks the digest first, and its own write re
   assert.strictEqual(warnings(write(f)).length, 0, 'reported once');
 });
 
+test('#tier: `tier set` checks the digest before it reseals the ledger, and `tier`, which only reads, checks nothing.', () => {
+  const f = fixture();
+  write(f);
+  sh(f.root, 'echo "outside" >> ledger.md');
+  const read = sc(f, ['tier', '--root', f.root]);
+  assert.strictEqual(read.status, 0, read.stderr);
+  assert.strictEqual(warnings(read).length, 0, 'tier checks nothing');
+  const r = sc(f, ['tier', 'set', 'full', '--reason', 'one slice rewrites the login', '--root', f.root]);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(warnings(r).length, 1, 'tier set reports the outside edit once: ' + r.stderr);
+  assert.ok(warnings(r)[0].includes('ledger.md'), 'the warning names ledger.md');
+  assert.strictEqual(warnings(write(f)).length, 0, 'reported once');
+});
+
 test('#dod-unreadable: a `dod.md` present but unreadable refuses the writing verb.', () => {
   const f = fixture();
   fs.rmSync(dodFile(f));

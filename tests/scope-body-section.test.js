@@ -83,6 +83,14 @@ test('A protected line inside an ADF section survives in place, in the last sect
   }
 });
 
+test('A section edit leaves the recommended tier lines of a body as they were, in Markdown and through adf from-md and to-md.', () => {
+  const tiers = ['**Recommended tier:** none — the check gave *no* result', '**Recommended tier (Web):** full — one slice changes the `login` flow'];
+  const md = (own) => `## Acceptance\n\n${own}\n\n${tiers.join('\n\n')}\n`;
+  assert.strictEqual(edited(md('- [ ] old'), '- [ ] new'), md('- [ ] new'));
+  const adf = edited(JSON.parse(call(['adf', 'from-md'], md('- [ ] old')).out), '- [ ] new');
+  assert.deepStrictEqual(call(['adf', 'to-md'], JSON.stringify(adf)).out.split('\n').filter(Boolean), md('- [ ] new').split('\n').filter(Boolean));
+});
+
 test('A missing heading, a repeated heading, and a body that cannot be read are refused with an empty stdout.', () => {
   refused(edit('## Other\n\nx\n', 'new'), '## Acceptance', /no section/);
   refused(edit(doc(heading(2, 'Other'), node('panel', heading(2, 'Acceptance'))), 'new'), '## Acceptance', /no section/);

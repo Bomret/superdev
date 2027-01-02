@@ -3,7 +3,7 @@
 
 // scope.js: the run-state CLI (ADR 0022). Owns every ledger.md write and read in the chain.
 // Verbs: open, init, revise (`revise begin`, `revise replace`, `revise plan`, `revise published`, `revise writing`, `revise wrote`, `revise writes`, `revise abort`, `revise check`, `revise apply`), stage, step, slice, check (`check baseline` and `check after`), degraded, unresolved, deferred, related, minors, docs, pr, reviewed, findings, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
-// publish, adopt, trace, collisions, citations, source-set, push, handover, fetch-run, follow, slice-branches, wip (the read-only `wip` and the committing `wip commit`), prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, adf (`adf from-md` and `adf to-md`), dod-merge, interfaces, body-section, dod-line, dod-tags, dod-sync, dod-check, dod-own, dod (`dod compare`), ci, section, moved-rules, tier, dod-open, contained, red-evidence, review-files, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent` and `consent terms` are read-only; `consent pending`, `consent record`, `consent quote`, `consent withdraw`, and `consent review` write trace records), candidates, siblings, config, prerun, conduct, afk, gate, design, merge; `main()` also runs test, prepare, and child. Exit
+// publish, adopt, trace, collisions, citations, source-set, push, handover, fetch-run, follow, slice-branches, wip (the read-only `wip` and the committing `wip commit`), prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, adf (`adf from-md` and `adf to-md`), dod-merge, interfaces, body-section, dod-line, dod-tags, dod-sync, dod-check, dod-own, dod (`dod compare`), ci, section, moved-rules, tier (the read-only `tier` and the recording `tier set`), dod-open, contained, red-evidence, review-files, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent` and `consent terms` are read-only; `consent pending`, `consent record`, `consent quote`, `consent withdraw`, and `consent review` write trace records), candidates, siblings, config, prerun, conduct, afk, gate, design, merge; `main()` also runs test, prepare, and child. Exit
 // nonzero with a stderr reason of one or more lines on any refusal. Every verb that writes to a run first checks the run's
 // digest sidecar and reports an outside edit of its ledger, trace, or dod.md once (lib/run-check.js, ADR 0328).
 // `root` and `dod-line` write no ledger: `root` resolves a run root's absolute
@@ -169,7 +169,7 @@ function takeRoot(args) {
 }
 
 // The run root a verb writes to, or null for a verb that only reads (`get`, `state`, `publish`, `trace`, `status`,
-// `base resolve`, `deploy get`, `reviewed check`, `findings list`, `covered check`, `docs fresh`, `docs owed`, `revise writes`, `revise check`) or writes no file the digest seals (`discard`, `push`, `handover`, `fetch-run`, `slice-branches`, `wip`). `follow` checks its root itself, right before `--apply` writes. `init` and `open` find their
+// `base resolve`, `deploy get`, `tier`, `reviewed check`, `findings list`, `covered check`, `docs fresh`, `docs owed`, `revise writes`, `revise check`) or writes no file the digest seals (`discard`, `push`, `handover`, `fetch-run`, `slice-branches`, `wip`). `follow` checks its root itself, right before `--apply` writes. `init` and `open` find their
 // root themselves: `init` checks it in `lib/ledger-lifecycle.js`'s `verbInit`, and `open` in `lib/plan-open.js`'s `verbOpen`, once for every path it takes; `test` checks it in its own verb.
 // Every other verb of this CLI that writes to a run names its root with `--root`, and is checked here, once.
 function writtenRoot(verb, args) {
@@ -178,7 +178,7 @@ function writtenRoot(verb, args) {
   const rest = args.filter((_, i) => i !== at && i !== at + 1);
   const writes = ['stage', 'step', 'slice', 'degraded', 'unresolved', 'deferred', 'related', 'minors', 'pr', 'adopt', 'dod-merge', 'dod-line', 'interfaces'].includes(verb)
     || (verb === 'docs' && !['fresh', 'owed'].includes(rest[0]))
-    || ((verb === 'deploy' || verb === 'base') && rest[0] === 'set')
+    || (['deploy', 'base', 'tier'].includes(verb) && rest[0] === 'set')
     || (verb === 'consent' && ['pending', 'quote', 'withdraw', 'review'].includes(rest[0]))
     || (verb === 'check' && rest[0] === 'after')
     || (verb === 'reviewed' && rest[0] === 'set')
@@ -582,10 +582,13 @@ function run(argv, cwd, stdinJson) {
     case 'moved-rules':
       libMovedRules().verbMovedRules(cwd, args);
       break;
-    // Reads the ledger's slice rows and writes nothing: the tier is never stored (INV-0056).
-    case 'tier':
-      libTier().verbTier(takeRoot(args), args);
+    // `tier set` records the run's tier in the ledger, and `tier` reads the record and the slice rows and writes nothing (INV-0056).
+    case 'tier': {
+      const root = takeRoot(args);
+      if (args[0] === 'set') libTier().verbTierSet(root, args.slice(1));
+      else libTier().verbTier(root, args);
       break;
+    }
     // Reads `<run-root>/dod.md` and writes nothing: `--root` names the run to read (INV-0190, INV-0196).
     case 'dod-open':
       libDodOpen().verbDodOpen(args);

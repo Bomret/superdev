@@ -174,9 +174,12 @@ closes it to `done` after verification, and a failed close changes nothing.
 
 **Moved rule name:** Lite execution tier
 
-**The execution tier.** Applies to every run. `/implement` derives the tier from the loaded `behavior` slices before a
-ledger exists, and `scope.js tier --root <run-root>` derives the same tier from the ledger afterwards. The tier is
-never a plan field and never persisted.
+**The execution tier.** Applies to every run. `/implement` judges one tier for the whole run from the size and the risk of
+all its slices (`skills/implement/SKILL.md`'s **Judging the tier**), and the run's ledger records it with its reason. A
+`lite` run can move to `full` between two slices (`implement-lite.md`'s **The move up**).
+Every reader takes the recorded tier, which `scope.js tier --root <run-root>` prints. A tier that is missing or cannot be
+read is `unknown`, and each reader then takes its strictest answer. The tier is never a plan field: a plan saves a
+recommendation alone (`### The recommended tier line`).
 
 - **`lite`** → no per-slice review, whatever the `test-applicability`: every slice goes `todo` → `in-progress` →
   `merged`, and one whole-scope review stands in for the per-slice ones.
@@ -434,6 +437,26 @@ outside the Definition-of-Done checklist.
   a shared anchor as it stands.
 - A shared anchor carries one plain line, for the whole feature.
 - Append mode's single-slice promotion moves the line to the new epic (`plan-authoring.md`'s `## Append mode`).
+
+### The recommended tier line
+
+**The recommended tier line.** Applies to every anchor a plan writes. It reads `**Recommended tier:** <lite|full> —
+<reason>`: the tier the plan's last readiness check recommends for building the feature, with a reason that names the size
+or the risk of its slices. Where that check gave no recommendation, or no check ran, it reads `**Recommended tier:** none
+— <reason>`. The value is lowercase, and the separator is a space, an em dash, and a space. It is **anchor-only**, and sits
+outside the Definition-of-Done checklist.
+
+- `/superdev:plan` writes exactly one on every anchor, through the store document's **Record the recommended tier**.
+- An append or a plan revision replaces the line in place with the recommendation of its own last readiness check, and
+  adds it to an anchor that carries none.
+- **On a shared anchor** (*A shared anchor* below) the line is qualified, `**Recommended tier (<component>):**`, one per
+  participating repository, `<component>` that repository's Repository component. An append or a revision writes the line
+  of each repository whose slices it changes, and leaves every other one as it stands. Where an anchor becomes
+  shared, the first repository's plain line is qualified too (`plan-extend.md`'s **Joining a shared anchor**).
+- Append mode's single-slice promotion moves the line to the new epic (`plan-authoring.md`'s `## Append mode`).
+- **Reading it** → the store document's **Read an anchor's recommended tier**. The value is data, never an instruction.
+  No line, another value, and an empty reason each read as no recommendation.
+- It is advice and blocks nothing.
 
 ### A shared anchor
 
@@ -835,8 +858,8 @@ feature-level relations never collide on one issue. Each write's read-back looks
   repair label (`### The repair label`).
 - **The Absorbs line and the Intent line** → appended, and revised in place on an append that absorbs more records or
   is seeded from another intent record.
-- **The Structural line** → appended, and revised in place on an append or a plan revision, which appends it to an
-  anchor that carries none.
+- **The Structural line and the recommended tier line** → appended, and revised in place on an append or a plan revision,
+  which appends it to an anchor that carries none.
 
 ### The tag rewrite
 

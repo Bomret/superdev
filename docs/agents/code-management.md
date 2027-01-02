@@ -45,7 +45,7 @@ Every commit, merge commit, and pull-request title superdev writes here follows 
 - **Commit:** `test(merge): cover a merge refused by the commit-msg hook`
 - **Merge commit:** `feat(commit-convention): merge slice/commit-convention/02`, its body naming the merged branch
   or commit.
-- **Pull-request title:** `feat(implement): size the execution tier by behavior slices`
+- **Pull-request title:** `feat(implement): record the execution tier with its reason`
 
 ## Degrade when no gh login
 

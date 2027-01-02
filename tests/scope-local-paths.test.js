@@ -61,6 +61,13 @@ test('every bullet verb stores a path in the checkout as [checkout] and one in t
   for (const name of ['Unresolved', 'Deferred', 'Related']) assert.deepStrictEqual(bulletsUnder(R, name), [dated(stored)], name);
 });
 
+test('tier set stores its reason with placeholders, because the snapshot publishes it.', () => {
+  const R = freshRun();
+  ok(['tier', 'set', 'full', '--reason', raw(), ...R]);
+  const record = fs.readFileSync(path.join(R[1], 'ledger.md'), 'utf8').split('\n').find((l) => l.startsWith('**Tier:**'));
+  assert.strictEqual(record, `**Tier:** full — ${stored}`);
+});
+
 test('suite waive stores its bullet with placeholders for the failed files and the operator\'s words', () => {
   const R = freshRun();
   execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'c'], { cwd: checkout });

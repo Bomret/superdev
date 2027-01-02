@@ -350,6 +350,82 @@ test('Following brings the branches and worktrees to the other machine\'s, takes
   assert.deepStrictEqual(follow(f, body).lines, ['current']);
 });
 
+test('Following takes the published tier, and a published tier no writer wrote is unknown and changes nothing.', () => {
+  const f = fixture();
+  run(f.a, ['tier', 'set', 'lite', '--reason', 'small slices']);
+  run(f.b, ['tier', 'set', 'full', '--reason', 'one slice rewrites the login']);
+  const body = land(f, { stage: ['merged'] });
+  for (const bad of ['**Tier:** medium — r', '**Tier:** full']) {
+    const r = follow(f, body.replace(/^\*\*Tier:\*\*.*$/m, bad), ['--apply']);
+    assert.match(r.lines[0], /^unknown the published state cannot be read: .*tier record/);
+    assert.strictEqual(run(f.a, ['get', 'tier']), 'lite — small slices\n');
+  }
+  assert.strictEqual(follow(f, body, ['--apply']).lines[0], 'followed merged');
+  assert.strictEqual(run(f.a, ['get', 'tier']), 'full — one slice rewrites the login\n');
+});
+
+test('Following takes the published list of slices built at lite, and a list with an id outside the slice table is unknown and changes nothing.', () => {
+  const f = fixture();
+  run(f.b, ['tier', 'set', 'full', '--reason', 'one slice rewrites the login']);
+  const body = land(f, { stage: ['merged'] });
+  const r = follow(f, body.replace('**Built at lite:** 01, 02', '**Built at lite:** 01, 99'), ['--apply']);
+  assert.match(r.lines[0], /^unknown the published state cannot be read: .*Built at lite/);
+  assert.strictEqual(run(f.a, ['get', 'built-at-lite']), 'absent\n');
+  assert.strictEqual(follow(f, body, ['--apply']).lines[0], 'followed merged');
+  assert.strictEqual(run(f.a, ['get', 'built-at-lite']), '01, 02\n');
+});
+
+const SMALL = ['tier', 'set', 'lite', '--reason', 'small slices'];
+const LARGE = ['tier', 'set', 'full', '--reason', 'one slice rewrites the login'];
+
+for (const [name, here, there, line] of [
+  ['full over a local lite', SMALL, LARGE, 'tier lite here, full published'],
+  ['full over no local record', null, LARGE, 'tier none here, full published'],
+  ['lite over no local record', null, SMALL, 'tier none here, lite published'],
+]) {
+  test(`A published ${name} is behind and names the tier, and following takes the record and the list of slices built at lite.`, () => {
+    const f = fixture();
+    if (here) run(f.a, here);
+    run(f.b, there);
+    const body = publish(f.b);
+    const r = follow(f, body);
+    assert.deepStrictEqual([r.status, r.lines], [3, ['behind implementing', `  ${line}`]], r.err);
+    assert.strictEqual(follow(f, body, ['--apply']).lines[0], 'followed implementing');
+    for (const field of ['tier', 'built-at-lite']) assert.strictEqual(run(f.a, ['get', field]), run(f.b, ['get', field]));
+    assert.strictEqual(run(f.a, ['get', 'built-at-lite']), '01, 02\n');
+    assert.deepStrictEqual(follow(f, body).lines, ['current']);
+  });
+}
+
+test('A published lite is no news over a local full, and following other news keeps that full with its reason and the slices of both lists.', () => {
+  const f = fixture();
+  run(f.a, LARGE);
+  run(f.b, SMALL);
+  const before = state(f);
+  for (const args of [[], ['--apply']]) assert.deepStrictEqual(follow(f, publish(f.b), args).lines, ['current']);
+  assert.deepStrictEqual(state(f), before);
+  // Each list names a slice the other lacks, and the local one a slice the published table lacks.
+  const file = path.join(f.root, 'ledger.md');
+  fs.writeFileSync(file, ledger(f).replace('**Built at lite:** 01, 02', '**Built at lite:** 01, 09'));
+  const body = land(f, { stage: ['merged'] }).replace('**Built at lite:** 01, 02', '**Built at lite:** 02');
+  assert.strictEqual(follow(f, body, ['--apply']).lines[0], 'followed merged');
+  assert.strictEqual(run(f.a, ['get', 'tier']), 'full — one slice rewrites the login\n');
+  assert.strictEqual(run(f.a, ['get', 'built-at-lite']), '02, 01\n');
+  // The local full also stands over a published state with no tier record, and a damaged one that reads full stays as it is.
+  for (const [there, damage, want] of [
+    [null, false, 'full — one slice rewrites the login\n'],
+    [SMALL, true, 'unknown — unreadable tier record: full\n'],
+  ]) {
+    const g = fixture();
+    run(g.a, LARGE);
+    if (there) run(g.b, there);
+    const local = path.join(g.root, 'ledger.md');
+    if (damage) fs.writeFileSync(local, ledger(g).replace(/^\*\*Tier:\*\*.*$/m, '**Tier:** full'));
+    assert.strictEqual(follow(g, land(g, { stage: ['merged'] }), ['--apply']).lines[0], 'followed merged');
+    assert.strictEqual(run(g.a, ['get', 'tier']), want);
+  }
+});
+
 test('Following overwrites no ledger kept earlier.', () => {
   const f = fixture();
   const old = ledger(f);
@@ -978,6 +1054,61 @@ function pushNews(f) {
   return { sha, body: publish(f.b) };
 }
 const NOTHING = '  this machine\'s plan revision wrote nothing to the store and';
+
+test('A published lite takes the place of a local full after a plan revision finished elsewhere, and not while one only began here.', () => {
+  const [revised, begun] = [fixture(), fixture()];
+  for (const f of [revised, begun]) run(f.a, LARGE);
+  reviseOn(revised.b);
+  run(revised.b, SMALL);
+  assert.match(followOn(revised.a, publish(revised.b)), /^followed implementing$/m);
+  assert.strictEqual(run(revised.a, ['get', 'tier']), 'lite — small slices\n');
+  run(begun.b, SMALL);
+  reviseOn(begun.a, { finish: false });
+  assert.match(followOn(begun.a, pushNews(begun).body), /^followed implementing$/m);
+  assert.strictEqual(run(begun.a, ['get', 'tier']), 'full — one slice rewrites the login\n');
+});
+
+test('Following a revision finished elsewhere takes its unjudged tier over a local full, and a tier judged after it is news while unjudged is none.', () => {
+  const f = fixture();
+  for (const repo of [f.a, f.b]) run(repo, LARGE);
+  reviseOn(f.b);
+  const unjudged = publish(f.b);
+  assert.match(followOn(f.a, unjudged), /^followed implementing$/m);
+  assert.match(run(f.a, ['get', 'tier']), /^unknown — unjudged: /);
+  run(f.b, SMALL);
+  const r = follow(f, publish(f.b), ['--apply']);
+  assert.match(r.out, /^followed implementing$/m);
+  assert.strictEqual(run(f.a, ['get', 'tier']), 'lite — small slices\n');
+  assert.deepStrictEqual(follow(f, unjudged).lines, ['current']);
+});
+
+test('A local full stands over a published lite after a revision elsewhere that changed criteria alone.', () => {
+  const f = fixture();
+  run(f.a, LARGE);
+  run(f.b, SMALL);
+  reviseOn(f.b, { edited: [] });
+  assert.match(followOn(f.a, publish(f.b)), /^followed implementing$/m);
+  assert.strictEqual(run(f.a, ['get', 'tier']), 'full — one slice rewrites the login\n');
+});
+
+for (const [name, begins] of [['the other machine', (f) => [f.b]], ['each of the two machines', (f) => [f.a, f.b]]]) {
+  test(`A local full with its reason stands over a published lite while ${name} only began a plan revision.`, () => {
+    const f = fixture();
+    run(f.a, LARGE);
+    run(f.b, SMALL);
+    for (const repo of begins(f)) reviseOn(repo, { finish: false });
+    assert.match(followOn(f.a, publish(f.b)), /^followed implementing$/m);
+    assert.strictEqual(run(f.a, ['get', 'tier']), 'full — one slice rewrites the login\n');
+  });
+}
+
+test('A published full is no way back for a machine whose own stage is later: the run is diverged.', () => {
+  const f = fixture();
+  run(f.a, SMALL);
+  run(f.a, ['stage', 'set', 'merged']);
+  run(f.b, LARGE);
+  assert.deepStrictEqual(follow(f, publish(f.b)).lines, ['diverged implementing', '  stage merged here, implementing published', '  tier lite here, full published']);
+});
 
 test('A revision begun and never published takes the news of another machine and still stands, a plan stored for it included.', () => {
   for (const stored of [false, true]) {

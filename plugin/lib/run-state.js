@@ -11,6 +11,7 @@ const { readRecord } = require('./revision-record.js');
 const { headingKeyOf, maskFencedLines, merge } = require('./md-sections.js');
 const { validateLabel, STEPS } = require('./ledger-lifecycle.js');
 const { checkDocsValue, checkPrValue, checkDeployValue } = require('./ledger-records.js');
+const { tierRecord } = require('./tier.js');
 const { checkDodWritten } = require('./dod-gate.js');
 const { readOptionFile } = require('./dod-line.js');
 const { scopesDirFor } = require('./main-work-tree.js');
@@ -298,6 +299,9 @@ function checkRecords(payload, slug) {
   if (raw('Revision') && Number.isNaN(Date.parse(raw('Revision')))) fail('run-state payload\'s **Revision:** line holds no time');
   historyOf(payload);
   if (raw('Revised') && raw('Revised').split(', ').some((id) => !sliceIds.includes(id))) fail('run-state payload\'s **Revised:** line names an id its slice table does not hold');
+  if (raw('Built at lite') !== null && raw('Built at lite').split(', ').some((id) => !sliceIds.includes(id))) fail('run-state payload\'s **Built at lite:** line names an id its slice table does not hold');
+  const tier = tierRecord(payload);
+  if (tier.fault && !tier.absent && !tier.unjudged) fail(`run-state payload: ${tier.fault}`);
   if (raw('PR')) checkPrValue(raw('PR'));
   if (raw('Docs')) checkDocsValue(raw('Docs'));
   if (raw('Deploy')) checkDeployValue(raw('Deploy'));

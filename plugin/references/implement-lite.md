@@ -1,6 +1,6 @@
 # Lite execution playbook
 
-**The tier's shape.** Applies once the controller computed tier = `lite` (`skills/implement/SKILL.md`). You implement
+**The tier's shape.** Applies once the ledger records the tier `lite` (`skills/implement/SKILL.md`). You implement
 every slice yourself, inline and test-first, in one scopetree, with no slicetree and no subagent; this is the one
 tier where the controller implements in the scopetree. Honor the controller's **Invariants** throughout. Once every
 slice is committed, run the documentation pass (`## Document, before you hand off`), then read
@@ -8,10 +8,7 @@ slice is committed, run the documentation pass (`## Document, before you hand of
 
 ## Branch model
 
-**Run init first.** Applies before you cut anything. Read `${CLAUDE_PLUGIN_ROOT}/references/run-init.md`, the
-controller's run opening.
-
-**The scope branch.** Applies to the run kind run init handed you, `fresh` or `resumed`. Read
+**The scope branch.** Applies first, to the run kind run init handed you, `fresh` or `resumed`. Read
 `${CLAUDE_PLUGIN_ROOT}/references/scope-branch.md`'s `## Cutting the scope branch` and do what it says for that kind;
 never derive the kind yourself. Call the branch it leaves you on `<branch>` for the rest of this file.
 
@@ -128,7 +125,7 @@ and move the ledger with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" slice <i
   `## A refused commit or merge`. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`; **`--conducted` →
   relayed stop**, per its `## Conducted`.
 - **The slice's last commit** carries the line of `commit-messages.md`'s `## A completed slice's line`, `<start commit>`
-  the slice base you recorded when the slice started.
+  the slice base you recorded when the slice started, and the interfaces the slice decided as that section states.
 - **Nothing left to commit**, because an earlier commit without that line holds the whole slice, a work-in-progress
   commit included → make the slice's last commit with `--allow-empty`.
 
@@ -150,6 +147,31 @@ alone, through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-line --root <r
 **No dispatch degrades here.** Applies to slice execution. A denied dispatch cannot happen, so the `**Degraded:**` line
 of `scope-findings.md`'s `## Degraded passes` stays absent through slice execution. The doc step can still write one,
 in that section's second shape. Leave alone any entry a later command of the chain wrote.
+
+**The judgment after a slice.** Applies after each finished slice, once its `merged` write, its ticks, and its handover
+are in, while an unmerged slice remains. Trouble inside a slice takes **Escalation** instead. Judge from the size and
+the risk of the remaining slices, and from what the finished one showed, whether the rest still fits `lite`. Take the
+one case that fits:
+
+- **The rest fits** → go on with the next slice.
+- **The slices are cut right, and the rest is larger or riskier than judged** → **The move up**.
+- **The plan is cut wrongly or is far too small** → **The stop for a new plan**.
+
+**The move up.** Applies to the second case of **The judgment after a slice**. Take these steps in order. The record and
+the publish come before the first slicetree:
+
+1. Record `full` and tell the operator, per `skills/implement/SKILL.md`'s **Recording the tier**, with the reason as its
+   **The reason** states.
+2. Publish once, per `run-state.md`'s `## Publishing run state`. A failed publish is reported as its **Best-effort**
+   states, and the run goes on.
+3. Read `implement-full.md` and follow it from its start to its end as a `resumed` run, in place of the rest of this file,
+   `## Document, before you hand off` included. The finished slices stay as they are: rebuild none, and give none a slice
+   review, because the scope review reads the whole range.
+
+**The stop for a new plan.** Applies to the third case of **The judgment after a slice**. Leave the finished slices
+`merged` and every other row as it is. Run `scope.js step block --root <run-root>`, name why the plan does not fit, and
+name the next step `scope-mode.md`'s **A plan that needs a revision** gives. **`--unattended` → block**, per
+`scope-mode.md`'s `## Unattended`; **`--conducted` → relayed stop**, per its `## Conducted`.
 
 ## Document, before you hand off
 
@@ -202,6 +224,8 @@ rebuilt as `<type>/<scope>`). Continue an `in-progress` slice first, then pick u
 slice in `depends-on` order.
 
 - A `blocked` row is open: take it up as an `in-progress` one, once what blocked it is gone.
+- A `merged` row, and every unmerged one at `todo` → make **The judgment after a slice** first, because the session can
+  have ended before it.
 - No open slice left → run the documentation pass and go on to run handoff, which settles the open criteria. A run whose
   revision left every slice `merged` starts there.
 - `scope-branch.md`'s `## Merged slices the branch lacks` ran before this step. It brought the row of each landed and
@@ -227,8 +251,8 @@ every commit of the slice and the uncommitted work with them, criterion by crite
 - **Its review** is the scope review's, which reads the whole range. The `merged` write takes the slice off the list.
 
 **A run that was at the full tier.** Applies to a resumed run with a slicetree under `<run-root>/slicetrees/`, a
-`slice/<scope>/<id>` branch of an unmerged slice, or a queued Minor (`get minors`), once a revision or a changed slice set
-brought it to this tier. Before the first lite slice, finish each such slice by the full tier's own rules: read
+`slice/<scope>/<id>` branch of an unmerged slice, or a queued Minor (`get minors`), whose ledger
+records this tier. Before the first lite slice, finish each such slice by the full tier's own rules: read
 `implement-full.md` and `implement-full-resume.md`, reconcile the slicetree there, review it, and merge it into the scope
 branch. A queued Minor stays in the queue for the scope review's closing batch. Then go on here.
 

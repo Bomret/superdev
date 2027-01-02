@@ -353,7 +353,7 @@ test('get covered, state, and --help show the record and the verbs', () => {
   assert.strictEqual(JSON.parse(f.sc(['state', '--json', '--root', f.root]).stdout).covered, f.rev('feat/demo'), 'state --json carries covered');
   const help = f.sc(['covered', '--help']).stdout;
   assert.deepStrictEqual(help.split('\n').filter((l) => /^ {2}covered /.test(l)).map((l) => l.trim().split(/\s+/).slice(0, 2).join(' ')), ['covered set', 'covered advance', 'covered check'], 'covered --help: ' + help);
-  assert.match(f.sc(['--help']).stdout, /get stage\|step\|branch\|anchor\|docs\|pr\|reviewed\|covered\|/, 'get lists covered');
+  assert.match(f.sc(['--help']).stdout, /get stage\|step\|branch\|anchor\|tier\|built-at-lite\|docs\|pr\|reviewed\|covered\|/, 'get lists covered');
 });
 
 test('`covered check` names a commit whose subject holds escapes with no control or invisible character', () => {

@@ -1,13 +1,13 @@
 # Full execution playbook
 
-**The tier's shape.** Applies once the controller computed tier = `full` (`skills/implement/SKILL.md`). Every slice is
+**The tier's shape.** Applies once the ledger records the tier `full` (`skills/implement/SKILL.md`). Every slice is
 built in its own slicetree. A dispatched `superdev:implementer` builds a `behavior` slice and every `mechanical` slice
 except a one-file one, and you build a **tiny slice** yourself (DAG loop step 2). You dispatch, review through
 subagents, and integrate serially; honor the controller's **Invariants** and **Issue status** map throughout.
 
 - **Your own scopetree edits.** You implement no slice in the scopetree. Your commits there are the base step's
-  renumber and citation commits (`## Bring in the base`), merge-conflict resolutions (DAG loop step 4), and a moved
-  design doc from `run-init.md`'s **Move dirty design docs**.
+  renumber, citation, and unfinished-work commits (`## Bring in the base`), merge-conflict resolutions (DAG loop step 4),
+  and a moved design doc from `run-init.md`'s **Move dirty design docs**.
 - **The end.** Once every slice is `merged`, read
   `${CLAUDE_PLUGIN_ROOT}/references/run-handoff.md` as your last step.
 
@@ -18,10 +18,7 @@ merge (`merge-conflicts.md`).
 
 ## Branch model
 
-**Run init first.** Applies before you cut anything. Read `${CLAUDE_PLUGIN_ROOT}/references/run-init.md`, the
-controller's run opening.
-
-**The scope branch.** Applies to the run kind run init handed you, `fresh` or `resumed`. Read
+**The scope branch.** Applies first, to the run kind run init handed you, `fresh` or `resumed`. Read
 `${CLAUDE_PLUGIN_ROOT}/references/scope-branch.md`'s `## Cutting the scope branch` and do what it says for that kind;
 never derive the kind yourself. Call the branch it leaves you on `<branch>` for the rest of this file.
 
@@ -39,8 +36,11 @@ dispatch, per `scope-branch.md`'s `## Preparing a worktree`; a failing preparati
 **An epic carrying `## Integration branch`.** Applies to a wide refactor whose batches cannot stay green alone
 (`plan-authoring.md` → *Wide refactors*). Cut `integration/<scope>` from `<branch>` at run start, keep it checked out
 in the scopetree, and merge every slice into it instead of `<branch>`. A resumed run switches the scopetree to the
-`integration/<scope>` it finds, until the integrate-and-verify slice is `merged`. A resumed run whose ledger holds a
-`merged` row cuts no new `integration/<scope>`: a missing one holds merged commits this repository has yet to fetch.
+`integration/<scope>` it finds, until the integrate-and-verify slice is `merged`. A resumed run whose
+integrate-and-verify slice is `merged` cuts none and merges its slices into `<branch>`. Before that merge, a resumed run
+that finds none and whose ledger holds a `merged` row cuts one only where every `merged` row records a range whose tip
+`<branch>` holds, as after a start at `lite`. Any other such run cuts none: the missing branch holds merged commits this
+repository has yet to fetch.
 The plan's final **integrate-and-verify** slice switches that scopetree back with `git -C <run-root>/scopetree switch
 <branch>` and merges `integration/<scope>` into it with `git -C <run-root>/scopetree merge --no-ff --cleanup=scissors -F <file> integration/<scope>`, `<file>` the message file
 `commit-messages.md` states, its body naming `integration/<scope>` and the slice (its `## A slice merge's body`).
@@ -91,8 +91,8 @@ reviewer is a second review, never this send-back.
 ## Interface file (per scope)
 
 **The interface file.** Applies to every run. `<run-root>/interfaces.md` is the record of the cross-slice interfaces
-the merged slices decided: function signatures, endpoints, CLI commands, and types later slices build on. The slice
-merge commits are its source, and `scope.js interfaces` is its only writer. Pass the file's path in every dispatch
+the merged slices decided: function signatures, endpoints, CLI commands, and types later slices build on. Its source is
+each slice merge commit and the last commit of each slice built at `lite`, and `scope.js interfaces` is its only writer. Pass the file's path in every dispatch
 (DAG loop step 2), and read it on resume.
 
 **Rebuild it.** Applies after each slice merge (step 4) and on resume. Run `node
@@ -284,8 +284,8 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    **Rebuild the interface file.** Applies after the ledger record and the tick: run **Rebuild it**. Only the next
    dispatch reads the file, so a refusal there loses neither record.
 
-   **The merged slice in the output.** Applies to the rebuild after a slice merge. The verb finds a slice by its merge
-   message alone, and prints `merged <id> <base>..<tip>` for each one. Output with no such line for the
+   **The merged slice in the output.** Applies to the rebuild after a slice merge. The verb finds a slice merged here by its
+   merge message alone, and prints `merged <id> <base>..<tip>` for each slice it finds. Output with no such line for the
    slice just merged, or a stderr line naming that slice, means `interfaces.md` lacks what the slice decided. Name the
    slice in the run's report, with the interfaces its progress log holds, and go on.
 

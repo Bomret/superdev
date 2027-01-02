@@ -142,8 +142,8 @@ Rare branches live in files of their own, each read only when its branch fires: 
 **The `simplicity-reviewer` dispatch.** Applies to the `simplicity-reviewer` dispatch of a scope review.
 
 - **A one-reader review** → it is not dispatched, reported as `not dispatched — the one reader applied the lens`.
-- **The tier call.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" tier --root <run-root>`. Its `simplicity:` line decides the skip. The verb derives it from the ledger's rows and stores nothing: `skip` is a `full` scope whose every slice is `behavior`, and `dispatch` is every other scope, an `unknown` tier included.
-- **`simplicity: skip`** → skip `superdev:simplicity-reviewer`, reporting `` not dispatched — full tier, every slice `behavior` ``.
+- **The tier call.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" tier --root <run-root>`. Its `simplicity:` line decides the skip. The verb takes it from the recorded tier and the ledger's rows: `skip` is a `full` scope whose every slice is `behavior` and that names no slice built at `lite`. `dispatch` is every other scope, an `unknown` tier included.
+- **`simplicity: skip`** → skip `superdev:simplicity-reviewer`, reporting `` not dispatched — full tier, every slice `behavior`, none built at `lite` ``.
 - **`simplicity: dispatch`** → takes no skip from this concept. The skill's skip rules decide it, and the pass's findings go through the existing fix loop.
 - **Only the entry review dispatches it**, on every `/superdev:review` invocation. A warm re-review and its fresh fallback get no over-engineering pass, so a cut never starts the next cycle.
 - **A delta review** → its subject is the scope's own delta: the non-merge first-parent commits of `<sha>..<branch>` (`git log --first-parent --no-merges --format=%H <sha>..<branch>`), handed as full commits, each read as its own diff, so neither a change a base merge brought in nor a line the last clean review passed reaches it. A delta whose first-parent commits are all merges → it is not dispatched, reported as `not dispatched — the delta holds only base merges`. **`unchanged`** → it is not dispatched.

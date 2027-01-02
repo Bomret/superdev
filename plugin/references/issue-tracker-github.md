@@ -43,6 +43,8 @@ creating issues and writing anchor lines, live in `docs/agents/issue-tracker-pla
   - `**Intent:** #<n>[, #<n>]`: every intent record a plan of this feature was seeded from. It blocks nothing.
   - `**Structural:** yes — <reason>` or `**Structural:** no — <reason>`: the plan's structural verdict. Every plan
     writes it, an anchor without it reads as unjudged, and it blocks nothing.
+  - `**Recommended tier:** <lite|full|none> — <reason>`: the execution tier the plan's last check advises, or `none`
+    with why there is none. Every plan writes it, and it blocks nothing.
   - `**Scope:** <type>/<slug>`: the feature's **Scope name**. Every plan writes it beside the anchor's type
     label, and it blocks nothing.
 - Global DoD ↔ an **epic** issue (label `epic`) whose body holds the DoD checklist. Slices reference the
@@ -162,6 +164,8 @@ the feature's identity.
     abandoned**). A close for any other reason, `completed` and `duplicate` included, satisfies it.
 - **Read an anchor's Repairs line.** The `**Repairs:**` line off the anchor's own body, its value `#`
   followed by digits alone, resolved with **Read a slice**.
+- **Read an anchor's recommended tier.** The first `**Recommended tier:**` line off the anchor's own body, its value
+  `lite`, `full`, or `none`, then ` — ` and the reason. No such line, or any other value, reads as no recommendation.
 
 ## Claim
 

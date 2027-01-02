@@ -116,7 +116,7 @@ evidence showed, and what the plan says instead. Show the operator each slice wi
 - **The derive pass** → §1's **The derive dispatch** over the change, handed no Definition of Done.
 - **The register** → §1's **The register against the criteria**, over each new and each reworded criterion.
 - **The slices** → §3 and §4 over the added and the edited slices. A new slice's `id` continues the ledger's sequence.
-- **A blocked slice** whose block the change lifts → an edited slice, also where only its `spec` says how.
+- **A blocked slice** whose block the change lifts → an edited slice. Its `spec` or `acceptance` then states how the block is lifted, also where a changed dependency alone lifts it.
 - **The readiness check** → §5's, over the whole revised plan, with the added and edited slices named as such.
 - **The structural verdict** → restated. **The bootstrap question** is asked only on a new plan.
 - **A capture** → held in the conversation. **The capture commit** writes it, so a no leaves no trace in the scopetree.
@@ -134,7 +134,8 @@ Applies once the interview and the readiness check are done. One approval covers
 to the store before it.
 
 1. **The envelope.** Build `{"anchor", "slices", "edited", "dropped", "reopened"}`, `slices` the whole table as `init`
-   takes it, every merged and unchanged slice included. An added slice's `issue` reads `new`. `reopened` holds the text of
+   takes it, every merged and unchanged slice included. An added slice's `issue` reads `new`. `edited` holds each slice
+   whose title, type, `spec`, or `acceptance` changes, and no slice whose dependencies alone change. `reopened` holds the text of
    each criterion that is new, reworded, or handed to a slice that is not merged. On a replaced revision (`## 2. The
    interview`'s **A replaced revision**), a later start included, it also holds each criterion that an earlier
    plan of this revision opened again and that stands open on the anchor. The run's history names those, so a verdict on any
@@ -149,8 +150,8 @@ to the store before it.
    missing heading → `plan-authoring.md`'s **An edit by section**.
 4. **Show.** Present every added, edited, and dropped slice with its `depends-on`, every new, reworded, reopened, and
    removed criterion, and each removed one's non-goal line. Name each `accepted` verdict and each verdict the operator
-   observed that ends. Show every difference from item 3, each changed title, type, and dependency as old and new, and the
-   tier line where `revise check` printed one.
+   observed that ends. Where `revise check` printed that the tier is judged again, say so. Show every difference from item 3, each changed title, type, and dependency as old and new, and
+   the recommended tier as §5's **The breakdown** shows it.
 5. **Ask once** whether to write this. An unambiguous yes goes to item 6. A change → back to item 1. A no → **An abort**
    below. Once it succeeded, say that the plan stands as it was, that the merge consents `revise begin` ended stay ended,
    and end on `/superdev:implement <anchor reference>`.
@@ -239,6 +240,8 @@ the plan has not landed.
    `body-section` in one producer chain, `--add-after` for a section the body lacks. New tags are the store references.
    A verdict the anchor holds on a criterion that stays goes into the new text with it.
 7. **The Structural line**, by its own call, where the verdict changed. On a shared anchor it stays.
+8. **The recommended tier line**, by its own call, with what §5's **The recommended tier** gives. On a shared anchor it is
+   this repository's own line.
 
 **Each write.** Applies to every item, one at a time.
 
@@ -340,7 +343,8 @@ abort**.
 
 Applies once the publish is done.
 
-1. **Say what changed**: the slices added, edited, and dropped, the criteria open again, and the tier where it changed.
+1. **Say what changed**: the slices added, edited, and dropped, and the criteria open again. Where `revise apply` printed that
+   the tier is judged again, say that `/superdev:implement` judges it at its next start.
 2. **Say that every merge approval given before this revision has ended**, an unattended batch's included, and that the
    merge needs a new one.
 3. **The release question** of `skills/plan/SKILL.md` §6, as for an append. On a shared anchor the signal stays on either

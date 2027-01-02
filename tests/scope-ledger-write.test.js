@@ -146,6 +146,14 @@ test('A re-init over a `planned` ledger racing a `step set` loses neither: the n
   assert.ok(text.includes('**Anchor:** #512') && text.includes('**Step:** review'), `the re-init and the step both landed:\n${text}`);
 });
 
+test('A `tier set` racing a slice write loses neither: the tier lands, and so does the row.', async () => {
+  const f = fixture();
+  const rs = await ordered(f.cwd, 'read', ['tier', 'set', 'full', '--reason', 'one large slice', '--root', f.root], '', ['slice', '01', 'in-progress', '--root', f.root]);
+  for (const r of rs) assert.strictEqual(r.status, 0, r.stderr);
+  const text = ledgerText(f);
+  assert.ok(text.includes('**Tier:** full — one large slice') && /\| 01 .*in-progress/.test(text), `the tier and the row both landed:\n${text}`);
+});
+
 test('Two adopts into one run root at once: one writes the ledger and the other refuses, so neither replaces the other\'s ledger.', async () => {
   const f = fixture();
   const body = sc(f, ['publish', '--root', f.root]).stdout;

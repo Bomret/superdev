@@ -90,6 +90,7 @@ Completed slice: slice/<scope>/<id> from <start commit>
 ```
 
 - An earlier commit of the slice carries no such line, because the line says that the slice is finished.
+- **The interfaces a lite slice decided** → below the line, in the interface block `## A slice merge's body` states.
 
 **The landed slice's readers.** Applies to every reader that asks which slices landed. This line and the slice line of
 `## A slice merge's body` alone show one, and `scope.js interfaces` reads both and prints each slice's range. It reads
@@ -106,7 +107,8 @@ Work in progress: this commit finishes no slice.
 ```
 
 - **The store reference** is the slice's: a slicetree's own slice, or in the scopetree the `in-progress` slice you build
-  there. Work of no slice takes the scope anchor's.
+  there or the slice `scope-branch.md`'s **The unfinished lite slice of a full run** names. Work of no slice takes the
+  scope anchor's.
 
 **The readers.** Applies to every reader that tells from commit messages what a run finished. Skip a commit with the
 marker line, because it lands no slice and finishes no step.

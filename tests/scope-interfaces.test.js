@@ -1,8 +1,8 @@
 'use strict';
 
 // Suite for plugin/scripts/scope.js's `interfaces` verb (ADR 0353, ADR 0354): `<run-root>/interfaces.md` rebuilt from the
-// slice merges the scope branch and a local `integration/<scope>` hold over a range, and each landed slice printed with its
-// range. Each case runs the real CLI in a child process from a copy of one fixture repository.
+// slice merges and the completed slices the scope branch and a local `integration/<scope>` hold over a range, and each landed
+// slice printed with its range. Each case runs the real CLI in a child process from a copy of one fixture repository.
 
 const { test, after } = require('node:test');
 require('./fixture-git');
@@ -181,7 +181,7 @@ test('a slice id from a merge message that holds a control character prints esca
   const r = f.run();
   assert.strictEqual(r.status, 0, r.stderr);
   assert.match(r.stdout, /^merged 0\\u\{9b\}\\u\{200b\}1 \S+\nmerged 0\\u\{9b\}\\u\{200b\}2 \S+\n$/);
-  assert.strictEqual(r.stderr, 'interfaces: slice 0\\u{9b}\\u{200b}2\'s merge message has no "End of interfaces." line — its interfaces are not recorded\n');
+  assert.strictEqual(r.stderr, 'interfaces: slice 0\\u{9b}\\u{200b}2\'s commit message has no "End of interfaces." line — its interfaces are not recorded\n');
   assert.ok(fs.readFileSync(f.file, 'utf8').includes(`## ${id}\n`), 'the file keeps the id as written');
 });
 
@@ -244,6 +244,20 @@ test('a slice built on the scope branch lands with the commit that names its sta
   const next = rev(f, 'HEAD');
   git(f.repo, 'commit', '-q', '--allow-empty', '-m', 'feat(demo): finish', '-m', completed('02', next));
   assert.strictEqual(ranges(f)['02'], `${next}..${rev(f, 'HEAD')}`);
+});
+
+test('the block below a completed-slice line records the slice beside those of merges, and a block that never closes still lands the slice', () => {
+  const f = fresh();
+  const block = (...lines) => ['', 'Interfaces decided:', ...lines];
+  commit(f, completed('01', rev(f, 'HEAD')), ...block('- `a(x)` reads x', 'End of interfaces.'));
+  f.slice('02', ['- `b()` returns a list']);
+  commit(f, completed('03', rev(f, 'HEAD')));
+  commit(f, completed('04', rev(f, 'HEAD')), ...block('- `d()` opens the file'));
+  const r = f.run();
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.deepStrictEqual(r.stdout.split('\n').filter(Boolean).map(noRange), ['merged 01', 'merged 02', 'merged 03', 'merged 04']);
+  assert.strictEqual(fs.readFileSync(f.file, 'utf8'), '# Interfaces — demo\n\n## 01\n- `a(x)` reads x\n\n## 02\n- `b()` returns a list\n');
+  assert.strictEqual(r.stderr, 'interfaces: slice 04\'s commit message has no "End of interfaces." line — its interfaces are not recorded\n');
 });
 
 test('a completed-slice line on a work-in-progress commit, on a base merge, of another scope, or from a commit the slice was not built on lands nothing', () => {
