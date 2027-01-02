@@ -294,10 +294,15 @@ Each plan run writes a nonce of its own into the lock, `plan <nonce>`, and passe
 stops with `locked` on a live lock (under an hour old, or held by a listed session) that names another nonce: with no live ledger, on any such lock; on a
 `planned` ledger, only while the ledger's step stands.
 
-**Writing the lock.** Applies to the execution playbooks and `/superdev:plan`, right after their own cut. Write
-`<run-root>/run.lock` into the run root once `scope-branch.md`'s `## Cutting the scope branch` has cut or reused the
-scopetree, at both tiers, using the absolute run-init `<run-root>` path in the invoking checkout. Refresh the file if
-it already exists, the case a `resumed` run finds, once implement's liveness check has passed. Implement writes the
+**The lock before the step.** Applies to every command that writes or refreshes the lock and records a step, except
+`/superdev:plan`, whose `scope.js open` does both. Write or refresh the lock first, then run `step set`. A content write
+replaces the whole file, and `step set` adds the lines that name the session, so a content write after it leaves the
+running step without a holder.
+
+**Writing the lock.** Applies to `/superdev:implement` and `/superdev:plan`. Implement writes `<run-root>/run.lock` at
+run init's last step (`run-init.md`'s `### 10. Write the lock and record the implement step`), at both tiers, using the
+absolute run-init `<run-root>` path in the invoking checkout. Plan writes it once its own cut has cut or reused the
+scopetree. Refresh the file if it already exists, the case a `resumed` run finds, once implement's liveness check has passed. Implement writes the
 lock's content on every write, a refresh of an existing lock included: a conducted implement writes `conducted
 <session id>` (`## Conducted`'s **The run lock**), and any other implement writes `implement <nonce>`, a text of its own
 that never begins with `conducted`. A takeover of a conducted run's lock then always changes what **Resuming** step 1
