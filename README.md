@@ -177,14 +177,15 @@ Over a commit range, `/superdev:document` corrects stale docs and code comments 
 corrections your scope did not cause apart. It gives them their own commit, unless their file also holds a correction the
 scope caused.
 
-In the sections it corrects, a document run also rewords accurate text that has a defect it can name: a fact stated
-twice, words that carry no information, a sentence with two readings, or structure that hides the point. Length alone is
-never a reason. These clarity edits get a commit of their own, and a second agent checks that no fact was lost. They
-happen with any writing standard and with none.
+In the sections it corrects, adds to, or deletes from, a document run also rewords accurate text that has a defect it
+can name: a fact stated twice, words that carry no information, a sentence with two readings, or structure that hides
+the point. Length alone is never a reason. These clarity edits get a commit of their own, and a second agent checks
+that no fact was lost. They happen with any writing standard and with none.
 
 `/superdev:document audit` looks for the same defects in whole docs, and in the live pages your knowledge-base outline
-names. It corrects wrong claims first, then the clarity defects. Changed wiki or Confluence pages are staged for
-`/superdev:publish-kb`, never published. A sweep asks you about each
+names. Of those live pages it leaves out a placeholder entry, a page marked `(aggregate)`, and a page that another
+scope has staged. It corrects wrong claims first, then the clarity defects. Changed wiki or Confluence pages are staged
+for `/superdev:publish-kb`, never published. A sweep asks you about each
 clarity defect. It treats a sentence with two readings as a fact and does not ask about it.
 
 ### Questions in prose
