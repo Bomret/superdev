@@ -6,6 +6,8 @@
 
 **Amended by:** [ADR 0372](0372-a-removal-needs-proof.md), which settles a doc-writer that gives no report when asked again. Outside a fix round, either the docs it judged current are unknown, or the run reconciles inline. A pass that left only deletions has an empty file list too, when the list holds no doc and no staged page.
 
+**Amended by:** [ADR 0373](0373-the-doc-pass-makes-clarity-edits.md), which has the reader compare the text before and after clarity edits. An audit that made them gets one more reader run.
+
 **Amends:** [ADR 0031](0031-the-lite-tier-writes-its-own-documentation.md): an inline doc pass no longer spares the doc-writer.
 
 ## Context

@@ -263,7 +263,7 @@ Paths: plugin/references/issue-tracker-github-plan.md, plugin/references/plan-co
 
 Class: process
 Concepts: Writing standard, Doc-writer, Doc-reader
-Statement: The writing standard binds only prose a doc agent writes or rewrites in that dispatch. It never governs untouched text.
+Statement: The writing standard binds only prose a doc agent writes or rewrites in that dispatch. It never governs untouched text, and a breach of it alone is no reason to rewrite accurate text. A doc agent rewrites accurate text only as a **clarity edit** (INV-0290).
 Breaks: silently
 Check: none — no pin exists today
 Paths: plugin/references/controlled-prose.md, plugin/agents/doc-reader.md, plugin/agents/doc-writer.md
@@ -713,7 +713,7 @@ Paths: plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugi
 
 Class: process
 Concepts: Doc-reader, Doc-writer, Audit
-Statement: Doc-reader findings trigger exactly one doc-writer fix round.
+Statement: Doc-reader findings trigger exactly one doc-writer fix round. An audit that made clarity edits is the one exception: its second reader run looks only for missing facts, and one more writer run only restores them (ADR 0373).
 Breaks: silently
 Check: none — no pin exists today
 Paths: plugin/references/document-procedure.md
@@ -2235,3 +2235,12 @@ Statement: `/superdev:ship` starts the scope review on its own only on an attend
 Breaks: silently
 Check: tests/scope-consent-review.test.js — one start per recorded consent, a new start after a new consent, and spent on an untrusted trace; final-reviewer's invariant compliance judges ship's exits
 Paths: plugin/agents/ship-step.md, plugin/scripts/scope.js, plugin/lib/**, plugin/references/step-dispatch.md, plugin/references/response-shapes.md
+
+### INV-0290
+
+Class: process
+Concepts: Clarity edit, Doc-writer, Doc-reader, Audit
+Statement: A doc agent rewrites accurate text only to remove a defect it names: a fact stated twice, words that carry no information, a sentence with two readings, or structure that hides the point. Length is never such a defect, and no run has a length target. A clarity edit loses no fact, and text not proven redundant stays. A normal run edits only the sections it corrects or adds to, and its fix round makes no clarity edit. A doc-reader, or the run itself after a denied one, compares the text before and after every clarity edit. The report names an edit nobody compared as not checked. Resolving a reader's finding of two readings is a correction and no clarity edit (ADR 0373).
+Breaks: silently
+Check: none — whether an edit lost a fact is a judgment no test can check; final-reviewer's invariant compliance judges the prose that states the rule
+Paths: plugin/references/doc-pass.md, plugin/references/document-procedure.md, plugin/references/implement-lite.md, plugin/agents/doc-writer.md, plugin/agents/doc-reader.md, plugin/skills/sweep/SKILL.md
