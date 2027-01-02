@@ -20,7 +20,7 @@ Applies to every start. You turn an intent into **independently-green vertical s
 - **`<remote>`**: the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` prints, read once per run; `absent` names no remote. **`<base>`**: the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` prints; `absent` reads as `main`, the seeds' default. A `<base>` with a remote's prefix takes `${CLAUDE_PLUGIN_ROOT}/references/scope-branch.md`'s **A remote's prefix**.
 - **`<main>`**: the main working tree, resolved as `${CLAUDE_PLUGIN_ROOT}/references/review-inline-fix.md`'s **The values** resolves it. It holds the drafts, the saved captures, and the run root, where `/superdev:abandon` finds them.
 - **The draft**: `<main>/.superdev/dod-draft-<slug>.md`, `<slug>` being the Scope name's slug.
-- **The slice draft**: `<main>/.superdev/slice-draft-<slug>.md`, beside the draft. It holds every drafted slice with its `id`, `title`, `depends-on`, `test-applicability`, `spec`, and `acceptance`.
+- **The slice draft**: `<main>/.superdev/slice-draft-<slug>.md`, beside the draft. It holds every drafted slice with its `id`, `title`, `depends-on`, `test-applicability`, `spec`, and `acceptance`, and on a multi-repository plan its `repository`.
 - **The derive dispatch**: §1's background dispatch of `superdev:final-reviewer` in derive mode.
 - **The readiness check**: §5's dispatch of `superdev:slice-readiness-reviewer` over the draft and the slice draft.
 - **The size of a dispatch**: read `${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md` before the first of these two dispatches, and again after a compaction or a resume, and size each one by it, a repeat included.
@@ -381,7 +381,7 @@ A triage record already written is amended instead, through the store's own `## 
 
 **The readiness check.** Applies to every plan, a new plan, an append, a revision, and a repair, at every size, a single-slice plan included, once §3 and §4 have drafted every slice's `spec` and `acceptance` and before the breakdown. Write the slice draft, then dispatch `superdev:slice-readiness-reviewer`. Hand it the paths of the draft, the slice draft, and the scopetree, the Scope name, and no interview text.
 
-- On an append, the draft is the amended Definition of Done, and the slice draft also lists the feature's existing slices.
+- On an append or a revision, the draft is the amended Definition of Done, and the slice draft also lists the feature's existing slices, each with its status.
 - With no run open yet, no scopetree exists: hand the repository's path and `<base>` in its place, the base branch `scope.js open` receives as `--base`.
 
 **Settling readiness findings.** Applies to every finding the readiness check returns. Settle it by editing the slice text or the criterion, or reject it. A finding that is a real open design decision becomes one interview question under `references/cross-exam.md`'s rules. A finding the repository shows wrong, such as a contradicted name the code shows right, is rejected with a reason drawn from the repository, and the breakdown shows it as `rejected: <reason>`, with no edit.
@@ -390,6 +390,13 @@ A triage record already written is amended instead, through the store's own `## 
 
 **A readiness check with no result.** Applies when the readiness dispatch ends without a result, because the permission classifier denied it, it failed, it was stopped, or a session end lost it, and to a reply without its paraphrase. Dispatch it once more. A second failure puts `readiness check: not run — <reason>` in the breakdown, and you continue without applying its lens yourself.
 
+**The recommended tier.** Applies to every plan, once its last readiness check has ended. Take the tier, `lite` or `full`, and its reason from that check's return, one per repository on a multi-repository plan. The breakdown shows it, and §6 saves it on the scope anchor. It is advice: `/superdev:implement` judges the run's tier itself.
+
+- **The last check gave no result**, or its return holds no recommendation → the recommendation is `none`, with that as its reason, also where an earlier check recommended a tier.
+- **A repository the return leaves out** → `none` for that repository, in the same way.
+- **A returned `none`** → keeps the reason the return gives.
+- **Any other value, or a tier with no reason** → counts as no recommendation.
+
 **Grounding readout.** Applies before you present the decomposition. For each file you opened while grounding it, state what it says about the proposal itself, apart from the question you opened it for.
 
 **The breakdown.** Applies to every plan. Present it as a numbered list: per slice, title, `depends-on`, and the Definition of Done criteria it covers, the same tags §3 wrote. Where the store document allows more than one slice type, add each slice's type, picked by the configured "use for" lines and falling back to the default.
@@ -397,6 +404,7 @@ A triage record already written is amended instead, through the store's own `## 
 - **Extending a feature** → present only the **new** slices.
 - **The structural verdict** → show §1's verdict and its reason, on an append too. A verdict the operator corrects to `yes` here, on a new plan in a repository with no marked target, runs §2's **The target's first write**, and in a repository with a marked target, §2's **An amendment**, before any store write. Once that write lands, run §3's **The target** over the slice draft, run the readiness check again through **A changed slice set** where the slice set changed, and present the breakdown again for approval.
 - **The readiness check** → show its paraphrase and how you settled each finding beside the breakdown, or its `readiness check: not run — <reason>` line, so the one approval covers both.
+- **The recommended tier** → show each one with its reason, or that there is none and why.
 - **A plan that earns a `## Slice graph`** (plan-authoring.md's *Epic visuals* → *When to write them*) → show it here too.
 - **A contradicting invariant** → show each one §1's **The register against the criteria** settled: the entry's id, the criterion, and which of the two changed.
 - **A chain cut** → on a new plan with two or more slices on one repository, whose breakdown you judge too large for one review, read `${CLAUDE_PLUGIN_ROOT}/references/plan-chain.md` and show the cut lines its `## The cut` proposes, each link with its slices and a reason.
@@ -452,6 +460,7 @@ A triage record already written is amended instead, through the store's own `## 
 | `**Absorbs:** #<n>[, #<n>]` | §1's triage check absorbed records, the operator's picks and the record the argument or a picked intent's source line names: through the plan document's `## Anchor lines` **Record the Absorbs line** call, naming every absorbed record, also when the argument named the only one. An append that absorbs more keeps the records the line already names. |
 | `**Intent:** #<n>[, #<n>]` | §1 seeded this plan from an intent record: name that record, through the plan document's `## Anchor lines` **Record the Intent line** call, whether or not the intent turns out fully planned. A plan seeded from a local file or from nothing writes none. An append seeded from another record keeps the records the line already names. |
 | `**Structural:** yes — <reason>` or `**Structural:** no — <reason>` | Every plan: §1's structural verdict, through the plan document's `## Anchor lines` **Record the Structural line** call. An append revises it in place, or adds it when the anchor lacks one. An append joining a shared anchor adds it when the anchor lacks one, and otherwise leaves it as it stands. A shared anchor carries one plain line. |
+| `**Recommended tier:** <lite\|full> — <reason>` or `**Recommended tier:** none — <reason>` | Every plan: §5's **The recommended tier**, through the plan document's `## Anchor lines` **Record the recommended tier** call. An append replaces it in place, or adds it when the anchor lacks one. On a shared anchor, one `**Recommended tier (<component>):**` line per repository whose slices this plan writes, and no plain line. |
 
 **Connecting absorbed records.** Applies once the anchor's Absorbs line write succeeded. Make the plan document's `## Absorbed records` **Connect an absorbed record** call for every record this plan newly absorbed, handing it the anchor's reference and the Scope name.
 
@@ -465,6 +474,8 @@ A triage record already written is amended instead, through the store's own `## 
 **A missing Intent call.** Applies to a plan document that states no `## Anchor lines` **Record the Intent line** call. Write no line and name `/superdev:setup`, whose re-run offers the call. A failed Intent write is reported once, and the filed scope stands.
 
 **A missing Structural call.** Applies to a plan document that states no `## Anchor lines` **Record the Structural line** call. Write no line and name `/superdev:setup`, whose re-run offers the call. Only the store write is skipped, as **The anchor check** states.
+
+**A missing recommended-tier call.** Applies to a plan document that states no `## Anchor lines` **Record the recommended tier** call. Write no line and name `/superdev:setup`, whose re-run offers the call. The breakdown still shows the recommendation.
 
 **Deleting the draft.** Applies once the Definition of Done is durably in the slice store. Delete the draft and the slice draft.
 
@@ -482,8 +493,6 @@ A triage record already written is amended instead, through the store's own `## 
 | Not fully planned | Post a comment naming what this scope planned, with every finding id it planned as `#<record> F<n>`. Leave the record open, so the next plan offers it again. | Keep it. |
 
 **A failed settle.** Applies to a comment or close that fails. Report it once. The filed scope stands, its records, ledger, and branch as written, and a record already closed is no error.
-
-**The expected tier.** Applies to every plan. Tell the user the execution tier `/superdev:implement` derives fresh from the final count of `behavior` slices, informational only and persisted nowhere: **3 or fewer `behavior` slices → `lite`**, whatever the number of `mechanical` and `docs` slices (the controller implements each slice inline in a single scopetree, no per-slice review), **more than 3 `behavior` slices → `full`** (parallel slicetrees + implementer/reviewer subagents, the controller building each `docs` and one-file `mechanical` slice itself). Either tier hands off to `/superdev:review` once every slice is on the scope branch, whatever the slices' types.
 
 **Opening the run again.** Applies to every plan, except a multi-repository plan whose invoking repository gets no slice and no capture (§3). Run §2's `scope.js open` call, with its `--session ${CLAUDE_SESSION_ID}` and adding `--lock <nonce>` with the nonce §2's call printed when there was one; its outcomes are §2's. Where no capture crystallised, this is the run's first `open`, and it cuts; otherwise it reads `existing` and refreshes the lock.
 

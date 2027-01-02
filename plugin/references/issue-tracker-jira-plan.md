@@ -90,6 +90,10 @@ issue's body**, never an issue link, its read-back reading the line as **Read an
 - **Record the Intent line:** `**Intent:** <key>[, <key>]` (every seeding intent record's key).
 - **Record the Structural line:** `**Structural:** yes — <reason>` or `**Structural:** no — <reason>` (the
   plan's structural verdict).
+- **Record the recommended tier:** `**Recommended tier:** <lite|full> — <reason>` or `**Recommended tier:** none —
+  <reason>`, one line on the anchor. On a shared anchor `**Recommended tier (<component>):**` with the same value instead,
+  one line per participating repository, `<component>` that repository's Repository component, each revised in place on
+  its own.
 
 ## Absorbed records
 

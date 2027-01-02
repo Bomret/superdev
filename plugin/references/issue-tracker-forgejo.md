@@ -81,6 +81,8 @@ anchor lines, live in `docs/agents/issue-tracker-plan.md`.
   - `**Intent:** #<n>[, #<n>]`: every intent record a plan of this feature was seeded from. It blocks nothing.
   - `**Structural:** yes — <reason>` or `**Structural:** no — <reason>`: the plan's structural verdict. Every plan
     writes it, an anchor without it reads as unjudged, and it blocks nothing.
+  - `**Recommended tier:** <lite|full|none> — <reason>`: the execution tier the plan's last check advises, or `none`
+    with why there is none. Every plan writes it, and it blocks nothing.
 - Global DoD ↔ an **epic** issue (label `epic`) whose body holds the DoD checklist. Slices carry the
   feature label and reference the epic (`#<epic>`). A single-slice feature has **no epic**: the lone
   slice's `acceptance` checklist is the DoD.
@@ -220,6 +222,8 @@ and on a single-slice feature it is the lone issue carrying that label.
   followed by digits alone. **Resolve `#<n>`** with **Read a slice**: its `labels` array carries the
   original's feature label, whose slug names the original's run root. A closed original carrying no
   feature label is a finished feature: its slug is unknown, and `#<n>` alone names it.
+- **Read an anchor's recommended tier.** The first `**Recommended tier:**` line off the anchor's own body, its value
+  `lite`, `full`, or `none`, then ` — ` and the reason. No such line, or any other value, reads as no recommendation.
 - **Ambiguous.** Two or more open candidates under the same feature label, or, with no open candidate, two
   or more closed ones. So two or more closed epics with no open epic are ambiguous whether or not open
   non-epic issues carry the label, and with no epic under the label, two or more open issues are ambiguous.

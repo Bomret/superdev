@@ -41,6 +41,14 @@ test('A Definition of Done written with from-md and read with to-md pairs line b
   assert.strictEqual(ambiguous.size, 0);
 });
 
+test('A recommended tier line is one literal paragraph after from-md and comes back unchanged from to-md.', () => {
+  const line = '**Recommended tier:** lite — *two* small slices, `a_b` among them';
+  const source = ['## Definition of Done', '- [ ] a criterion — 01', line, 'prose'];
+  const adf = convert(source.join('\n'));
+  assert.deepStrictEqual(adf.content[2], p('**Recommended tier:** lite — *two* small slices, ', t('a_b', 'code'), ' among them'));
+  assert.deepStrictEqual(lines(...adf.content), source);
+});
+
 test('A checklist paragraph prints one line with its dash, inline code in backticks and a card as the edit verbs read it.', () => {
   const out = lines(
     p('[ ] the ', t('a_b', 'code'), ' in ', card('https://x.atlassian.net/browse/PROJ-7'), ' is ', t('bold', 'strong'), ' — 01'),

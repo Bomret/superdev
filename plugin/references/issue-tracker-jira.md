@@ -122,7 +122,7 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
   def joined: [.content[]? | if .type == "text" then (if any(.marks[]?; .type == "code") then "`" + .text + "`" else .text end) elif .type == "inlineCard" then (.attrs.url // "") else empty end] | join("");
   ```
 - **Read an anchor line** (every anchor-line read of *Scope anchor*: Blocked by feature, Deploy, Repairs,
-  Absorbs, Intent, Scope, and the read-back of a Structural line write): walk the description's `paragraph` nodes in document order, join each with the
+  Absorbs, Intent, Scope, Recommended tier, and the read-back of a Structural line write): walk the description's `paragraph` nodes in document order, join each with the
   `joined` filter, and take the first paragraph whose joined text starts with the line's bold label, such as
   `**Blocked by feature:**`. A paragraph that quotes the label further in, such as a Definition of Done line
   or a spec line naming `` `**Deploy:**` ``, is no anchor line. No such paragraph means no line. The value is
@@ -196,6 +196,7 @@ Each names one relation, never mixed with another or with the "is blocked by" is
 | `**Absorbs:**` | `<key>[, <key>]` | every open record the scope absorbed; blocks nothing |
 | `**Intent:**` | `<key>[, <key>]` | every intent record a plan of this feature was seeded from; blocks nothing |
 | `**Structural:**` | `yes — <reason>` or `no — <reason>` | the plan's structural verdict; every plan writes it, an anchor without it reads as unjudged; blocks nothing |
+| `**Recommended tier:**` | `lite — <reason>`, `full — <reason>`, or `none — <reason>`; on a shared anchor `**Recommended tier (<component>):**`, one line per repository | the execution tier the plan's last check advises, or why there is none; every plan writes it; blocks nothing |
 | `**Scope:**` | `<type>/<slug>` | the feature's **Scope name**; every plan writes it beside the anchor's type label; blocks nothing |
 
 ## Scope anchor
@@ -259,6 +260,10 @@ issue of a type no role allows is skipped by every listing below.
 - **Read an anchor's Absorbs line.** The `**Absorbs:**` line read through **Read an anchor line**, each entry
   matching `[A-Z][A-Z0-9_]+-[0-9]+`.
 - **Read an anchor's Intent line.** The `**Intent:**` line read through **Read an anchor line**.
+- **Read an anchor's recommended tier.** The `**Recommended tier:**` line read through **Read an anchor line**, its value
+  `lite`, `full`, or `none`, then ` — ` and the reason. On a shared anchor (**A shared anchor** below), read the
+  `**Recommended tier (<component>):**` line carrying this repository's Repository component and no other. No such line,
+  or any other value, reads as no recommendation.
 - **List the candidates across siblings.** **List the candidates** with the component clause `component in
   ("<own>", "<sibling>"…)` in place of the own-component clause, in its open-issue listing and in every search
   after it: this repository's *Repository component*, then each sibling component the sibling record lists,

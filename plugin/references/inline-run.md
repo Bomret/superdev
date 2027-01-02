@@ -37,6 +37,7 @@ git -C <run-root>/scopetree apply --index --whitespace=nowarn <patch>
 
 - **The Absorbs line** → every record the question named as absorbed.
 - **The Intent line** → every open intent record of `<claimed>`, whether or not it closes.
+- **The recommended tier line** → `none`, with the reason that no readiness check read the finished work.
 - **The create fails** → take `## 4. A stop before the ticket`.
 - **The write of an anchor line or a label fails** → go on through **Write the ledger**, then take `## 5. A stop after the ticket`.
 

@@ -216,8 +216,7 @@ collision — every other file is touched by one slice, or by slices the graph a
 
 **The gate.** Applies to every plan with an epic.
 
-- **Floor.** A plan `/implement` would run at the **`lite` tier** gets neither section. The floor is the tier
-  boundary itself.
+- **Floor.** A plan of 3 or fewer slices gets neither section, whatever tier is recommended.
 - **`## Slice graph`**, above the floor → write it when the graph is **not a single chain**: some slice has two or
   more dependencies, or two slices have no dependency path between them. A chain of any length stays a numbered list.
 - **No `depends-on` anywhere**, above the floor → write the graph: a diagram with no edges shows that everything is
@@ -361,7 +360,7 @@ a parent relation, the former lone slice, open or closed, is linked under the ep
 - **The anchor lines** → the exception to byte-identical: each moves to the new epic and leaves the lone slice. The
   epic's read-back looks for each migrated line, and the lone slice's for each line's absence.
 - The moving lines are the anchor dependency, the deploy line, the Repairs line, the Absorbs line, the Intent line,
-  the Structural line, and the Scope line (`plan-contract.md`'s `## Scope anchor`), each one the lone slice carries.
+  the Structural line, the recommended tier line, and the Scope line (`plan-contract.md`'s `## Scope anchor`), each one the lone slice carries.
 - **The `repair` label** → where a Repairs line moves, the label moves with it. The new epic gains `repair` as the
   store document's **Record the Repairs line** adds it, read back, and the lone slice loses it, read back: a `repair`
   left on the lone slice is reported.
@@ -386,8 +385,8 @@ one (`plan-contract.md` → *A shared anchor*, **Ownership by tag**), and leaves
 and the anchor's release signal as they stand. The one edit to another repository's existing lines happens when the
 join makes the anchor shared: the qualify step names the first repository's component in its plain `scope` and `docs` tags, and each
 of its untagged lines takes a tag, the lone slice's store reference on a line a single-slice promotion copies and
-`scope (<first repository's component>)` on any other (`plan-extend.md`'s **Joining a shared anchor**). The active-run
-signal reads this repository's own slices only.
+`scope (<first repository's component>)` on any other. Its plain deploy line and its plain recommended tier line are
+qualified with the same component (`plan-extend.md`'s **Joining a shared anchor**). The active-run signal reads this repository's own slices only.
 
 ### A shipped or closed feature takes no append
 
@@ -432,8 +431,8 @@ included. `plan-revise.md` owns the steps, and the plan document's `## Plan revi
   not merged. It is never dropped (binding).
 - **An unstarted slice** → every field may be edited, and it may be dropped as `### A dropped slice` states.
 - **A new slice** → added as an append adds one. Ids are never reused (`### Ids are never reused or renumbered`).
-- **The anchor** → its Definition of Done, its Non-goals, its Epic visuals, and its Structural line. The Scope name and
-  every other anchor line stay.
+- **The anchor** → its Definition of Done, its Non-goals, its Epic visuals, its Structural line, and its recommended tier
+  line. The Scope name and every other anchor line stay.
 
 ### An edit by section
 

@@ -61,6 +61,8 @@ dependencies endpoint.
 - **Record the Intent line:** `**Intent:** #<n>[, #<n>]` (every seeding intent record's reference).
 - **Record the Structural line:** `**Structural:** yes — <reason>` or `**Structural:** no — <reason>` (the
   plan's structural verdict).
+- **Record the recommended tier:** `**Recommended tier:** <lite|full> — <reason>` or `**Recommended tier:** none —
+  <reason>`, one line on the anchor.
 
 ## Absorbed records
 
