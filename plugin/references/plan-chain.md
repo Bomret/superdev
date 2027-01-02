@@ -45,7 +45,7 @@ goes to the latest link holding a slice its tag names.
 ## The first link
 
 **An ordinary feature.** Applies to the first link, from the accepted cut on. §6 plans it as a feature of its own
-slices alone: its anchor, Definition of Done, ledger envelope, expected tier, epic visuals, touch map, prototype push,
+slices alone: its anchor, Definition of Done, ledger envelope, recommended tier, epic visuals, touch map, prototype push,
 and release-question list cover those slices and no other.
 
 - **One slice** → §6's single-slice path: no epic, the lone slice carrying the first link's Definition of Done.

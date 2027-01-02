@@ -149,8 +149,8 @@ to the store before it.
    missing heading → `plan-authoring.md`'s **An edit by section**.
 4. **Show.** Present every added, edited, and dropped slice with its `depends-on`, every new, reworded, reopened, and
    removed criterion, and each removed one's non-goal line. Name each `accepted` verdict and each verdict the operator
-   observed that ends. Show every difference from item 3, each changed title, type, and dependency as old and new, and the
-   tier line where `revise check` printed one.
+   observed that ends. Show every difference from item 3, each changed title, type, and dependency as old and new, the
+   recommended tier as §5's **The breakdown** shows it, and the tier line where `revise check` printed one.
 5. **Ask once** whether to write this. An unambiguous yes goes to item 6. A change → back to item 1. A no → **An abort**
    below. Once it succeeded, say that the plan stands as it was, that the merge consents `revise begin` ended stay ended,
    and end on `/superdev:implement <anchor reference>`.
@@ -239,6 +239,8 @@ the plan has not landed.
    `body-section` in one producer chain, `--add-after` for a section the body lacks. New tags are the store references.
    A verdict the anchor holds on a criterion that stays goes into the new text with it.
 7. **The Structural line**, by its own call, where the verdict changed. On a shared anchor it stays.
+8. **The recommended tier line**, by its own call, with what §5's **The recommended tier** gives. On a shared anchor it is
+   this repository's own line.
 
 **Each write.** Applies to every item, one at a time.
 

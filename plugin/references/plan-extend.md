@@ -37,6 +37,9 @@ anchor in every repository** call, and run the join steps beside §6's writes:
 - **The deploy line.** The anchor's unqualified `**Deploy:**` line, when it holds one, belongs to the first repository:
   qualify it as `**Deploy (<first repository's component>):**` in the same write, then write this repository's own
   `**Deploy (<component>):**` line, a question or `none` as `plan-contract.md` → *The deploy line* states.
+- **The recommended tier line.** The anchor's unqualified `**Recommended tier:**` line, when it holds one, belongs to the
+  first repository: qualify it as `**Recommended tier (<first repository's component>):**` in the same write as the
+  deploy line, its value and reason unchanged. Then write this repository's own `**Recommended tier (<component>):**` line.
 - **No untagged line.** The join leaves no untagged line on the anchor, because `scope.js dod-own` refuses every
   untagged line once the anchor is shared, which stops run init in both repositories. `dod-tags --qualify` passes an
   untagged line through, so tag each one in the same drafted body before the write. A line a single-slice promotion
