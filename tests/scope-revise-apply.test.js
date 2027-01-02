@@ -154,6 +154,17 @@ test('Changed criteria or dependencies alone and an abort keep the recorded tier
   assert.strictEqual(get(none, 'tier'), 'absent');
   tierSet(none, 'lite');
   assert.strictEqual(get(none, 'built-at-lite'), '01', 'the first record names each slice past todo');
+
+  // A damaged record stays through a changed slice, so the next record names each slice past todo.
+  const damaged = run();
+  ok(damaged.on(['slice', '02', 'in-progress']));
+  const file = path.join(damaged.root, 'ledger.md');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^\*\*Stage:\*\*.*$/m, '$&\n**Tier:** full'));
+  begin(damaged);
+  assert.strictEqual(apply(damaged, ADDED), 'added 04');
+  assert.deepStrictEqual(fs.readFileSync(file, 'utf8').split('\n').filter((l) => l.startsWith('**Tier:**')), ['**Tier:** full']);
+  tierSet(damaged, 'full');
+  assert.strictEqual(get(damaged, 'built-at-lite'), '01, 02');
 });
 
 test('After a revision that changed the slices of a full run tier set takes either value and names no slice built at full, and without one it refuses lite.', () => {
