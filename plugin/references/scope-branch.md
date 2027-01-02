@@ -336,9 +336,8 @@ scope branch to base`, so no dispatch and no commit comes before it. Take **A la
 **A landed slice.** Applies to every line `merged <id> <base>..<tip>` that `node
 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" interfaces --root <run-root> --base <range-base>` prints for a slice of the
 ledger, at both tiers. The slice is done and is never dispatched again, whatever its published row says and whatever
-slice branch or slicetree is left. Where its row is not `merged` or records no range, run `node
-"${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" slice <id> merged --range <base>..<tip> --root <run-root>` and move the store
-status with it.
+slice branch or slicetree is left. Where its row is not `merged` or records no range, move the store status first, and
+then run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" slice <id> merged --range <base>..<tip> --root <run-root>`.
 
 - **`<range-base>`** → per `scope-mode.md`'s `## The scope's range base`, judged against the remote's base. Run
   `GIT_TERMINAL_PROMPT=0 git ls-remote <remote> refs/heads/<base>`, then `GIT_TERMINAL_PROMPT=0 git fetch <remote>
