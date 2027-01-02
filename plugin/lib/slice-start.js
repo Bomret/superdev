@@ -5,7 +5,7 @@
 // One sign is enough, whatever the others say, so a disagreement protects the slice. A slice merged by its row or by a landed
 // commit of the run reads `merged`. It reads `started` by its row, the ledger's `**Revised:**` line, a slice branch here or as last
 // fetched from a remote, a tip of that branch this run pushed, a slicetree, a progress log, and a commit on the scope branch
-// (`references/scope-branch.md`'s **A lite slice's commits**), at every tier, because a revision can move a run to the full tier.
+// (`references/scope-branch.md`'s **A lite slice's commits**), at every tier, because a run can hold slices started at lite and at full.
 
 const fs = require('fs');
 const path = require('path');
