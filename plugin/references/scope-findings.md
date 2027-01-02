@@ -172,7 +172,8 @@ longer lists the finding, resolve it in this order:
    It removes every identical bullet, and the line once none remains. Text that matches no bullet is refused, and the
    ledger stays unchanged.
 2. **Settle its triage record**, when the bullet names one. An earlier version filed it. Close it through the active `docs/agents/issue-tracker.md`'s `##
-   Triage record` **Close it** call, with a comment naming the fixing commit and the scope branch.
+   Triage record` **Close it** call, with a comment naming the fixing commit and the scope branch,
+   worded as `neutral-text.md`'s `## The rule` states.
    - Close it only when the record's own body names this run's scope anchor in its provenance and no open scope anchor
      absorbs it; a comment never counts. Read the record, and each open anchor's Absorbs line through the store
      document's `## Scope anchor` **List the candidates** and **Read an anchor's Absorbs line** calls.

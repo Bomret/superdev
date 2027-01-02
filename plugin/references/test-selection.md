@@ -347,7 +347,7 @@ files of every attributable failed full run, which review's red evidence reads.
      option such as `--bail`, `-x`, or `-failfast`) → the failure is unattributable. It records no files and stays
      red, and the gate takes the exit a failing full run takes.
 2. **Write the triage record.** File it through the repository's triage flow with the failing lines quoted verbatim,
-   and keep its reference (`#<n>` or the record's id, one token).
+   word it as `neutral-text.md`'s `## The rule` states, and keep its reference (`#<n>` or the record's id, one token).
 3. **Record the rerun.** Run `scope.js suite rerun <test-file> <triage-ref> --root <run-root>` from the checkout at
    the tip. The verb refuses a tip that already carries a rerun record, so a second failure at the tip stays red.
 4. **Run the file alone.** Run `scope.js test path <file> -- <command running only that file>` at the tip on a clean

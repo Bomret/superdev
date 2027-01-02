@@ -137,6 +137,7 @@ Applies once the gate passed. Read every bullet from the `unresolved` field of t
 - **On a shared anchor** → close a record here only when its citing criterion is one of this repository's own lines, the lines `dod.md` holds. A record a sibling's line cites waits for **The anchor-close check**, which reads that criterion's verdict from the anchor body by `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s `## The note rule`, since `dod.md` holds no sibling line. The rules below apply to either verdict source.
 
 - **The close** → a triage record closes through the `## Triage record` **Close it** call. A plain issue, told apart by `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## What a reference names`, closes as `${CLAUDE_PLUGIN_ROOT}/references/store-records.md`'s **Absorbed** states.
+- **The comment's wording** → word each comment on a record as `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s `## The rule` states, under `--unattended` too.
 - **No citing criterion** → leave the record open and unchanged. Report it by name.
 - **`met:`** → close it. Hand the close a comment naming the merge commit (`${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Reading the posture at the merge commit`) and the scope anchor.
 - **`accepted:`** → ask once per record, one question per reply: close it, or keep it open. Close → close it with the same comment. Keep → the `## Triage record` **Comment on it** call with a comment naming the scope anchor, and the record stays open.
