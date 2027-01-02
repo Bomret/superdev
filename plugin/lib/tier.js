@@ -126,7 +126,7 @@ const markBuilt = (lines, id, before, status) =>
 
 // The ledger `published`, which a switch writes over the ledger `local`, with the slices built at lite that `local` names and the new slice
 // table holds. A local record that reads `full` stands over a published one that does not, unless `revised` says that `published`
-// shows a finished plan revision `local` lacks. Only such a revision moves a run from full to lite: one that only began, or was aborted, changed no slice.
+// shows a finished plan revision that changed slices and that `local` lacks. Only such a revision moves a run from full to lite.
 function carryTier(published, local, revised) {
   const ids = tableRowIndexes(published).map((i) => splitRow(published[i])[0]);
   const next = withBuiltAtLite([...published], builtAtLite(local).filter((id) => ids.includes(id)));

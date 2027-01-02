@@ -134,7 +134,8 @@ Applies once the interview and the readiness check are done. One approval covers
 to the store before it.
 
 1. **The envelope.** Build `{"anchor", "slices", "edited", "dropped", "reopened"}`, `slices` the whole table as `init`
-   takes it, every merged and unchanged slice included. An added slice's `issue` reads `new`. `reopened` holds the text of
+   takes it, every merged and unchanged slice included. An added slice's `issue` reads `new`. `edited` holds each slice
+   whose title, type, `spec`, or `acceptance` changes, and no slice whose dependencies alone change. `reopened` holds the text of
    each criterion that is new, reworded, or handed to a slice that is not merged. On a replaced revision (`## 2. The
    interview`'s **A replaced revision**), a later start included, it also holds each criterion that an earlier
    plan of this revision opened again and that stands open on the anchor. The run's history names those, so a verdict on any
@@ -149,7 +150,7 @@ to the store before it.
    missing heading → `plan-authoring.md`'s **An edit by section**.
 4. **Show.** Present every added, edited, and dropped slice with its `depends-on`, every new, reworded, reopened, and
    removed criterion, and each removed one's non-goal line. Name each `accepted` verdict and each verdict the operator
-   observed that ends. Show every difference from item 3, each changed title, type, and dependency as old and new, and
+   observed that ends. Where `revise check` printed that the tier is judged again, say so. Show every difference from item 3, each changed title, type, and dependency as old and new, and
    the recommended tier as §5's **The breakdown** shows it.
 5. **Ask once** whether to write this. An unambiguous yes goes to item 6. A change → back to item 1. A no → **An abort**
    below. Once it succeeded, say that the plan stands as it was, that the merge consents `revise begin` ended stay ended,
@@ -342,7 +343,8 @@ abort**.
 
 Applies once the publish is done.
 
-1. **Say what changed**: the slices added, edited, and dropped, and the criteria open again.
+1. **Say what changed**: the slices added, edited, and dropped, and the criteria open again. Where `revise apply` printed that
+   the tier is judged again, say that `/superdev:implement` judges it at its next start.
 2. **Say that every merge approval given before this revision has ended**, an unattended batch's included, and that the
    merge needs a new one.
 3. **The release question** of `skills/plan/SKILL.md` §6, as for an append. On a shared anchor the signal stays on either

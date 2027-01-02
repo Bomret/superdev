@@ -61,7 +61,7 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
   `begun`, and `revise abort` adds `aborted`. A replacement of a lost revision adds `taken`: `revise replace` puts the entry
   into the anchor body, and `revise published` writes it into the ledger once the body read back shows it. `revise plan`
   gives the standing entry one digest per criterion the stored plan opens again. `revise apply` adds `finished` with one
-  per criterion it opened again. `follow` and `publish` compare the history with the anchor's by the event and the id: the one
+  per criterion it opened again, and the word `slices` before them where it added, edited, or dropped a slice. `follow` and `publish` compare the history with the anchor's by the event and the id: the one
   that goes on from the other is the later state, whatever the stage says. Read with `get revisions`.
 - **`**Revised:** <id>, …`** — the slices a revision edited after they had started, at both tiers. `revise apply` writes it,
   and `slice <id> merged` takes the slice off. Read with `get revised`.
@@ -73,8 +73,8 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
   fixes`. Run init hands it to `init`, per the store's `## Scope anchor` contract (`docs/agents/issue-tracker.md`).
   `/superdev:review` reads the title back from the `anchor` field of its entry `state` call for the PR-facing
   summary.
-- **`**Tier:** <lite|full> — <reason>`** — the run's execution tier, which `/superdev:implement` judged. Its rules are in
-  **The tier record**.
+- **`**Tier:** <lite|full> — <reason>`** — the run's execution tier, which `/superdev:implement` judged, or `unjudged —
+  <reason>` in its place. Its rules are in **The tier record**.
 - **`**Built at lite:** <id>[, <id>]`** — the slices started or built at the `lite` tier. Its rules are in **The slices
   built at lite**.
 - **`**Degraded:**`** — the run's degrade record, per `scope-findings.md`'s `## Degraded passes`.
@@ -171,32 +171,36 @@ the ledger and the trace unchanged.
 clear`, a stage write, or a `step block`.** A blocked stop, a refusal, a `First:` wait on the operator, and a review
 exit without a clean verdict each run `step block` first.
 
-**The tier record.** Applies to `**Tier:**`. `/superdev:implement` alone writes it (`skills/implement/SKILL.md`'s **The
+**The tier record.** Applies to `**Tier:**`. `/superdev:implement` alone records a tier (`skills/implement/SKILL.md`'s **The
 run's tier**). `init` writes none, and one over a `planned` ledger drops a standing one.
 
 - `tier set <lite|full> --reason <text>` writes it. It refuses any other value, an empty or blank reason, a reason with a
   line break, and a change from `full` to `lite`. Over a malformed or a doubled record it leaves one clean record, and
   refuses `lite` where one of those lines reads `full`.
+- `revise apply` makes a readable record `unjudged — <reason>` where the revision added, edited, or dropped a slice, and
+  says that the tier is judged again at the next implement start. `tier` and `get tier` then print `unknown`, and `tier set`
+  takes either value. Any other revision and an aborted one leave the record as it is. So does every revision a missing or
+  a damaged record.
 - `tier` prints a `tier:` line (`lite`, `full`, or `unknown`), a `simplicity:` line, and a `reason:` line: the recorded
   reason or, for `unknown`, what is missing or unreadable, in the record or in the slice rows.
 - `get tier` prints `<lite|full> — <reason>`, `absent`, or `unknown — <cause>` for a record that cannot be read.
-- `publish` carries the line in the snapshot. `adopt` and `follow` take it over, and refuse a snapshot whose record `tier
-  set` would not have written.
+- `publish` carries the line in the snapshot. `adopt` and `follow` take it over, `unjudged` included, and refuse a snapshot
+  whose record is damaged.
 - `follow` reads a published `full` over a local `lite`, and any published tier over no local record, as news, where both
-  sides hold the same history of plan revisions. It names both tiers.
+  sides hold the same history of plan revisions. It names both tiers, and reads `unjudged` as no record on both sides.
 - A switch keeps a local `full` with its reason where the published record does not read `full`, unless the published
-  history holds a finished plan revision the local one lacks. A revision that only began, or was aborted, changed no
+  history holds a finished plan revision with the word `slices` that the local one lacks. Every other revision changed no
   slice, so the local `full` stands.
 
 **The slices built at lite.** Applies to `**Built at lite:**`. It names every slice that was started or built while the
-record read `lite`, each once. A named slice stays named, also where the run finishes it at `full`. A ledger without the
-line names none.
+record read `lite`, each once. A named slice stays named, also where the run finishes it at `full` or a plan revision edits
+it, until a revision drops it. A ledger without the line names none.
 
 - `slice <id> in-progress`, and a `slice <id> merged` that moves the row there, add the slice while the record reads
   `lite`, whatever tier the slice was started at.
-- `tier set` over no readable record adds every slice whose row is past `todo`, because nothing tells how it was built. A
-  `merged` row without a range stays out: the store reported that slice as merged before the run. Over a readable record
-  `tier set` adds none.
+- `tier set` over no record or a damaged one adds every slice whose row is past `todo`, because nothing tells how it was
+  built. A `merged` row without a range stays out: the store reported that slice as merged before the run. Over a readable
+  record and over `unjudged` it adds none, because the list was kept up to then.
 - `get built-at-lite` prints the ids on one line, joined by `, `, or `absent`.
 - `tier` prints `simplicity: dispatch` for a run that names a slice, and `denial` reads the work of such a run as the
   controller's own (`scope-findings.md`'s **The verdict**).

@@ -1055,6 +1055,29 @@ test('A published lite takes the place of a local full after a plan revision fin
   assert.strictEqual(run(begun.a, ['get', 'tier']), 'full — one slice rewrites the login\n');
 });
 
+test('Following a revision finished elsewhere takes its unjudged tier over a local full, and a tier judged after it is news while unjudged is none.', () => {
+  const f = fixture();
+  for (const repo of [f.a, f.b]) run(repo, LARGE);
+  reviseOn(f.b);
+  const unjudged = publish(f.b);
+  assert.match(followOn(f.a, unjudged), /^followed implementing$/m);
+  assert.match(run(f.a, ['get', 'tier']), /^unknown — unjudged: /);
+  run(f.b, SMALL);
+  const r = follow(f, publish(f.b), ['--apply']);
+  assert.match(r.out, /^followed implementing$/m);
+  assert.strictEqual(run(f.a, ['get', 'tier']), 'lite — small slices\n');
+  assert.deepStrictEqual(follow(f, unjudged).lines, ['current']);
+});
+
+test('A local full stands over a published lite after a revision elsewhere that changed criteria alone.', () => {
+  const f = fixture();
+  run(f.a, LARGE);
+  run(f.b, SMALL);
+  reviseOn(f.b, { edited: [] });
+  assert.match(followOn(f.a, publish(f.b)), /^followed implementing$/m);
+  assert.strictEqual(run(f.a, ['get', 'tier']), 'full — one slice rewrites the login\n');
+});
+
 for (const [name, begins] of [['the other machine', (f) => [f.b]], ['each of the two machines', (f) => [f.a, f.b]]]) {
   test(`A local full with its reason stands over a published lite while ${name} only began a plan revision.`, () => {
     const f = fixture();

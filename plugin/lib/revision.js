@@ -219,7 +219,7 @@ function confirmPublished(root, component, raw) {
     const waiting = storedRecord(root);
     if (waiting && waiting.replaces === last) {
       if (shown !== `taken ${waiting.id}`) fail('revise published: the anchor does not show the replacement, so nothing is replaced; make no store write');
-      addEntry(lines, 'taken', [], waiting.id);
+      addEntry(lines, 'taken', { given: waiting.id });
       writeLines(root, lines);
       const { replaces, ...record } = waiting;
       return writeRecord(root, record);
