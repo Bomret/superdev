@@ -115,7 +115,6 @@ The writer commits its doc changes on the current branch, each message per `comm
 
 **The clarity commits.** Applies to every reader dispatch that carries a commit range. Run `git log --no-merges --format=%H --basic-regexp --grep='^Clarity edits only\.$' <commit range>` in the tree to ground against, and hand each printed commit. The fixed line is `${CLAUDE_PLUGIN_ROOT}/references/commit-messages.md`'s `## A clarity commit`.
 
-- **No printed commit** → hand none. With no staged page either, §5's report says nothing about the missing-fact check.
 - **A reader that returns no report**, from any reader dispatch, §6's **The missing-fact run** included and with or without a commit range → §5's report names each clarity edit that dispatch was to compare, in a commit or on a staged page, as not checked for missing facts.
 
 **An empty file list.** Applies when the file list holds no doc and no staged page, no clarity commit was found, and the writer judged no doc relevant or the pass left only deletions. Make no reader dispatch. §5 relays the writer's reason, or names the deletions where there is none, and says the reader had no in-repo doc to test.
