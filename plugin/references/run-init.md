@@ -304,11 +304,14 @@ after rotating a `closed` ledger aside included. A live ledger, on disk or just 
 `planned` ledger, an empty one re-inited from the store's slices included. Carry the kind into your playbook's branch
 step, which acts on it per `scope-branch.md`'s `## Cutting the scope branch`.
 
-### 10. Record the implement step
+### 10. Write the lock and record the implement step
+
+**The lock.** Applies to every entry, after the ledger writes and before **The implement step**. Write
+`<run-root>/run.lock` per `scope-mode.md`'s `## The run lock`, which also owns leaving it in place at the end.
 
 **The implement step.** Applies to every entry whose run continues at the `implementing` stage, a `resumed` run
 included. End run init with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set implement --root <run-root> --session ${CLAUDE_SESSION_ID}`, after
-the ledger writes. An entry on a scope whose stage is `merged` or later sets no implement step.
+the lock write. An entry on a scope whose stage is `merged` or later sets no implement step.
 
 - Every exit after `step set implement` ends per `run-state.md`'s `## The ledger` **The step closer**.
 - The `merged` stage write clears the step.
