@@ -22,10 +22,11 @@ const tally = (all: { status: string }[]) => {
   for (const x of all) counts.set(x.status, (counts.get(x.status) ?? 0) + 1)
   return [...counts].filter(([, n]) => n > 0)
 }
-// The address a scope row's link carries: never opened, only matched by the pane's own press handler. The slug charset
-// needs no escaping in a Markdown link.
+// The address a scope row's link carries, matched by the pane's own press handler. It leads nowhere: a plain click
+// opens no URL, and a modified click in the fullscreen terminal opens this one. The slug charset needs no escaping in a
+// Markdown link.
 const scopeHref = (name: string) => `https://superdev.invalid/scope/${name}`
-// A design sketch row's link address, never opened either: a press runs `openPage`.
+// A design sketch row's link address, which leads nowhere in the same way. A press runs `openDesign`.
 const designHref = (name: string) => `https://superdev.invalid/design/${name}`
 // How many closed scopes the Scopes card shows before its fold.
 const CLOSED_SHOWN = 5
