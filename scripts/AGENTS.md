@@ -808,10 +808,10 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   holding a line break is never printed. Exit 0. The code lives in `plugin/lib/scope-checkout.js`, over `listWorktrees` of
   `git-spawn.js`.
 - **`lock --root <run-root>`** prints implement's entry liveness verdict: `proceed planned`, `proceed absent`,
-  `proceed stale <age>` (a lock an hour old or older), or `live <age> <stage> <lock content>`. It refuses a lock that is no regular
+  `proceed stale <age>` (a lock `lib/run-lock.js`'s judge reads as dead), or `live <age> <stage> <lock content>`. It refuses a lock that is no regular
   file, and writes no trace line, so it never refreshes the lock it measures (INV-0186). The code lives in `plugin/lib/run-lock.js`.
   A lock with a `session=` holder line is judged by `lib/agent-sessions.js`'s bounded `claude agents --json` read, once per verb
-  call, and by its mtime where that read fails (INV-0244). Suites put a fake `claude` first on `PATH`.
+  call, and by its mtime where that read fails or names no session (INV-0244). Suites put a fake `claude` first on `PATH`.
 - **`denial <pass> [--unattended | --conducted] --root <run-root>`** prints one verdict for a denied dispatch the caller already recorded:
   `inline`, `dispatch-again`, or `block implementer | unknown-tier | authored | second-denial`. `<pass>` is `implementer`, `fix`,
   `final-reviewer`, `test-reviewer`, `slice-reviewer`, or `doc-reader`. `final-reviewer` and `test-reviewer` each count only the

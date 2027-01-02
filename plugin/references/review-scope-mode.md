@@ -1,6 +1,6 @@
 # Review in scope mode
 
-Applies to the `review-step` agent (`${CLAUDE_PLUGIN_ROOT}/agents/review-step.md`), which runs a `/superdev:review` whose `${CLAUDE_PLUGIN_ROOT}/skills/review/SKILL.md` §1 found a live scope run. The agent reads this file before its first scope write (`step set review`). No other review reads it.
+Applies to the `review-step` agent (`${CLAUDE_PLUGIN_ROOT}/agents/review-step.md`), which runs a `/superdev:review` whose `${CLAUDE_PLUGIN_ROOT}/skills/review/SKILL.md` §1 found a live scope run. The agent reads this file before its first scope write (**The run lock**). No other review reads it.
 
 Each step below applies beside the skill's step of the same number: the agent reads the skill's `## 0. Config (optional)`, `## 2. Review (parallel, read-only)`, and `## 3. Report`, and the main loop's §1 resolved the range before the dispatch. A departure from the skill names the departed skill rule. Each place this file writes the session id, it means the dispatch's `main session:` field, and no `AskUserQuestion` call exists in it: a question ends the reply on a `step: question` line (`${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`).
 
@@ -25,7 +25,9 @@ Rare branches live in files of their own, each read only when its branch fires: 
 
 **The write probe.** Applies once the acceptance is taken, before the step record. Run the probe of `${CLAUDE_PLUGIN_ROOT}/references/write-probe.md` with command `review`, typed and chained starts alike. A refused probe ends as that file's **The stop** states for a step agent, and the main loop relays the marker as it relays any other.
 
-**The step record.** Applies after the review states the range, before any other ledger or store write. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set review --root <run-root> --session <main session>`, `<main session>` being the dispatch's `main session:` field and never the agent's own id. A refusal that names a plan revision ends the step as `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **A standing revision** states, with no closer.
+**The run lock.** Applies after the review states the range, right before the step record. Refresh `<run-root>/run.lock` per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The run lock`, `<main session>` as the session id.
+
+**The step record.** Applies right after the run lock, before any other ledger or store write. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set review --root <run-root> --session <main session>`, `<main session>` being the dispatch's `main session:` field and never the agent's own id. A refusal that names a plan revision ends the step as `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **A standing revision** states, with no closer.
 
 - It replaces any standing step.
 - It writes its own `step review` line, even when the step already reads `review`.
@@ -190,12 +192,12 @@ line per bullet `scope.js get deferred` prints, an earlier invocation's included
 
 ### 4.1 The scope checkout and the base
 
-**The scope checkout.** Applies first, before any test run. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" checkout --root <run-root>` and act on its verdict per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The scope checkout`. Refresh the run lock per that file's `## The run lock`.
+**The scope checkout.** Applies first, before any test run. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" checkout --root <run-root>` and act on its verdict per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The scope checkout`.
 
 - **`absent-terminal`** → review read-only, and recreate no checkout.
 - **`unregistered` or `held-elsewhere`** → the scopetree is not a checkout of the scope branch. Report that and review read-only, writing nothing to the wrong branch. This line replaces `scope-mode.md`'s stop for these two verdicts: the review reads the scope branch through `git show` and `git diff` from the invoking checkout, and reads no file of the scopetree path.
 
-**The anchor sync.** Applies on every route of the review (a clean verdict, the inline review after a denied dispatch, a second invocation) and at every stage it accepts, `submitted` included, after the scope checkout and the run lock and before the first dispatch of `final-reviewer`. §4.1's stage gates leave it unchanged, and no verdict gates it. An implement run the operator stopped through the conductor, an interrupted one, or a failed anchor call can leave the anchor's checklist without ticks `dod.md` holds. Read the anchor's Definition-of-Done lines per `docs/agents/issue-tracker.md`. Run the anchor sync of `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s `## Pairing dod.md with the anchor`.
+**The anchor sync.** Applies on every route of the review (a clean verdict, the inline review after a denied dispatch, a second invocation) and at every stage it accepts, `submitted` included, after the scope checkout and before the first dispatch of `final-reviewer`. §4.1's stage gates leave it unchanged, and no verdict gates it. An implement run the operator stopped through the conductor, an interrupted one, or a failed anchor call can leave the anchor's checklist without ticks `dod.md` holds. Read the anchor's Definition-of-Done lines per `docs/agents/issue-tracker.md`. Run the anchor sync of `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s `## Pairing dod.md with the anchor`.
 
 - A failed anchor read is reported once per run and never stops the review. `dod.md` stays authoritative. §4.10's anchor re-sync states the one hold a failed re-read makes, through its anchor check.
 - The review's report gives each `dod.md` line the sync cannot pair the instruction to hand-sync the anchor's criterion text to `dod.md`'s.
@@ -206,7 +208,7 @@ line per bullet `scope.js get deferred` prints, an earlier invocation's included
 - **The check passes** → continue.
 - **A refusal, or a failed anchor read or Absorbs read** → take `review-scope-holds.md`'s `## The anchor check's refusals`, its entry branch.
 
-**The base.** Applies at a stage before `shipped`, `submitted` included, read from the `stage` field of the `scope.js state --root <run-root>` call. Run `${CLAUDE_PLUGIN_ROOT}/references/scope-branch.md`'s `## Bringing the scope branch to base` after the scope checkout and the run lock. It runs before §4.2's red evidence. Its own rules apply unchanged.
+**The base.** Applies at a stage before `shipped`, `submitted` included, read from the `stage` field of the `scope.js state --root <run-root>` call. Run `${CLAUDE_PLUGIN_ROOT}/references/scope-branch.md`'s `## Bringing the scope branch to base` after the scope checkout. It runs before §4.2's red evidence. Its own rules apply unchanged.
 
 - The unchanged rules: conflict, numbering-collision, citation, unattended-block, conducted relayed-stop, and degraded-fetch.
 - A stop there ends the review with the scopetree clean.

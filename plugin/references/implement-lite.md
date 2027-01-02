@@ -26,14 +26,9 @@ never derive the kind yourself. Call the branch it leaves you on `<branch>` for 
 branches or tags, a dry run included, also through a script or task runner. Follow `scope-mode.md`'s `## The scope
 checkout` **A release tool**, which names where it runs in place of the scopetree.
 
-## Run lock
-
-**The lock.** Applies right after the branch model. Write `<run-root>/run.lock` per `scope-mode.md`'s `## The run
-lock`, which also owns leaving it in place at the end.
-
 ## Bring in the base
 
-**The base step.** Applies right after the run lock, before the first slice, on every invocation and at every run
+**The base step.** Applies right after the branch model, before the first slice, on every invocation and at every run
 kind. Run `scope-branch.md`'s `## Bringing the scope branch to base`. A stop there builds no slice.
 
 ## Implement
@@ -123,9 +118,12 @@ per `scope-mode.md`'s `## Unattended`; **`--conducted` → relayed stop**, per i
 **Commit and record.** Applies to every slice as it goes green. Commit on the scope branch in the scopetree, the
 message per `${CLAUDE_PLUGIN_ROOT}/references/commit-messages.md` with the change type and the slice's store reference,
 and move the ledger with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" slice <id> <status>
---root <run-root>`: `todo` → `in-progress` → `merged`. `merged` means committed to the scope branch. Update the tracker
-status too, skipping `in-review`.
+--root <run-root>`: `todo` → `in-progress` → `merged`. `merged` means committed to the scope branch.
 
+- **The store status** → move the slice's issue at the same points, as `skills/implement/SKILL.md`'s **The slice
+  status** states, skipping `in-review`. Once the slice is committed, run the store document's **Close an issue** call,
+  which removes the status label and closes the issue, and then write `merged` to the ledger. A single-slice feature's
+  lone issue follows that skill's **The anchor status** instead.
 - **A refused commit** → report git's own output and stop, the slice left `in-progress`, per `commit-messages.md`'s
   `## A refused commit or merge`. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`; **`--conducted` →
   relayed stop**, per its `## Conducted`.
