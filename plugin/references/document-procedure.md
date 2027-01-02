@@ -113,7 +113,7 @@ The writer commits its doc changes on the current branch, each message per `comm
 - the commit range: on a live run, the scope's own commits, which hold the writer's commits too, so the reader's writing-standard pass judges every doc line the scope added. On an ad-hoc run, `<first>^..<last>` of the writer's commits, or of your inline reconcile's after a denied writer, covering both passes. An ad-hoc pass that committed nothing has no range: say in the dispatch that it carries none.
 - the clarity commits that **The clarity commits** below finds, as full commits
 
-**The clarity commits.** Applies to every reader dispatch that carries a commit range. Run `git log --no-merges --format=%H --grep='^Clarity edits only\.$' <commit range>` in the tree to ground against, and hand each printed commit. The fixed line is `${CLAUDE_PLUGIN_ROOT}/references/commit-messages.md`'s `## A clarity commit`.
+**The clarity commits.** Applies to every reader dispatch that carries a commit range. Run `git log --no-merges --format=%H --basic-regexp --grep='^Clarity edits only\.$' <commit range>` in the tree to ground against, and hand each printed commit. The fixed line is `${CLAUDE_PLUGIN_ROOT}/references/commit-messages.md`'s `## A clarity commit`.
 
 - **No printed commit** → hand none. With no staged page either, §5's report says nothing about the missing-fact check.
 
