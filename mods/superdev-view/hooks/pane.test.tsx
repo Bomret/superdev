@@ -432,7 +432,7 @@ for (const [platform, command] of [['macos', 'open'], ['linux', 'sh'], ['windows
     const { runs, toasts } = await pressSketch($, on, 'ms', { platform })
     expect(runs.map(r => r.argv[0])).toEqual([command])
     const page = `${W}/design/ms.html`
-    if (platform === 'windows') expect(runs[0]!.env).toEqual({ SKETCH_PAGE: page.replaceAll('/', '\\') })
+    if (platform === 'windows') expect(runs[0]!.env).toEqual({ SUPERDEV_PAGE: page.replaceAll('/', '\\') })
     else expect(runs[0]!.argv.at(-1)).toBe(page)
     expect(toasts).toEqual([])
   })

@@ -40,7 +40,8 @@ test('the overview draws framed cards in order, Scopes open, the others closed, 
       expect([card?.props.borderStyle, card?.props.borderDimColor]).toEqual(['round', true])
       expect((await ui.find({ key: `value-${id}` }))?.text).toBe(value)
     }
-    for (const hidden of [/Idea/, /Page/, /^sk$/, /2 criteria/]) expect(await ui.find({ type: 'Text', text: hidden })).toBeUndefined()
+    for (const hidden of [/Idea/, /^sk$/, /2 criteria/]) expect(await ui.find({ type: 'Text', text: hidden })).toBeUndefined()
+    expect(await ui.find({ key: 'kb-a/p.md' })).toBeUndefined()
     await ui.unmount()
   }
 })
@@ -52,16 +53,17 @@ test('pressing a section header opens or closes it, and the state survives a sco
   for (const surface of SURFACES) {
     const ui = await $.ui.mount({ plugin: 'superdev-view', surface, ...PANE })
     await ui.press({ key: 'section-kb' })
-    expect([(await ui.find({ key: 'kb-a-p.md' }))?.text, (await ui.find({ key: 'kb-a-p.md-value' }))?.text]).toEqual(['Page', 'patch'])
+    const row = async () => [(await ui.find({ key: 'kb-a/p.md' }))?.text, (await ui.find({ key: 'kb-a/p.md-value' }))?.text]
+    expect(await row()).toEqual(['[Page](https://superdev.invalid/kb/a/p.md)', 'patch'])
     await ui.press({ key: 'section-scopes' })
     expect(await ui.find({ key: 'scope-a' })).toBeUndefined()
     await ui.press({ key: 'section-scopes' })
     await ui.press(scopeLink('a'))
     await ui.press({ key: 'back' })
-    expect([(await ui.find({ key: 'kb-a-p.md' }))?.text, (await ui.find({ key: 'kb-a-p.md-value' }))?.text]).toEqual(['Page', 'patch'])
+    expect(await row()).toEqual(['[Page](https://superdev.invalid/kb/a/p.md)', 'patch'])
     expect(await ui.find({ key: 'scope-a' })).toBeDefined()
     await ui.press({ key: 'section-kb' })
-    expect(await ui.find({ type: 'Text', text: /Page/ })).toBeUndefined()
+    expect(await ui.find({ key: 'kb-a/p.md' })).toBeUndefined()
     await ui.unmount()
   }
 })
@@ -79,13 +81,15 @@ test('the pending KB pages card names each scope once above its pages, and a pag
     const ui = await $.ui.mount({ plugin: 'superdev-view', surface, ...PANE })
     await ui.press({ key: 'section-kb' })
     expect((await ui.find({ key: 'value-kb' }))?.text).toBe('3')
+    // The titles and their links are dropped, so what is left shows where each scope line and action sits.
     const card = (await ui.find({ key: 'card-kb' }))?.text ?? ''
-    expect(card.replace(/\s+/g, '')).toMatch(/aOneTwodeletebOnepatch$/)
+    expect(card.replace(/\s+|\[|\]\([^)]*\)|One|Two/g, '')).toMatch(/adeletebpatch$/)
+    expect((await ui.findAll({ type: 'Markdown' })).map(m => m.key)).toEqual(['kb-a/one.md', 'kb-a/two.md', 'kb-b/one.md'])
     for (const scope of ['a', 'b']) {
       const heading = await ui.find({ type: 'Text', text: new RegExp(`^${scope}$`) })
       expect([heading?.props.dimColor, heading?.props.wrap]).toEqual([true, 'truncate-end'])
     }
-    expect(await ui.find({ key: 'kb-a-one.md-value' })).toBeUndefined()
+    expect(await ui.find({ key: 'kb-a/one.md-value' })).toBeUndefined()
     await ui.press({ key: 'section-kb' })
     await ui.unmount()
   }
@@ -510,4 +514,155 @@ test('a closed scope whose run root is removed leaves the list, and its open pag
   expect(await ui.find({ key: 'back' })).toBeUndefined()
   expect(await ui.find({ key: 'scope-c' })).toBeUndefined()
   expect(await ui.find({ key: 'scope-a' })).toBeDefined()
+})
+
+// --- a press on a staged page ---
+
+type Kit = Parameters<Parameters<typeof test>[1]>
+// A staged page as [scope, file name, frontmatter title]; a page with an empty title has no frontmatter.
+type Staged = [scope: string, name: string, title: string]
+const K = `${R}/kb-pending`
+
+// A mounted pane over `pages` with the Pending KB pages card open. `press` presses a page's link, `runs` holds each
+// command beside git's, and `toasts` each toast's text. `exitCode` is the open command's.
+const stagedPane = async ($: Kit[0], on: Kit[1], pages: Staged[], { info = { platform: 'macos' } as object, surface = 'desktop' as 'desktop' | 'terminal' | 'mobile', exitCode = 0 } = {}) => {
+  const scopes = [...new Set(pages.map(p => p[0]))]
+  const files = Object.fromEntries(pages.map(([s, f, title]) => [`${K}/${s}/${f}`, title ? `---\ntitle: ${title}\n---\nbody` : 'body']))
+  const lists: Record<string, Entry[]> = {
+    [R]: [dir('kb-pending')], [K]: scopes.map(dir),
+    ...Object.fromEntries(scopes.map(s => [`${K}/${s}`, pages.filter(p => p[0] === s).map(p => file(p[1]))])),
+  }
+  const other = { exitCode, calls: [] as { argv: readonly string[]; env: unknown }[] }
+  const toasts: (string | undefined)[] = []
+  on('session.info', async () => ({ value: info as never }))
+  on('ui.toast', async (_$, e) => { toasts.push(e.text); return { value: undefined } })
+  const clock = fakeRepo(on, files, lists, '/r', undefined, {}, true, new Set(), {}, other)
+  await $.command.run(runCommand)
+  const ui = await $.ui.mount({ plugin: 'superdev-view', surface, ...PANE })
+  await ui.press({ key: 'section-kb' })
+  const press = async (scope: string, name: string) => {
+    const key = `kb-${scope}/${name}`
+    const href = /\((https:[^()]*)\)$/.exec((await ui.find({ key }))?.text ?? '')?.[1] ?? ''
+    await ui.press({ key, link: { href } })
+    await clock.settle()
+  }
+  return { ui, press, runs: other.calls, toasts }
+}
+
+for (const [platform, command] of [['macos', 'open'], ['linux', 'sh'], ['windows', 'powershell.exe']] as const)
+  test(`a press on a staged page's title runs the open command once on the page's absolute path on ${platform}`, async ($, on) => {
+    const { press, runs, toasts } = await stagedPane($, on, [['a', 'p.md', 'Page']], { info: { platform } })
+    await press('a', 'p.md')
+    expect(runs.map(r => r.argv[0])).toEqual([command])
+    const page = `${K}/a/p.md`
+    if (platform === 'windows') expect(runs[0]!.env).toEqual({ SUPERDEV_PAGE: page.replaceAll('/', '\\') })
+    else expect(runs[0]!.argv.at(-1)).toBe(page)
+    expect(toasts).toEqual([])
+  })
+
+for (const [what, pages] of [
+  ['one title in one scope', [['a', 'one.md', 'Same'], ['a', 'two.md', 'Same']]],
+  ['one title in two scopes', [['a', 'p.md', 'Same'], ['b', 'p.md', 'Same']]],
+  ['the scopes and files a-b/c.md and a/b-c.md', [['a-b', 'c.md', 'Same'], ['a', 'b-c.md', 'Same']]],
+] as [string, Staged[]][])
+  test(`staged pages with ${what} each open their own file`, async ($, on) => {
+    const { press, runs } = await stagedPane($, on, pages)
+    for (const [scope, name] of pages) await press(scope, name)
+    expect(runs.map(r => r.argv.at(-1))).toEqual(pages.map(([scope, name]) => `${K}/${scope}/${name}`))
+  })
+
+test('a staged page whose scope and file name hold spaces, parentheses, #, %, ?, and non-ASCII letters opens, its link address encoded', async ($, on) => {
+  const scope = 'my (1) #%?é'
+  const name = 'p )(#%?ü.md'
+  const { ui, press, runs } = await stagedPane($, on, [[scope, name, 'Page']])
+  expect((await ui.find({ key: `kb-${scope}/${name}` }))?.text).toBe('[Page](https://superdev.invalid/kb/my%20%281%29%20%23%25%3F%C3%A9/p%20%29%28%23%25%3F%C3%BC.md)')
+  await press(scope, name)
+  expect(runs.map(r => r.argv.at(-1))).toEqual([`${K}/${scope}/${name}`])
+})
+
+// `Start-Process -FilePath` reads `[` and `]` as a wildcard, which can open another file.
+test('on windows the open command takes a page path with brackets literally', async ($, on) => {
+  const { press, runs } = await stagedPane($, on, [['a', 'p[1].md', 'Page'], ['a', 'p1.md', 'Other']], { info: { platform: 'windows' } })
+  await press('a', 'p[1].md')
+  expect(runs.map(r => [r.argv.at(-1), r.env])).toEqual([['Invoke-Item -LiteralPath $env:SUPERDEV_PAGE', { SUPERDEV_PAGE: `${K}/a/p[1].md`.replaceAll('/', '\\') }]])
+})
+
+// The text the pane hands the surface for each title: one link, every ASCII punctuation character of the title escaped.
+const PUNCTUATION = '!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~'
+for (const [what, title, shown] of [
+  ['every ASCII punctuation character', PUNCTUATION, [...PUNCTUATION].map(c => `\\${c}`).join('')],
+  ['brackets, a backslash, a backtick, and emphasis marks', '[a] \\ `b` *c* _d_ ~e~ <f>', '\\[a\\] \\\\ \\`b\\` \\*c\\* \\_d\\_ \\~e\\~ \\<f\\>'],
+  ['an entity', 'A &amp; B', 'A \\&amp\\; B'],
+  ['a leading #', '# Heading', '\\# Heading'],
+  ['a leading -', '- item', '\\- item'],
+  ['a leading 1.', '1. first', '1\\. first'],
+  ['web addresses', 'see http://example.com/x or www.example.com', 'see http\\:\\/\\/example\\.com\\/x or www\\.example\\.com'],
+  ['letters outside ASCII and digits', 'Über 42 Brücken', 'Über 42 Brücken'],
+] as const)
+  test(`a title with ${what} reaches the surface as the text of one link`, async ($, on) => {
+    const { ui } = await stagedPane($, on, [['a', 'p.md', title]])
+    expect((await ui.find({ key: 'kb-a/p.md' }))?.text).toBe(`[${shown}](https://superdev.invalid/kb/a/p.md)`)
+  })
+
+test('a file name that stands in for a missing title is escaped like a title, and its row opens the page', async ($, on) => {
+  const name = 'a_b*[1].md'
+  const { ui, press, runs } = await stagedPane($, on, [['a', name, '']])
+  expect((await ui.find({ key: `kb-a/${name}` }))?.text).toBe('[a\\_b\\*\\[1\\]\\.md](https://superdev.invalid/kb/a/a_b*%5B1%5D.md)')
+  await press('a', name)
+  expect(runs.map(r => r.argv.at(-1))).toEqual([`${K}/a/${name}`])
+})
+
+for (const [what, info, options, ran] of [
+  ['on WSL', { platform: 'wsl' }, {}, 0],
+  ['on an unknown system', { platform: 'unknown' }, {}, 0],
+  ['in a hosted session', { platform: 'linux', isHosted: true }, {}, 0],
+  ['in a session on another machine', { platform: 'macos', isWorkspaceRemote: true }, {}, 0],
+  ['from a mobile surface', { platform: 'macos' }, { surface: 'mobile' }, 0],
+  ['when the open command fails', { platform: 'macos' }, { exitCode: 1 }, 1],
+] as const)
+  test(`a press on a staged page's title ${what} shows the page's path in a toast, and the pane stays usable`, async ($, on) => {
+    const { ui, press, runs, toasts } = await stagedPane($, on, [['a', 'p.md', 'Page']], { info, ...options })
+    await press('a', 'p.md')
+    expect(runs.length).toBe(ran)
+    expect(toasts).toEqual([`Staged page: ${K}/a/p.md`])
+    await ui.press({ key: 'section-kb' })
+    expect(await ui.find({ key: 'kb-a/p.md' })).toBeUndefined()
+  })
+
+test('no open command runs on a scan, and no press in the Pending KB pages card writes a file', async ($, on) => {
+  let writes = 0
+  on('fs.write', async () => {
+    writes++
+    return { deny: 'no writes' }
+  })
+  const { ui, press, runs } = await stagedPane($, on, [['a', 'p.md', 'Page']])
+  await $.command.run(runCommand)
+  expect(runs).toEqual([])
+  await press('a', 'p.md')
+  await ui.press({ key: 'section-kb' })
+  expect([writes, runs.map(r => r.argv[0])]).toEqual([0, ['open']])
+})
+
+test('in a narrow pane a staged page\'s title gives up width and its action stays whole', async ($, on) => {
+  const K_A = `${K}/a`
+  fakeRepo(on, { [`${K_A}/p.md`]: '---\ntitle: Page\naction: patch\n---\nbody' }, { [R]: [dir('kb-pending')], [K]: [dir('a')], [K_A]: [file('p.md')] })
+  await $.command.run(runCommand)
+  const ui = await $.ui.mount({ plugin: 'superdev-view', surface: 'desktop', ...PANE, props: { ...PANE.props, bodyColumns: 20 } })
+  await ui.press({ key: 'section-kb' })
+  const name = await ui.find({ key: 'kb-a/p.md-name' })
+  expect([name?.props.flexShrink, name?.props.minWidth]).toEqual([1, 0])
+  expect((await ui.find({ key: 'kb-a/p.md-value' }))?.props.flexShrink).toBe(0)
+})
+
+test('the rows of a snapshot an earlier version stored, with no sketch paths, still draw and open their pages', async ($, on) => {
+  const stored = { root: R, assignees: null, intents: null, scopes: [], kbPending: [{ scope: 'a', file: 'p.md', title: 'Page', action: 'upsert' }], designs: null, drafts: [] }
+  const other = { exitCode: 0, calls: [] as { argv: readonly string[]; env: unknown }[] }
+  on('session.info', async () => ({ value: { platform: 'macos' } as never }))
+  on('state.get', async (_$, e, next) => (e.key === 'snapshot' ? { value: { value: stored, version: 1 } } : next(e)))
+  const clock = fakeRepo(on, {}, {}, '/r', undefined, {}, true, new Set(), {}, other)
+  const ui = await $.ui.mount({ plugin: 'superdev-view', surface: 'desktop', ...PANE })
+  await ui.press({ key: 'section-kb' })
+  await ui.press({ key: 'kb-a/p.md', link: { href: 'https://superdev.invalid/kb/a/p.md' } })
+  await clock.settle()
+  expect(other.calls.map(r => r.argv)).toEqual([['open', `${K}/a/p.md`]])
 })

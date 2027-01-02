@@ -28,6 +28,14 @@ const tally = (all: { status: string }[]) => {
 const scopeHref = (name: string) => `https://superdev.invalid/scope/${name}`
 // A design sketch row's link address, which leads nowhere in the same way. A press runs `openDesign`.
 const designHref = (name: string) => `https://superdev.invalid/design/${name}`
+// A staged page row's link address, which leads nowhere in the same way. A press runs `openStaged`. A scope's name and
+// a staged file's name can hold any character, so both are encoded, `(` and `)` too: one of them alone would end a
+// Markdown link's address early.
+const encodeName = (name: string) => encodeURIComponent(name).replaceAll('(', '%28').replaceAll(')', '%29')
+const stagedHref = (p: KbPage) => `https://superdev.invalid/kb/${encodeName(p.scope)}/${encodeName(p.file)}`
+// Free text as Markdown that draws as written: CommonMark reads each ASCII punctuation character after a backslash as
+// that character alone, so no mark, entity, or web address in it takes effect.
+const literal = (text: string) => text.replace(/[!-\/:-@[-`{-~]/g, '\\$&')
 // How many closed scopes the Scopes card shows before its fold.
 const CLOSED_SHOWN = 5
 const share = (n: number, total: number) => (total === 0 ? 0 : Math.round((n / total) * 100))
@@ -142,23 +150,24 @@ async function store($: EngineInterface, next: Snapshot): Promise<void> {
 
 // The command that opens `page` in its default app, null on a system the pane opens nothing on. `xdg-open` can run as
 // long as the browser it starts, so it goes to the background and only its absence reads as a failure. PowerShell reads
-// the page from the environment, so no character of the path is parsed as code.
+// the page from the environment, so no character of the path is parsed as code, and `-LiteralPath` reads none of them as
+// a wildcard: `Start-Process` takes `[` and `]` as one and can open another file.
 function opener(platform: string | undefined, page: string): { argv: string[]; env?: Record<string, string> } | null {
   switch (platform) {
     case 'macos': return { argv: ['open', page] }
     case 'linux': return { argv: ['sh', '-c', 'command -v xdg-open >/dev/null || exit 1; xdg-open "$1" >/dev/null 2>&1 &', 'sh', page] }
-    case 'windows': return { argv: ['powershell.exe', '-NoProfile', '-Command', 'Start-Process -FilePath $env:SKETCH_PAGE'], env: { SKETCH_PAGE: page.replaceAll('/', '\\') } }
+    case 'windows': return { argv: ['powershell.exe', '-NoProfile', '-Command', 'Invoke-Item -LiteralPath $env:SUPERDEV_PAGE'], env: { SUPERDEV_PAGE: page.replaceAll('/', '\\') } }
     default: return null
   }
 }
-// Opens a design sketch's page on the operator's machine. Where the command would run on another machine, where there is
-// none, and where it fails, a toast shows the page's path instead.
-async function openPage($: EngineInterface, page: string, surface: string): Promise<void> {
+// Opens a design sketch's page or a staged page on the operator's machine. Where the command would run on another
+// machine, where there is none, and where it fails, a toast names `what` was pressed and shows the page's path instead.
+async function openPage($: EngineInterface, page: string, surface: string, what: 'Design sketch' | 'Staged page'): Promise<void> {
   const info = await $.session.info()
   const isElsewhere = info.isHosted || info.isWorkspaceRemote || surface === 'mobile'
   const command = isElsewhere ? null : opener(info.platform, page)
   const r = command && (await $.process.run(command.argv, { env: command.env }).catch(() => null))
-  if (r?.exitCode !== 0) $.ui.toast(`Design sketch: ${page}`)
+  if (r?.exitCode !== 0) $.ui.toast(`${what}: ${page}`)
 }
 
 // One git call in `cwd`, undefined when it cannot start.
@@ -430,10 +439,13 @@ export const register: Register = on => {
         </Box>
       )
     }
-    // A card's list row: the label, which gives up width, on the left, and its value, if any, whole on the right.
-    const item = (key: string, label: string, value?: string) => (
+    // A card's list row: the label, which gives up width, on the left, and its value, if any, whole on the right. With
+    // a `link` the label is a Markdown link like a scope row's, which carries the row's key and which the pane answers.
+    const item = (key: string, label: string, value?: string, link?: { href: string; onPress: () => Promise<void> }) => (
       <Box key={`${key}-row`} flexDirection="row" columnGap={1}>
-        <Box key={key} flexShrink={1} minWidth={0}><Text>{label}</Text></Box>
+        <Box key={link ? `${key}-name` : key} flexShrink={1} minWidth={0}>
+          {link ? <Markdown key={key} text={`[${literal(label)}](${link.href})`} onLinkPress={link.onPress} /> : <Text>{label}</Text>}
+        </Box>
         <Box flexGrow={1} />
         {value !== undefined && <Box key={`${key}-value`} flexShrink={0}><Text dimColor>{value}</Text></Box>}
       </Box>
@@ -443,8 +455,9 @@ export const register: Register = on => {
     const designs = snap.designs ?? []
     const openDesign = async (name: string) => {
       const page = snap.designPages?.[name]
-      if (page !== undefined) await openPage($, page, e.surface)
+      if (page !== undefined) await openPage($, page, e.surface, 'Design sketch')
     }
+    const openStaged = (p: KbPage) => openPage($, `${snap.root}/kb-pending/${p.scope}/${p.file}`, e.surface, 'Staged page')
 
     return (
       <Box flexDirection="column" gap={1}>
@@ -544,7 +557,7 @@ export const register: Register = on => {
           <Box key={`kb-scope-${scope}`} flexDirection="column">
             <Text dimColor wrap="truncate-end">{scope}</Text>
             <Box flexDirection="column" paddingLeft={2}>
-              {kb.filter(p => p.scope === scope).map(p => item(`kb-${scope}-${p.file}`, p.title, p.action === 'upsert' ? undefined : p.action))}
+              {kb.filter(p => p.scope === scope).map(p => item(`kb-${scope}/${p.file}`, p.title, p.action === 'upsert' ? undefined : p.action, { href: stagedHref(p), onPress: () => openStaged(p) }))}
             </Box>
           </Box>
         )))}
