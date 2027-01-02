@@ -105,8 +105,7 @@ function verbTierSet(root, args) {
 function unjudge(lines, dropped) {
   const ids = builtAtLite(lines).filter((id) => !dropped.includes(id));
   const next = ids.length ? setHeader(lines, BUILT, ids.join(', ')) : lines.filter((l) => !headerRe(BUILT).test(l));
-  const { tier, unjudged } = tierRecord(next);
-  return tier || unjudged ? setHeader(next, 'Tier', 'unjudged — a plan revision added, edited, or dropped a slice') : next;
+  return tierRecord(next).tier ? setHeader(next, 'Tier', 'unjudged — a plan revision added, edited, or dropped a slice') : next;
 }
 
 // The ids of the rows past `todo`, without a `merged` row that records no range, which the store reported as merged before the run.
