@@ -116,7 +116,7 @@ evidence showed, and what the plan says instead. Show the operator each slice wi
 - **The derive pass** → §1's **The derive dispatch** over the change, handed no Definition of Done.
 - **The register** → §1's **The register against the criteria**, over each new and each reworded criterion.
 - **The slices** → §3 and §4 over the added and the edited slices. A new slice's `id` continues the ledger's sequence.
-- **A blocked slice** whose block the change lifts → an edited slice, also where only its `spec` says how.
+- **A blocked slice** whose block the change lifts → an edited slice. Its `spec` or `acceptance` then states how the block is lifted, also where a changed dependency alone lifts it.
 - **The readiness check** → §5's, over the whole revised plan, with the added and edited slices named as such.
 - **The structural verdict** → restated. **The bootstrap question** is asked only on a new plan.
 - **A capture** → held in the conversation. **The capture commit** writes it, so a no leaves no trace in the scopetree.
