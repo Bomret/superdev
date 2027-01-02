@@ -668,7 +668,7 @@ Check: none — nothing enforces it
 
 Class: process
 Concepts: Touch map, Slice
-Statement: No slice `spec` names file paths, and no reviewer gates on the touch map.
+Statement: No slice `spec` names file paths, except the path of a reference artifact the slice builds from, and no reviewer gates on the touch map.
 Breaks: silently
 Check: none — no pin exists today
 Paths: plugin/skills/plan/**, plugin/references/plan-contract.md, plugin/references/plan-authoring.md

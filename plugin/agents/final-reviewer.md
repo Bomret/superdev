@@ -356,6 +356,7 @@ Applies to a derive dispatch.
 
 Write the acceptance criteria this feature ought to have, from the handed problem statement and solution shape. State the list in your return. Include the failure and boundary cases the intent implies.
 
+- Derive a criterion that the result matches each design, mockup, or specification the handed text names. Derive none for one the text calls inspiration.
 - While you derive criteria, repository files are open only for judging whether a criterion the intent implies already holds. `### Failure-mode classes` states what is open while you name a class.
 
 ### Failure-mode classes
