@@ -298,7 +298,7 @@ test('open --session writes holder lines only for a valid id the listing names, 
 });
 
 // ---- A step's end strips the holder lines (INV-0244, ADR 0322) ----
-// `step clear`, `step block`, and a stage move rewrite a lock that carries holder lines to its first line, so the lock reads by its mtime.
+// `step clear`, `step block`, and a stage move strip the holder lines from a lock, so the lock reads by its mtime.
 
 const ENDS = {
   'step clear': (f) => f.run(['step', 'clear', '--root', f.root]),

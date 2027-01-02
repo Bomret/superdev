@@ -144,7 +144,6 @@ the ledger and the trace unchanged.
   the run lock carries `command=<step>`, `step=<step>`, and `session=<id>` after its first line, so the run reads live
   while the session runs, however old the lock's mtime. Any other `step set`, a listing that cannot be read,
   and the step's closer leave the lock without a holder, read by its mtime. A run root with no `run.lock` gets none.
-- The lock's `last=<session id>` line is `scope-mode.md`'s **The last session**.
 - An `init` with entry stage `planned` that overwrites a `planned` ledger keeps the line. An `init` with entry stage
   `implementing` writes none.
 - A `stage set` that writes a new stage clears the line in the same write and appends a `step` record with `op`
@@ -153,6 +152,7 @@ the ledger and the trace unchanged.
   the line is absent.
 - `step block` records a stop and keeps the line. It takes no argument, appends a `step` record with `op` `block` and
   the standing step's `name`, and leaves the ledger unchanged. With no step standing it writes nothing and succeeds.
+- The lock's `last=<session id>` line is `scope-mode.md`'s **The last session**.
 - Each `step set`, each `step block` with a step standing, and each `step clear` that changes the ledger appends one
   `step` record to the run trace, and so does a `revise apply` that ends a standing step. `revise begin` and
   `follow --apply` append the records that end a merge consent. No other ledger write appends a record.

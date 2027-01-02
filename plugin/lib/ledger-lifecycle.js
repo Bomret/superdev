@@ -247,10 +247,11 @@ function writeInit(root, workTree, slug, label, stage, stdinJson, log) {
   return root;
 }
 
-// Rewrites `<root>/run.lock` to its first line when it carries holder lines or a `last=` line (INV-0244), so a step that has ended, blocked,
-// or moved its run is judged by the lock's mtime. `ended` adds the line `last=<id>` where this process's `CLAUDE_CODE_SESSION_ID` is a
-// session id (ADR 0374). The new file keeps the lock's mtime. It creates no lock, leaves a symbolic link and a non-regular file alone, and
-// renames a replacement file over the lock, so a reader sees the whole old or the whole new lock and a failed write leaves the old one.
+// Rewrites `<root>/run.lock` to its first line, without holder lines and an earlier `last=` line (INV-0244), so a step that has ended,
+// blocked, or moved its run is judged by the lock's mtime. `ended` adds the line `last=<id>` where this process's `CLAUDE_CODE_SESSION_ID`
+// is a session id (ADR 0374). A lock with no line to drop and none to add stays unwritten. The new file keeps the lock's mtime. It creates
+// no lock, leaves a symbolic link and a non-regular file alone, and renames a replacement file over the lock, so a reader sees the whole old
+// or the whole new lock and a failed write leaves the old one.
 function stripHolder(root, ended) {
   try {
     const lock = path.join(root, 'run.lock');
