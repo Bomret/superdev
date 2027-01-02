@@ -121,9 +121,9 @@ and move the ledger with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" slice <i
 --root <run-root>`: `todo` → `in-progress` → `merged`. `merged` means committed to the scope branch.
 
 - **The store status** → move the slice's issue at the same points, as `skills/implement/SKILL.md`'s **The slice
-  status** states, skipping `in-review`. At `merged`, run the store document's **Close an issue** call, which removes
-  the status label and closes the issue. A single-slice feature's lone issue follows that skill's **The anchor
-  status** instead.
+  status** states, skipping `in-review`. Once the slice is committed, run the store document's **Close an issue** call,
+  which removes the status label and closes the issue, and then write `merged` to the ledger. A single-slice feature's
+  lone issue follows that skill's **The anchor status** instead.
 - **A refused commit** → report git's own output and stop, the slice left `in-progress`, per `commit-messages.md`'s
   `## A refused commit or merge`. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`; **`--conducted` →
   relayed stop**, per its `## Conducted`.

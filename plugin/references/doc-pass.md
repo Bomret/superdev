@@ -163,8 +163,8 @@ decides the feature has reached its readers.
 
 **The read.** Applies to an existing non-aggregate page you are about to stage an `upsert` for. Run
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/publish-kb.js" --read <title>`. It prints `{"title","exists","body","hash"}` on
-stdout and writes nothing, under the same time bound as every other backend call. A read needs the same credential a
-write would.
+stdout and writes nothing. It runs under the same time bound as every other backend call. A read needs the same
+credential a write would.
 
 - **No credential configured, or no `read` command in the backend** → the read is unavailable, handled as `## Pass 2
   — knowledge base`'s **Read before an `upsert` replaces a page** states.
