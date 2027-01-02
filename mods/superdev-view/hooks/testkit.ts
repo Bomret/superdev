@@ -35,9 +35,10 @@ export const ledger = (stage: string, rows: ([string, string] | [string, string,
 // `worktree`, the `core.worktree` its config sets, if any; `toplevel`, the session checkout `--show-toplevel` answers
 // (none when not given, so that call fails); `realPaths`, where `fs.stat` with `resolve` lands a path; `runs`, an array
 // each process call's argv is pushed onto, failed calls included.
+// `other` answers each process call that is no git call, and pushes it onto `calls`; its exit code is `exitCode`.
 // Hands back a held clock: the pane's hooks leave their bookkeeping running, and `settle()` lets it finish
 // before a test looks.
-export const fakeRepo = (on: On, files: Record<string, string>, lists: Record<string, Entry[]>, cwd = '/r', hold?: (path: string) => Promise<void>, mtimes: Record<string, number> = {}, hasRoot = true, failing: Set<string> = new Set(), git: { commonDir?: string; worktree?: string; toplevel?: string; realPaths?: Record<string, string>; runs?: string[][] } = {}) => {
+export const fakeRepo = (on: On, files: Record<string, string>, lists: Record<string, Entry[]>, cwd = '/r', hold?: (path: string) => Promise<void>, mtimes: Record<string, number> = {}, hasRoot = true, failing: Set<string> = new Set(), git: { commonDir?: string; worktree?: string; toplevel?: string; realPaths?: Record<string, string>; runs?: string[][] } = {}, other?: { exitCode: number; calls: { argv: readonly string[]; env: unknown }[] }) => {
   on('session.cwd', async () => (failing.has('session.cwd') ? { deny: 'EIO' } : { value: cwd }))
   on('env.get', async () => ({ value: '/r' }))
   const commonDir = git.commonDir ?? '/r/.git'
@@ -46,6 +47,10 @@ export const fakeRepo = (on: On, files: Record<string, string>, lists: Record<st
     if (failing.has('process.run')) return { deny: 'EIO' }
     const answer = (out: string | undefined) => ({ value: { exitCode: out === undefined ? 1 : 0, stdout: `${out ?? ''}\n`, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } })
     const a = e.argv
+    if (other && a[0] !== 'git') {
+      other.calls.push({ argv: a, env: e.init?.env })
+      return { value: { exitCode: other.exitCode, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+    }
     if (a.includes('--git-common-dir')) return answer(e.init?.cwd === cwd ? commonDir : undefined)
     if (a.includes('--show-toplevel')) return answer(e.init?.cwd === cwd ? git.toplevel : undefined)
     if (a.includes('core.worktree') && a.includes(`${commonDir}/config`)) return answer(git.worktree)

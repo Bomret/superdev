@@ -1,9 +1,15 @@
 'use strict';
 
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
 // Appends `commit.gpgsign=false`, `maintenance.auto=false`, and `gc.auto=0` to git's env-injected config, keeping any
 // GIT_CONFIG_* entry the environment already carries (e.g. a CI-injected safe.directory). Idempotent across repeated
 // requires. The last two stop a commit from starting a detached `git maintenance run --auto`, which can repack a
-// template's loose objects while `copyFixture` copies it and fail the copy with ENOENT.
+// template's loose objects while `copyFixture` copies it and fail the copy with ENOENT. Git drops that env-injected config
+// from the receiving side of a push, which starts the same maintenance in the remote. `GIT_CONFIG_SYSTEM` reaches it, so
+// it names `fixture.gitconfig`, which sets `receive.autogc=false`, in place of the machine's system config.
 if (!process.env.GIT_FIXTURE_GPGSIGN) {
   let i = Number(process.env.GIT_CONFIG_COUNT || 0);
   for (const [key, value] of [['commit.gpgsign', 'false'], ['maintenance.auto', 'false'], ['gc.auto', '0']]) {
@@ -12,12 +18,9 @@ if (!process.env.GIT_FIXTURE_GPGSIGN) {
     i++;
   }
   process.env.GIT_CONFIG_COUNT = String(i);
+  process.env.GIT_CONFIG_SYSTEM = path.join(__dirname, 'fixture.gitconfig');
   process.env.GIT_FIXTURE_GPGSIGN = '1';
 }
-
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
 
 // `copyFixture(template, prefix)` copies the fixture directory `template` (built once by the suite) into a new
 // directory under the temporary directory and returns that copy's real path, so a macOS `/var` to `/private/var`

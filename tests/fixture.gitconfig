@@ -1,0 +1,3 @@
+# The system config every fixture git child reads (tests/fixture-git.js). A push to a fixture remote starts no auto maintenance there.
+[receive]
+	autogc = false

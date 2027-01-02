@@ -56,6 +56,8 @@ docs to a knowledge base. It needs no other plugin.
   A scope that changed only Markdown needs no local run, unless a failed result stands against it.
   When that local run ends red, denied, or unfinished, ship asks whether to merge exactly that commit anyway.
   On such a result, an unattended ship asks nothing and merges nothing.
+  Where no checks are named and no test command is configured, no suite runs before the merge. The pull request
+  then names each changed test file.
   A second wait covers a merge the host refuses while a reported check is still pending. With the same read
   script, ship then waits up to 60 minutes for the reported checks, separate from the named-check wait above,
   and retries the same merge once.

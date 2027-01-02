@@ -152,8 +152,9 @@ end of this document names the files that own each subtree's contracts.
   `--selftest`, `drift-check` itself, and `claude plugin validate ./plugin` as a manifest-validation
   gate. A suite that commits in a fixture repository sets `commit.gpgsign=false`, `maintenance.auto=false`, and
   `gc.auto=0` for every git child by requiring `tests/fixture-git.js` at its top (it appends to `GIT_CONFIG_COUNT`). A
-  maintainer's global signing setup then never fails a fixture commit. No commit starts a detached auto maintenance run
-  that repacks a template's objects while `copyFixture` copies it.
+  maintainer's global signing setup then never fails a fixture commit. The helper also points `GIT_CONFIG_SYSTEM` at
+  `tests/fixture.gitconfig`, because the receiving side of a push reads no `GIT_CONFIG_COUNT` entry. Neither a commit nor a
+  push then starts a detached auto maintenance run that repacks a template's objects while `copyFixture` copies it.
 - **A duration assertion is legitimate only against a same-run baseline, or a qualitative ceiling.**
   A process that did not finish carries no verdict (INV-0009): never bracket a bounded `spawnSync`
   with `Date.now()` and assert an absolute elapsed ceiling, because wall clock includes every
@@ -178,12 +179,12 @@ end of this document names the files that own each subtree's contracts.
   in all, and the pin judges the last pair. A one-off load spike then decides no pin.
   `timePair` needs `process.threadCpuUsage()`, so `package.json`'s `engines.node` requires Node 24 or later
   for the test toolchain. The hooks under `plugin/` do not use it.
-- **No test run without due cause** (ADR 0242). A maintainer or agent working here names the question a run
-  answers before making it, and makes the smallest run that answers it: one test where the runner can pick it, one
-  suite (`node tests/<suite>.test.js`), or `node scripts/run-tests.js --related <paths>`. A prose-only change needs the `--related` tail alone. The full
-  `node scripts/run-tests.js` runs at most once per branch, before its pull request, and only when the change touches
-  code a `--related` run cannot reach. Parallel agents never each run the full suite. Shipped prose holds adopters' runs to
-  the same rule. [`plugin/references/AGENTS.md`](plugin/references/AGENTS.md) routes test selection to the reference
+- **Tests run on CI.** CI runs every suite on each pull request to `main`, and its result is the evidence for a change.
+  An agent working here runs no test locally, one case included, unless a maintainer asks for that run. A new or changed
+  test gets its first result on the pull request. `node scripts/run-tests.js --related` with no path runs the repository's
+  checks alone and no suite, so run it locally before you hand a change over. A run a maintainer asks for is the smallest
+  one that answers the question. Shipped prose holds adopters' runs to a rule of its own, no run without due cause
+  (ADR 0242). [`plugin/references/AGENTS.md`](plugin/references/AGENTS.md) routes test selection to the reference
   that states it.
 - **Shipped code carries no test seam** (ADR 0154). Under `plugin/`, no environment variable, parameter,
   default, export, or comment exists for a test's sake. A suite reaches behaviour through the shipped
@@ -323,10 +324,11 @@ Add no label and set no status, because those mark planned work. See `docs/agent
 
 ### Tests
 
-While you work, run the one test case you need: `node --test-name-pattern="<pattern>" tests/<suite>.test.js`. Before you hand a change over, run
-`node scripts/run-tests.js --related <path>...` with the changed paths: it runs the repository's checks and every test
-file those paths reach. The full command is `node scripts/run-tests.js`, and CI runs it on every pull request to
-`main`. A fresh checkout needs no preparation. See `docs/agents/verification.md`.
+Tests run on CI, not locally. CI runs the full command, `node scripts/run-tests.js`, on every pull request to `main`.
+Before you hand a change over, run `node scripts/run-tests.js --related` with no path: it runs the repository's checks
+and no test file. Run a test locally only when a maintainer asks for it, as the smallest run that answers the question:
+`node --test-name-pattern="<pattern>" tests/<suite>.test.js` for one case, or `node scripts/run-tests.js --related
+<path>...` for the test files the paths reach. A fresh checkout needs no preparation. See `docs/agents/verification.md`.
 
 ### Documentation
 

@@ -50,6 +50,8 @@ export type Snapshot = {
   scopes: Scope[] | null
   kbPending: KbPage[] | null
   designs: string[] | null
+  // Each design sketch's page by name, as an absolute path. Absent in a snapshot an earlier version stored.
+  designPages?: Record<string, string>
   drafts: Draft[]
   error?: string
 }

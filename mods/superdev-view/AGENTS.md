@@ -24,9 +24,9 @@ The mod reads only the items superdev's own docs define in `.superdev/` (`info.j
 from the run files alone. It registers no hook on the session's subagent spawn, tool call, model step, or
 turn end. It writes no file (INV-0135, ADR 0141).
 
-The pane is a docked side tab, often narrow. On every surface, every word the pane shows is Text at the
-host's own text size. An Svg in the pane holds no text, because the surface scales a drawing to the
-pane's width, and text inside a scaled drawing shrinks with it. An Svg draws only a bar, at a fixed
+The pane is a docked side tab, often narrow. On every surface, every word the pane shows is drawn at the
+host's own text size, by a Text, a Button, or a Markdown element. An Svg in the pane holds no text, because the
+surface scales a drawing to the pane's width, and text inside a scaled drawing shrinks with it. An Svg draws only a bar, at a fixed
 height. A legend square is Text in its bar's fill. The terminal has no Svg and draws the same bars as colored glyphs, one glyph per slice in a scope's bar.
 
 The main working tree follows the rule of `plugin/lib/main-work-tree.js`'s `mainWorkTree`. The pane asks git for
@@ -68,6 +68,14 @@ again, and its state lives in the `sections` atom like a card's. The other
 cards draw one row per item, the label on the left and its value on the right. A Design sketches row has a label
 and no value.
 
+A Design sketches row's name is a Markdown link like a scope row's. A press on it opens the sketch's page in the
+system's default app for the file. `opener` in `hooks/register.tsx` holds the command for macOS, Linux, and Windows.
+
+The pane runs no command on WSL, on an unknown system, in a hosted or remote session, or from the mobile surface. In
+each of these cases, and when the command fails, a toast shows the page's path. On Linux the command reports only a
+missing `xdg-open`, because `xdg-open` runs in the background. The pane does not detect a plain SSH session as remote,
+so the command runs on the SSH host. The press writes no file.
+
 The Pending KB pages card groups its rows by scope. Each group opens with one dim line that holds the scope's name.
 A name that is too long is cut at its end. The rows of the group sit indented below that line. A row's label is the
 page title, and the row's value is the staged action, drawn only when that is not `upsert`.
@@ -79,8 +87,10 @@ cards also list that checkout's own `.superdev/dod-draft-*.md` and `.superdev/de
 that both trees hold, the card lists the session checkout's copy. The pane compares the two trees as real paths
 and reads nothing else from the session checkout. A scope row's name is a
 Markdown link without a button's chrome. The pane answers a press on it and opens the scope page, the
-scope run's event log, oldest first. No surface opens the link's URL. `eventLog` in `hooks/parse.ts` builds it from the
-scope's ledger and the records `parseTrace` reads from its `trace.jsonl`. The page and the overview row also draw the
+scope run's event log, oldest first. The URL of a scope row's or a Design sketches row's link is under
+`superdev.invalid` and leads nowhere. It only names the row for the press handler. A plain click opens no URL, but a
+ctrl, alt, or terminal-kept cmd click in the fullscreen terminal opens it. `eventLog` in `hooks/parse.ts` builds the
+event log from the scope's ledger and the records `parseTrace` reads from its `trace.jsonl`. The page and the overview row also draw the
 `run.lock` mtime as the lock's age. `queuedMinors` in the same file reads the
 ledger's `**Minors:**` bullets (the Minor queue, ADR 0174). The scope page draws the queue as one dim line under its
 DoD line, `Minors queued: <id>, <id>`, cut to one row. An empty queue draws no line.
