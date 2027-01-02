@@ -29,6 +29,8 @@ never how it is built. A file path, an invariant register id, or a verification 
 slice's `spec` and `acceptance`, never to the epic.
 
 - The epic states what an invariant protects, never the id of the entry that requires it.
+- **The exceptions** name more: **A match with a reference artifact** names where the artifact is, and **A criterion
+  destructive to observe** names what shows the behaviour.
 
 **A live-system criterion.** Applies to a criterion true only after a deploy, a migration, or another outward-facing
 change (`references/scope-mode.md`'s `## Verification ceiling`). It stays in the Definition of Done and names the
@@ -36,6 +38,33 @@ deploy it needs. The scope review notes it `ceiling:`, and `/superdev:verify-shi
 
 - **A post-merge runbook's outcome** is written as a live-system criterion. The runbook's steps go in the delivering
   slice's `spec`, never in the criterion.
+
+**A match with a reference artifact.** Applies to each design, mockup, or specification the operator says the result
+must match. Write one criterion that the result matches everything the artifact shows. Name in that criterion the
+artifact's path or URL, and each agreed difference as an exception. The scope review is handed the criteria and no slice
+`spec`, so it finds the artifact through the criterion alone.
+
+```
+- [ ] Every relaunched page matches the relaunch mockup (`design/relaunch.html`), except the footer, which keeps its current links — 02, 03
+```
+
+- **Each slice that builds a part of the artifact** → its `spec` names the path or URL too.
+- **An artifact the build or the review cannot open**, such as an untracked file → ask the operator for a copy that both
+  can open, and name that copy.
+
+**A criterion destructive to observe.** Applies to a criterion whose observation would undo a release, lose data, or
+interrupt a running system, such as "a failover works". Word it as what a dry run or a test on the branch shows, and
+name that dry run or test in the criterion. Its steps and its command go in the delivering slice's `spec`. A
+`Release risk:` rollback line follows **Rollback path** instead.
+
+```
+- [ ] A dry run of the failover ends with the standby serving every order the primary held — 03
+```
+
+- **No dry run or test shows the behaviour** → word it as the outcome of a rehearsal that a person runs on staging. It
+  is then a live-system criterion that names the rehearsal in place of the deploy.
+- **No staging either** → ask the operator whether a slice builds a dry run, or the plan names the unproven behaviour as
+  a non-goal.
 
 ### The reachability criterion
 
@@ -180,8 +209,8 @@ src/
 collision — every other file is touched by one slice, or by slices the graph already orders.
 ````
 
-- **Never an instruction** → no slice `spec` gains a file path, and an implementer that touches a file the map did not
-  predict has done nothing wrong.
+- **Never an instruction** → no slice `spec` gains a file path from the map, and an implementer that touches a file the
+  map did not predict has done nothing wrong.
 
 ### When to write them
 

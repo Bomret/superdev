@@ -170,6 +170,12 @@ A new-feature plan loads none of these references.
 
 **What the interview pins.** Applies to every plan. Pin the problem (from the user's perspective), the solution shape, the constraints, and the **global Definition of Done**: checkable acceptance criteria for the whole feature. State the Definition of Done and every per-slice `acceptance` as **observable, user-facing behaviour**, never as gameable proxy counts such as coverage %, line count, or lint score.
 
+**A reference artifact.** Applies to every plan whose intent names a design, a mockup, or a specification that the result could match. Before the derive dispatch, ask once whether the result must match it or only takes inspiration from it. State the answer in the problem statement.
+
+- **The intent already says which**, such as "golden master" → skip the question.
+- **A match** → ask which differences are intended, and write the criterion by `${CLAUDE_PLUGIN_ROOT}/references/plan-authoring.md`'s **A match with a reference artifact**.
+- **Inspiration** → write no match criterion.
+
 **A vague intent.** Applies to an intent with no clear problem and no checkable success criteria. Suggest `/superdev:brainstorm` first.
 
 **Third-party claims.** Applies whenever the interview leans on a claim about how a third-party library, product, or service behaves. Read `${CLAUDE_PLUGIN_ROOT}/references/doc-verification.md` and apply it. Verify the claim against official docs before it enters the Definition of Done, a slice's `spec`, or an ADR.
@@ -186,7 +192,7 @@ A new-feature plan loads none of these references.
 
 **"In every configuration?"** Applies to every Definition-of-Done criterion. A criterion that names behaviour can hold in some configurations and not others: a fallback the repo supports, an optional config document nobody wrote, a unit the host has disabled, a runner that cannot do what the criterion assumes. Walk the global Definition of Done once with that question and write what you find into the criterion itself.
 
-**Criterion wording.** Applies to every Definition-of-Done criterion. Read `${CLAUDE_PLUGIN_ROOT}/references/plan-authoring.md`'s `## Writing a criterion` and write each criterion by it: a bare requirement in the reader's vocabulary, never the command that checks it. Any file path, invariant id, or procedure goes to the owning slice's `spec` and `acceptance`, and §3 tags the criterion with that slice's `id`.
+**Criterion wording.** Applies to every Definition-of-Done criterion. Read `${CLAUDE_PLUGIN_ROOT}/references/plan-authoring.md`'s `## Writing a criterion` and write each criterion by it: a bare requirement in the reader's vocabulary, never the command that checks it. Any file path, invariant id, or procedure goes to the owning slice's `spec` and `acceptance`, except what that section's **The exceptions** names, and §3 tags the criterion with that slice's `id`.
 
 **A live-system criterion.** Applies to a criterion true only after a deploy, a migration, or another outward-facing change (`references/scope-mode.md`'s `## Verification ceiling`). It stays in the Definition of Done and names the deploy it needs. Review notes it `ceiling:`, and `/superdev:verify-ship` observes it after the deploy (`${CLAUDE_PLUGIN_ROOT}/references/plan-authoring.md`'s `## Writing a criterion`, which also places a post-merge runbook's outcome there and its steps in the slice's `spec`).
 
@@ -378,7 +384,7 @@ A triage record already written is amended instead, through the store's own `## 
 - On an append, the draft is the amended Definition of Done, and the slice draft also lists the feature's existing slices.
 - With no run open yet, no scopetree exists: hand the repository's path and `<base>` in its place, the base branch `scope.js open` receives as `--base`.
 
-**Settling readiness findings.** Applies to every finding the readiness check returns. Settle it by editing the slice text, or reject it. A finding that is a real open design decision becomes one interview question under `references/cross-exam.md`'s rules. A finding the repository shows wrong, such as a contradicted name the code shows right, is rejected with a reason drawn from the repository, and the breakdown shows it as `rejected: <reason>`, with no slice edit.
+**Settling readiness findings.** Applies to every finding the readiness check returns. Settle it by editing the slice text or the criterion, or reject it. A finding that is a real open design decision becomes one interview question under `references/cross-exam.md`'s rules. A finding the repository shows wrong, such as a contradicted name the code shows right, is rejected with a reason drawn from the repository, and the breakdown shows it as `rejected: <reason>`, with no edit.
 
 **A changed slice set.** Applies when a slice is split, merged, added, or dropped, or its `depends-on` changes, after the readiness check read the slices. Rewrite the slice draft and run the readiness check again before the approval. An edit to a slice's text alone runs no new check.
 
