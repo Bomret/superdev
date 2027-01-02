@@ -32,10 +32,11 @@ Length is never a defect. Text without a named defect stays as it is, and the ed
 2. **A normal run edits only the sections it corrects, adds to, or deletes from.** One table row or one glossary entry
    counts as a section. The fix round makes no new clarity edit, because no reader follows it. Resolving a
    reader's finding of two readings stays a correction.
-3. **An audit reads whole docs and the existing knowledge-base pages the outline names.** It leaves out a placeholder
-   entry, a page marked `(aggregate)`, and a page that another scope has staged. The reader reports the defects, and the
-   writer fixes them. After clarity edits, the audit gets one more reader run for missing facts and one
-   writer run that only restores them. A chained audit only lists the defects.
+3. **An audit reads whole docs and the knowledge-base pages:** every local page, or the existing pages the outline of a
+   remote knowledge base names. Of the remote pages it leaves out a placeholder entry, a page marked `(aggregate)`, and
+   a page that another scope has staged. The reader reports the defects, and the writer fixes them. After clarity edits,
+   the audit gets one more reader run for missing facts and one writer run that only restores them. A chained audit only
+   lists the defects.
 4. **Clarity edits have a commit of their own**, after the corrections. The reader compares the two sides of that
    commit, so a corrected stale text never reads as a missing fact.
 5. **Clarity edits do not depend on the writing standard.** They happen with the standard `none` too. Where a standard
@@ -54,5 +55,4 @@ Length is never a defect. Text without a named defect stays as it is, and the ed
 ## Consequences
 
 The documentation diff of a scope grows by the clarity commit. An audit that makes clarity edits costs one more reader
-run, and a writer run where a fact is missing. An audit reads live
-pages of a remote knowledge base.
+run, and a writer run where a fact is missing.
