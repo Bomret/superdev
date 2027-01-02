@@ -9,6 +9,8 @@ Critical and Important findings that meet the four conditions for small work. It
 closing run replaces the focused run, and a second look runs before the re-review. A kept fix branch names
 `/superdev:plan` while the re-review still lists any item, a Minor included.
 
+**Amended by:** [ADR 0372](0372-a-removal-needs-proof.md), which changes decision 5: a warranted cut also keeps the requirements and rests on no unconfirmed claim of no use.
+
 **Amends:** [ADR 0013](0013-implement-tail-is-a-command-chain.md): review stays read-only on an ad-hoc range
 except for the inline fix below, which runs only on the operator's yes.
 
