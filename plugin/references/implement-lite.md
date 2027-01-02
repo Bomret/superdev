@@ -1,6 +1,6 @@
 # Lite execution playbook
 
-**The tier's shape.** Applies once the controller computed tier = `lite` (`skills/implement/SKILL.md`). You implement
+**The tier's shape.** Applies once the ledger records the tier `lite` (`skills/implement/SKILL.md`). You implement
 every slice yourself, inline and test-first, in one scopetree, with no slicetree and no subagent; this is the one
 tier where the controller implements in the scopetree. Honor the controller's **Invariants** throughout. Once every
 slice is committed, run the documentation pass (`## Document, before you hand off`), then read
@@ -8,10 +8,7 @@ slice is committed, run the documentation pass (`## Document, before you hand of
 
 ## Branch model
 
-**Run init first.** Applies before you cut anything. Read `${CLAUDE_PLUGIN_ROOT}/references/run-init.md`, the
-controller's run opening.
-
-**The scope branch.** Applies to the run kind run init handed you, `fresh` or `resumed`. Read
+**The scope branch.** Applies first, to the run kind run init handed you, `fresh` or `resumed`. Read
 `${CLAUDE_PLUGIN_ROOT}/references/scope-branch.md`'s `## Cutting the scope branch` and do what it says for that kind;
 never derive the kind yourself. Call the branch it leaves you on `<branch>` for the rest of this file.
 
@@ -227,8 +224,8 @@ every commit of the slice and the uncommitted work with them, criterion by crite
 - **Its review** is the scope review's, which reads the whole range. The `merged` write takes the slice off the list.
 
 **A run that was at the full tier.** Applies to a resumed run with a slicetree under `<run-root>/slicetrees/`, a
-`slice/<scope>/<id>` branch of an unmerged slice, or a queued Minor (`get minors`), once a revision or a changed slice set
-brought it to this tier. Before the first lite slice, finish each such slice by the full tier's own rules: read
+`slice/<scope>/<id>` branch of an unmerged slice, or a queued Minor (`get minors`), whose ledger
+records this tier. Before the first lite slice, finish each such slice by the full tier's own rules: read
 `implement-full.md` and `implement-full-resume.md`, reconcile the slicetree there, review it, and merge it into the scope
 branch. A queued Minor stays in the queue for the scope review's closing batch. Then go on here.
 

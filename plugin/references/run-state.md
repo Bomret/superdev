@@ -12,11 +12,11 @@ edits or parses the file directly.
 - `init` creates the document.
 - `revise begin`, `revise apply`, and `revise abort` start and end a plan revision, and `revise apply` rewrites the slice
   table, `dod.md`, and the stage.
-- `stage`, `step`, `slice`, `degraded add|add-denial|reset-denials`, `unresolved add|clear`, `deferred
+- `stage`, `step`, `slice`, `tier set`, `degraded add|add-denial|reset-denials`, `unresolved add|clear`, `deferred
   add|resolve`, `minors add|clear`, `docs set|clear|owe|settle`, `pr set|clear`, `reviewed set`, `deploy set`, `suite
   set|rerun|failed|waive`, `suite reusable` where it records a run at the tip, and
   `base set` move it.
-- `get`, `state`, `status`, `deploy get`, `reviewed check`, `docs fresh`, and `docs owed` read it back.
+- `get`, `state`, `status`, `tier`, `deploy get`, `reviewed check`, `docs fresh`, and `docs owed` read it back.
 
 **A write made any other way.** Applies to every verb that writes to the run. `scope.js` keeps a digest of the ledger,
 of the run trace, `<run-root>/trace.jsonl`, and of `<run-root>/dod.md`, in `<run-root>/digest.json`. The next verb that writes to the run
@@ -73,6 +73,8 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
   fixes`. Run init hands it to `init`, per the store's `## Scope anchor` contract (`docs/agents/issue-tracker.md`).
   `/superdev:review` reads the title back from the `anchor` field of its entry `state` call for the PR-facing
   summary.
+- **`**Tier:** <lite|full> — <reason>`** — the run's execution tier, which `/superdev:implement` judged. Its rules are in
+  **The tier record**.
 - **`**Degraded:**`** — the run's degrade record, per `scope-findings.md`'s `## Degraded passes`.
 - **`**Unresolved:**`** — the run's unresolved-defect record, per `scope-findings.md`'s `## Unresolved defects`.
 - **`**Deferred:**`** — the run's deferred-finding record, per `scope-findings.md`'s `## Deferred findings`.
@@ -166,6 +168,18 @@ the ledger and the trace unchanged.
 **The step closer.** Applies to every exit a chain command reaches after its `step set`. **The exit ends in a `step
 clear`, a stage write, or a `step block`.** A blocked stop, a refusal, a `First:` wait on the operator, and a review
 exit without a clean verdict each run `step block` first.
+
+**The tier record.** Applies to `**Tier:**`. `/superdev:implement` alone writes it (`skills/implement/SKILL.md`'s **The
+run's tier**). `init` writes none, and one over a `planned` ledger drops a standing one.
+
+- `tier set <lite|full> --reason <text>` writes it. It refuses any other value, an empty or blank reason, a reason with a
+  line break, and a change from `full` to `lite`. Over a malformed or a doubled record it leaves one clean record, and
+  refuses `lite` where one of those lines reads `full`.
+- `tier` prints a `tier:` line (`lite`, `full`, or `unknown`), a `simplicity:` line, and a `reason:` line: the recorded
+  reason or, for `unknown`, what is missing or unreadable, in the record or in the slice rows.
+- `get tier` prints `<lite|full> — <reason>`, `absent`, or `unknown — <cause>` for a record that cannot be read.
+- `publish` carries the line in the snapshot. `adopt` and `follow` take it over, and refuse a snapshot whose record `tier
+  set` would not have written.
 
 **The Minor queue.** Applies to `**Minors:**`. It holds one bullet per full-tier slice that merged with open Minor
 findings, naming the slice by id and nothing else. The slice's progress log is `reports/<id>/progress.md` under the run
@@ -364,7 +378,7 @@ block**, per `scope-mode.md`'s `## Unattended`, without **Blocking** step 4. **`
 ## Publishing run state
 
 **A command publishes once, at its end.** Applies to every command that made one of these ledger writes: `init`'s
-first write of `**Stage:**`, `stage set`, `degraded add`, `degraded add-denial`, `degraded reset-denials`,
+first write of `**Stage:**`, `stage set`, `tier set`, `degraded add`, `degraded add-denial`, `degraded reset-denials`,
 `unresolved add`, `unresolved clear`, `deferred add`, `deferred resolve`, `related add`, `related resolve`, `minors add`, `minors clear`, `docs set`,
 `docs clear`, `docs owe`, `docs settle`, `pr set`, `pr clear`, `reviewed set`, `suite set`, `suite waive`, every `suite reusable` that exits 0, `deploy set`, `revise begin`, `revise plan`, `revise apply`, `revise abort`, and every `prototype push` that records a branch. It publishes the snapshot once, as the last act of
 the exit that ends it: after the exit's closer (`## The ledger`'s **The step closer**) and after any ledger write the
@@ -372,7 +386,8 @@ exit makes past that closer. A write site records its write and goes on, and the
 command made.
 
 - An exit a command reaches with no closer after such a write publishes at that exit.
-- Implement also publishes right after its entry writes `**Stage:** implementing`.
+- Implement also publishes at its entry, once the ledger holds the tier, where the entry wrote `**Stage:** implementing`
+  or the tier (`skills/implement/SKILL.md`'s **The playbook**).
 - Plan publishes at its **The last act**, after `step clear`, only when its `prototype push` recorded a branch. A plan
   revision publishes where `plan-revise.md` names it: at a replacement of a lost revision, before the first store write of each start, or
   before its `revise apply` where every write has landed, and after the `revise apply` or `revise abort` that ends it. A revision that ends before its plan is stored publishes nothing, because the

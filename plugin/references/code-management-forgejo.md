@@ -37,9 +37,9 @@ pull-request title here follows it.
 
 - **Rule**: Conventional Commits. A header `type(scope): subject`, the type the kind of change, the scope the feature's
   slug where there is a feature (optional otherwise), the subject in the imperative; a body where the change needs one.
-- **Commit**: `test(lite-perf): cover the tier switch at four behavior slices`
+- **Commit**: `test(lite-perf): cover a tier record with no reason`
 - **Merge commit**: `feat(lite-perf): merge slice/lite-perf/02`, its body naming the merged branch or commit.
-- **Pull-request title**: `feat(lite-perf): size the execution tier by behavior slices`
+- **Pull-request title**: `feat(lite-perf): record the execution tier with its reason`
 
 ## Degrade when no tea login
 

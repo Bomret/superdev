@@ -1,6 +1,6 @@
 # Full execution playbook
 
-**The tier's shape.** Applies once the controller computed tier = `full` (`skills/implement/SKILL.md`). Every slice is
+**The tier's shape.** Applies once the ledger records the tier `full` (`skills/implement/SKILL.md`). Every slice is
 built in its own slicetree. A dispatched `superdev:implementer` builds a `behavior` slice and every `mechanical` slice
 except a one-file one, and you build a **tiny slice** yourself (DAG loop step 2). You dispatch, review through
 subagents, and integrate serially; honor the controller's **Invariants** and **Issue status** map throughout.
@@ -18,10 +18,7 @@ merge (`merge-conflicts.md`).
 
 ## Branch model
 
-**Run init first.** Applies before you cut anything. Read `${CLAUDE_PLUGIN_ROOT}/references/run-init.md`, the
-controller's run opening.
-
-**The scope branch.** Applies to the run kind run init handed you, `fresh` or `resumed`. Read
+**The scope branch.** Applies first, to the run kind run init handed you, `fresh` or `resumed`. Read
 `${CLAUDE_PLUGIN_ROOT}/references/scope-branch.md`'s `## Cutting the scope branch` and do what it says for that kind;
 never derive the kind yourself. Call the branch it leaves you on `<branch>` for the rest of this file.
 
