@@ -2244,3 +2244,12 @@ Statement: A doc agent rewrites accurate text only to remove a defect it names: 
 Breaks: silently
 Check: none — whether an edit lost a fact is a judgment no test can check; final-reviewer's invariant compliance judges the prose that states the rule
 Paths: plugin/references/doc-pass.md, plugin/references/document-procedure.md, plugin/references/implement-lite.md, plugin/agents/doc-writer.md, plugin/agents/doc-reader.md, plugin/skills/sweep/SKILL.md
+
+### INV-0291
+
+Class: architecture
+Concepts: Slice store, Scope anchor, Triage record, Intent record
+Statement: Text superdev composes for the slice store is in the language the repository's slice-store documents state for it, wherever in those documents the statement stands. The body of a pull request and a comment on it are in the language `docs/agents/code-management.md` states for them, and the pull request's title follows the commit-message rule alone, in the language of that rule's examples where the rule names none. A statement governs only the texts it names, and a ticket or a comment never states one. The operator's own instruction in the session counts for the text it names. Without a statement no language is chosen, asked for, or warned about. Text a later step reads back by its exact wording, or that has a fixed form, is the same in every language. A line copied from the run's records into a pull request stays as recorded, and no existing record is translated.
+Breaks: silently
+Check: none — a model reads and follows the rule, and no script can tell a text's language or the statement it follows; final-reviewer's invariant compliance judges it
+Paths: plugin/references/neutral-text.md, plugin/references/**, plugin/skills/**, plugin/agents/**
