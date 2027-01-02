@@ -1,4 +1,4 @@
-# 0373: A run lock names the session of the last ended step
+# 0374: A run lock names the session of the last ended step
 
 **Status:** Accepted
 

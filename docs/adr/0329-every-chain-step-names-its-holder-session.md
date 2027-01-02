@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 
-**Amended by:** [ADR 0373](0373-a-run-lock-names-the-session-of-the-last-ended-step.md), under
+**Amended by:** [ADR 0374](0374-a-run-lock-names-the-session-of-the-last-ended-step.md), under
 which an ended step leaves its session's id in the lock.
 
 **Amends:** [ADR 0322](0322-a-lock-names-its-holder-session.md), under which only `/superdev:plan` recorded a holder.

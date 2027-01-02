@@ -3,7 +3,7 @@
 **Status:** Accepted
 
 **Amended by:** [ADR 0329](0329-every-chain-step-names-its-holder-session.md), under which every chain step records its
-holder, not plan alone, and by [ADR 0373](0373-a-run-lock-names-the-session-of-the-last-ended-step.md),
+holder, not plan alone, and by [ADR 0374](0374-a-run-lock-names-the-session-of-the-last-ended-step.md),
 under which an ended step leaves its session's id in the lock.
 
 **Amends:** [ADR 0220](0220-every-trace-line-refreshes-the-run-lock.md), whose mtime rule stays the reading of a lock
