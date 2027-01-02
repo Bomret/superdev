@@ -75,6 +75,18 @@ test('Unattended verification: an unknown tier blocks, then authored work blocks
   assert.strictEqual(verdict('final-reviewer', rootWith(FULL, lots(3)), true), 'block second-denial', 'a later denial still blocks');
 });
 
+test('A full run that holds a slice built at lite is authored by the controller, and a slice review keeps its own verdict.', () => {
+  const MIXED = { tiers: [RECORD, '**Built at lite:** 01'], types: [B, B] };
+  for (const [pass, bullets] of [['final-reviewer', lots(2)], ['test-reviewer', tests(2)]]) {
+    assert.strictEqual(verdict(pass, rootWith(MIXED, bullets), true), 'block authored', pass);
+    assert.strictEqual(call(['denial', pass, '--conducted', '--root', rootWith(MIXED, bullets)]).out, 'relay', pass);
+    assert.strictEqual(verdict(pass, rootWith(MIXED, bullets), false), 'inline', pass);
+  }
+  assert.strictEqual(verdict('doc-reader', rootWith(MIXED, lots(1)), true), 'block authored');
+  assert.strictEqual(verdict('slice-reviewer', rootWith(MIXED, lots(1)), true), 'inline');
+  assert.strictEqual(verdict('slice-reviewer', rootWith(MIXED, lots(2)), true), 'block second-denial');
+});
+
 test('Unattended, no tier record, a malformed one, and two block as unknown-tier: from the second denial of a scope reviewer, at the first of every other pass.', () => {
   for (const tiers of [[], ['**Tier:** full'], [RECORD, RECORD]]) {
     const run = { tiers, types: [B, B] };
