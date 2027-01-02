@@ -78,7 +78,7 @@ Untranslated terms do not arise in an English repo, so this repo leaves that one
 
 `/superdev:document audit` reads the files below in addition to the default set. The default set
 is `AGENTS.md`, `README.md`, `CONTEXT.md`, `docs/invariants.md`, `docs/architecture.md`, and each live wiki page the
-outline names. It leaves out a placeholder entry and an aggregate page.
+outline names. It leaves out a placeholder entry, an aggregate page, and a page that another scope has staged.
 
 - `plugin/skills/*/SKILL.md`
 - `plugin/agents/*.md`
