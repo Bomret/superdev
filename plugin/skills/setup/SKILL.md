@@ -355,7 +355,7 @@ hook. A shallow clone, or one with fewer commits, works from what it has.
 
 **The audit set.** Applies to decision C, last. Scan for directories holding markdown that the default set does not reach. Offer what you found for the user to edit. Record it as the `## Audit set` section of `docs/agents/documentation.md`, one repo-relative glob per bullet.
 
-- The default set is the `AGENTS.md` hierarchy, `README.md`, `CONTEXT.md`, the invariant register and a marked target architecture where present, and the knowledge-base pages: the local pages of a `docs/kb/`, or each live page the outline of a remote knowledge base names, except a placeholder entry and an aggregate page.
+- The default set is the `AGENTS.md` hierarchy, `README.md`, `CONTEXT.md`, the invariant register and a marked target architecture where present, and the knowledge-base pages: the local pages of a `docs/kb/`, or each live page the outline of a remote knowledge base names, except a placeholder entry, an aggregate page, and a page that another scope has staged.
 - Nothing outside the default set writes no section.
 
 ### D — Knowledge base (optional)
