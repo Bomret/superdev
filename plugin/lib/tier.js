@@ -13,7 +13,7 @@ const TIERS = ['lite', 'full'];
 const TYPES = ['behavior', 'mechanical', 'docs'];
 const LABEL = '**Tier:**';
 const BUILT = 'Built at lite';
-const RECORD_RE = /^(lite|full) — (\S.*)$/;
+const RECORD_RE = /^(lite|full|unjudged) — (\S.*)$/;
 
 // A record whose value opens with the word `full`, however damaged the rest is.
 const READS_FULL = /^[^a-z]*full\b/i;
@@ -27,15 +27,16 @@ function reasonFault(reason) {
   return printable(reason).trim() ? '' : 'the reason is empty';
 }
 
-// The tier on record as `{ tier, reason }`, or `{ fault }` naming what is missing or unreadable, with `absent` where no record stands.
-// `tier set` writes no value this refuses, and an adopted or followed snapshot passes the same check.
+// The tier on record as `{ tier, reason }`, or `{ fault }` naming what is missing or unreadable, with `absent` where no record stands and
+// `unjudged` where a plan revision ended the one that stood. No writer of the line leaves any other fault, and an adopted or followed
+// snapshot with one is refused.
 function tierRecord(lines) {
   const values = recordIndexes(lines).map((i) => valueOf(lines[i]));
   if (!values.length) return { absent: true, fault: 'no tier record in the ledger' };
   if (values.length > 1) return { fault: `${values.length} tier records in the ledger, where one may stand` };
   const m = values[0].match(RECORD_RE);
   if (!m || reasonFault(m[2])) return { fault: `unreadable tier record: ${printable(values[0]) || 'empty'}` };
-  return { tier: m[1], reason: m[2] };
+  return m[1] === 'unjudged' ? { unjudged: true, fault: `unjudged: ${printable(m[2])}` } : { tier: m[1], reason: m[2] };
 }
 
 // The first reason the rows leave the tier `unknown`: no rows, a row without the 7 columns, or a type outside the three; '' where
@@ -91,6 +92,13 @@ function verbTierSet(root, args) {
   writeLines(root, withBuiltAtLite(next, unjudged));
 }
 
+// The ledger `lines` after a plan revision that changed its slices: a readable record is `unjudged`, so the next implement start judges the
+// tier again, and `tier set` takes either value. A damaged record stays, because nothing tells that the list of slices built at lite was kept under it.
+function unjudge(lines) {
+  const { tier, unjudged } = tierRecord(lines);
+  return tier || unjudged ? setHeader(lines, 'Tier', 'unjudged — a plan revision added, edited, or dropped a slice') : lines;
+}
+
 // The ids of the rows past `todo`, without a `merged` row that records no range, which the store reported as merged before the run.
 const startedSlices = (lines) => tableRowIndexes(lines).map((i) => splitRow(lines[i]))
   .filter((c) => c.length === 7 && c[5] !== 'todo' && !(c[5] === 'merged' && c[6] === '—')).map((c) => c[0]);
@@ -129,4 +137,4 @@ function tierField(lines) {
   return r.absent ? 'absent' : r.fault ? `unknown — ${r.fault}` : `${r.tier} — ${printable(r.reason)}`;
 }
 
-module.exports = { verbTier, verbTierSet: underRunLock(verbTierSet), tierOf, tierRecord, tierField, markBuilt, carryTier };
+module.exports = { verbTier, verbTierSet: underRunLock(verbTierSet), tierOf, tierRecord, tierField, unjudge, markBuilt, carryTier };
