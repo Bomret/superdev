@@ -115,6 +115,28 @@ test('fixture-git.js appends to a pre-existing GIT_CONFIG_* set instead of clobb
     'fixture-git keeps KEY_0 and appends gpgsign, maintenance.auto, and gc.auto from index 1');
 });
 
+// Git drops `GIT_CONFIG_COUNT` from the environment of a push's receiving side, so only a config file reaches it there.
+test('A push to a fixture remote under fixture-git.js starts no auto maintenance in that remote, which could repack a template while copyFixture copies it.', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fixture-push-'));
+  try {
+    const probe = `require(${JSON.stringify(path.join(__dirname, 'fixture-git'))});
+      const git = (...args) => require('node:child_process').execFileSync('git', args, { stdio: ['ignore', 'pipe', 'inherit'] });
+      git('init', '-q', '--bare', 'origin');
+      git('init', '-q', 'a');
+      git('-C', 'a', '-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '--allow-empty', '-m', 'x');
+      process.env.GIT_TRACE = '1';
+      git('-C', 'a', 'push', '-q', '../origin', 'HEAD:main');`;
+    const r = spawnDecided(process.execPath, ['-e', probe], {
+      cwd: dir, encoding: 'utf8', env: { ...process.env, GIT_FIXTURE_GPGSIGN: '', GIT_CONFIG_SYSTEM: '' }
+    }, 'fixture push probe');
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stderr, /unpack-objects|index-pack/, 'the trace shows the receiving side');
+    assert.doesNotMatch(r.stderr, /maintenance run|gc --auto/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 // Every hang guard takes `SPAWN_CEILING_MS`, so a fixed bound a spawn runs under (`timeout: <digits>`, `killAfterMs: <digits>`)
 // or a fixed kill window (a `setTimeout` that kills, with a literal of four digits or more), or a fixed poll window (a loop
 // count of three digits or more beside a sleep) shortens the ceiling again.
