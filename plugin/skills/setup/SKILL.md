@@ -749,9 +749,9 @@ npx vitest related --passWithNoTests {paths}
 - **`HEAD` is `<base>`** → **Push to the current branch**. Name in the offer each commit of that branch `<remote>` lacks, because the push carries it too.
 - **Any other `HEAD`** → **Push to a new branch**.
 
-**The copies in the working tree.** Applies after a successful push to a new branch. Say that the committed files stay in the invoking checkout, because the other commands read them there until the branch is merged. Say that a `git pull` refuses to overwrite them after the merge. Print `git stash push --include-untracked -- <paths>` for the operator to run from the repository root right before that pull, with each committed path filled in and single-quoted.
+**The copies in the working tree.** Applies after a successful push to a new branch. Say that the committed files stay in the invoking checkout, because the other commands read them there until the branch is merged. Say that a `git pull` refuses to overwrite them after the merge. Print `git stash push --include-untracked -m 'superdev-setup copies' -- <paths>` for the operator to run from the repository root right before that pull, with each committed path filled in and single-quoted.
 
-- After the pull, `git stash drop` removes the copies. Say that the stash also holds every edit made to those files since the push.
+- After the pull, `git stash drop 'stash@{<n>}'` removes the copies, with `<n>` read from the newest `superdev-setup copies` entry of `git stash list`. Say that this entry also holds every edit made to those files since the push, and to drop nothing when the stash command printed `No local changes to save`.
 
 **The commit.** Applies to both push choices. The commit holds the offer paths alone, and the operator file stays out of it. Its message follows the commit convention `references/commit-messages.md` reads from the `code-management.md` setup just wrote: the worktree's copy on a new branch, the checkout's on the current branch. Commit with the message file that reference states and an explicit pathspec, `git commit -F <file> -- <paths>`, so nothing the index already holds joins it.
 
