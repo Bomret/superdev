@@ -1055,6 +1055,17 @@ test('A published lite takes the place of a local full after a plan revision fin
   assert.strictEqual(run(begun.a, ['get', 'tier']), 'full — one slice rewrites the login\n');
 });
 
+for (const [name, begins] of [['the other machine', (f) => [f.b]], ['each of the two machines', (f) => [f.a, f.b]]]) {
+  test(`A local full with its reason stands over a published lite while ${name} only began a plan revision.`, () => {
+    const f = fixture();
+    run(f.a, LARGE);
+    run(f.b, SMALL);
+    for (const repo of begins(f)) reviseOn(repo, { finish: false });
+    assert.match(followOn(f.a, publish(f.b)), /^followed implementing$/m);
+    assert.strictEqual(run(f.a, ['get', 'tier']), 'full — one slice rewrites the login\n');
+  });
+}
+
 test('A published full is no way back for a machine whose own stage is later: the run is diverged.', () => {
   const f = fixture();
   run(f.a, SMALL);

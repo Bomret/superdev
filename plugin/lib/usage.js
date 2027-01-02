@@ -200,7 +200,7 @@ function usage() {
     '                                     verdict), or 1 (a usage refusal). --apply acts on behind and over shipped: copies the ledger',
     '                                     to <run-root>/ledger-<stage>-<time>.md, records a consent withdrawal, takes the published',
     '                                     verdicts into dod.md, writes the published ledger without its covered tip and waiver, keeping the local slices built',
-    '                                     at lite that its table holds and, where no plan revision came between, a local full tier, and',
+    '                                     at lite that its table holds and, where it shows no finished plan revision the local one lacks, a local full tier, and',
     '                                     prints "followed <stage>" with "kept <path>"; on behind it then prints "replaced <branch>',
     '                                     <tip>" with "was <old tip>" for each slice branch rewritten elsewhere and brings the other',
     '                                     branches as fetch-run does, exits 0, or 3 where a branch did not move; prints "held <age>',

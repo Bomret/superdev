@@ -56,7 +56,7 @@ const { localSlices } = require('./slice-branches.js');
 const { knownTips, confirmedTips } = require('./push-record.js');
 const { readAnchorBody, readPublished, writeAdopted } = require('./run-state.js');
 const { tierRecord, carryTier } = require('./tier.js');
-const { historyOf, compareHistories, otherPlan, finishedCount, reopenedSince } = require('./revision-history.js');
+const { historyOf, compareHistories, otherPlan, finishedCount, finishedSince, reopenedSince } = require('./revision-history.js');
 const { readRecord } = require('./revision-record.js');
 const { wroteNothing, takesRevision, carryStanding } = require('./revision.js');
 const { readLock, lockJudge } = require('./run-lock.js');
@@ -313,7 +313,7 @@ function adoptPublished(root, judged, { stage, lines }, criteria) {
     // lines of other repositories.
     if (dod !== null) writeSealed(root, 'dod.md', 'dod', mergeDod(dod, criteria.join('\n'), { reopened: reopenedSince(mine, theirs) }).text);
     // An older history that is followed at all lacks only a revision that stands here and wrote nothing. It stays unfinished.
-    const next = carryTier(lines, judged, ['same', 'aborted', 'earlier'].includes(relation));
+    const next = carryTier(lines, judged, finishedSince(mine, theirs).length > 0);
     writeAdopted(root, relation === 'earlier' && takesRevision(stage) ? carryStanding(next, judged) : next, shipped);
     return kept;
   });

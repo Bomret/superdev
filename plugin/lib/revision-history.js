@@ -111,8 +111,11 @@ function namedIn(entries) {
   return (criterion) => digests.has(digestOf(criterion));
 }
 
-// Whether a finished revision that `theirs` holds and `mine` lacks opened a criterion again.
-const reopenedSince = (mine, theirs) => namedIn(finishedIn(theirs).filter((e) => !mine.includes(e)));
+// The finished revisions that `theirs` holds and `mine` lacks.
+const finishedSince = (mine, theirs) => finishedIn(theirs).filter((e) => !mine.includes(e));
+
+// Whether one of those opened a criterion again.
+const reopenedSince = (mine, theirs) => namedIn(finishedSince(mine, theirs));
 
 // Whether a stored plan of a revision that the one standing in `lines` replaced opens a criterion again.
 function reopenedBefore(lines) {
@@ -120,4 +123,4 @@ function reopenedBefore(lines) {
   return namedIn(entries.slice(entries.findLastIndex((e) => !isStanding(e)) + 1, -1));
 }
 
-module.exports = { historyOf, lastId, addEntry, namePlanned, writeHistory, compareHistories, otherPlan, carryAborted, finishedCount, reopenedSince, reopenedBefore };
+module.exports = { historyOf, lastId, addEntry, namePlanned, writeHistory, compareHistories, otherPlan, carryAborted, finishedCount, finishedSince, reopenedSince, reopenedBefore };

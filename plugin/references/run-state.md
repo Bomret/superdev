@@ -183,8 +183,10 @@ run's tier**). `init` writes none, and one over a `planned` ledger drops a stand
 - `publish` carries the line in the snapshot. `adopt` and `follow` take it over, and refuse a snapshot whose record `tier
   set` would not have written.
 - `follow` reads a published `full` over a local `lite`, and any published tier over no local record, as news, where both
-  sides hold the same history of plan revisions. It names both tiers. Under that history a switch keeps a local `full` with
-  its reason where the published record does not read `full`.
+  sides hold the same history of plan revisions. It names both tiers.
+- A switch keeps a local `full` with its reason where the published record does not read `full`, unless the published
+  history holds a finished plan revision the local one lacks. A revision that only began, or was aborted, changed no
+  slice, so the local `full` stands.
 
 **The slices built at lite.** Applies to `**Built at lite:**`. It names every slice that was started or built while the
 record read `lite`, each once. A named slice stays named, also where the run finishes it at `full`. A ledger without the
