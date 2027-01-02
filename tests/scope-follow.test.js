@@ -411,6 +411,19 @@ test('A published lite is no news over a local full, and following other news ke
   assert.strictEqual(follow(f, body, ['--apply']).lines[0], 'followed merged');
   assert.strictEqual(run(f.a, ['get', 'tier']), 'full — one slice rewrites the login\n');
   assert.strictEqual(run(f.a, ['get', 'built-at-lite']), '02, 01\n');
+  // The local full also stands over a published state with no tier record, and a damaged one that reads full stays as it is.
+  for (const [there, damage, want] of [
+    [null, false, 'full — one slice rewrites the login\n'],
+    [SMALL, true, 'unknown — unreadable tier record: full\n'],
+  ]) {
+    const g = fixture();
+    run(g.a, LARGE);
+    if (there) run(g.b, there);
+    const local = path.join(g.root, 'ledger.md');
+    if (damage) fs.writeFileSync(local, ledger(g).replace(/^\*\*Tier:\*\*.*$/m, '**Tier:** full'));
+    assert.strictEqual(follow(g, land(g, { stage: ['merged'] }), ['--apply']).lines[0], 'followed merged');
+    assert.strictEqual(run(g.a, ['get', 'tier']), want);
+  }
 });
 
 test('Following overwrites no ledger kept earlier.', () => {
