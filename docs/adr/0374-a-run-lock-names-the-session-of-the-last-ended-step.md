@@ -13,15 +13,16 @@ next command, which starts a second session on work that is already running (#12
 
 ## Decision
 
-1. `step clear` and a stage write leave the line `last=<session id>` after the lock's first line. The id is the calling
+1. `step clear`, and a stage write that changes the stage, leave the line `last=<session id>` after the lock's first line. The id is the calling
    process's `CLAUDE_CODE_SESSION_ID`, because implement's own lock write removes the holder lines. A step agent's Bash
    call carries the main session's id. `step block` leaves no such line, because a block records a stop.
 2. Every `step set` removes the line.
-3. The line is no holder line. Every liveness verdict on a lock without a holder stays judged by its mtime, and writing or
+3. The line is no holder line. The mtime still decides every liveness verdict on a lock without a holder, and writing or
    removing the line keeps that mtime. A conducted session that resumes compares the lock's first line alone.
 4. `scope.js prerun list` prints such a lock with the word `between` only while `claude agents --json` lists the session
    as `busy` or `waiting`. It prints nothing when that session is the caller's own, or holds another run lock or a pre-run
-   lock. Where several such locks name one session, only the newest by mtime is printed. `/superdev:status` puts a `between` run in `running`.
+   lock. Where several such locks name one session, the verb prints only the newest by mtime. `/superdev:status` puts a
+   `between` run in `running`.
 
 ## Consequences
 

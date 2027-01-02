@@ -630,12 +630,13 @@ from a headless `claude -p` session (2026-12-09, above), and no interactive sess
 a session's id stays the same across `/clear`. A lock holder whose id changed would read as gone, and epic #885 lists a session id
 changing on `/clear` as a deferred non-goal.
 
-The list also tells whether a run between two steps is still worked on. A step's end leaves the line `last=<session id>` in the run
-lock, with the id from `CLAUDE_CODE_SESSION_ID`. `scope.js prerun list` prints that run as `between` while the list gives the session
-the `status` `busy` or `waiting` (ADR 0374). A row without a `status` stays valid and gives no `between` line. Verified 2027-01-02, on
-Claude Code 2.1.358: `claude agents --json`, run during an implement session, printed four rows, three with `status` `busy` and one with
-`status` `idle`. In the same session, `echo "sid=$CLAUDE_CODE_SESSION_ID"` printed the id of the session's own row in a Bash call of the
-main conversation and in a Bash call of a `superdev:document-step` agent it dispatched.
+The list also tells whether a run between two steps is still worked on. A step's end leaves the line `last=<session id>`
+in the run lock, with the id from `CLAUDE_CODE_SESSION_ID`. `scope.js prerun list` can print that run as `between` only
+while the list gives the session the `status` `busy` or `waiting`. ADR 0374 states the other conditions. A row without a
+`status` stays valid and gives no `between` line. Verified 2027-01-02, on Claude Code 2.1.358: `claude agents --json`,
+run during an implement session, printed four rows, three with `status` `busy` and one with `status` `idle`. In the same
+session, `echo "sid=$CLAUDE_CODE_SESSION_ID"` printed the id of the session's own row. It did so in a Bash call of the
+main conversation and of a dispatched `superdev:document-step` agent.
 
 The after-step check names the other sessions working in the repository by this listing's `cwd` (INV-0256): `check baseline`
 reads it once and `check after` at most once, only when it found a change, and a row counts where its `cwd` lies in a worktree of the repository or where it has no `cwd`. Verified

@@ -321,8 +321,11 @@ stage, leave one line `last=<session id>` after the lock's first line. The id is
 
 - `step block` and every successful `step set` remove the line.
 - The line names no holder and changes no liveness verdict. Writing or removing it keeps the lock's mtime.
-- `scope.js prerun list` alone reads it. It prints the run as `between` while the session list shows that session as
-  `busy` or `waiting`.
+- `scope.js prerun list` alone reads it. It prints the run as `between` only while all of these hold:
+  - the session list shows that session as `busy` or `waiting`;
+  - that session is not the caller's own;
+  - that session holds no other run lock and no pre-run lock;
+  - of the locks whose `last=` line names that session, this one has the newest mtime.
 
 **Liveness by mtime.** Applies to every reader of the lock. The lock's mtime marks the run as live across the whole
 chain, and a lock older than an hour is dead. A lock naming a holder (`session=<id>` after its first line) is the exception: it is live exactly while a readable `claude agents --json` lists that id, however old, and dead once its holder is no longer listed, however young. A listing that fails, hangs past its bound, or cannot be read leaves the lock to its mtime. Every record `appendTrace` writes to the run's `trace.jsonl` refreshes it too; that refresh creates no lock and
