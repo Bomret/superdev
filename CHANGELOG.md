@@ -1,3 +1,19 @@
+# [0.159.0](https://github.com/Bomret/superdev/compare/v0.158.0...v0.159.0) (2027-01-02)
+
+
+### Bug Fixes
+
+* **document:** name the staged pages an audit leaves out ([c7400ee](https://github.com/Bomret/superdev/commit/c7400ee505c6168147f442d3926c697992dbe3d3))
+* **implement-lock-holder:** keep the session in the run lock when implement or a conducted review starts ([2480c16](https://github.com/Bomret/superdev/commit/2480c16bdfbb6a3a0214b1cfd45f4c4af269d06f)), closes [#1291](https://github.com/Bomret/superdev/issues/1291)
+* **lite-slice-close:** close merged slices in a lite run and name the knowledge-base read at first use ([15ac1dd](https://github.com/Bomret/superdev/commit/15ac1dd1fff53e2b3f493062b9a5bd6b2c869ade)), closes [#1294](https://github.com/Bomret/superdev/issues/1294)
+* **setup-recheck-push:** make the configuration re-check, its push offer, and the missing test command clear ([ae454d1](https://github.com/Bomret/superdev/commit/ae454d1e34f95d81b3cbad97915ede946cfee1fc)), closes [#1306](https://github.com/Bomret/superdev/issues/1306)
+
+
+### Features
+
+* **judged-tier:** judge the execution tier by size and risk and record it ([c07d65e](https://github.com/Bomret/superdev/commit/c07d65e32b055789d3c20f70307b5d6012100ef6)), closes [#1298](https://github.com/Bomret/superdev/issues/1298) [#1300](https://github.com/Bomret/superdev/issues/1300) [#1303](https://github.com/Bomret/superdev/issues/1303) [#1299](https://github.com/Bomret/superdev/issues/1299) [#1301](https://github.com/Bomret/superdev/issues/1301) [#1302](https://github.com/Bomret/superdev/issues/1302)
+* **open-sketch-from-pane:** open a design sketch with a press on its row ([e1170ec](https://github.com/Bomret/superdev/commit/e1170ec61eb83174879d45c09deae3241b00381a)), closes [#1308](https://github.com/Bomret/superdev/issues/1308)
+
 # [0.158.0](https://github.com/Bomret/superdev/compare/v0.157.1...v0.158.0) (2027-01-02)
 
 
