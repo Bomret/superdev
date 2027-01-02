@@ -33,6 +33,9 @@ const designHref = (name: string) => `https://superdev.invalid/design/${name}`
 // Markdown link's address early.
 const encodeName = (name: string) => encodeURIComponent(name).replaceAll('(', '%28').replaceAll(')', '%29')
 const stagedHref = (p: KbPage) => `https://superdev.invalid/kb/${encodeName(p.scope)}/${encodeName(p.file)}`
+// Free text as Markdown that draws as written: CommonMark reads each ASCII punctuation character after a backslash as
+// that character alone, so no mark, entity, or web address in it takes effect.
+const literal = (text: string) => text.replace(/[!-\/:-@[-`{-~]/g, '\\$&')
 // How many closed scopes the Scopes card shows before its fold.
 const CLOSED_SHOWN = 5
 const share = (n: number, total: number) => (total === 0 ? 0 : Math.round((n / total) * 100))
@@ -441,7 +444,7 @@ export const register: Register = on => {
     const item = (key: string, label: string, value?: string, link?: { href: string; onPress: () => Promise<void> }) => (
       <Box key={`${key}-row`} flexDirection="row" columnGap={1}>
         <Box key={link ? `${key}-name` : key} flexShrink={1} minWidth={0}>
-          {link ? <Markdown key={key} text={`[${label}](${link.href})`} onLinkPress={link.onPress} /> : <Text>{label}</Text>}
+          {link ? <Markdown key={key} text={`[${literal(label)}](${link.href})`} onLinkPress={link.onPress} /> : <Text>{label}</Text>}
         </Box>
         <Box flexGrow={1} />
         {value !== undefined && <Box key={`${key}-value`} flexShrink={0}><Text dimColor>{value}</Text></Box>}

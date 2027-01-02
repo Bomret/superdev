@@ -586,3 +586,28 @@ test('on windows the open command takes a page path with brackets literally', as
   await press('a', 'p[1].md')
   expect(runs.map(r => [r.argv.at(-1), r.env])).toEqual([['Invoke-Item -LiteralPath $env:SUPERDEV_PAGE', { SUPERDEV_PAGE: `${K}/a/p[1].md`.replaceAll('/', '\\') }]])
 })
+
+// The text the pane hands the surface for each title: one link, every ASCII punctuation character of the title escaped.
+const PUNCTUATION = '!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~'
+for (const [what, title, shown] of [
+  ['every ASCII punctuation character', PUNCTUATION, [...PUNCTUATION].map(c => `\\${c}`).join('')],
+  ['brackets, a backslash, a backtick, and emphasis marks', '[a] \\ `b` *c* _d_ ~e~ <f>', '\\[a\\] \\\\ \\`b\\` \\*c\\* \\_d\\_ \\~e\\~ \\<f\\>'],
+  ['an entity', 'A &amp; B', 'A \\&amp\\; B'],
+  ['a leading #', '# Heading', '\\# Heading'],
+  ['a leading -', '- item', '\\- item'],
+  ['a leading 1.', '1. first', '1\\. first'],
+  ['web addresses', 'see http://example.com/x or www.example.com', 'see http\\:\\/\\/example\\.com\\/x or www\\.example\\.com'],
+  ['letters outside ASCII and digits', 'Über 42 Brücken', 'Über 42 Brücken'],
+] as const)
+  test(`a title with ${what} reaches the surface as the text of one link`, async ($, on) => {
+    const { ui } = await stagedPane($, on, [['a', 'p.md', title]])
+    expect((await ui.find({ key: 'kb-a/p.md' }))?.text).toBe(`[${shown}](https://superdev.invalid/kb/a/p.md)`)
+  })
+
+test('a file name that stands in for a missing title is escaped like a title, and its row opens the page', async ($, on) => {
+  const name = 'a_b*[1].md'
+  const { ui, press, runs } = await stagedPane($, on, [['a', name, '']])
+  expect((await ui.find({ key: `kb-a/${name}` }))?.text).toBe('[a\\_b\\*\\[1\\]\\.md](https://superdev.invalid/kb/a/a_b*%5B1%5D.md)')
+  await press('a', name)
+  expect(runs.map(r => r.argv.at(-1))).toEqual([`${K}/a/${name}`])
+})
