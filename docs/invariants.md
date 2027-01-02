@@ -1064,10 +1064,10 @@ Paths: plugin/scripts/scope.js, plugin/lib/citations.js, plugin/lib/collisions.j
 ### INV-0135
 
 Class: architecture
-Concepts: Run trace, Scope
-Statement: The superdev-view mod only reads. It registers no hook on a tool call, a model step, a turn's end, or a subagent spawn, so it can deny, rewrite, or delay none of them, and it writes no file. The pane draws from the files under `.superdev/` alone (ADR 0141).
+Concepts: Run trace, Scope, Design sketch
+Statement: The superdev-view mod registers no hook on a tool call, a model step, a turn's end, or a subagent spawn, so it can deny, rewrite, or delay none of them. It changes files in one case alone: when the operator confirms the delete of one design sketch, it removes that sketch's page and source, and nothing else. No scan, timer, or other press changes a file. The pane draws from the files under `.superdev/` alone (ADR 0141).
 Breaks: silently
-Check: mods/superdev-view/hooks/pane.test.tsx — the mod registers no agent, tool-call, model-step, or turn hook
+Check: mods/superdev-view/hooks/pane.test.tsx — the mod registers no agent, tool-call, model-step, or turn hook; mods/superdev-view/hooks/overview.test.tsx — no scan, timer, or press other than a confirmed delete changes a file, and the confirmed delete removes only the sketch's page and source
 Paths: mods/superdev-view/hooks/**
 
 ### INV-0137
@@ -1091,8 +1091,8 @@ Paths: plugin/agents/final-reviewer.md, plugin/skills/review/**, plugin/referenc
 ### INV-0144
 
 Class: architecture
-Concepts: Run trace, Ledger, Run lock
-Statement: superdev-view draws only facts the ledger, the run trace, and the run lock state. A fact the run files lack is not drawn, never derived by the mod from order, timing, or a dispatch description (ADR 0140, ADR 0197).
+Concepts: Run trace, Ledger, Run lock, Design sketch, Intent
+Statement: superdev-view draws only facts the files it reads under `.superdev/` state. On a scope row and a scope page these are the facts of the ledger, the run trace, the run lock, and `dod.md`. A fact the files lack is not drawn, never derived by the mod from order, timing, or a dispatch description (ADR 0140, ADR 0197).
 Breaks: silently
 Check: none — a heuristic can enter the mod's parser in any form, and no cheap test tells a reading from a derivation; a reviewer of a `mods/superdev-view/` change applies it.
 Paths: mods/superdev-view/hooks/**
@@ -1101,7 +1101,7 @@ Paths: mods/superdev-view/hooks/**
 
 Class: architecture
 Concepts: Run trace, Ledger, Stage, Step
-Statement: Every label superdev-view draws is a value the ledger or the run trace records, a `CONTEXT.md` glossary term, or a term the shipped prose defines. A label that needs a new term gets its glossary entry before the mod draws it (ADR 0141).
+Statement: Every label superdev-view draws is a value the ledger or the run trace records, a `CONTEXT.md` glossary term, or a term the shipped prose defines. A label that needs a new term gets its glossary entry before the mod draws it (ADR 0141). The words of a button, and of a message about a press, are no such label: they name the action in plain words.
 Breaks: silently
 Check: none — a label can enter the mod's drawing code in any form, and no cheap test tells a recorded value from a coined one; a reviewer of a `mods/superdev-view/` change applies it.
 Paths: mods/superdev-view/hooks/**

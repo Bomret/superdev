@@ -29,7 +29,7 @@ vocabulary.
 | lib: knowledge base | `plugin/lib/` kb-*, md-to-storage; `plugin/scripts/publish-kb.js`, `plugin/scripts/kb-patch.js` | Staged knowledge-base pages and the backend command templates | `publish-kb.js`, the staged-page parser |
 | lib: conduct and steering | `plugin/lib/` conduct-record, conduct-status, now-line, steering, afk-record, gate | The conduct record, steering, afk, gates | `conduct`, `afk`, `gate` verbs, the steering format |
 | lib: design sketch | `plugin/lib/` sketch-*; `plugin/scripts/sketch-render.js`; `plugin/vendor/dagre/` | Parses and renders the design sketch | `sketch-render.js` |
-| superdev-view mod | `mods/superdev-view/**` | A read-only pane of `.superdev/` | the `.superdev/` file formats |
+| superdev-view mod | `mods/superdev-view/**` | A pane that shows `.superdev/`. Its one file change is the confirmed delete of a design sketch | the `.superdev/` file formats |
 | Maintainer tooling | `scripts/**` | The test runner, drift checks, and the invariant check | `node scripts/run-tests.js` |
 
 ```mermaid
