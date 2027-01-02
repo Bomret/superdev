@@ -27,13 +27,15 @@ To try a change in Claude Code, load the working tree with `claude --plugin-dir 
 
 ## Test
 
-```sh
-node scripts/run-tests.js
-```
+Tests run on CI. The `full-suite` check runs every suite, the drift checks, and the plugin manifest validation on each
+pull request to `main`. It must pass before a pull request is merged, and you need no local test run.
 
-This runs every suite, the drift checks, and the plugin manifest validation. It must pass before a pull
-request is merged. While you work, `node scripts/run-tests.js --related <path>...` runs only the suites
-your paths reach.
+Before you open a pull request, run the drift checks and the manifest validation. They take a few seconds and run no
+suite:
+
+```sh
+node scripts/run-tests.js --related
+```
 
 ## Open a pull request
 
