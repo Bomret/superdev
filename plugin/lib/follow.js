@@ -55,7 +55,7 @@ const { clearPending, isPending } = require('./fetch-pending.js');
 const { localSlices } = require('./slice-branches.js');
 const { knownTips, confirmedTips } = require('./push-record.js');
 const { readAnchorBody, readPublished, writeAdopted } = require('./run-state.js');
-const { tierRecord } = require('./tier.js');
+const { tierRecord, carryTier } = require('./tier.js');
 const { historyOf, compareHistories, otherPlan, finishedCount, reopenedSince } = require('./revision-history.js');
 const { readRecord } = require('./revision-record.js');
 const { wroteNothing, takesRevision, carryStanding } = require('./revision.js');
@@ -291,7 +291,7 @@ function anchorCriteria(raw, component, ledgers) {
   return lines.filter((l) => !foreign(readCriterionLine(l, component)));
 }
 
-// Replaces the run's records with the published ones and the verdicts of the anchor's lines `criteria`, and returns the path of the kept ledger. `judged` is the ledger the
+// Replaces the run's records with the published ones, what `carryTier` keeps of the local ones, and the verdicts of the anchor's lines `criteria`, and returns the path of the kept ledger. `judged` is the ledger the
 // verdict was made on: another writer's change since then refuses.
 function adoptPublished(root, judged, { stage, lines }, criteria) {
   const shipped = stage === 'shipped';
@@ -303,7 +303,8 @@ function adoptPublished(root, judged, { stage, lines }, criteria) {
     if (!appendTrace(root, { kind: 'consent', op: 'withdraw' })) fail('follow: the run trace cannot be written, so an earlier merge consent would stand; the run stays as it was');
     // Nor may an unattended batch's consent, where the other machine revised the plan (INV-0281).
     const [mine, theirs] = [judged, lines].map(historyOf);
-    if (!['same', 'aborted'].includes(compareHistories(mine, theirs)) && !appendTrace(root, { kind: 'revision', op: 'begin' })) fail('follow: the run trace cannot be written; the run stays as it was');
+    const relation = compareHistories(mine, theirs);
+    if (!['same', 'aborted'].includes(relation) && !appendTrace(root, { kind: 'revision', op: 'begin' })) fail('follow: the run trace cannot be written; the run stays as it was');
     // The documentation pass lists the documents it judged current here, for the state before the switch.
     fs.rmSync(path.join(root, 'docs-current'), { force: true });
     const dod = readPresent(path.join(root, 'dod.md'), 'utf8');
@@ -312,7 +313,8 @@ function adoptPublished(root, judged, { stage, lines }, criteria) {
     // lines of other repositories.
     if (dod !== null) writeSealed(root, 'dod.md', 'dod', mergeDod(dod, criteria.join('\n'), { reopened: reopenedSince(mine, theirs) }).text);
     // An older history that is followed at all lacks only a revision that stands here and wrote nothing. It stays unfinished.
-    writeAdopted(root, compareHistories(mine, theirs) === 'earlier' && takesRevision(stage) ? carryStanding(lines, judged) : lines, shipped);
+    const next = carryTier(lines, judged, ['same', 'aborted', 'earlier'].includes(relation));
+    writeAdopted(root, relation === 'earlier' && takesRevision(stage) ? carryStanding(next, judged) : next, shipped);
     return kept;
   });
 }

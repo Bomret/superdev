@@ -111,10 +111,22 @@ function withBuiltAtLite(lines, ids) {
 const markBuilt = (lines, id, before, status) =>
   tierRecord(lines).tier === 'lite' && (status === 'in-progress' || (status === 'merged' && before !== 'merged')) ? withBuiltAtLite(lines, [id]) : lines;
 
+// The ledger `published`, which a switch writes over the ledger `local`, with the slices built at lite that `local` names and the new slice
+// table holds. Where `samePlan` says that no plan revision came between the two, a local record that reads `full` stands over a published
+// one that does not, because only a plan revision moves a run from full to lite.
+function carryTier(published, local, samePlan) {
+  const ids = tableRowIndexes(published).map((i) => splitRow(published[i])[0]);
+  const next = withBuiltAtLite([...published], builtAtLite(local).filter((id) => ids.includes(id)));
+  const full = recordIndexes(local).map((i) => valueOf(local[i])).find((v) => READS_FULL.test(v));
+  const { tier, absent } = tierRecord(next);
+  if (!samePlan || full === undefined || tier === 'full') return next;
+  return absent ? insertHeader(next, 'Tier', full) : setHeader(next, 'Tier', full);
+}
+
 // The value `get tier` prints: the record, `absent`, or `unknown` with the fault.
 function tierField(lines) {
   const r = tierRecord(lines);
   return r.absent ? 'absent' : r.fault ? `unknown — ${r.fault}` : `${r.tier} — ${printable(r.reason)}`;
 }
 
-module.exports = { verbTier, verbTierSet: underRunLock(verbTierSet), tierOf, tierRecord, tierField, markBuilt };
+module.exports = { verbTier, verbTierSet: underRunLock(verbTierSet), tierOf, tierRecord, tierField, markBuilt, carryTier };
