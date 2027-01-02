@@ -104,18 +104,92 @@ test('An added, an edited, and a dropped slice and a changed dependency give the
     ['04', '#14', 'Slice 04', 'docs', '01, 03', 'todo', '—'],
   ]);
   assert.strictEqual(get(f, 'revised'), 'absent', 'slice 03 had not started');
-  assert.match(get(f, 'revisions'), /^begun ([0-9a-f]{8}), finished \1 [0-9a-f]{12}$/);
+  assert.match(get(f, 'revisions'), /^begun ([0-9a-f]{8}), finished \1 slices [0-9a-f]{12}$/);
   assert.strictEqual(get(f, 'revision'), 'absent');
   assert.match(ok(f.on(['lock'])), /^proceed/);
   assert.ok(!fs.existsSync(path.join(f.root, 'revision.json')));
 });
 
-test('A revision that changes the number of slices prints no tier, and the ledger keeps the recorded one.', () => {
-  const f = run();
-  ok(f.on(['tier', 'set', 'lite', '--reason', 'small slices']));
+const AGAIN = 'tier judged again at the next implement start';
+const tierSet = (f, value) => ok(f.on(['tier', 'set', value, '--reason', 'judged by size']));
+const ADDED = { slices: [...SAME(), slice('04')] };
+const DROPPED = { slices: [slice('01'), slice('02')], dropped: ['03'] };
+const DROPPED_DOD = PLAIN.replace(', #13', '');
+
+test('An added, an edited, or a dropped slice turns a recorded tier into unjudged, and check and apply say that the tier is judged again.', () => {
+  for (const value of ['lite', 'full']) {
+    for (const [line, envelope, dod] of [['added 04', ADDED], ['edited 03', { edited: ['03'] }], ['dropped 03', DROPPED, DROPPED_DOD]]) {
+      const f = run();
+      tierSet(f, value);
+      begin(f);
+      const before = snapshot(f);
+      assert.strictEqual(ok(revise(f, 'check', envelope, dod)), `${line}\n${AGAIN}`);
+      assert.deepStrictEqual(snapshot(f), before, 'check writes nothing');
+      assert.strictEqual(apply(f, envelope, dod), `${line}\n${AGAIN}`);
+      assert.match(get(f, 'tier'), /^unknown — unjudged: \S/);
+      assert.match(ok(f.on(['tier'])), /^tier: unknown\nsimplicity: dispatch\nreason: unjudged: \S/);
+    }
+  }
+});
+
+test('Changed criteria or dependencies alone and an abort keep the recorded tier, and a run with no record gets none, each with no line about the tier.', () => {
+  const criteria = [{ reopened: ['Fifth'] }, `${PLAIN}- [ ] Fifth — #12\n`];
+  for (const [change, dod] of [criteria, [{ slices: [slice('01'), slice('02'), slice('03')] }]]) {
+    const f = run();
+    tierSet(f, 'full');
+    begin(f);
+    for (const sub of ['check', 'apply']) assert.doesNotMatch(ok(revise(f, sub, change, dod)), /tier/);
+    assert.strictEqual(get(f, 'tier'), 'full — judged by size');
+  }
+  const aborted = run();
+  tierSet(aborted, 'full');
+  begin(aborted);
+  assert.doesNotMatch(ok(aborted.on(['revise', 'abort'])), /tier/);
+  assert.strictEqual(get(aborted, 'tier'), 'full — judged by size');
+
+  const none = run();
+  begin(none);
+  assert.strictEqual(ok(revise(none, 'check', ADDED)), 'added 04');
+  assert.strictEqual(apply(none, ADDED), 'added 04');
+  assert.strictEqual(get(none, 'tier'), 'absent');
+  tierSet(none, 'lite');
+  assert.strictEqual(get(none, 'built-at-lite'), '01', 'the first record names each slice past todo');
+});
+
+test('After a revision that changed the slices of a full run tier set takes either value and names no slice built at full, and without one it refuses lite.', () => {
+  for (const value of ['lite', 'full']) {
+    const f = run();
+    // The first record names slice 01, which nothing tells how it was built.
+    tierSet(f, 'full');
+    for (const id of ['02', '03']) ok(f.on(['slice', id, 'in-progress']));
+    ok(f.on(['slice', '02', 'merged', '--range', f.range]));
+    assert.strictEqual(f.on(['tier', 'set', 'lite', '--reason', 'small slices']).ok, false);
+    begin(f);
+    apply(f, ADDED);
+    tierSet(f, value);
+    assert.strictEqual(get(f, 'tier'), `${value} — judged by size`);
+    assert.strictEqual(get(f, 'built-at-lite'), '01', value);
+  }
+});
+
+test('A revision keeps the list of slices built at lite, an edited slice included, less the dropped ones.', () => {
+  const started = (f, id) => ['in-progress', 'todo'].forEach((status) => ok(f.on(['slice', id, status])));
+  for (const [envelope, dod, left] of [
+    [ADDED, PLAIN, '01, 02, 03'], [{ edited: ['02'] }, PLAIN, '01, 02, 03'], [{ reopened: ['First'] }, PLAIN, '01, 02, 03'], [DROPPED, DROPPED_DOD, '01, 02'],
+  ]) {
+    const f = run();
+    tierSet(f, 'lite');
+    for (const id of ['02', '03']) started(f, id);
+    begin(f);
+    apply(f, envelope, dod);
+    assert.strictEqual(get(f, 'built-at-lite'), left);
+  }
+  const f = run('planned');
+  tierSet(f, 'lite');
+  started(f, '03');
   begin(f);
-  assert.strictEqual(apply(f, { slices: [...SAME(), slice('04')] }), 'added 04');
-  assert.strictEqual(get(f, 'tier'), 'lite — small slices');
+  apply(f, DROPPED, DROPPED_DOD);
+  assert.doesNotMatch(fs.readFileSync(path.join(f.root, 'ledger.md'), 'utf8'), /Built at lite/, 'no line stays once it names no slice');
 });
 
 test('Each envelope that breaks a rule is refused by check and apply, naming the slice, and changes no file.', () => {

@@ -52,7 +52,7 @@ test('tier set refuses another value, a missing, empty, or blank reason, a reaso
   const root = rootWith([FULL], [B]);
   const before = ledger(root);
   for (const argv of [
-    ['medium', '--reason', 'r'], ['Full', '--reason', 'r'], ['unknown', '--reason', 'r'], ['--reason', 'r'],
+    ['medium', '--reason', 'r'], ['Full', '--reason', 'r'], ['unknown', '--reason', 'r'], ['unjudged', '--reason', 'r'], ['--reason', 'r'],
     ['full'], ['full', '--reason'], ['full', '--reason', ''], ['full', '--reason', ' \t'], ['full', '--reason', '\u200b'],
     ...['\n', '\r', '\u2028', '\u2029'].map((br) => ['full', '--reason', `a${br}b`]),
     ['full', 'extra', '--reason', 'r'],

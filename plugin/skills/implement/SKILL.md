@@ -153,7 +153,7 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 **The run's tier.** Applies on every start, fresh, resumed, and adopted alike, once run init has ended and before the entry's publish, the playbook, the base step, and any build. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" get tier --root <run-root>`.
 
 - **`lite — <reason>` or `full — <reason>`** → the recorded tier stands. Judge nothing.
-- **`absent` or `unknown — <cause>`** → judge the tier and record it now, also on a run that began without a record and on one whose slices are all built.
+- **`absent` or `unknown — <cause>`** → judge the tier and record it now, also on a run that began without a record, on one whose slices are all built, and on one whose cause reads `unjudged`, because a plan revision changed its slices.
 
 **Judging the tier.** Applies where no readable tier stands. Judge one tier for the whole run from the size and the risk of all its slices, the finished ones included. Decide it yourself, without a question to the operator. The number of slices gives no reason for a tier.
 

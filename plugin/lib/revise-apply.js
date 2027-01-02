@@ -21,6 +21,7 @@ const { appendTrace } = require('./trace-log.js');
 const { ownRecord } = require('./revision-record.js');
 const { clearLocal } = require('./revision.js');
 const { addEntry, reopenedBefore } = require('./revision-history.js');
+const { tierRecord, unjudge } = require('./tier.js');
 const { readBack, visible } = require('./printable.js');
 
 // What a revision ends: each says that work was judged against the old plan. `Revised` is written anew.
@@ -112,6 +113,7 @@ function judgeSlices(cwd, root, lines, envelope, refuse) {
   const refs = (list) => new Map(list.flatMap(([id, issue]) => [[id, id], [issue, id]]));
   return {
     table, reworked, revised, added,
+    changed: added.length + edited.length + dropped.length > 0,
     lone: old.size === 1 ? [...old.keys()][0] : null,
     droppedRefs: refs(dropped.map((id) => [id, old.get(id).issue])),
     openRefs: refs(table.filter((s) => s.status !== 'merged' && states.get(s.id) !== 'merged').map((s) => [s.id, s.issue])),
@@ -174,17 +176,17 @@ function judgeDod(local, file, reopened, openedBefore, { droppedRefs, openRefs, 
 }
 
 // The ledger after the revision.
-function newLedger(lines, envelope, { table, revised }) {
+function newLedger(lines, envelope, { table, revised, changed }) {
   const rows = tableRowIndexes(lines);
   const at = rows.length ? rows[0] : lines.findLastIndex((l) => l.trim().startsWith('|')) + 1;
   const kept = lines.filter((_, i) => !rows.includes(i));
   kept.splice(at, 0, ...table.map(sliceRow));
-  addEntry(kept, 'finished', envelope.reopened);
+  addEntry(kept, 'finished', { reopened: envelope.reopened, changed });
   const next = kept.filter((l) => !ENDED.some((name) => headerRe(name).test(l)));
   if (getHeader(next, 'Stage') !== 'planned') setHeader(next, 'Stage', 'implementing');
   setHeader(next, 'Anchor', anchorLine(envelope.anchor));
   if (revised.length) insertHeader(next, 'Revised', revised.join(', '));
-  return next;
+  return changed ? unjudge(next, envelope.dropped) : next;
 }
 
 // Ends every entry of the slice's progress log as current, where it has one. A second call finds the line and adds none.
@@ -233,6 +235,7 @@ function verbReviseApply(cwd, root, sub, args, stdin) {
     ...envelope.edited.map((id) => `edited ${readBack(id)}`),
     ...envelope.dropped.map((id) => `dropped ${readBack(id)}`),
     ...envelope.reopened.map((text) => `reopened ${shown(text)}`),
+    ...(judged.changed && tierRecord(next).unjudged ? ['tier judged again at the next implement start'] : []),
   ];
   if (out.length) console.log(out.join('\n'));
 }

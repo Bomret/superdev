@@ -1,19 +1,19 @@
 'use strict';
 
-// tier.js: the run's recorded execution tier, which `tier set` writes to the ledger's `**Tier:**` line and every reader takes from there, the slices built at lite on its `**Built at lite:**` line, and the simplicity skip (INV-0055, INV-0056).
+// tier.js: the run's recorded execution tier, which `tier set` writes to the ledger's `**Tier:**` line, a plan revision marks `unjudged`, and every reader takes from there, the slices built at lite on its `**Built at lite:**` line, and the simplicity skip (INV-0055, INV-0056).
 
 const { fail } = require('./refusal.js');
 const { printable, visible } = require('./printable.js');
 const { takeOption } = require('./options.js');
 const { underRunLock } = require('./run-digest.js');
 const { localPathScrubber } = require('./local-paths.js');
-const { readLines, writeLines, getHeader, setHeader, insertHeader, tableRowIndexes, splitRow } = require('./ledger.js');
+const { readLines, writeLines, headerRe, getHeader, setHeader, insertHeader, tableRowIndexes, splitRow } = require('./ledger.js');
 
 const TIERS = ['lite', 'full'];
 const TYPES = ['behavior', 'mechanical', 'docs'];
 const LABEL = '**Tier:**';
 const BUILT = 'Built at lite';
-const RECORD_RE = /^(lite|full) — (\S.*)$/;
+const RECORD_RE = /^(lite|full|unjudged) — (\S.*)$/;
 
 // A record whose value opens with the word `full`, however damaged the rest is.
 const READS_FULL = /^[^a-z]*full\b/i;
@@ -27,15 +27,16 @@ function reasonFault(reason) {
   return printable(reason).trim() ? '' : 'the reason is empty';
 }
 
-// The tier on record as `{ tier, reason }`, or `{ fault }` naming what is missing or unreadable, with `absent` where no record stands.
-// `tier set` writes no value this refuses, and an adopted or followed snapshot passes the same check.
+// The tier on record as `{ tier, reason }`, or `{ fault }` naming what is missing or unreadable, with `absent` where no record stands and
+// `unjudged` where a plan revision ended the one that stood. No writer of the line leaves any other fault, and an adopted or followed
+// snapshot with one is refused.
 function tierRecord(lines) {
   const values = recordIndexes(lines).map((i) => valueOf(lines[i]));
   if (!values.length) return { absent: true, fault: 'no tier record in the ledger' };
   if (values.length > 1) return { fault: `${values.length} tier records in the ledger, where one may stand` };
   const m = values[0].match(RECORD_RE);
   if (!m || reasonFault(m[2])) return { fault: `unreadable tier record: ${printable(values[0]) || 'empty'}` };
-  return { tier: m[1], reason: m[2] };
+  return m[1] === 'unjudged' ? { unjudged: true, fault: `unjudged: ${printable(m[2])}` } : { tier: m[1], reason: m[2] };
 }
 
 // The first reason the rows leave the tier `unknown`: no rows, a row without the 7 columns, or a type outside the three; '' where
@@ -69,7 +70,8 @@ function verbTier(root, args) {
 }
 
 // `tier set <lite|full> --reason <text> --root <run-root>` records the tier on one line, in place of every record that stands. It refuses
-// `lite` where one of those reads `full`. Where no readable record stood, nothing tells how the slices past `todo` were built, so it names them as built at lite. The reason is stored with the local-path placeholders (INV-0276), because the snapshot publishes it.
+// `lite` where one of those reads `full`. Where no record or a damaged one stood, nothing tells how the slices past `todo` were built, so it names them as built at lite.
+// Over an `unjudged` record it names none, because the list was kept up to the revision. The reason is stored with the local-path placeholders (INV-0276), because the snapshot publishes it.
 function verbTierSet(root, args) {
   const reason = takeOption(args, '--reason', 'tier set: ');
   const [value, extra] = args;
@@ -82,13 +84,24 @@ function verbTierSet(root, args) {
   const standing = recordIndexes(lines);
   if (value === 'lite' && standing.some((i) => READS_FULL.test(valueOf(lines[i])))) fail('tier set: this run is recorded as full, and tier set moves no run from full to lite');
   const record = `${value} — ${localPathScrubber(root)(reason.trim())}`;
-  const unjudged = tierRecord(lines).fault ? startedSlices(lines) : [];
+  const old = tierRecord(lines);
+  const unknown = old.fault && !old.unjudged ? startedSlices(lines) : [];
   let next = lines;
   if (standing.length) {
     lines[standing[0]] = `${LABEL} ${record}`;
     next = lines.filter((_, i) => !standing.slice(1).includes(i));
   } else insertHeader(lines, 'Tier', record);
-  writeLines(root, withBuiltAtLite(next, unjudged));
+  writeLines(root, withBuiltAtLite(next, unknown));
+}
+
+// The ledger `lines` after a plan revision that changed its slices: a readable record is `unjudged`, so the next implement start judges the
+// tier again, and `tier set` takes either value. A damaged record stays, because nothing tells that the list of slices built at lite was kept under it.
+// The list loses the ids `dropped` alone.
+function unjudge(lines, dropped) {
+  const ids = builtAtLite(lines).filter((id) => !dropped.includes(id));
+  const next = ids.length ? setHeader(lines, BUILT, ids.join(', ')) : lines.filter((l) => !headerRe(BUILT).test(l));
+  const { tier, unjudged } = tierRecord(next);
+  return tier || unjudged ? setHeader(next, 'Tier', 'unjudged — a plan revision added, edited, or dropped a slice') : next;
 }
 
 // The ids of the rows past `todo`, without a `merged` row that records no range, which the store reported as merged before the run.
@@ -98,7 +111,7 @@ const startedSlices = (lines) => tableRowIndexes(lines).map((i) => splitRow(line
 // The ids on the `**Built at lite:**` line, the slices that were started or built while the record read `lite`.
 const builtAtLite = (lines) => (getHeader(lines, BUILT) || '').split(', ').filter(Boolean);
 
-// `lines` with `ids` on that line, each named once. No writer takes an id off.
+// `lines` with `ids` on that line, each named once. Only a plan revision takes an id off (`unjudge`).
 function withBuiltAtLite(lines, ids) {
   const named = builtAtLite(lines);
   const value = [...new Set([...named, ...ids])].join(', ');
@@ -113,7 +126,7 @@ const markBuilt = (lines, id, before, status) =>
 
 // The ledger `published`, which a switch writes over the ledger `local`, with the slices built at lite that `local` names and the new slice
 // table holds. A local record that reads `full` stands over a published one that does not, unless `revised` says that `published`
-// shows a finished plan revision `local` lacks. Only such a revision moves a run from full to lite: one that only began, or was aborted, changed no slice.
+// shows a finished plan revision that changed slices and that `local` lacks. Only such a revision moves a run from full to lite.
 function carryTier(published, local, revised) {
   const ids = tableRowIndexes(published).map((i) => splitRow(published[i])[0]);
   const next = withBuiltAtLite([...published], builtAtLite(local).filter((id) => ids.includes(id)));
@@ -129,4 +142,4 @@ function tierField(lines) {
   return r.absent ? 'absent' : r.fault ? `unknown — ${r.fault}` : `${r.tier} — ${printable(r.reason)}`;
 }
 
-module.exports = { verbTier, verbTierSet: underRunLock(verbTierSet), tierOf, tierRecord, tierField, markBuilt, carryTier };
+module.exports = { verbTier, verbTierSet: underRunLock(verbTierSet), tierOf, tierRecord, tierField, unjudge, markBuilt, carryTier };
