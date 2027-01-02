@@ -401,11 +401,11 @@ repository's directory, which holds no `docs/agents/`, and not against this chec
 ## A resumed `claude -p` session keeps its session id
 
 A conducted command writes `conducted <session id>` into its run lock, and a session the conductor resumes with
-`claude -p --resume <id>` reads the lock back and compares it with its own session id (`references/scope-mode.md`'s
-**Resuming**). The comparison holds only while a resumed headless session keeps the id it started with.
+`claude -p --resume <id>` reads the lock back and compares its first line with its own session id
+(`references/scope-mode.md`'s **Resuming**). The comparison holds only while a resumed headless session keeps the id it started with.
 
-**Mitigation (implemented):** none needed. Any lock content other than `conducted <own session id>` makes the resumed
-session stop and report a takeover, so a changed id would stop the run, never write into another's run.
+**Mitigation (implemented):** none needed. A lock's first line other than `conducted <own session id>` makes the
+resumed session stop and report a takeover, so a changed id would stop the run, never write into another's run.
 
 **Fix required at:** none. The behaviour is what the conductor needs.
 
@@ -629,6 +629,14 @@ waiting on the operator is listed. The call took about 0.2 s. The evidence that 
 from a headless `claude -p` session (2026-12-09, above), and no interactive session was watched to its end. Open check: whether
 a session's id stays the same across `/clear`. A lock holder whose id changed would read as gone, and epic #885 lists a session id
 changing on `/clear` as a deferred non-goal.
+
+The list also tells whether a run between two steps is still worked on. A step's end leaves the line `last=<session id>`
+in the run lock, with the id from `CLAUDE_CODE_SESSION_ID`. `scope.js prerun list` can print that run as `between` only
+while the list gives the session the `status` `busy` or `waiting`. ADR 0374 states the other conditions. A row without a
+`status` stays valid and gives no `between` line. Verified 2027-01-02, on Claude Code 2.1.358: `claude agents --json`,
+run during an implement session, printed four rows, three with `status` `busy` and one with `status` `idle`. In the same
+session, `echo "sid=$CLAUDE_CODE_SESSION_ID"` printed the id of the session's own row. It did so in a Bash call of the
+main conversation and of a dispatched `superdev:document-step` agent.
 
 The after-step check names the other sessions working in the repository by this listing's `cwd` (INV-0256): `check baseline`
 reads it once and `check after` at most once, only when it found a change, and a row counts where its `cwd` lies in a worktree of the repository or where it has no `cwd`. Verified

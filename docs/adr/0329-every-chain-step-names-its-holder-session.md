@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0374](0374-a-run-lock-names-the-session-of-the-last-ended-step.md), under
+which an ended step leaves its session's id in the lock.
+
 **Amends:** [ADR 0322](0322-a-lock-names-its-holder-session.md), under which only `/superdev:plan` recorded a holder.
 
 **Context.** A run lock that names no holder is live while its mtime is under an hour old. Every trace record

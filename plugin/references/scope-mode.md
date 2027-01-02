@@ -284,7 +284,7 @@ The verb applies the one-hour bound and the future-date reading `scope.js open` 
 - A session end: a lock without a holder stays fresh for an hour after the run's last trace record, however the session
   ended. A lock with a holder reads dead as soon as its session is no longer listed, at any age.
 - Another session's `scope.js` calls on the run: their trace records keep the run's lock fresh too.
-- An identity scheme: this check reads the lock's mtime and its holder lines and never its first line, which a human reads to judge self from another session. Only a conducted session's resume reads the content as identity (`## Conducted`, **Resuming**).
+- An identity scheme: this check reads the lock's mtime and its holder lines and never its first line, which a human reads to judge self from another session. Only a conducted session's resume reads that first line as identity (`## Conducted`, **Resuming**).
 - The `planned`-stage window: two implement invocations that both enter while the stage reads `planned` both proceed.
   Only the stage's advance to `implementing` in `run-init.md` closes it.
 
@@ -314,6 +314,18 @@ the run finishes. The lock spans the whole chain, and `/superdev:wrap-up` remove
 `/superdev:ship`, `/superdev:verify-ship`, and `/superdev:wrap-up`. Each refreshes the lock's mtime at its own step.
 Never create the lock: a missing lock there means no live run to refresh. A conducted caller's refresh also writes the
 lock's content (`## Conducted`'s **The run lock**).
+
+**The last session.** Applies to the lock of a run between two steps. `step clear`, and a stage write that changes the
+stage, leave one line `last=<session id>` after the lock's first line. The id is the calling process's
+`CLAUDE_CODE_SESSION_ID`. A closer with no session id there leaves no such line.
+
+- `step block` and every successful `step set` remove the line.
+- The line names no holder and changes no liveness verdict. Writing or removing it keeps the lock's mtime.
+- `scope.js prerun list` alone reads it. It prints the run as `between` only while all of these hold:
+  - the session list shows that session as `busy` or `waiting`;
+  - that session is not the caller's own;
+  - that session holds no other run lock and no pre-run lock;
+  - of the locks whose `last=` line names that session, this one has the newest mtime.
 
 **Liveness by mtime.** Applies to every reader of the lock. The lock's mtime marks the run as live across the whole
 chain, and a lock older than an hour is dead. A lock naming a holder (`session=<id>` after its first line) is the exception: it is live exactly while a readable `claude agents --json` lists that id, however old, and dead once its holder is no longer listed, however young. A listing that fails, hangs past its bound, or cannot be read leaves the lock to its mtime. Every record `appendTrace` writes to the run's `trace.jsonl` refreshes it too; that refresh creates no lock and
@@ -446,7 +458,7 @@ lock creates none.
 
 **Resuming.** Applies to a conducted session the conductor resumes, with the operator's answer, `conducted: resync`, or `conducted: continue` as the prompt.
 
-1. Read `<run-root>/run.lock`. Any content other than exactly `conducted <own session id>`, an absent lock included,
+1. Read `<run-root>/run.lock`. A first line other than exactly `conducted <own session id>`, an absent lock included,
    means the run was taken over: make a relayed stop without its steps 1 and 3 saying so, and write nothing.
 2. The prompt `conducted: resync` asks for the anchor sync alone: run it per `dod-ticks.md`'s `## Pairing dod.md with
    the anchor`, then print `conducted: completed <stage>`.

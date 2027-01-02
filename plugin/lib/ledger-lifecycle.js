@@ -247,16 +247,21 @@ function writeInit(root, workTree, slug, label, stage, stdinJson, log) {
   return root;
 }
 
-// Rewrites `<root>/run.lock` to its first line when it carries holder lines (INV-0244), so a plan that has ended, blocked, or moved
-// its run is judged by the lock's mtime. It creates no lock, leaves a symbolic link and a non-regular file alone, and renames a replacement
-// file over the lock, so a reader sees the whole old or the whole new lock and a failed write leaves the old one.
-function stripHolder(root) {
+// Rewrites `<root>/run.lock` to its first line, without holder lines and an earlier `last=` line (INV-0244). The mtime then judges a step
+// that has ended, blocked, or moved its run. `ended` adds the line `last=<id>` where this process's `CLAUDE_CODE_SESSION_ID` is a session
+// id (ADR 0374). A lock with no line to drop and none to add stays unwritten. The new file keeps the lock's mtime. It creates no lock,
+// leaves a symbolic link and a non-regular file alone, and renames a replacement file over the lock, so a reader sees the whole old or the
+// whole new lock and a failed write leaves the old one.
+function stripHolder(root, ended) {
   try {
     const lock = path.join(root, 'run.lock');
     if (!fs.lstatSync(lock).isFile()) return;
     const held = readLock(lock, 'strip');
-    if (!held || !held.holderLines.length) return;
-    writeFileAtomic(lock, held.first + '\n');
+    if (!held) return;
+    const id = process.env.CLAUDE_CODE_SESSION_ID || '';
+    const last = ended && SESSION_ID_RE.test(id) ? [`last=${id.toLowerCase()}`] : [];
+    if (!last.length && !held.holderLines.length && !held.lastLines.length) return;
+    writeFileAtomic(lock, [held.first, ...last].join('\n') + '\n', held.mtimeMs);
   } catch {
     // simplicity: silent by design (a failed strip must not fail a ledger verb); ceiling: the lock keeps its holder and reads by the session list
   }
@@ -264,7 +269,8 @@ function stripHolder(root) {
 
 // Names the session of a chain step's `step set` as the run lock's holder (INV-0244, ADR 0329): `<root>/run.lock` becomes its first line and
 // `command=<step>`, `step=<step>`, `session=<id>` once a readable `claude agents --json` names `session`. Any other `session`, an absent
-// one included, and a listing that cannot be read or names no session, leave the first line alone, so the lock reads by its mtime. It
+// one included, and a listing that cannot be read or names no session, leave the first line alone, so the lock reads by its mtime. Either
+// way the `last=` line of an ended step goes (ADR 0374), and the new file keeps the lock's mtime. It
 // writes only into an existing regular-file lock, adds no pre-run record, and renames a replacement file over the lock, as `stripHolder` does.
 function setHolder(root, step, session) {
   try {
@@ -275,8 +281,8 @@ function setHolder(root, step, session) {
     const id = typeof session === 'string' && SESSION_ID_RE.test(session) ? session.toLowerCase() : null;
     const listed = id ? listAgentSessions() : {};
     const holder = listed.ids && listed.ids.has(id) ? [`command=${step}`, `step=${step}`, `session=${id}`] : [];
-    if (!holder.length && !held.holderLines.length) return;
-    writeFileAtomic(lock, [held.first, ...holder].join('\n') + '\n');
+    if (!holder.length && !held.holderLines.length && !held.lastLines.length) return;
+    writeFileAtomic(lock, [held.first, ...holder].join('\n') + '\n', held.mtimeMs);
   } catch {
     // simplicity: silent by design (a failed holder write must not fail the step); ceiling: the lock keeps what it held and reads by it
   }
@@ -318,7 +324,7 @@ function verbStage(root, sub, value) {
     }
   }
   writeLines(root, setHeader(lines, 'Stage', value));
-  if (cur !== value) stripHolder(root);
+  if (cur !== value) stripHolder(root, true);
   // The trace records the clear as a `step` record. It follows the write, so a failed write leaves no record.
   if (closed) appendTrace(root, { kind: 'step', op: 'clear' });
 }
@@ -332,7 +338,7 @@ function verbStep(root, sub, value) {
   const lines = readLines(root);
   const at = lines.findIndex((l) => headerRe('Step').test(l));
   if (sub === 'clear') {
-    stripHolder(root);
+    stripHolder(root, true);
     if (at < 0) return false;
     lines.splice(at, 1);
     writeLines(root, lines);
@@ -341,7 +347,7 @@ function verbStep(root, sub, value) {
   // `block` records a stop with the step standing (ADR 0147): the ledger stays, so a resumed run reads its own step.
   if (sub === 'block') {
     if (value !== undefined) fail('step block takes no argument');
-    stripHolder(root);
+    stripHolder(root, false);
     return at >= 0;
   }
   if (sub !== 'set') fail(`unknown step subcommand "${sub}" — use set|clear|block`);

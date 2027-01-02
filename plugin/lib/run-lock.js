@@ -1,7 +1,7 @@
 'use strict';
 
-// run-lock.js: the run lock's reader and its liveness rule, shared by `open` (lib/plan-open.js), `abandon` (lib/abandon.js), and the `lock`
-// verb, which prints `/superdev:implement`'s entry liveness verdict (references/scope-mode.md `## The run lock`, INV-0013, INV-0244). Reads only.
+// run-lock.js: the run lock's reader and its liveness rule. The modules that judge or read a run lock share them. The `lock` verb
+// prints `/superdev:implement`'s entry liveness verdict (references/scope-mode.md `## The run lock`, INV-0013, INV-0244). Reads only.
 
 const fs = require('fs');
 const path = require('path');
@@ -20,7 +20,8 @@ const HOLDER_LINE_RE = /^(command|step|record|session)=/;
 // The lock's first line, nonce, text, age in ms, and holder, or null when there is no lock. Anything but a regular file or no file refuses.
 // `first` is the first line alone and the only line a nonce is read from. `text` is that same first line, the text every
 // message prints and `abandon` hashes (INV-0245). `holderLines` are the holder lines as written, and `session` is the id a `session=` line
-// holds when it is a session id, else null.
+// holds when it is a session id, else null. `lastLines` are the `last=` lines a step's end left, and `last` is the session id the first of
+// them holds, else null. They name no holder (ADR 0374). `mtimeMs` is the lock's modification time.
 function readLock(lockPath, verb) {
   let stat;
   let text;
@@ -44,22 +45,29 @@ function readLock(lockPath, verb) {
   const m = first.match(/^plan ([0-9a-f]+)$/);
   const holderLines = lines.slice(1).filter((l) => HOLDER_LINE_RE.test(l));
   const sessionLine = holderLines.find((l) => l.startsWith('session='));
-  const id = sessionLine ? sessionLine.slice('session='.length).trim() : '';
+  const lastLines = lines.slice(1).filter((l) => l.startsWith('last='));
+  const idIn = (l, key) => {
+    const id = l ? l.slice(key.length).trim() : '';
+    return SESSION_ID_RE.test(id) ? id.toLowerCase() : null;
+  };
   return {
     first,
     nonce: m ? m[1] : null,
     age: Date.now() - stat.mtimeMs,
     text: first,
     holderLines,
-    session: SESSION_ID_RE.test(id) ? id.toLowerCase() : null,
+    session: idIn(sessionLine, 'session='),
+    lastLines,
+    last: idIn(lastLines[0], 'last='),
+    mtimeMs: stat.mtimeMs,
   };
 }
 
 // A judge for one verb call: `judge(held)` returns `{ live, bySession }` for a lock `readLock` returned. A lock with a `session` holder line
 // is live exactly while a readable, non-empty `claude agents --json` list names that id. A lock without one, and a lock whose list is
 // unreadable (the call failed, hung past its bound, or printed no list, an empty one included, or `claude` is missing), is live while its
-// mtime is under an hour old (INV-0244). The list is read at most once per judge, and only for a lock that names a holder. `sessions()`
-// returns that one reading, `{ ids }` or `{ error }`, so a caller that needs the list shares it.
+// mtime is under an hour old (INV-0244). The list is read at most once per judge, and `judge` reads it only for a lock that names a holder.
+// `sessions()` returns that one reading, `{ ids, statuses }` or `{ error }`, so a caller that needs the list shares it.
 function lockJudge() {
   let listed;
   const sessions = () => (listed = listed || listAgentSessions());
