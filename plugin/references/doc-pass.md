@@ -135,15 +135,16 @@ unchanged.
 - an aggregate knowledge-base page;
 - everything **What the pass leaves alone** lists, a changelog included.
 
-**The audit's clarity findings.** Applies to the audit's fix round, which hands `clarity:` findings. Correct every other
-finding first, and then make a clarity edit for each `clarity:` finding. Change no other text for clarity.
+**The audit's clarity findings.** Applies to the audit's fix round, also one you make inline, which hands `clarity:`
+findings. Correct every other finding first, and then make a clarity edit for each `clarity:` finding. Change no other
+text for clarity.
 
 - **A `clarity:` finding you do not fix** → the report names it as unresolved, with the reason.
 - **A finding on a live knowledge-base page** → stage the page as `## Pass 2 — knowledge base` states. A page whose new
   body equals the live one is not staged.
 
-**The passes without one.** Applies to a bootstrap and to every fix round but the audit's, a fix round you make inline
-included. Make no clarity edit there.
+**The passes without one.** Applies to a bootstrap and to every other fix round, also one you make inline. Make no
+clarity edit there.
 
 - **A `lost:` finding in a fix round** → restore the fact with the force the old text gave it, on a staged page in the
   staged file. A fact you do not restore goes to the report as unresolved.
