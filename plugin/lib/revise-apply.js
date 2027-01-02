@@ -186,7 +186,7 @@ function newLedger(lines, envelope, { table, revised, changed }) {
   if (getHeader(next, 'Stage') !== 'planned') setHeader(next, 'Stage', 'implementing');
   setHeader(next, 'Anchor', anchorLine(envelope.anchor));
   if (revised.length) insertHeader(next, 'Revised', revised.join(', '));
-  return changed ? unjudge(next) : next;
+  return changed ? unjudge(next, envelope.dropped) : next;
 }
 
 // Ends every entry of the slice's progress log as current, where it has one. A second call finds the line and adds none.

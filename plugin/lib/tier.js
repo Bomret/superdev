@@ -7,7 +7,7 @@ const { printable, visible } = require('./printable.js');
 const { takeOption } = require('./options.js');
 const { underRunLock } = require('./run-digest.js');
 const { localPathScrubber } = require('./local-paths.js');
-const { readLines, writeLines, getHeader, setHeader, insertHeader, tableRowIndexes, splitRow } = require('./ledger.js');
+const { readLines, writeLines, headerRe, getHeader, setHeader, insertHeader, tableRowIndexes, splitRow } = require('./ledger.js');
 
 const TIERS = ['lite', 'full'];
 const TYPES = ['behavior', 'mechanical', 'docs'];
@@ -94,9 +94,12 @@ function verbTierSet(root, args) {
 
 // The ledger `lines` after a plan revision that changed its slices: a readable record is `unjudged`, so the next implement start judges the
 // tier again, and `tier set` takes either value. A damaged record stays, because nothing tells that the list of slices built at lite was kept under it.
-function unjudge(lines) {
-  const { tier, unjudged } = tierRecord(lines);
-  return tier || unjudged ? setHeader(lines, 'Tier', 'unjudged — a plan revision added, edited, or dropped a slice') : lines;
+// The list loses the ids `dropped` alone.
+function unjudge(lines, dropped) {
+  const ids = builtAtLite(lines).filter((id) => !dropped.includes(id));
+  const next = ids.length ? setHeader(lines, BUILT, ids.join(', ')) : lines.filter((l) => !headerRe(BUILT).test(l));
+  const { tier, unjudged } = tierRecord(next);
+  return tier || unjudged ? setHeader(next, 'Tier', 'unjudged — a plan revision added, edited, or dropped a slice') : next;
 }
 
 // The ids of the rows past `todo`, without a `merged` row that records no range, which the store reported as merged before the run.
@@ -106,7 +109,7 @@ const startedSlices = (lines) => tableRowIndexes(lines).map((i) => splitRow(line
 // The ids on the `**Built at lite:**` line, the slices that were started or built while the record read `lite`.
 const builtAtLite = (lines) => (getHeader(lines, BUILT) || '').split(', ').filter(Boolean);
 
-// `lines` with `ids` on that line, each named once. No writer takes an id off.
+// `lines` with `ids` on that line, each named once. Only a plan revision takes an id off (`unjudge`).
 function withBuiltAtLite(lines, ids) {
   const named = builtAtLite(lines);
   const value = [...new Set([...named, ...ids])].join(', ');
