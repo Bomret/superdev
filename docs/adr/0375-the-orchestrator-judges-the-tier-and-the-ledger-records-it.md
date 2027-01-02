@@ -3,7 +3,8 @@
 **Status:** Accepted
 
 **Amends:** [ADR 0243](0243-the-tier-counts-behavior-slices-and-the-controller-builds-tiny-slices.md), whose Decision 1
-derives the tier from the number of `behavior` slices. Its tiny slice and its authorship rule for a `full` run stand.
+derives the tier from the number of `behavior` slices. Its tiny slice and its authorship rule for a `full` run stand,
+except for the denied slice review that Decision 6 names.
 [ADR 0039](0039-the-unattended-block-keys-on-authorship-not-on-denial.md), whose authorship proxy reads the tier alone.
 [ADR 0210](0210-the-full-tier-skips-the-whole-scope-simplicity-pass-only-for-an-all-behavior-scope.md), whose skip reads
 the tier and the slice types alone.
@@ -35,7 +36,8 @@ the scope review needs the recorded one.
    the record `unjudged`, which reads as `unknown`, and the next implement start judges again.
 6. The ledger names every slice that was built or started at `lite`. A run that holds one counts as written by the
    controller for a denied verification dispatch, and its scope review runs the over-engineering pass. Such a slice gets no
-   slice review after a move up, because the scope review reads the whole range.
+   slice review after a move up, because the scope review reads the whole range. While a named slice is not merged, a
+   denied slice review counts as written by the controller too, because its review range can hold the controller's commits.
 
 ## Consequences
 

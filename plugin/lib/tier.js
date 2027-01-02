@@ -49,16 +49,21 @@ function rowFault(rows) {
   return odd ? `slice ${visible(odd.cells[0])} has type "${printable(odd.cells[3])}", outside behavior, mechanical, docs` : '';
 }
 
-// The tier of the run at `root`: `{ tier: 'full'|'lite', reason, reviewedPerSlice }`, or `{ tier: 'unknown', reason }`. `reviewedPerSlice` holds
-// for a `full` run whose every row, whatever its status, is `behavior` and that names no slice built at lite. A fault of the record comes
-// before one of the rows, so a reason that names a slice row leaves the record readable. Reads the ledger only.
+// The tier of the run at `root`: `{ tier: 'full'|'lite', reason, reviewedPerSlice, openAtLite }`, or `{ tier: 'unknown', reason }`. `reviewedPerSlice` holds
+// for a `full` run whose every row, whatever its status, is `behavior` and that names no slice built at lite. `openAtLite` holds while a
+// slice named as built at lite has a row that is not `merged`. A fault of the record comes before one of the rows, so a reason that names a slice row leaves the record readable. Reads the ledger only.
 function tierOf(root) {
   const lines = readLines(root);
   const record = tierRecord(lines);
   const rows = tableRowIndexes(lines).map((i) => ({ raw: lines[i].trim(), cells: splitRow(lines[i]) }));
   const fault = record.fault || rowFault(rows);
   if (fault) return { tier: 'unknown', reason: fault };
-  return { ...record, reviewedPerSlice: record.tier === 'full' && !builtAtLite(lines).length && rows.every((r) => r.cells[3] === 'behavior') };
+  const named = builtAtLite(lines);
+  return {
+    ...record,
+    reviewedPerSlice: record.tier === 'full' && !named.length && rows.every((r) => r.cells[3] === 'behavior'),
+    openAtLite: rows.some((r) => named.includes(r.cells[0]) && r.cells[5] !== 'merged'),
+  };
 }
 
 // `tier --root <run-root>` prints `tier: full|lite|unknown`, `simplicity: skip|dispatch`, and `reason:`, the recorded reason or, for

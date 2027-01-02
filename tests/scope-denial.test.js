@@ -21,7 +21,7 @@ const DENIED = denied('final-reviewer');
 const RESET = '- denials reset: cause addressed';
 const B = 'behavior';
 const RECORD = '**Tier:** full — one large slice';
-// A run as its tier records and its slice types. `LITE` holds more slices than `FULL`, because the number of slices decides no tier.
+// A run as its tier records, its slice types, and its slice statuses (`todo` where none is given). `LITE` holds more slices than `FULL`, because the number of slices decides no tier.
 const FULL = { tiers: [RECORD], types: [B, B] };
 const LITE = { tiers: ['**Tier:** lite — small slices'], types: [B, B, B, B] };
 const DOCS = { tiers: [RECORD], types: [B, 'docs'] };
@@ -29,10 +29,10 @@ const MECHANICAL = { tiers: [RECORD], types: [B, 'mechanical'] };
 const UNRECORDED = { tiers: [], types: [B, B] };
 let n = 0;
 // A run root whose ledger holds the given tier records, slice types, and `**Degraded:**` bullets (none writes no line).
-const rootWith = ({ tiers, types }, bullets = []) => {
+const rootWith = ({ tiers, types, statuses = [] }, bullets = []) => {
   const root = path.join(dir, 'run' + n++);
   fs.mkdirSync(root);
-  const rows = types.map((t, i) => `| ${String(i + 1).padStart(2, '0')} | #${i + 1} | t${i + 1} | ${t} | — | todo | — |`);
+  const rows = types.map((t, i) => `| ${String(i + 1).padStart(2, '0')} | #${i + 1} | t${i + 1} | ${t} | — | ${statuses[i] || 'todo'} | — |`);
   const lines = ['# Run state', '', '**Stage:** implement', ...tiers];
   if (bullets.length) lines.push('**Degraded:**', ...bullets);
   lines.push('', ...TABLE, ...rows);
@@ -68,14 +68,14 @@ test('Unattended verification: an unknown tier blocks, then authored work blocks
   assert.strictEqual(verdict('final-reviewer', rootWith(LITE, lots(2)), true), 'block authored', 'a lite run is authored');
   assert.strictEqual(verdict('doc-reader', rootWith(DOCS, lots(1)), true), 'block authored', 'a docs row is authored');
   assert.strictEqual(verdict('final-reviewer', rootWith(MECHANICAL, lots(2)), true), 'block authored', 'a mechanical row is authored');
-  // A slice review verifies a behavior slice a dispatched implementer built, so it is never authored work.
+  // With no slice built at lite, a slice review verifies a behavior slice a dispatched implementer built, so it is not authored work.
   assert.strictEqual(verdict('slice-reviewer', rootWith(DOCS, lots(1)), true), 'inline', 'a first slice-review denial with a docs row is inline');
   assert.strictEqual(verdict('slice-reviewer', rootWith(MECHANICAL, lots(2)), true), 'block second-denial', 'a second slice-review denial blocks');
   assert.strictEqual(verdict('final-reviewer', rootWith(FULL, lots(2)), true), 'block second-denial');
   assert.strictEqual(verdict('final-reviewer', rootWith(FULL, lots(3)), true), 'block second-denial', 'a later denial still blocks');
 });
 
-test('A full run that holds a slice built at lite is authored by the controller, and a slice review keeps its own verdict.', () => {
+test('A full run that holds a slice built at lite is authored by the controller.', () => {
   const MIXED = { tiers: [RECORD, '**Built at lite:** 01'], types: [B, B] };
   for (const [pass, bullets] of [['final-reviewer', lots(2)], ['test-reviewer', tests(2)]]) {
     assert.strictEqual(verdict(pass, rootWith(MIXED, bullets), true), 'block authored', pass);
@@ -83,8 +83,20 @@ test('A full run that holds a slice built at lite is authored by the controller,
     assert.strictEqual(verdict(pass, rootWith(MIXED, bullets), false), 'inline', pass);
   }
   assert.strictEqual(verdict('doc-reader', rootWith(MIXED, lots(1)), true), 'block authored');
-  assert.strictEqual(verdict('slice-reviewer', rootWith(MIXED, lots(1)), true), 'inline');
-  assert.strictEqual(verdict('slice-reviewer', rootWith(MIXED, lots(2)), true), 'block second-denial');
+});
+
+test('A slice review is authored while a slice built at lite is not merged.', () => {
+  const OPEN = { tiers: [RECORD, '**Built at lite:** 01, 02'], types: [B, B, B], statuses: ['merged', 'in-progress', 'todo'] };
+  assert.strictEqual(verdict('slice-reviewer', rootWith(OPEN, lots(1)), true), 'block authored');
+  assert.strictEqual(call(['denial', 'slice-reviewer', '--conducted', '--root', rootWith(OPEN, lots(1))]).out, 'relay');
+  assert.strictEqual(verdict('slice-reviewer', rootWith(OPEN, lots(1)), false), 'inline', 'attended');
+});
+
+test('A slice review keeps its own verdict once every slice built at lite is merged.', () => {
+  const CLOSED = { tiers: [RECORD, '**Built at lite:** 01'], types: [B, B], statuses: ['merged', 'in-progress'] };
+  assert.strictEqual(verdict('slice-reviewer', rootWith(CLOSED, lots(1)), true), 'inline');
+  assert.strictEqual(verdict('slice-reviewer', rootWith(CLOSED, lots(2)), true), 'block second-denial');
+  assert.strictEqual(verdict('final-reviewer', rootWith(CLOSED, lots(2)), true), 'block authored', 'the scope reviewers still read the run as authored');
 });
 
 test('Unattended, no tier record, a malformed one, and two block as unknown-tier: from the second denial of a scope reviewer, at the first of every other pass.', () => {

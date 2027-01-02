@@ -30,9 +30,9 @@ is never a stage value and never a failure of the code. Two shapes occur:
 - `block implementer` → an unattended denied authoring dispatch blocks.
 - `block unknown-tier`, `block authored`, `block second-denial` → an unattended denied verification dispatch blocks, per
   `scope-mode.md`'s `## Unattended`: the tier is unknown, the controller authored what the pass verifies (a
-  lite run, or a full run with a `docs` or `mechanical` row or a slice built at lite; never a `slice-reviewer`, which
-  verifies a slice a dispatched implementer built), or the run's second denial since the last reset arrived, which for
-  `final-reviewer` and `test-reviewer` is the second of that kind.
+  lite run, or a full run with a `docs` or `mechanical` row or a slice built at lite; for a `slice-reviewer` only while
+  a slice built at lite is not merged, because its review range can hold the controller's commits), or the run's second
+  denial since the last reset arrived, which for `final-reviewer` and `test-reviewer` is the second of that kind.
 - `relay` → a conducted run prints it wherever an unattended run prints a `block …` verdict, and the reader makes a
   relayed stop, per `scope-mode.md`'s `## Conducted`.
 - A refusal → the pass name is outside the known set, or no denial of a verification pass is recorded since the last

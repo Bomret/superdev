@@ -3,7 +3,8 @@
 **Status:** Accepted
 
 **Amended by:** [ADR 0375](0375-the-orchestrator-judges-the-tier-and-the-ledger-records-it.md), under which the
-controller judges the tier from the size and the risk of the slices, and the ledger records it.
+controller judges the tier from the size and the risk of the slices, and the ledger records it. A denied slice review
+also counts as authored while a slice built at `lite` is not merged.
 
 **Amends:** [ADR 0039](0039-the-unattended-block-keys-on-authorship-not-on-denial.md): the tier a reader derives from
 the ledger counts only `behavior` rows, and a `full` run with a `docs` or `mechanical` row counts as authored.

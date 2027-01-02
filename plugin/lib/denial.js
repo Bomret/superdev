@@ -17,7 +17,7 @@ const BLOCK_AT = 2;
 // `denial <pass> [--unattended] --root` prints one verdict: `inline`, `dispatch-again`, `block implementer`, `block unknown-tier`, `block authored`, or
 // `block second-denial`. A scope reviewer's first denial is `dispatch-again` in every posture. Attended, every other denial is `inline`. Unattended, a denied implementer or fix blocks; a verification pass
 // blocks on an unknown tier (INV-0056), on work the controller authored (a lite run, or a full run with a `docs` or `mechanical`
-// row or a slice built at lite; never for a slice review, which verifies a `behavior` slice a dispatched implementer built), and from the second denial since the last reset. A verification pass with no recorded denial since the last reset is refused.
+// row or a slice built at lite; for a slice review only while a slice built at lite is not merged, because its review range can hold the controller's commits), and from the second denial since the last reset. A verification pass with no recorded denial since the last reset is refused.
 function verbDenial(root, args) {
   const conducted = args.includes('--conducted');
   if (conducted && args.includes('--unattended')) fail('denial: --conducted and --unattended exclude each other');
@@ -47,7 +47,7 @@ function verbDenial(root, args) {
   }
   const t = tierOf(root);
   const verdict = t.tier === 'unknown' ? 'unknown-tier'
-    : pass !== 'slice-reviewer' && !t.reviewedPerSlice ? 'authored'
+    : (pass === 'slice-reviewer' ? t.openAtLite : !t.reviewedPerSlice) ? 'authored'
       : count >= BLOCK_AT ? 'second-denial' : '';
   console.log(verdict ? blocks(verdict) : 'inline');
 }
