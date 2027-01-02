@@ -332,10 +332,10 @@ test('a new run under a reused name starts with an empty log, and the old one st
 
 test('an adopted ledger carries the open record and starts without a log', () => {
   const f = fresh();
-  f.add('bad');
+  f.add('zqx');
   f.set();
   const body = f.ok(['publish']);
-  assert.ok(!body.includes('bad'), 'the publish carries no finding');
+  assert.ok(!body.includes('zqx'), 'the publish carries no finding');
   fs.rmSync(path.join(f.root, 'ledger.md'));
   const lists = ['follow-ups', 'sweep'];
   for (const n of lists) fs.writeFileSync(path.join(f.root, `${n}.md`), `old ${n}\n`);
