@@ -29,18 +29,20 @@ Length is never a defect. Text without a named defect stays as it is, and the ed
    Repeated text goes only where the same fact still stands in that doc or in the doc it links to. Text that nobody
    proved redundant stays. The doc-reader compares the text before and after the clarity edits, and the doc-writer
    restores each missing fact.
-2. **A normal run edits only the sections it corrects or adds to.** One table row or one glossary entry counts as a
-   section. The fix round makes no new clarity edit, because no reader follows it. Resolving a
+2. **A normal run edits only the sections it corrects, adds to, or deletes from.** One table row or one glossary entry
+   counts as a section. The fix round makes no new clarity edit, because no reader follows it. Resolving a
    reader's finding of two readings stays a correction.
-3. **An audit reads whole docs and every existing knowledge-base page the outline names.** The reader reports the
-   defects, and the writer fixes them. After clarity edits, the audit gets one more reader run for missing facts and one
+3. **An audit reads whole docs and the existing knowledge-base pages the outline names.** It leaves out a placeholder
+   entry, a page marked `(aggregate)`, and a page that another scope has staged. The reader reports the defects, and the
+   writer fixes them. After clarity edits, the audit gets one more reader run for missing facts and one
    writer run that only restores them. A chained audit only lists the defects.
 4. **Clarity edits have a commit of their own**, after the corrections. The reader compares the two sides of that
    commit, so a corrected stale text never reads as a missing fact.
 5. **Clarity edits do not depend on the writing standard.** They happen with the standard `none` too. Where a standard
    applies, the edited text follows it.
 6. **Some text takes no clarity edit**: an ADR, an invariant's statement, a marked target architecture, the Agent skills
-   block, a changelog, voiced prose, an accurate code comment, and prompt text.
+   block, voiced prose, an accurate code comment, prompt text, an aggregate knowledge-base page, and everything else the
+   pass leaves alone, such as a changelog.
 
 ## Considered options
 
@@ -52,6 +54,5 @@ Length is never a defect. Text without a named defect stays as it is, and the ed
 ## Consequences
 
 The documentation diff of a scope grows by the clarity commit. An audit that makes clarity edits costs one more reader
-run, and a writer run where a fact is missing. An audit reads the live
-pages that the outline of a remote knowledge base names. It leaves out aggregate pages and pages that another scope has
-staged.
+run, and a writer run where a fact is missing. An audit reads live
+pages of a remote knowledge base.
