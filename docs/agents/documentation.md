@@ -77,7 +77,8 @@ Untranslated terms do not arise in an English repo, so this repo leaves that one
 ## Audit set
 
 `/superdev:document audit` reads these in addition to the default set (`AGENTS.md` + `README.md` +
-`CONTEXT.md` + each live wiki page the outline names, except a placeholder entry and an aggregate page):
+`CONTEXT.md` + `docs/invariants.md` + `docs/architecture.md` + each live wiki page the outline names, except a
+placeholder entry and an aggregate page):
 
 - `plugin/skills/*/SKILL.md`
 - `plugin/agents/*.md`

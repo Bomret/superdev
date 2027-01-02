@@ -58,7 +58,8 @@ Length is never such a defect, and the rewording loses no fact.
 ## Audit set
 
 Optional, and used only by the automated workflow's documentation audit. The audit reads a default set: the
-`AGENTS.md` hierarchy, `README.md`, `CONTEXT.md`, and the knowledge-base pages. Those are the local pages of a
+`AGENTS.md` hierarchy, `README.md`, `CONTEXT.md`, the invariant register and a marked target architecture where
+present, and the knowledge-base pages. Those pages are the local pages of a
 `docs/kb/`, or each live page the outline of a remote knowledge base names, except a placeholder entry and an
 aggregate page. It adds every glob listed here:
 
