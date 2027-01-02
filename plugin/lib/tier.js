@@ -90,13 +90,13 @@ function verbTierSet(root, args) {
   if (value === 'lite' && standing.some((i) => READS_FULL.test(valueOf(lines[i])))) fail('tier set: this run is recorded as full, and tier set moves no run from full to lite');
   const record = `${value} — ${localPathScrubber(root)(reason.trim())}`;
   const old = tierRecord(lines);
-  const unknown = old.fault && !old.unjudged ? startedSlices(lines) : [];
+  const started = old.fault && !old.unjudged ? startedSlices(lines) : [];
   let next = lines;
   if (standing.length) {
     lines[standing[0]] = `${LABEL} ${record}`;
     next = lines.filter((_, i) => !standing.slice(1).includes(i));
   } else insertHeader(lines, 'Tier', record);
-  writeLines(root, withBuiltAtLite(next, unknown));
+  writeLines(root, withBuiltAtLite(next, started));
 }
 
 // The ledger `lines` after a plan revision that changed its slices: a readable record is `unjudged`, so the next implement start judges the
