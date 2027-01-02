@@ -177,6 +177,11 @@ Over a commit range, `/superdev:document` corrects stale docs and code comments 
 corrections your scope did not cause apart. It gives them their own commit, unless their file also holds a correction the
 scope caused.
 
+In the sections it corrects, a document run also rewords accurate text that has a defect it can name: a fact stated
+twice, words that carry no information, a sentence with two readings, or structure that hides the point. Length alone is
+never a reason. These clarity edits get a commit of their own, and a second agent checks that no fact was lost. They
+happen with any writing standard and with none.
+
 ### Questions in prose
 
 superdev asks its interview questions in prose. Each one states the recommended answer and its reason, and you

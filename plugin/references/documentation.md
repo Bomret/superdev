@@ -48,8 +48,12 @@ The prose style for documentation that is written or rewritten. One of:
 - a repo-relative path (for example, `docs/style-guide.md`): the project's own guide.
 - `none`: no standard.
 
-It binds only the prose you write or rewrite. Untouched text is never reformatted, so docs converge on the
-standard as they are touched.
+It binds only the prose you write or rewrite. A breach of the standard alone is no reason to rewrite accurate
+text, so docs converge on the standard as they are touched.
+
+With any standard and with none, a documentation pass also rewords accurate text to remove a defect it can name: a
+fact stated twice, words that carry no information, a sentence with two readings, or structure that hides the point.
+Length is never such a defect, and the rewording loses no fact.
 
 ## Audit set
 

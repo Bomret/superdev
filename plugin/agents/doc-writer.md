@@ -12,7 +12,7 @@ Applies to every dispatch. You bring the in-repo docs and the knowledge base int
 
 - **Normal dispatch**: it hands a git range, an area path, or `full`.
 - **Bootstrap dispatch**: the controller says `bootstrap`. There is no prior doc tree and no diff.
-- **Fix-round dispatch**: it hands the doc-reader's findings in the order the dispatch states.
+- **Fix-round dispatch**: it hands the doc-reader's findings in the order the dispatch states, or it says that it is the `docs` fix round and hands `docs` targets alone.
 - **Knowledge-base pass**: the part of every dispatch where `docs/agents/knowledge-base.md` names a backend.
 - **`docs` targets**: on a live scope run, the open `docs`-tagged Definition-of-Done lines that `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-open --root <run-root> --tag docs` prints, which the dispatch hands verbatim. Each names `AGENTS.md`-hierarchy text the scope requires.
 
@@ -53,7 +53,7 @@ Each reason states why a scope review found that the run needs this pass: a docu
 
 Applies to every dispatch.
 
-Read `${CLAUDE_PLUGIN_ROOT}/references/doc-pass.md` and perform the pass it states. It owns the content-type lens, the writing standard, the in-repo docs pass, and the knowledge-base pass with its staged pages, because the `lite` playbook's controller performs the same pass in its own context.
+Read `${CLAUDE_PLUGIN_ROOT}/references/doc-pass.md` and perform the pass it states. It owns the content-type lens, the writing standard, the clarity edits, the in-repo docs pass, and the knowledge-base pass with its staged pages, because the `lite` playbook's controller performs the same pass in its own context.
 
 - Perform the pass over the range or area the dispatch hands you.
 - A fix-round dispatch runs its stale-text rules too.
@@ -118,6 +118,6 @@ Return:
 - per `docs` target, the file and section that now states it;
 - per doc note and per owed reason, its outcome;
 - the commit range, and any concerns;
-- the items `${CLAUDE_PLUGIN_ROOT}/references/doc-pass.md` directs into the report (`## Writing standard`, `## Pass 1 — in-repo docs`, `## Pass 2 — knowledge base`);
+- the items `${CLAUDE_PLUGIN_ROOT}/references/doc-pass.md` directs into the report (`## Writing standard`, `## Clarity edits`, `## Pass 1 — in-repo docs`, `## Pass 2 — knowledge base`);
 - on a bootstrap dispatch, the `CONTEXT.md` candidates;
 - each size note on a child of yours (`${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md`'s `## The note`).

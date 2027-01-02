@@ -160,7 +160,8 @@ scopetree, while the scope is in your context. The `full` tier runs no inline pa
 
 - **The pass.** Read `${CLAUDE_PLUGIN_ROOT}/references/doc-pass.md` and perform both passes it states over
   `<range-base>..<branch>`, this scope's own commits, `<range-base>` per `scope-mode.md`'s `## The scope's range base`.
-  That file owns the content-type lens, the writing standard, the in-repo docs pass, and the knowledge-base pass.
+  That file owns the content-type lens, the writing standard, the clarity edits, the in-repo docs pass, and the
+  knowledge-base pass.
 - **The staging path.** Hand the pass the directory `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" staging <scope>`
   prints, as an absolute path: `.superdev/kb-pending/<scope>/` in the main working tree.
 - **The `docs` targets.** Hand the pass every open `docs`-tagged line `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js"
@@ -170,9 +171,10 @@ scopetree, while the scope is in your context. The `full` tier runs no inline pa
   split as `doc-pass.md`'s **The commits** states. Each message follows `commit-messages.md` with the change type and
   the scope anchor's store reference. A refused commit stops as **Commit and record** states.
 - **The report.** Name what `doc-pass.md` directs into the report in the run's own report, the list of corrections the
-  range did not cause included.
+  range did not cause and each clarity edit on a staged page included.
 
-**Write the judged-current list.** Applies once the pass's last commit is in, or once the pass found nothing to commit.
+**Write the judged-current list.** Applies once the pass's last commit is in, its clarity commit included, or once the
+pass found nothing to commit.
 Write `<run-root>/docs-current` with `Write`, overwriting any earlier list, so a list from an earlier or interrupted
 pass never vouches for this one. One repository-relative path per line, no blank line, LF line ends:
 

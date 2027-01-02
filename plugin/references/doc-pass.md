@@ -1,8 +1,8 @@
 # The documentation pass
 
 The procedure that brings documentation into agreement with reality: adding what is new, correcting what changed, and
-**deleting what is obsolete**. Each caller `Read`s this file at the point it runs the pass. This file states the pass
-alone.
+**deleting what is obsolete**. In the sections it touches, the pass also rewords accurate text that has a named defect
+(`## Clarity edits`). Each caller `Read`s this file at the point it runs the pass. This file states the pass alone.
 
 - **The dispatched agent's brief, bootstrap mode, and report** → `agents/doc-writer.md` owns them.
 - **When a `lite` run's step runs, what it commits, and the ledger record it writes** → the execution playbook owns
@@ -85,8 +85,68 @@ from the standard's *Declare per language* section as the repository answered it
 
 **Its limits.** Applies to every edit under a standard.
 
-- **It binds only prose you write or rewrite.** Never reformat a line you had no other reason to touch.
+- **It binds only prose you write or rewrite**, a clarity edit (`## Clarity edits`) included. A breach of the standard
+  alone is no reason to rewrite accurate text.
 - **Read your text against every rule of the standard before you commit.**
+
+## Clarity edits
+
+**A clarity edit.** Applies to every pass but those **The passes without one** names, with any writing standard and with
+none. A **clarity edit** rewords accurate text to remove a defect from the list below. Text without such a defect stays
+as it is.
+
+- **A fact stated twice**: in one doc, or in a doc and in one it links to.
+- **Words that carry no information.**
+- **A sentence with two readings**: write the reading the code confirms. Leave a sentence whose reading nothing
+  confirms, and name it in the report.
+- **Structure that hides the point**: for example, a rule that stands after its exceptions, or steps run together in one
+  paragraph.
+
+**No target.** Applies to every clarity edit. Length is never a defect, and no pass has a length or reduction target.
+The edited text can be as long as before or longer.
+
+**What survives.** Applies to every clarity edit. Each rule, condition, exception, limit, value, name, command, path,
+link, reason, warning, and dated evidence survives with the same force.
+
+- **Repeated text** → remove it only where the same fact still stands in that doc or in a doc it links to. Text you have
+  not proven redundant stays.
+- **The "why" and "when to use it" text** of `## Content types` → information, never empty words.
+- **A heading, a rule name, or a label that another file cites, and text a program reads** → keep the exact wording.
+  Search for it with `git grep -F` before you reword one.
+
+**The touched sections.** Applies to a git range, an area path, and a full reconcile. Make clarity edits only in a
+section this pass corrected, added to, or deleted from. Every other section, and every doc you judged current, stays
+unchanged.
+
+- **A section** → the text under a heading up to the next heading of any level, or the text above the first heading.
+- **A table row, and an entry of a bold-led list such as a glossary** → each is a section of its own. A change to the
+  prose beside them touches none of them.
+
+**What takes no clarity edit.** Applies to each passage, also where the rest of its file takes one:
+
+- an ADR, and an invariant's statement;
+- a target architecture that carries its marker;
+- the `## Agent skills` block of a root instruction file;
+- voiced prose, such as a README pitch;
+- an accurate code comment;
+- prompt text, a file an agent reads as its instructions: a skill, an agent body, or a reference one of them directs it
+  to. An `AGENTS.md` file, a `CLAUDE.md` file, and a document under `docs/agents/` are documentation and take clarity
+  edits;
+- an aggregate knowledge-base page;
+- everything **What the pass leaves alone** lists, a changelog included.
+
+**The passes without one.** Applies to a bootstrap, an audit, and every fix round, a fix round you make inline included.
+Make no clarity edit there.
+
+- **A `lost:` finding in a fix round** → restore the fact with the force the old text gave it, on a staged page in the
+  staged file. A fact you do not restore goes to the report as unresolved.
+- **An `ambiguous:` finding** → resolving it is a correction.
+
+**Name each clarity edit.** Applies to every pass that made one. The clarity commit's message names each edit in the
+repository with the defect it removed (`commit-messages.md`'s `## A clarity commit`). The report names each one on a
+staged page the same way.
+
+- **Clarity edits git refused to commit** → the report names them as not checked.
 
 ## Read the knowledge base, never write to it
 
@@ -197,11 +257,14 @@ agreement with the code as it is now.
 **Docs and comments only.** Applies to every edit of this pass. Edit docs and comment text alone. Every identifier,
 literal, statement, and test assertion stays exactly as it is.
 
-**The commits.** Applies to every pass that changed a file, a fix round included. Commit by file, each file whole.
+**The commits.** Applies to every pass that changed a file, a fix round included. Commit every correction by file, each
+file whole, before you make the first clarity edit. Then commit the clarity edits alone, with the message
+`commit-messages.md`'s `## A clarity commit` states.
 
-- **A git range** → first one commit with every file that holds a correction the range caused. Then one commit of its
-  own with every file that holds only corrections the range did not cause. A kind with no file makes no commit.
-- **An area path, a full reconcile, an audit, and a bootstrap** → one commit.
+- **The corrections of a git range** → first one commit with every file that holds a correction the range caused. Then
+  one commit of its own with every file that holds only corrections the range did not cause.
+- **The corrections of an area path, a full reconcile, an audit, and a bootstrap** → one commit.
+- **A kind with no file, or no clarity edit** → no commit of that kind.
 
 **The corrections the range did not cause.** Applies to the report of a pass over a git range. List each one apart from
 the range's own, by `file:line` with the evidence, one in a file the first commit holds included.
@@ -234,7 +297,8 @@ title, plus its parent page and parent section where the configuration's hierarc
 - This asks no question and blocks no `--unattended` or `--conducted` run. An ad-hoc pass commits the entry on the current branch.
 
 **Keep what other features wrote.** Applies to every topic page you rewrite. Rewrite it from the live body you read,
-or from the local file, keep every still-true passage on it, and change only what this range affects.
+or from the local file, keep every still-true passage on it, and change only what this range affects. `## Clarity edits`
+governs the sections you touch, and every other section carries over unchanged.
 
 **No reader-visible change, no page.** Applies to a range that changes nothing a reader of the knowledge base meets.
 It writes no page and adds no outline entry.

@@ -28,8 +28,10 @@ Do not apply it to:
 - **Voiced prose.** A hero paragraph, a pitch, or an essay needs a voice. This standard removes voice
   on purpose, so it does not govern that text. Convert the reference material around it instead.
 
-Apply the standard only to text you write or change. Do not rewrite untouched prose to make it conform.
-That is a separate task, and the user asks for it explicitly.
+Apply the standard only to text you write or change. A breach of the standard alone is no reason to rewrite
+accurate text. Making a whole document conform is a separate task, and the user asks for it explicitly. A
+documentation pass rewords accurate text only to remove a named defect (`doc-pass.md`'s `## Clarity edits`),
+and the reworded text follows the standard.
 
 ## Modes
 

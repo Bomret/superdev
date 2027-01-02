@@ -94,6 +94,7 @@ The writer commits its doc changes on the current branch, each message per `comm
 
 **The edits a silent writer left.** Applies to every writer dispatch. Note `git status --porcelain` in the writer's checkout before the dispatch. Where the second reply is no report, or none comes, take each uncommitted edit there before the cases of **A reply that is no report**: commit each correct edit the writer made, which then counts as the writer's commit, and revert each wrong one.
 
+- **An uncommitted clarity edit of the writer** (`${CLAUDE_PLUGIN_ROOT}/references/doc-pass.md`'s `## Clarity edits`) → revert it, a correct one too.
 - **An edit that stood before the dispatch, or one you cannot attribute to the writer** → leave it as it stands, and name it in §5's report.
 
 **The knowledge-base pass.** Applies to a remote KB backend. The writer stages every page, and nothing in this command writes to the backend. `/superdev:publish-kb` sends the staged pages later.
@@ -110,8 +111,13 @@ The writer commits its doc changes on the current branch, each message per `comm
 - the tree to ground against: the scope checkout on a live run, the current checkout on an ad-hoc run. The staging path lies in the main working tree, which may not hold the scope's code
 - the `docs/agents/documentation.md` path
 - the commit range: on a live run, the scope's own commits, which hold the writer's commits too, so the reader's writing-standard pass judges every doc line the scope added. On an ad-hoc run, `<first>^..<last>` of the writer's commits, or of your inline reconcile's after a denied writer, covering both passes. An ad-hoc pass that committed nothing has no range: say in the dispatch that it carries none.
+- the clarity commits that **The clarity commits** below finds, as full commits
 
-**An empty file list.** Applies when the file list holds no doc and no staged page, and the writer judged no doc relevant or the pass left only deletions. Make no reader dispatch. §5 relays the writer's reason, or names the deletions where there is none, and says the reader had no in-repo doc to test.
+**The clarity commits.** Applies to every reader dispatch that carries a commit range. Run `git log --no-merges --format=%H --grep='^Clarity edits only\.$' <commit range>` in the tree to ground against, and hand each printed commit. The fixed line is `${CLAUDE_PLUGIN_ROOT}/references/commit-messages.md`'s `## A clarity commit`.
+
+- **No printed commit** → hand none. With no staged page either, §5's report says nothing about the missing-fact check.
+
+**An empty file list.** Applies when the file list holds no doc and no staged page, no clarity commit was found, and the writer judged no doc relevant or the pass left only deletions. Make no reader dispatch. §5 relays the writer's reason, or names the deletions where there is none, and says the reader had no in-repo doc to test.
 
 **A `none:` list.** Applies to the fresh path when `docs fresh` printed a `none: <reason>` line after `fresh`. With no staged page, make no reader dispatch, and §5 relays that reason with `Unread: not run — <reason>`. With staged pages, the reader tests the staged pages alone.
 
@@ -121,6 +127,7 @@ The writer commits its doc changes on the current branch, each message per `comm
 
 - **A denied `doc-writer`** → reconcile inline by every rule of `doc-pass.md`, its search, its commits, and its report lists included, and name the docs you changed and every doc you judged current, or your reason when you judged no doc relevant, as `${CLAUDE_PLUGIN_ROOT}/references/doc-pass.md`'s `## Pass 1 — in-repo docs` directs. Word what you write as `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s `## The rule` states. On a live run, write the entry with `scope.js degraded add`. Under `--unattended`, block instead; under `--conducted`, make a relayed stop.
 - **A denied `doc-reader`** → the docs went unread by fresh eyes. Off a live run, read the docs yourself and say so in §5's report: no run root exists, no denial is recorded, and no verdict is asked. On a live run, write the entry with `scope.js degraded add-denial -`, the refusal piped through a quoted heredoc. Then ask `scope.js denial doc-reader [--unattended | --conducted] --root <run-root>` for the verdict, per that section's **The verdict**: `inline` → read the docs yourself, a `block …` verdict blocks, and `relay` makes a relayed stop.
+  - **The missing-fact check** → your own read makes the comparison of `${CLAUDE_PLUGIN_ROOT}/agents/doc-reader.md`'s `## Pass 4: missing facts` over the clarity commits and the staged pages, where there are any. A missing fact enters **The fix round** as a `lost:` finding, and §5's report says that the run compared the text itself.
 
 **A pass the writer could not stage.** Applies, after a passed write probe (§1), to a staging path the writer could not write, or an existing page a read could not reconcile against. It is a degraded pass, and the writer's report carries the note. On a live run, write the entry too.
 
@@ -147,6 +154,8 @@ The writer commits its doc changes on the current branch, each message per `comm
 - the `AGENTS.md` files and docs updated, and the stale text removed
 - the corrections the range did not cause, in a list of their own
 - the outcome of each doc note and of each owed reason the dispatch handed
+- each clarity edit with the defect it removed: from the clarity commits' messages, and for a staged page from the writer's report or your own inline reconcile's
+- each clarity edit git refused to commit, as not checked for missing facts
 - each prescriptive text the code contradicts, naming `/superdev:plan`, and each comment that is right where the code is wrong
 - the KB pages written to `docs/kb/` or **staged**, and under which action, or that the KB pass was none or skipped
 - every outline entry the writer added to the KB config, with its reason
@@ -202,7 +211,7 @@ Applies to a live run. Everything above still applies.
 
 An `accepted:` `docs` line stays exactly as it stands.
 
-**The `docs` fix round.** Applies to the lines the settle judged false. Make one writer dispatch with exactly those lines as its targets and the scope checkout as its working directory, or reconcile inline when it is denied (§4's **A denied dispatch**). Judge those lines again, and run the tick re-check over this round's commits too. Dispatch no reader for this round.
+**The `docs` fix round.** Applies to the lines the settle judged false. Make one writer dispatch that says it is the `docs` fix round, with exactly those lines as its targets and the scope checkout as its working directory, or reconcile inline when it is denied (§4's **A denied dispatch**). Judge those lines again, and run the tick re-check over this round's commits too. Dispatch no reader for this round.
 
 - **Now true** → tick it with its evidence.
 - **Still false** → untick it with a `not met:` note naming what the `AGENTS.md` text still lacks. Write one `**Unresolved:**` entry worded `docs criterion unmet after the doc pass: <criterion>`, as **An untick's entry** does, unless `scope.js get unresolved` already prints a bullet naming that criterion.
