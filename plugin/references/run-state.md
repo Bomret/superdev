@@ -179,8 +179,8 @@ run's tier**). `init` writes none, and one over a `planned` ledger drops a stand
   refuses `lite` where one of those lines reads `full`.
 - `revise apply` makes a readable record `unjudged — <reason>` where the revision added, edited, or dropped a slice, and
   says that the tier is judged again at the next implement start. `tier` and `get tier` then print `unknown`, and `tier set`
-  takes either value. Any other revision and an aborted one leave the record as it is. So does every revision a missing or
-  a damaged record.
+  takes either value. Any other revision and an aborted one leave the record as it is. A missing or a damaged record
+  stays as it is through every revision.
 - `tier` prints a `tier:` line (`lite`, `full`, or `unknown`), a `simplicity:` line, and a `reason:` line: the recorded
   reason or, for `unknown`, what is missing or unreadable, in the record or in the slice rows.
 - `get tier` prints `<lite|full> — <reason>`, `absent`, or `unknown — <cause>` for a record that cannot be read.
