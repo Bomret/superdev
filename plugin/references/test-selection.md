@@ -25,7 +25,7 @@ the question. Rerun a failing run only after a change meant to fix it.
 **The full command.** Applies to `docs/agents/verification.md` in a repository with a suite. Its first fenced block
 outside the `## Prepare command`, `## CI`, and `## Complete selector` sections is the **full
 command**, run verbatim, and the only fence that runs as a test command. It runs whatever the repository calls its full
-suite, an affected form included. A repository with no suite carries no such file.
+suite, an affected form included. A repository with no suite has no full command: its `docs/agents/verification.md`, where it has one, holds no such block.
 
 - **An excluded test framework.** An unfenced line beside the first fence, `Excludes: <framework> — <why>`, names a
   test framework the repository holds that the full command leaves out by the operator's choice, one line per

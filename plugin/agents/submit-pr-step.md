@@ -123,7 +123,7 @@ Applies to every dispatch past §1. Find the scope checkout.
 
 ## 4. Where the full suite runs
 
-**No test run.** Applies to every run past §3. Run no test command and no `scope.js suite reusable` call: `/superdev:ship` takes the scope's full-suite evidence on the head it merges.
+**No test run.** Applies to every run past §3. Run no test command and no `scope.js suite reusable` call: `/superdev:ship` takes the scope's full-suite evidence on the head it merges, except where **No test command** holds.
 
 **The named checks.** Applies to every run past §3. Read the `## CI` section of `docs/agents/verification.md` from the scope branch's tip commit (`git -C <run-root>/scopetree show <branch>:docs/agents/verification.md`), never the working tree. Its backtick spans outside a fenced block, other than `none`, are the named checks, and a bare `none` line counts as `none`.
 
@@ -131,7 +131,7 @@ Applies to every dispatch past §1. Find the scope checkout.
 - **None** (no document, no section, or a section reading `none`) → take **No test command** first. Where it does not hold, the full suite runs locally at ship: the full command. A scope that changed only Markdown needs none, unless a failed result stands against it.
 - **Both `none` and a name** → a configuration error that `scope.js ci` cannot judge and ship refuses. Report it in the body's `## Full suite` section and the report, point at `/superdev:setup` in the report alone, and ask no ship question.
 
-**No test command.** Applies where **The named checks** found none. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config commands --at <branch>` in the scope checkout. It holds when the call prints `absent` or `none`, and then no suite runs before the merge.
+**No test command.** Applies where **The named checks** found none. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config commands --at <branch>` in the scope checkout. It holds when the call prints `absent` or `none`, and then no suite runs before the merge. Say in the body's `## Full suite` section that no test command is configured and that no suite runs before the merge.
 
 - **The changed test files** → list them in the scope checkout with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test files --since <range-base>`, `<range-base>` per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The scope's range base`. The call runs no test.
 - **At least one** → name each in the body's `## Full suite` section and in the report, with the fact that no suite runs them before the merge. Point at `/superdev:setup` in the report alone, which records the test command. Open the pull request all the same.
@@ -180,7 +180,7 @@ Applies to every dispatch past §1. Find the scope checkout.
 | `## Summary` | what the feature is, in one or two sentences |
 | `## Definition of Done` | every `dod.md` line, as recorded |
 | `## Slices` | every slice of the ledger's table, by title and store reference |
-| `## Full suite` | where the full suite runs, per §4: the named checks, listed, a local run before the merge with the exception for a scope that changed only Markdown, the fact that no test command is configured and no suite runs before the merge, with each changed test file, or the error in the `## CI` section of `docs/agents/verification.md` and that a person corrects it before the merge |
+| `## Full suite` | where the full suite runs, per §4: the named checks, listed, a local run before the merge with the exception for a scope that changed only Markdown, what **No test command** puts there, or the error in the `## CI` section of `docs/agents/verification.md` and that a person corrects it before the merge |
 | `## Degraded passes` | every bullet of the `degraded` field, one per line (`${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Degraded passes`) |
 | `## Unresolved defects` | every bullet of the `unresolved` field, one per line (`scope-findings.md`'s `## Unresolved defects`) |
 | `## Deferred to a plan` | every bullet of the `deferred` field, one per line (`scope-findings.md`'s `## Deferred findings`) |

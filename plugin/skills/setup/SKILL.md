@@ -561,7 +561,7 @@ Name each framework by its runner (`bats`, `vitest`, `pytest`, `go test`), the n
 - `documentation.md`: from `references/documentation.md`, or the user's convention as prose. It always carries `## Writing standard` with decision C's answer, `none` included. It carries `## Audit set` only when decision C named documentation outside the default set.
 - `knowledge-base.md`: the chosen KB seed filled in, or the Other prose. **None** writes a one-line file stating there is no separate KB, or skips the file. A remote backend carries decision D's `## Commands`, written only once the probes passed, with a re-run's verbs per **A re-run's templates**.
 - `toolchain.md`: decision F's profile, by **The toolchain document**.
-- `verification.md`: by **The verification document**. Skip the file when there is no suite.
+- `verification.md`: by **The verification document**. With no suite, the file holds no full command. With no suite and no section decision E settled, skip the file.
 - `deployment.md`: from `references/deployment.md`, decision G's posture as a `` `Posture:` `` line under `## Posture` and the confirmed targets table, empty under `none` or with none confirmed. A re-run shows the delta against the existing targets and writes only what the operator changed.
 - The `## Agent skills` block, by **The Agent skills block**.
 
@@ -584,7 +584,7 @@ Name each framework by its runner (`bats`, `vitest`, `pytest`, `go test`), the n
 - Style prose: `CONTRIBUTING.md §Style`
 ````
 
-**The verification document.** Applies to `verification.md`. The first fenced block is the full command and the only fence outside the sections below that holds a command. Write each exclusion decision E's **The framework reach** settled as an `Excludes:` line beside the first fence (`references/test-selection.md`'s `## The two commands`).
+**The verification document.** Applies to `verification.md`. In a repository with a suite, the first fenced block is the full command and the only fence outside the sections below that holds a command. Write each exclusion decision E's **The framework reach** settled as an `Excludes:` line beside the first fence (`references/test-selection.md`'s `## The two commands`).
 
 ````markdown
 # Verification
@@ -746,10 +746,10 @@ npx vitest related --passWithNoTests {paths}
 
 **The first choice.** Applies to **The push offer**. List one push choice first and mark it `(Recommended)`.
 
-- **`HEAD` is `<base>`** → **Push to the current branch**. Name in the offer each commit of that branch `<remote>` lacks, because the push carries it too.
+- **`HEAD` is `<base>`** → **Push to the current branch**. Before the offer, run `GIT_TERMINAL_PROMPT=0 git fetch <remote> refs/heads/<base>`. Name in the offer each commit `git log --oneline refs/remotes/<remote>/<base>..HEAD` lists, because the push carries it too. Where the fetch or the log fails, say that the list could not be checked against `<remote>`.
 - **Any other `HEAD`** → **Push to a new branch**.
 
-**The copies in the working tree.** Applies after a successful push to a new branch. Say that the committed files stay in the invoking checkout, because the other commands read them there until the branch is merged. Say that a `git pull` refuses to overwrite them after the merge. Print `git stash push --include-untracked -m 'superdev-setup copies' -- <paths>` for the operator to run from the repository root right before that pull, with each committed path filled in and single-quoted.
+**The copies in the working tree.** Applies after a successful push to a new branch. Say that the committed files stay in the invoking checkout, because the other commands read them there until the branch is merged. Say that, after the merge, a `git pull` of `<base>` refuses to overwrite them. Print `git stash push --include-untracked -m 'superdev-setup copies' -- <paths>` for the operator to run from the repository root right before that pull, with each committed path filled in and single-quoted.
 
 - After the pull, `git stash drop 'stash@{<n>}'` removes the copies, with `<n>` read from the newest `superdev-setup copies` entry of `git stash list`. Say that this entry also holds every edit made to those files since the push, and to drop nothing when the stash command printed `No local changes to save`.
 
