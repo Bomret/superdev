@@ -407,6 +407,51 @@ for (const [what, main, drafts, designs] of [
     expect(sorted(await cards($))).toEqual({ drafts: [...drafts], designs: [...designs] })
   })
 
+// A press on the sketch `name`'s row in a linked worktree's session, with both trees holding `ms`. `exitCode` is the open
+// command's. Answers the commands that ran beside git's and the toasts.
+const pressSketch = async ($: Parameters<Parameters<typeof test>[1]>[0], on: Parameters<Parameters<typeof test>[1]>[1], name: string, info: object, { surface = 'desktop', exitCode = 0 }: { surface?: 'desktop' | 'mobile'; exitCode?: number } = {}) => {
+  const { files, lists } = twoTrees()
+  lists[`${W}/design`]!.push({ ...d('ms.html'), kind: 'file' as never })
+  const other = { exitCode, calls: [] as { argv: readonly string[]; env: unknown }[] }
+  const toasts: (string | undefined)[] = []
+  on('session.info', async () => ({ value: info as never }))
+  on('ui.toast', async (_$, e) => { toasts.push(e.text); return { value: undefined } })
+  const clock = fakeRepo(on, files, lists, '/w', undefined, {}, true, new Set(), { toplevel: '/w' }, other)
+  await $.command.run(runCommand)
+  const ui = await $.ui.mount({ plugin: 'superdev-view', surface, ...P })
+  await ui.press({ key: 'section-design' })
+  expect(other.calls).toEqual([])
+  await ui.press({ key: `design-${name}`, link: { href: `https://superdev.invalid/design/${name}` } })
+  await clock.settle()
+  await ui.unmount()
+  return { runs: other.calls, toasts }
+}
+
+for (const [platform, command] of [['macos', 'open'], ['linux', 'sh'], ['windows', 'powershell.exe']] as const)
+  test(`a press on a sketch row opens the session checkout's copy on ${platform}`, async ($, on) => {
+    const { runs, toasts } = await pressSketch($, on, 'ms', { platform })
+    expect(runs.map(r => r.argv[0])).toEqual([command])
+    const page = `${W}/design/ms.html`
+    if (platform === 'windows') expect(runs[0]!.env).toEqual({ SKETCH_PAGE: page.replaceAll('/', '\\') })
+    else expect(runs[0]!.argv.at(-1)).toBe(page)
+    expect(toasts).toEqual([])
+  })
+
+for (const [what, info, options, ran] of [
+  ['on WSL', { platform: 'wsl' }, {}, 0],
+  ['on an unknown system', { platform: 'unknown' }, {}, 0],
+  ['in a hosted session', { platform: 'linux', isHosted: true }, {}, 0],
+  ['in a session on another machine', { platform: 'macos', isWorkspaceRemote: true }, {}, 0],
+  ['from a mobile surface', { platform: 'macos' }, { surface: 'mobile' }, 0],
+  ['when the open command fails', { platform: 'macos' }, { exitCode: 1 }, 1],
+] as const)
+  test(`a press on a sketch row ${what} shows the page's path in a toast`, async ($, on) => {
+    const { runs, toasts } = await pressSketch($, on, 'y', info, options)
+    expect(runs.length).toBe(ran)
+    expect(toasts.length).toBe(1)
+    expect(toasts[0]).toContain(`${W}/design/y.html`)
+  })
+
 for (const [what, mtimes] of [['a stale', () => ({ [`${A}/run.lock`]: Date.now() - 2 * 3600e3 })], ['a held', () => ({ [`${A}/run.lock`]: Date.now() })]] as const)
   test(`the overview's running count reads the ledger's in-progress and in-review slices under ${what} run lock`, async ($, on) => {
     const { files, lists } = repo()
