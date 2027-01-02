@@ -14,8 +14,9 @@ next command, which starts a second session on work that is already running (#12
 ## Decision
 
 1. `step clear`, and a stage write that changes the stage, leave the line `last=<session id>` after the lock's first line. The id is the calling
-   process's `CLAUDE_CODE_SESSION_ID`, because implement's own lock write removes the holder lines. A step agent's Bash
-   call carries the main session's id. `step block` leaves no such line, because a block records a stop.
+   process's `CLAUDE_CODE_SESSION_ID`, because a lock can name no holder, as when the session list could not be read at
+   the step's start. A step agent's Bash call carries the main session's id. `step block` leaves no such line, because a
+   block records a stop.
 2. Every `step set` removes the line.
 3. The line is no holder line. The mtime still decides every liveness verdict on a lock without a holder, and writing or
    removing the line keeps that mtime. A conducted session that resumes compares the lock's first line alone.
@@ -28,6 +29,7 @@ next command, which starts a second session on work that is already running (#12
 
 - A session busy with other work that holds no lock still makes its earlier run read as `running`.
 - A session that runs an older plugin version writes no line, so its runs keep the gap.
-- Implement's own lock write names no session, so a session that implements another run does not free its earlier run.
+- A session that runs a step of another run, implement included, holds that run's lock, so its earlier run does not read
+  as `running`.
 - Applying a plan revision deletes the lock, so a step it ends leaves no line.
 - No chain command reads the line.
