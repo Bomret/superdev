@@ -144,8 +144,7 @@ the ledger and the trace unchanged.
   the run lock carries `command=<step>`, `step=<step>`, and `session=<id>` after its first line, so the run reads live
   while the session runs, however old the lock's mtime. Any other `step set`, a listing that cannot be read,
   and the step's closer leave the lock without a holder, read by its mtime. A run root with no `run.lock` gets none.
-- `step clear`, and a `stage set` that writes a new stage, leave the line `last=<session id>` in the lock, as
-  `scope-mode.md`'s **The last session** states. `step block` and every successful `step set` remove it.
+- The lock's `last=<session id>` line is `scope-mode.md`'s **The last session**.
 - An `init` with entry stage `planned` that overwrites a `planned` ledger keeps the line. An `init` with entry stage
   `implementing` writes none.
 - A `stage set` that writes a new stage clears the line in the same write and appends a `step` record with `op`
