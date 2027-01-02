@@ -41,15 +41,16 @@ deploy it needs. The scope review notes it `ceiling:`, and `/superdev:verify-shi
 
 **A match with a reference artifact.** Applies to each design, mockup, or specification the operator says the result
 must match. Write one criterion that the result matches everything the artifact shows. Name in that criterion the
-artifact's path or URL, because the scope review reads no slice `spec`, and each agreed difference as an exception.
+artifact's path or URL, and each agreed difference as an exception. The scope review is handed the criteria and no slice
+`spec`, so it finds the artifact through the criterion alone.
 
 ```
 - [ ] Every relaunched page matches the relaunch mockup (`design/relaunch.html`), except the footer, which keeps its current links — 02, 03
 ```
 
 - **Each slice that builds a part of the artifact** → its `spec` names the path or URL too.
-- **An artifact you cannot open** → ask the operator for a copy that the build and the review can open, and name that
-  copy.
+- **An artifact the build or the review cannot open**, such as an untracked file → ask the operator for a copy that both
+  can open, and name that copy.
 
 **A criterion destructive to observe.** Applies to a criterion whose observation would undo a release, lose data, or
 interrupt a running system, such as "a failover works". Word it as what a dry run or a test on the branch shows, and
