@@ -152,8 +152,9 @@ end of this document names the files that own each subtree's contracts.
   `--selftest`, `drift-check` itself, and `claude plugin validate ./plugin` as a manifest-validation
   gate. A suite that commits in a fixture repository sets `commit.gpgsign=false`, `maintenance.auto=false`, and
   `gc.auto=0` for every git child by requiring `tests/fixture-git.js` at its top (it appends to `GIT_CONFIG_COUNT`). A
-  maintainer's global signing setup then never fails a fixture commit. No commit starts a detached auto maintenance run
-  that repacks a template's objects while `copyFixture` copies it.
+  maintainer's global signing setup then never fails a fixture commit. The helper also points `GIT_CONFIG_SYSTEM` at
+  `tests/fixture.gitconfig`, because the receiving side of a push reads no `GIT_CONFIG_COUNT` entry. Neither a commit nor a
+  push then starts a detached auto maintenance run that repacks a template's objects while `copyFixture` copies it.
 - **A duration assertion is legitimate only against a same-run baseline, or a qualitative ceiling.**
   A process that did not finish carries no verdict (INV-0009): never bracket a bounded `spawnSync`
   with `Date.now()` and assert an absolute elapsed ceiling, because wall clock includes every
