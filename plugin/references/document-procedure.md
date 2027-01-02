@@ -215,7 +215,7 @@ Applies to a live run. Everything above still applies.
 
 **The anchor checklist.** Applies to every tick and untick this section writes. Write it to `<run-root>/dod.md` through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-line --root <run-root>`, and apply the same verdict, with the same note text, to the anchor's Definition of Done checklist through the active store's `## Definition of Done ticks` section (`docs/agents/issue-tracker.md`). The anchor write is best-effort: report a failed write once and continue.
 
-**An untick's entry.** Applies to every untick of the tick re-check. Write a `**Unresolved:**` entry naming the criterion it broke: a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`) piped to `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" unresolved add - --root <run-root>`.
+**An untick's entry.** Applies to every untick of the tick re-check. Write a `**Unresolved:**` entry naming the criterion it broke, worded as `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s `## The rule` states: a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`) piped to `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" unresolved add - --root <run-root>`.
 
 **The `docs` settle.** Applies to every live run, on every path the pass took. Follow `dod-ticks.md`'s Document's case. Read the stage first, as the `stage` field of `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" state --root <run-root>`.
 

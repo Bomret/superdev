@@ -440,7 +440,7 @@ A triage record already written is amended instead, through the store's own `## 
 
 **Epic visuals.** Applies to an epic. Apply plan-authoring.md's *Epic visuals* → *When to write them* and write `## Slice graph` and/or `## Touch map` into the epic body, the touch map from §4's file list. Say which you wrote and why, in one line, in the verdict format that section shows. Fix a genuine dependency error the drawing exposes, and re-cut nothing for looks.
 
-**The wording.** Applies to every title and body this section writes to the store, the anchor's Definition of Done and each slice's `spec` and `acceptance` included. Word it as `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s `## The rule` states.
+**The wording.** Applies to every title, body, and comment this section writes to the store, the anchor's Definition of Done and each slice's `spec` and `acceptance` included. Word it as `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s `## The rule` states.
 
 **Write order.** Applies to every store write. Order is strict only where one record references another.
 

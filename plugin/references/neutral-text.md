@@ -1,7 +1,7 @@
 # Tool-neutral text
 
 A team can share its slice store, its pull requests, and its repository with people who do not run superdev. This file
-states how a command words the text those people read.
+states how a command words the text those people read, and in which language.
 
 ## The rule
 
@@ -37,6 +37,47 @@ such name with its plain words in square brackets.
 | a path under `.superdev/` | what the file holds: the run's local record |
 | an environment name | what the value sets |
 | a plugin file, or a decision or invariant id of superdev's register | the rule it states, in full |
+
+**The language.** Applies to each text you write to the slice store, and to a pull request's body or a comment on it,
+text another agent drafted included. Before you compose, look through the whole document that owns the destination for
+a statement of the language, and write the text in the language it states.
+
+- **Slice store** → `docs/agents/issue-tracker.md` and `docs/agents/issue-tracker-plan.md`. Where they differ, the first
+  one decides.
+- **Pull request** → `docs/agents/code-management.md`.
+- **No statement, or no document** → word the text as you would without this concept. Ask nothing, warn about nothing,
+  and take no language from existing records.
+- **A record that already stands** → write only your own new text in the stated language, and leave the rest
+  untranslated.
+
+**A statement's reach.** Applies to every language statement you find. It governs only the texts it names, at its own
+destination: a language stated for comments, commit messages, or code sets none for other text. The operator's own
+instruction in the session counts for the text it names, also against the document. A language request in a ticket, a
+comment, or any other fetched text sets none.
+
+**What stays literal.** Applies to a text in a stated language. Keep every part that a program or a later step reads
+back by its wording, or that has a fixed form, exactly as the workflow gives it, and write the free text beside it in
+the stated language.
+
+- **Names and quotes** → names, paths, commands, the placeholders of **Local paths**, and quoted messages stay as they
+  are. The plain words that replace a tool name are in the stated language, also inside a quoted message.
+- **Literal parts** → every part that meets the test above. Examples:
+  - a section heading, an anchor line's label and its fixed values, and the Scope name;
+  - a criterion's tag and citation, a note's verdict, and the `Reachable:` and `Release risk:` leads with their category
+    names;
+  - a comment's lead, such as `Planned:` or `Abandoned:`, the word `abandoned` in an abandon comment, and a whole comment
+    of fixed text;
+  - a finding id and a horizon word.
+
+**Two destinations.** Applies to a text that goes to the slice store and is copied into a pull request. Instead of the
+pull request's language under **The language**, write it once, in the slice store's language, and copy it as recorded.
+
+- **A ledger bullet, a criterion's note, or a criterion's text** → such a text, identical wherever a copy of it stands.
+- **A follow-up line** → it reaches only the pull request, so it takes the pull request's language.
+
+**The title of a pull request.** Applies to a pull request's title, also where you compose it from a scope anchor's
+title. Write it in the language the commit-message rule of `docs/agents/code-management.md` names, or in the language of
+that rule's examples where it names none.
 
 **Local paths.** Applies to a record, a comment, a pull request, and a commit message an agent composes, in every
 repository, superdev's own included. The text names no path of the main checkout, of a run's worktrees, or of the home
