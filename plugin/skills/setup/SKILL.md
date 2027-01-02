@@ -561,7 +561,7 @@ Name each framework by its runner (`bats`, `vitest`, `pytest`, `go test`), the n
 - `documentation.md`: from `references/documentation.md`, or the user's convention as prose. It always carries `## Writing standard` with decision C's answer, `none` included. It carries `## Audit set` only when decision C named documentation outside the default set.
 - `knowledge-base.md`: the chosen KB seed filled in, or the Other prose. **None** writes a one-line file stating there is no separate KB, or skips the file. A remote backend carries decision D's `## Commands`, written only once the probes passed, with a re-run's verbs per **A re-run's templates**.
 - `toolchain.md`: decision F's profile, by **The toolchain document**.
-- `verification.md`: by **The verification document**. Skip the file when there is no suite.
+- `verification.md`: by **The verification document**. With no suite, the file holds no full command. With no suite and no section decision E settled, skip the file.
 - `deployment.md`: from `references/deployment.md`, decision G's posture as a `` `Posture:` `` line under `## Posture` and the confirmed targets table, empty under `none` or with none confirmed. A re-run shows the delta against the existing targets and writes only what the operator changed.
 - The `## Agent skills` block, by **The Agent skills block**.
 
@@ -584,7 +584,7 @@ Name each framework by its runner (`bats`, `vitest`, `pytest`, `go test`), the n
 - Style prose: `CONTRIBUTING.md §Style`
 ````
 
-**The verification document.** Applies to `verification.md`. The first fenced block is the full command and the only fence outside the sections below that holds a command. Write each exclusion decision E's **The framework reach** settled as an `Excludes:` line beside the first fence (`references/test-selection.md`'s `## The two commands`).
+**The verification document.** Applies to `verification.md`. In a repository with a suite, the first fenced block is the full command and the only fence outside the sections below that holds a command. Write each exclusion decision E's **The framework reach** settled as an `Excludes:` line beside the first fence (`references/test-selection.md`'s `## The two commands`).
 
 ````markdown
 # Verification
