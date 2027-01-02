@@ -611,3 +611,58 @@ test('a file name that stands in for a missing title is escaped like a title, an
   await press('a', name)
   expect(runs.map(r => r.argv.at(-1))).toEqual([`${K}/a/${name}`])
 })
+
+for (const [what, info, options, ran] of [
+  ['on WSL', { platform: 'wsl' }, {}, 0],
+  ['on an unknown system', { platform: 'unknown' }, {}, 0],
+  ['in a hosted session', { platform: 'linux', isHosted: true }, {}, 0],
+  ['in a session on another machine', { platform: 'macos', isWorkspaceRemote: true }, {}, 0],
+  ['from a mobile surface', { platform: 'macos' }, { surface: 'mobile' }, 0],
+  ['when the open command fails', { platform: 'macos' }, { exitCode: 1 }, 1],
+] as const)
+  test(`a press on a staged page's title ${what} shows the page's path in a toast, and the pane stays usable`, async ($, on) => {
+    const { ui, press, runs, toasts } = await stagedPane($, on, [['a', 'p.md', 'Page']], { info, ...options })
+    await press('a', 'p.md')
+    expect(runs.length).toBe(ran)
+    expect(toasts).toEqual([`Staged page: ${K}/a/p.md`])
+    await ui.press({ key: 'section-kb' })
+    expect(await ui.find({ key: 'kb-a/p.md' })).toBeUndefined()
+  })
+
+test('no open command runs on a scan, and no press in the Pending KB pages card writes a file', async ($, on) => {
+  let writes = 0
+  on('fs.write', async () => {
+    writes++
+    return { deny: 'no writes' }
+  })
+  const { ui, press, runs } = await stagedPane($, on, [['a', 'p.md', 'Page']])
+  await $.command.run(runCommand)
+  expect(runs).toEqual([])
+  await press('a', 'p.md')
+  await ui.press({ key: 'section-kb' })
+  expect([writes, runs.map(r => r.argv[0])]).toEqual([0, ['open']])
+})
+
+test('in a narrow pane a staged page\'s title gives up width and its action stays whole', async ($, on) => {
+  const K_A = `${K}/a`
+  fakeRepo(on, { [`${K_A}/p.md`]: '---\ntitle: Page\naction: patch\n---\nbody' }, { [R]: [dir('kb-pending')], [K]: [dir('a')], [K_A]: [file('p.md')] })
+  await $.command.run(runCommand)
+  const ui = await $.ui.mount({ plugin: 'superdev-view', surface: 'desktop', ...PANE, props: { ...PANE.props, bodyColumns: 20 } })
+  await ui.press({ key: 'section-kb' })
+  const name = await ui.find({ key: 'kb-a/p.md-name' })
+  expect([name?.props.flexShrink, name?.props.minWidth]).toEqual([1, 0])
+  expect((await ui.find({ key: 'kb-a/p.md-value' }))?.props.flexShrink).toBe(0)
+})
+
+test('the rows of a snapshot an earlier version stored, with no sketch paths, still draw and open their pages', async ($, on) => {
+  const stored = { root: R, assignees: null, intents: null, scopes: [], kbPending: [{ scope: 'a', file: 'p.md', title: 'Page', action: 'upsert' }], designs: null, drafts: [] }
+  const other = { exitCode: 0, calls: [] as { argv: readonly string[]; env: unknown }[] }
+  on('session.info', async () => ({ value: { platform: 'macos' } as never }))
+  on('state.get', async (_$, e, next) => (e.key === 'snapshot' ? { value: { value: stored, version: 1 } } : next(e)))
+  const clock = fakeRepo(on, {}, {}, '/r', undefined, {}, true, new Set(), {}, other)
+  const ui = await $.ui.mount({ plugin: 'superdev-view', surface: 'desktop', ...PANE })
+  await ui.press({ key: 'section-kb' })
+  await ui.press({ key: 'kb-a/p.md', link: { href: 'https://superdev.invalid/kb/a/p.md' } })
+  await clock.settle()
+  expect(other.calls.map(r => r.argv)).toEqual([['open', `${K}/a/p.md`]])
+})
