@@ -6,8 +6,8 @@
 the tier counts only `behavior` rows and a `full` run with a `docs` or `mechanical` row counts as authored.
 
 **Amended by:** [ADR 0375](0375-the-orchestrator-judges-the-tier-and-the-ledger-records-it.md), under which the
-tier is recorded and a `full` run that holds a slice built at `lite` counts as authored, for a denied slice review too
-while such a slice is not merged.
+tier is recorded. A `full` run that holds a slice built at `lite` counts as authored. This holds for a denied slice
+review only while such a slice is not merged.
 
 ## Context
 

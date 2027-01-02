@@ -22,7 +22,7 @@ the scope review needs the recorded one.
 
 ## Decision
 
-1. The controller judges one tier for the whole run from the size and the risk of all its slices, and asks the operator
+1. The controller judges one tier for the whole run from the size and the risk of all its slices. It asks the operator
    nothing for it. It judges once run init has left a ledger, before it reads a playbook. An epic that carries an
    integration branch is always `full`.
 2. The ledger records the tier and its reason. Every reader takes the recorded tier. A tier that is missing or cannot be
@@ -34,11 +34,11 @@ the scope review needs the recorded one.
    plan revision.
 5. A run goes from `full` to `lite` only after a plan revision that added, edited, or dropped a slice. Such a revision marks
    the record `unjudged`, which reads as `unknown`, and the next implement start judges again.
-6. The ledger names every slice that was built or started at `lite`, and every slice started before any readable record,
-   because nothing tells how it was built. A run that holds one counts as written by the
+6. The ledger names every slice that was built or started at `lite`. It also names every slice started before any
+   readable record, because nothing tells how that slice was built. A run that holds one counts as written by the
    controller for a denied verification dispatch, and its scope review runs the over-engineering pass. Such a slice gets no
    slice review after a move up, because the scope review reads the whole range. While a named slice is not merged, a
-   denied slice review counts as written by the controller too, because its review range can hold the controller's commits.
+   denied slice review counts as written by the controller too. Its review range can hold the controller's commits.
 
 ## Consequences
 

@@ -74,8 +74,8 @@ looks for the line it appended or revised.
   (the plan's structural verdict), revising the line in place on an append, and appending it on an append
   onto an anchor that carries none.
 - **Record the recommended tier:** append `**Recommended tier:** <lite|full> — <reason>` or `**Recommended
-  tier:** none — <reason>`, replacing the line in place on an append and on a plan revision, each of which
-  appends it to an anchor that carries none.
+  tier:** none — <reason>`. An append and a plan revision replace the line in place, and append it to an
+  anchor that carries none.
 
 ## Absorbed records
 

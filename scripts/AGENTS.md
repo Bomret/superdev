@@ -218,7 +218,7 @@ bullet already on the line, its date set aside, once. A `resolve` matches the bu
 included, or the text first added (**Local paths**, below). `slice <id> <status> --range` takes `<base>..<tip>`, two full lowercase hex commit ids of one length, and
 refuses any other value (`ledger-lifecycle.js`'s `checkRange`). `tests/scope-bullets.test.js` holds these cases.
 While the tier record reads `lite`, `slice <id> in-progress`, and a `slice <id> merged` that moves the row there, also name the slice on the
-ledger's `**Built at lite:**` line (ADR 0375, INV-0056; `tier.js`'s `markBuilt`). `tests/scope-tier.test.js` holds those cases.
+ledger's `**Built at lite:**` line (ADR 0375, INV-0056, `tier.js`'s `markBuilt`). `tests/scope-tier.test.js` holds those cases.
 `unresolved add -`, `deferred add -`, `deferred resolve -`, `related add -`, `related resolve -`, `degraded add -`,
 `degraded add-denial -`, and `degraded reset-denials -` — the sole word `-` past the subcommand — read the
 bullet text from stdin, one trailing newline stripped, instead of a shell-interpolated argument
@@ -747,8 +747,9 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
 
   The verb refuses an argument other than `set`.
 - **`tier set <lite|full> --reason <text> --root <run-root>`** is no read-only verb: it records the tier the controller judged on the
-  ledger's `**Tier:**` line. `references/run-state.md`'s **The tier record** and **The slices built at lite** state its refusals, what a
-  plan revision and a switch do with the record, and which slices it names on the `**Built at lite:**` line.
+  ledger's `**Tier:**` line. `references/run-state.md`'s **The tier record** states its refusals, and what a plan
+  revision and a switch do with the record. Its **The slices built at lite** states which slices it names on the
+  `**Built at lite:**` line.
 
   The code of both verbs lives in `plugin/lib/tier.js`, and `tests/scope-tier.test.js` holds the cases.
 - **`dod-open --root <run-root> [--tag docs]`** lists the criteria of `<run-root>/dod.md` by the note rule
@@ -1040,7 +1041,8 @@ test of reopened criteria. A line the test holds for is opened again where its p
 `tests/scope-dod-merge.test.js` holds the cases.
 
 `interfaces --base <range base> --root <run-root>` rewrites `<run-root>/interfaces.md` from the interface block of each commit
-that lands a slice on the ledger's branch, and on a local `integration/<scope>`, and that the base does not hold, in `plugin/lib/interfaces.js` (ADR 0353, ADR 0375). It
+that lands a slice (ADR 0353, ADR 0375). It reads the commits the base does not hold, on the ledger's branch and on a local
+`integration/<scope>`. The code lives in `plugin/lib/interfaces.js`. The verb
 prints `merged <id> <base>..<tip>` for each landed slice (ADR 0354). Two body lines alone show one: the `Merged slice:` line of a slice
 merge, and the `Completed slice:` line on the last commit of a slice built on the scope branch. `references/commit-messages.md` states both
 forms. A block with no `End of interfaces.` line records nothing, and the verb names the slice on stderr. A git read that does not answer, or a ledger with no branch, refuses and leaves the file as it was.
@@ -1221,8 +1223,8 @@ record. Every other machine is refused until it replaces the revision, so it nei
   `tier judged again at the next implement start`.
 - **`revise apply`** writes `dod.md`, then the progress log of each edited slice that had started, and last the ledger, whose
   write ends the revision. A cut call leaves the revision standing, and the next one ends in the same state. Where a slice
-  changed, the ledger write marks a readable tier record `unjudged`, takes each dropped slice off the `**Built at lite:**`
-  line, and adds the word `slices` to the history entry (ADR 0375; `tier.js`'s `unjudge`).
+  changed, the ledger write marks a readable tier record `unjudged` and takes each dropped slice off the `**Built at lite:**`
+  line. It also adds the word `slices` to the history entry (ADR 0375, `tier.js`'s `unjudge`).
 - **The backward stage move** is `revise apply`'s alone. A run at `implementing` or later reads `implementing` afterwards, and
   a `planned` run stays `planned`. The same write ends the records that judged the old plan
   (`references/scope-mode.md`'s **The backward move**).
