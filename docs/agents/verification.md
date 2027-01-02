@@ -7,6 +7,11 @@ The repo's full command, the first fence. It runs every suite under `tests/`, th
 node scripts/run-tests.js
 ```
 
+**Tests run on CI.** The full-suite workflow runs the full command on every pull request to `main` (`## CI`), and that
+result is the evidence for a change. Run no test locally, one case included, unless a maintainer asks for that run. Before you hand a
+change over, run `node scripts/run-tests.js --related` with no path. It runs the tail alone, the repository's checks
+without a suite, in a few seconds.
+
 **The selector runs the tail and only the suites the change set reaches** (`## Complete selector`). The tail is the invariant
 register check, the drift selftest, drift-check, and plugin validation, and it always runs. A suite runs when its
 own text names a changed file, or when relative `require` edges, walked transitively through modules (`plugin/lib/`
@@ -44,7 +49,7 @@ dependencies serve the release toolchain only (`docs/agents/toolchain.md`).
 
 ## One-suite run
 
-While working, run the one case you need from the repo root, with a pattern that matches its name: `node
+For a local run a maintainer asks for, run the one case you need from the repo root, with a pattern that matches its name: `node
 --test-name-pattern="<pattern>" tests/<suite>.test.js`. Run the whole suite only where a change can affect all of it:
 `node tests/<suite>.test.js`, for example `node tests/steer.test.js`. Either form runs that suite and no tail, prints
 one line per case and a summary, and its exit code is the verdict. The pattern is a regular expression, so escape a character such as `(`, `.`, or `?` that the
