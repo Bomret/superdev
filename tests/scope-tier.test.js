@@ -1,8 +1,8 @@
 'use strict';
 
 // Suite for plugin/scripts/scope.js's `tier` and `tier set` verbs (INV-0055, INV-0056): the recorded tier with its reason, what makes
-// it `unknown`, and the simplicity skip, read from the ledger's tier record and its slice rows. Every case writes its own ledger in one
-// temporary directory.
+// it `unknown`, the simplicity skip, read from the ledger's tier record and its slice rows, and the slices built at lite, which `slice` and
+// `tier set` name. Every case writes its own ledger in one temporary directory, the one over `init` in the shared one.
 
 const { test, after } = require('node:test');
 require('./fixture-git');
@@ -10,7 +10,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { call } = require('./scope-setup');
+const { call, RANGE, scopeRoot, writeDod } = require('./scope-setup');
 
 const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'scope-tier-')));
 after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -146,6 +146,49 @@ test('Under a readable record, no rows, a malformed row, and a type outside the 
     assert.deepStrictEqual(out.slice(0, 2), ['tier: unknown', 'simplicity: dispatch']);
     assert.match(out[2], cause);
   }
+});
+
+const built = (root) => ok(root, 'get', 'built-at-lite');
+
+test('On a lite run a slice moved to in-progress, or straight to merged, is named once in the list, also after repeated writes.', () => {
+  const root = rootWith([LITE], [B, B, B, B]);
+  assert.strictEqual(built(root), 'absent');
+  ok(root, 'slice', '02', 'blocked');
+  assert.strictEqual(built(root), 'absent');
+  for (const status of ['in-progress', 'in-progress', 'merged', 'merged']) {
+    ok(root, 'slice', '03', status);
+    assert.strictEqual(built(root), '03', status);
+  }
+  ok(root, 'slice', '01', 'merged', '--range', RANGE);
+  assert.strictEqual(built(root), '03, 01');
+  assert.deepStrictEqual(ledger(root).split('\n').filter((l) => l.startsWith('**Built at lite:**')), ['**Built at lite:** 03, 01']);
+});
+
+test('On a full run a slice write adds nothing, and a slice started at lite stays named once it merges.', () => {
+  const root = rootWith([LITE], [B, B, B]);
+  ok(root, 'slice', '01', 'in-progress');
+  ok(root, 'tier', 'set', 'full', '--reason', 'the next slice is risky');
+  for (const id of ['01', '02']) for (const status of ['in-progress', 'in-review', 'merged']) ok(root, 'slice', id, status);
+  ok(root, 'slice', '03', 'merged');
+  assert.strictEqual(built(root), '01');
+});
+
+test('A slice started at full and merged while the record reads lite is named.', () => {
+  const root = rootWith([FULL], [B, B]);
+  ok(root, 'slice', '01', 'in-progress');
+  assert.strictEqual(built(root), 'absent');
+  fs.writeFileSync(path.join(root, 'ledger.md'), ledger(root).replace(FULL, LITE));
+  ok(root, 'slice', '01', 'merged');
+  assert.strictEqual(built(root), '01');
+});
+
+test('A slice the store reported as merged at run init is not named, by a tier record or by a range it is given later.', () => {
+  const root = writeDod(scopeRoot('store-merged'));
+  const slices = [['01', 'merged'], ['02', 'todo']].map(([id, status]) => ({ id, issue: `#${id}`, title: 't', type: 'behavior', status }));
+  assert.ok(call(['init', 'feat/store-merged', 'implementing'], JSON.stringify({ anchor: '#1 — a', slices })).ok);
+  ok(root, 'tier', 'set', 'lite', '--reason', 'small slices');
+  ok(root, 'slice', '01', 'merged', '--range', RANGE);
+  assert.strictEqual(built(root), 'absent');
 });
 
 test('Refusals: no --root, a missing ledger, a stray argument.', () => {

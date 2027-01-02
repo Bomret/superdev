@@ -23,6 +23,7 @@ const { prototypeBlock } = require('./prototype-branch.js');
 const { PUSH_RECORD, carryOver } = require('./push-record.js');
 const { FETCH_PENDING } = require('./fetch-pending.js');
 const { clearSkip } = require('./handover-skip.js');
+const { markBuilt } = require('./tier.js');
 
 // Appended, never read-concat-written: two `init` calls racing each other on the same fresh
 // repository at worst leave a duplicate line, where a rewrite could truncate the file.
@@ -394,10 +395,11 @@ function verbSlice(root, id, status, range) {
       if (cells.length !== 7) fail(`slice row "${id}" does not carry the 7 ledger columns`);
       // Rebuild the row preserving every other cell verbatim — splitRow unescaped them, so
       // re-sanitizing on the way back out keeps the round-trip lossless.
+      const before = cells[5];
       cells[5] = status;
       if (range !== undefined) cells[6] = range;
       lines[i] = '| ' + cells.map(sanitizeCell).join(' | ') + ' |';
-      writeLines(root, status === 'merged' ? withoutRevised(lines, id) : lines);
+      writeLines(root, markBuilt(status === 'merged' ? withoutRevised(lines, id) : lines, id, before, status));
       return;
     }
   }

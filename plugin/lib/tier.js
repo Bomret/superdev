@@ -1,17 +1,18 @@
 'use strict';
 
-// tier.js: the run's recorded execution tier, which `tier set` writes to the ledger's `**Tier:**` line and every reader takes from there, and the simplicity skip (INV-0055, INV-0056).
+// tier.js: the run's recorded execution tier, which `tier set` writes to the ledger's `**Tier:**` line and every reader takes from there, the slices built at lite on its `**Built at lite:**` line, and the simplicity skip (INV-0055, INV-0056).
 
 const { fail } = require('./refusal.js');
 const { printable, visible } = require('./printable.js');
 const { takeOption } = require('./options.js');
 const { underRunLock } = require('./run-digest.js');
 const { localPathScrubber } = require('./local-paths.js');
-const { readLines, writeLines, insertHeader, tableRowIndexes, splitRow } = require('./ledger.js');
+const { readLines, writeLines, getHeader, setHeader, insertHeader, tableRowIndexes, splitRow } = require('./ledger.js');
 
 const TIERS = ['lite', 'full'];
 const TYPES = ['behavior', 'mechanical', 'docs'];
 const LABEL = '**Tier:**';
+const BUILT = 'Built at lite';
 const RECORD_RE = /^(lite|full) — (\S.*)$/;
 
 // A record whose value opens with the word `full`, however damaged the rest is.
@@ -87,10 +88,26 @@ function verbTierSet(root, args) {
   writeLines(root, lines.filter((_, i) => !standing.slice(1).includes(i)));
 }
 
+// The ids on the `**Built at lite:**` line, the slices that were started or built while the record read `lite`.
+const builtAtLite = (lines) => (getHeader(lines, BUILT) || '').split(', ').filter(Boolean);
+
+// `lines` with `ids` on that line, each named once. No writer takes an id off.
+function withBuiltAtLite(lines, ids) {
+  const named = builtAtLite(lines);
+  const value = [...new Set([...named, ...ids])].join(', ');
+  if (!ids.some((id) => !named.includes(id))) return lines;
+  return named.length ? setHeader(lines, BUILT, value) : insertHeader(lines, BUILT, value);
+}
+
+// `lines` with the slice `id` named where the record reads `lite` and a write of `status` over `before` starts or merges it. A repeated
+// `in-progress` counts, because work at lite follows it. A repeated `merged` does not: it can give a range to a slice the store reported as merged.
+const markBuilt = (lines, id, before, status) =>
+  tierRecord(lines).tier === 'lite' && (status === 'in-progress' || (status === 'merged' && before !== 'merged')) ? withBuiltAtLite(lines, [id]) : lines;
+
 // The value `get tier` prints: the record, `absent`, or `unknown` with the fault.
 function tierField(lines) {
   const r = tierRecord(lines);
   return r.absent ? 'absent' : r.fault ? `unknown — ${r.fault}` : `${r.tier} — ${printable(r.reason)}`;
 }
 
-module.exports = { verbTier, verbTierSet: underRunLock(verbTierSet), tierOf, tierRecord, tierField };
+module.exports = { verbTier, verbTierSet: underRunLock(verbTierSet), tierOf, tierRecord, tierField, markBuilt };

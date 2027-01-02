@@ -17,7 +17,7 @@ after(() => {
   for (const d of made) fs.rmSync(d, { recursive: true, force: true });
 });
 
-const FIELDS = ['stage', 'step', 'branch', 'anchor', 'tier', 'docs', 'pr', 'reviewed', 'covered', 'slices', 'unresolved', 'degraded', 'deferred', 'related', 'minors', 'denials', 'suite', 'failed', 'waived', 'revision', 'revisions', 'revised'];
+const FIELDS = ['stage', 'step', 'branch', 'anchor', 'tier', 'built-at-lite', 'docs', 'pr', 'reviewed', 'covered', 'slices', 'unresolved', 'degraded', 'deferred', 'related', 'minors', 'denials', 'suite', 'failed', 'waived', 'revision', 'revisions', 'revised'];
 const RECORDS = '**Suite:** green @ abc123 whole\n**Failed:** a.test.js b.test.js @ abc123\n**Waived:** ship abc123\n**Revision:** 2026-08-06T10:00:00.000Z\n**Revisions:** begun 0a1b2c3d\n**Revised:** 01\n';
 const LISTS =['slices', 'unresolved', 'degraded', 'deferred', 'related', 'minors', 'failed'];
 
@@ -38,6 +38,7 @@ test('A run fixture carrying every ledger field initialises', () => {
   for (const a of [
     ['step', 'set', 'review'],
     ['tier', 'set', 'lite', '--reason', 'small slices'],
+    ['slice', '01', 'in-progress'],
     ['docs', 'set', 'done'],
     ['pr', 'set', '#42'],
     ['unresolved', 'add', 'first, with a comma'],
@@ -61,6 +62,7 @@ let get;
 test('get reads every field on the full fixture, including its suite and failed records', () => {
   get = (f) => call(['get', f, ...R]);
   for (const f of FIELDS) assert.ok(get(f).ok, `get ${f} reads on the full fixture`);
+  assert.strictEqual(get('built-at-lite').out, '01', 'the fixture names a slice built at lite');
   assert.strictEqual(get('suite').out, 'green abc123 whole', 'the fixture carries a suite record');
   assert.strictEqual(get('failed').out, 'a.test.js b.test.js @ abc123', 'the fixture carries a failed record');
   assert.deepStrictEqual(['revision', 'revisions', 'revised'].map((f) => get(f).out), ['2026-08-06T10:00:00.000Z', 'begun 0a1b2c3d', '01'], 'the fixture carries a standing revision');
