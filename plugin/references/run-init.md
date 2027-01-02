@@ -192,8 +192,9 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adopt --root <run-root> < <anchor-
   `fetch-pending` (`run-state.md`'s **An adopted run**). A local `trace.jsonl` stays with its digest. A run root without
   one holds no consent.
 - **Untrusted prose.** `adopt` copies the anchor's `**Anchor:**`, `**Degraded:**`, `**Unresolved:**`,
-  `**Deferred:**`, and `**Related:**` prose verbatim into `ledger.md`, and refuses a `**Minors:**` bullet that is no id in the payload's
-  slice table. `/superdev:review` and `/superdev:submit-pr` read that prose into the pull-request title and body.
+  `**Deferred:**`, `**Related:**`, and `**Tier:**` prose verbatim into `ledger.md`, and refuses a `**Minors:**` bullet that is no id in
+  the payload's slice table. `tier` and `get tier` print the tier's reason to the controller and the reviewers. `/superdev:review` and
+  `/superdev:submit-pr` read the other prose into the pull-request title and body.
 - **A refusal** (a malformed marker pair, a schema failure, a `closed` stage, or another refusal) → report the reason
   once and run `init`. `adopt` wrote nothing. An `adopt` refusal naming stage `shipped` takes **The shipped stop**
   instead.
