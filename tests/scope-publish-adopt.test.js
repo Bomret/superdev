@@ -186,7 +186,7 @@ test('adopt: a `**Minors:**` bullet that is no id in the payload\'s slice table 
   assert.ok(call(['adopt', '--root', badMinorRoot], badMinorBody('- 01')).ok, 'adopt with a Minors bullet naming a table id succeeds');
 });
 
-test('adopt: a `**Tier:**` line `tier set` would not have written refuses, and writes nothing; the recorded one reaches the adopting machine.', () => {
+test('adopt: a damaged tier record refuses, and writes nothing; a recorded and an unjudged one reach the adopting machine.', () => {
   const root = path.join(tmp, 'adopted-elsewhere', 'tiers');
   const body = (tier) =>
     `## Run state\n\n<!-- scope-run-state -->\n\n**Stage:** implementing\n**Branch:** feat/tiers\n**Anchor:** #1 — anchor\n${tier}\n\n` +
@@ -200,6 +200,9 @@ test('adopt: a `**Tier:**` line `tier set` would not have written refuses, and w
   }
   assert.ok(call(['adopt', '--root', root], body('**Tier:** full — one slice rewrites the login')).ok);
   assert.strictEqual(call(['tier', '--root', root]).out, 'tier: full\nsimplicity: skip\nreason: one slice rewrites the login');
+  const unjudged = writeDod(path.join(tmp, 'adopted-unjudged', 'tiers'));
+  assert.ok(call(['adopt', '--root', unjudged], body('**Tier:** unjudged — a plan revision changed a slice')).ok);
+  assert.strictEqual(call(['get', 'tier', '--root', unjudged]).out, 'unknown — unjudged: a plan revision changed a slice');
 });
 
 test('adopt: the adopting machine holds the published list of slices built at lite, and a list with an id outside the slice table refuses and writes nothing.', () => {
