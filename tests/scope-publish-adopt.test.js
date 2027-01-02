@@ -202,6 +202,22 @@ test('adopt: a `**Tier:**` line `tier set` would not have written refuses, and w
   assert.strictEqual(call(['tier', '--root', root]).out, 'tier: full\nsimplicity: skip\nreason: one slice rewrites the login');
 });
 
+test('adopt: the adopting machine holds the published list of slices built at lite, and a list with an id outside the slice table refuses and writes nothing.', () => {
+  const root = path.join(tmp, 'adopted-elsewhere', 'built');
+  const body = (list) =>
+    `## Run state\n\n<!-- scope-run-state -->\n\n**Stage:** implementing\n**Branch:** feat/built\n**Anchor:** #1 — anchor\n**Tier:** full — one large slice\n${list}\n\n` +
+    '| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n' +
+    '| 01 | #2 | one | behavior | — | merged | — |\n| 02 | #3 | two | behavior | — | in-progress | — |\n<!-- /scope-run-state -->\n';
+  writeDod(root);
+  for (const list of ['**Built at lite:** 99', '**Built at lite:** 01, ../x', '**Built at lite:**', '**Built at lite:** 01\n**Built at lite:** 02']) {
+    r = call(['adopt', '--root', root], body(list));
+    assert.ok(!r.ok && /\*\*Built at lite:\*\* line/.test(r.err), `${list}: ${r.err}`);
+    assert.ok(!fs.existsSync(path.join(root, 'ledger.md')), list);
+  }
+  assert.ok(call(['adopt', '--root', root], body('**Built at lite:** 01, 02')).ok);
+  assert.strictEqual(call(['get', 'built-at-lite', '--root', root]).out, '01, 02');
+});
+
 let existingRoot, existingBefore, validBody;
 test('adopt: a refusal shows no control or bidirectional character of the payload it quotes.', () => {
   const root = path.join(tmp, 'adopt-printable', 'publish-minimal');
