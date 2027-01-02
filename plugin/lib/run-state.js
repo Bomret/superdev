@@ -301,7 +301,7 @@ function checkRecords(payload, slug) {
   if (raw('Revised') && raw('Revised').split(', ').some((id) => !sliceIds.includes(id))) fail('run-state payload\'s **Revised:** line names an id its slice table does not hold');
   if (raw('Built at lite') !== null && raw('Built at lite').split(', ').some((id) => !sliceIds.includes(id))) fail('run-state payload\'s **Built at lite:** line names an id its slice table does not hold');
   const tier = tierRecord(payload);
-  if (tier.fault && !tier.absent) fail(`run-state payload: ${tier.fault}`);
+  if (tier.fault && !tier.absent && !tier.unjudged) fail(`run-state payload: ${tier.fault}`);
   if (raw('PR')) checkPrValue(raw('PR'));
   if (raw('Docs')) checkDocsValue(raw('Docs'));
   if (raw('Deploy')) checkDeployValue(raw('Deploy'));

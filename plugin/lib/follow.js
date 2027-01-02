@@ -25,7 +25,7 @@
 // news, and a line says that the publish is what is missing. It is `diverged` too once the older plan was submitted or shipped elsewhere.
 //
 // Under the same history the recorded tier is news too (ADR 0375): a published `full` over a local `lite`, and any published tier over no
-// local record. It moves no stage, so a later stage here stays a record the remote lacks.
+// local record or an `unjudged` one, which reads as none on both sides. It moves no stage, so a later stage here stays a record the remote lacks.
 //
 // `--apply` acts on `behind` and on `over shipped` and prints `followed <stage>` with the path the old ledger is kept at. It
 // prints `held` and changes nothing while another live session holds the run lock. It takes each criterion's verdict from the anchor
@@ -178,7 +178,7 @@ function compare(cwd, root, remote, ledger, published) {
   const later = replanned || ['later', 'aborted'].includes(revised) || (revised === 'same' && stage !== published.stage && stageMoveAllowed(stage, published.stage));
   const overtaken = revised === 'earlier' && ['submitted', 'shipped'].includes(published.stage);
   const [tier, shownTier] = [ledger, published.lines].map(tierRecord);
-  const moved = revised === 'same' && shownTier.tier !== undefined && (tier.absent || (tier.tier === 'lite' && shownTier.tier === 'full'));
+  const moved = revised === 'same' && shownTier.tier !== undefined && (tier.absent || tier.unjudged || (tier.tier === 'lite' && shownTier.tier === 'full'));
   if (!later && !overtaken && revised !== 'apart' && !moved && !news.length) return { word: 'current', details: [] };
 
   const shipped = published.stage === 'shipped';
