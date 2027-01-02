@@ -55,7 +55,7 @@ function standing(root, verb) {
 }
 
 // Why the lock `held` stops `session`, or null. A run whose last step record is a block has stopped, and a fresh lock with neither a
-// holder nor a standing step marks a run between two steps, where nothing works.
+// holder nor a standing step marks a run between two steps, where no step runs.
 function heldElsewhere(root, held, judge, session, step) {
   if (held === null) return null;
   const revising = held.first.toLowerCase().startsWith('revise ');
