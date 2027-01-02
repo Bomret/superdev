@@ -203,9 +203,9 @@ test('A tier record on a run with no readable one names each slice past todo, a 
   for (const tiers of [[], ['**Tier:** full'], [LITE, LITE]]) {
     for (const value of ['lite', 'full']) {
       if (value === 'lite' && tiers.includes('**Tier:** full')) continue;
-      const root = rootWith([...tiers, '**Built at lite:** 06'], rows);
+      const root = rootWith([...tiers, '**Built at lite:** 04'], rows);
       ok(root, 'tier', 'set', value, '--reason', 'judged again');
-      assert.strictEqual(built(root), '06, 02, 03, 04', `${value} over ${tiers}`);
+      assert.strictEqual(built(root), '04, 02, 03, 06', `${value} over ${tiers}`);
     }
   }
   for (const tiers of [[LITE], [FULL]]) {
