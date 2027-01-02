@@ -95,7 +95,7 @@ config, then run state, then the rest. *lib: store formats* depends on foundatio
 | Documentation convention | Worker agents (doc-writer, doc-reader) | the consumer's `docs/agents/documentation.md` | the audited docs and the writing standard |
 | Verify skill | Worker agents (implementer, reviewers) | the consumer's `## Verify skill` | how the app under test starts and stops |
 | Run posture | Operator surfaces and step agents (`scope-mode.md`) | attended, `--unattended`, `--conducted` | whether a question is asked, blocked on, or relayed |
-| Execution tier | Operator surfaces (`/superdev:implement`, `scope.js tier`) | `implement-lite.md`, `implement-full.md` | the execution loop for the plan's size |
+| Execution tier | Operator surfaces (`/superdev:implement`, `scope.js tier`) | `implement-lite.md`, `implement-full.md` | the execution loop for the tier the run records |
 
 ## Divergences
 
