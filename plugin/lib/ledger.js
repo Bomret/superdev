@@ -17,7 +17,7 @@ const DRAFT_PREFIX = 'draft-';
 // references/plan-contract.md status vocabulary.
 const SLICE_STATUSES = ['todo', 'in-progress', 'in-review', 'blocked', 'merged'];
 // references/run-state.md `## The ledger` — the suite record's result vocabulary (INV-0017). `none`
-// records a repository with no test command configured; `denied` a run the permission classifier
+// records a review's invalidation of a submitted tip; `denied` a run the permission classifier
 // denied a verification dispatch for.
 const SUITE_RESULTS = ['green', 'red', 'denied', 'none'];
 // references/scope-mode.md `## The stage never moves backwards`: a `stage set` is allowed exactly when
