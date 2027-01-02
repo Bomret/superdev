@@ -213,7 +213,8 @@ async function sessionCheckout($: EngineInterface, cwd: string, main: string): P
   return (await $.fs.exists(dir).catch(() => false)) ? dir : null
 }
 
-// One `.superdev` folder's Design sketches, each name with its page's path (null with no `design/` folder), and DoD drafts, from its top-level entries.
+// One `.superdev` folder's Design sketches, each name with its page's path (null with no `design/` folder), and DoD
+// drafts, from its top-level entries.
 async function sketchesAndDrafts($: EngineInterface, root: string, top: Map<string, string>): Promise<{ designs: Record<string, string> | null; drafts: Draft[] }> {
   const designs = top.get('design') === 'dir'
     ? Object.fromEntries((await $.fs.list(`${root}/design`).catch(() => [])).filter(f => f.kind === 'file' && f.name.endsWith('.html')).map(f => [f.name.replace(/\.html$/, ''), `${root}/design/${f.name}`]))
