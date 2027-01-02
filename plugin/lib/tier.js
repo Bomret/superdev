@@ -120,8 +120,9 @@ const builtAtLite = (lines) => (getHeader(lines, BUILT) || '').split(', ').filte
 // `lines` with `ids` on that line, each named once. Only a plan revision takes an id off (`unjudge`).
 function withBuiltAtLite(lines, ids) {
   const named = builtAtLite(lines);
-  const value = [...new Set([...named, ...ids])].join(', ');
-  if (!ids.some((id) => !named.includes(id))) return lines;
+  const fresh = ids.filter((id) => !named.includes(id));
+  if (!fresh.length) return lines;
+  const value = [...named, ...fresh].join(', ');
   return named.length ? setHeader(lines, BUILT, value) : insertHeader(lines, BUILT, value);
 }
 
