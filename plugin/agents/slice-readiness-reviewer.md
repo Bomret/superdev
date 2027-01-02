@@ -47,6 +47,7 @@ Report each of these as well.
 
 - **Contradicted name.** A slice names an interface or a file that the scopetree's code contradicts: it is absent, or it has another signature, behaviour, or path. A file a slice of the same plan creates is no finding.
 - **Ambiguous acceptance.** An `acceptance` line that two careful readers would verify differently. Name both readings.
+- **Destructive criterion.** A Definition-of-Done or `acceptance` line that breaks `${CLAUDE_PLUGIN_ROOT}/references/plan-authoring.md`'s **A criterion destructive to observe**. Propose the wording that rule asks for.
 - **Split candidate.** A slice that three or more other slices name directly in their `depends-on` (triage #163). Two direct dependents is no finding, and a dependency through another slice does not count. On a `fix` feature, leave out of the count each dependent that repairs a defect the slice reproduces.
 - **Misplaced reproduction.** Applies to a Scope name whose change type is `fix`. Judge each defect by `${CLAUDE_PLUGIN_ROOT}/references/plan-authoring.md`'s `### A fix feature's reproduction`, which defines the reproduction slice. Report each of these:
   - a defect that a `behavior` slice repairs and that has no red-capable command;
@@ -74,6 +75,7 @@ After the paraphrase, list every finding. Each finding names the slice and the l
 ```
 
 - **A misplaced reproduction** also names the defect. Its slice-id position reads `plan` where no slice carries that defect's command. A finding on a `spec` that leaves its defects open names that slice and no defect.
+- **A finding on a Definition-of-Done line that belongs to no single slice** reads `plan` in its slice-id position.
 - Where you find nothing, write `No readiness findings.` under `### Findings`.
 - A return without `### Paraphrase` is no result.
 - Each size note on a child of yours (`${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md`'s `## The note`) follows the findings.
