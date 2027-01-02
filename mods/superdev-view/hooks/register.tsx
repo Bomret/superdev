@@ -28,8 +28,11 @@ const tally = (all: { status: string }[]) => {
 const scopeHref = (name: string) => `https://superdev.invalid/scope/${name}`
 // A design sketch row's link address, which leads nowhere in the same way. A press runs `openDesign`.
 const designHref = (name: string) => `https://superdev.invalid/design/${name}`
-// A staged page row's link address, which leads nowhere in the same way. A press runs `openStaged`.
-const stagedHref = (p: KbPage) => `https://superdev.invalid/kb/${p.scope}/${p.file}`
+// A staged page row's link address, which leads nowhere in the same way. A press runs `openStaged`. A scope's name and
+// a staged file's name can hold any character, so both are encoded, `(` and `)` too: one of them alone would end a
+// Markdown link's address early.
+const encodeName = (name: string) => encodeURIComponent(name).replaceAll('(', '%28').replaceAll(')', '%29')
+const stagedHref = (p: KbPage) => `https://superdev.invalid/kb/${encodeName(p.scope)}/${encodeName(p.file)}`
 // How many closed scopes the Scopes card shows before its fold.
 const CLOSED_SHOWN = 5
 const share = (n: number, total: number) => (total === 0 ? 0 : Math.round((n / total) * 100))
@@ -144,12 +147,13 @@ async function store($: EngineInterface, next: Snapshot): Promise<void> {
 
 // The command that opens `page` in its default app, null on a system the pane opens nothing on. `xdg-open` can run as
 // long as the browser it starts, so it goes to the background and only its absence reads as a failure. PowerShell reads
-// the page from the environment, so no character of the path is parsed as code.
+// the page from the environment, so no character of the path is parsed as code, and `-LiteralPath` reads none of them as
+// a wildcard: `Start-Process` takes `[` and `]` as one and can open another file.
 function opener(platform: string | undefined, page: string): { argv: string[]; env?: Record<string, string> } | null {
   switch (platform) {
     case 'macos': return { argv: ['open', page] }
     case 'linux': return { argv: ['sh', '-c', 'command -v xdg-open >/dev/null || exit 1; xdg-open "$1" >/dev/null 2>&1 &', 'sh', page] }
-    case 'windows': return { argv: ['powershell.exe', '-NoProfile', '-Command', 'Start-Process -FilePath $env:SKETCH_PAGE'], env: { SKETCH_PAGE: page.replaceAll('/', '\\') } }
+    case 'windows': return { argv: ['powershell.exe', '-NoProfile', '-Command', 'Invoke-Item -LiteralPath $env:SUPERDEV_PAGE'], env: { SUPERDEV_PAGE: page.replaceAll('/', '\\') } }
     default: return null
   }
 }

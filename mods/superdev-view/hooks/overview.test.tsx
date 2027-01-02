@@ -555,7 +555,34 @@ for (const [platform, command] of [['macos', 'open'], ['linux', 'sh'], ['windows
     await press('a', 'p.md')
     expect(runs.map(r => r.argv[0])).toEqual([command])
     const page = `${K}/a/p.md`
-    if (platform === 'windows') expect(runs[0]!.env).toEqual({ SKETCH_PAGE: page.replaceAll('/', '\\') })
+    if (platform === 'windows') expect(runs[0]!.env).toEqual({ SUPERDEV_PAGE: page.replaceAll('/', '\\') })
     else expect(runs[0]!.argv.at(-1)).toBe(page)
     expect(toasts).toEqual([])
   })
+
+for (const [what, pages] of [
+  ['one title in one scope', [['a', 'one.md', 'Same'], ['a', 'two.md', 'Same']]],
+  ['one title in two scopes', [['a', 'p.md', 'Same'], ['b', 'p.md', 'Same']]],
+  ['the scopes and files a-b/c.md and a/b-c.md', [['a-b', 'c.md', 'Same'], ['a', 'b-c.md', 'Same']]],
+] as [string, Staged[]][])
+  test(`staged pages with ${what} each open their own file`, async ($, on) => {
+    const { press, runs } = await stagedPane($, on, pages)
+    for (const [scope, name] of pages) await press(scope, name)
+    expect(runs.map(r => r.argv.at(-1))).toEqual(pages.map(([scope, name]) => `${K}/${scope}/${name}`))
+  })
+
+test('a staged page whose scope and file name hold spaces, parentheses, #, %, ?, and non-ASCII letters opens, its link address encoded', async ($, on) => {
+  const scope = 'my (1) #%?é'
+  const name = 'p )(#%?ü.md'
+  const { ui, press, runs } = await stagedPane($, on, [[scope, name, 'Page']])
+  expect((await ui.find({ key: `kb-${scope}/${name}` }))?.text).toBe('[Page](https://superdev.invalid/kb/my%20%281%29%20%23%25%3F%C3%A9/p%20%29%28%23%25%3F%C3%BC.md)')
+  await press(scope, name)
+  expect(runs.map(r => r.argv.at(-1))).toEqual([`${K}/${scope}/${name}`])
+})
+
+// `Start-Process -FilePath` reads `[` and `]` as a wildcard, which can open another file.
+test('on windows the open command takes a page path with brackets literally', async ($, on) => {
+  const { press, runs } = await stagedPane($, on, [['a', 'p[1].md', 'Page'], ['a', 'p1.md', 'Other']], { info: { platform: 'windows' } })
+  await press('a', 'p[1].md')
+  expect(runs.map(r => [r.argv.at(-1), r.env])).toEqual([['Invoke-Item -LiteralPath $env:SUPERDEV_PAGE', { SUPERDEV_PAGE: `${K}/a/p[1].md`.replaceAll('/', '\\') }]])
+})
