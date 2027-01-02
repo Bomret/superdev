@@ -74,6 +74,7 @@ compaction, or an interruption mid-loop. Reconcile state with the steps below, t
    (`scope-branch.md`'s **A lite slice's commits**), on a run whose ledger records this tier. The commits stay
    where they are and count as the slice's, the one the base step made of its uncommitted work included. Cut the slice's
    branch from `<branch>` where none exists. Take the first parent of the slice's oldest commit as `<base>`, for its
-   dispatch, its review, and its recorded range, also where the branch exists already.
+   dispatch, its review, and its recorded range, also where the branch exists already. This `<base>` stands in place of
+   the merge base that **An unfinished slice with no log** takes.
 4. **Rebuild the runnable set** from reconciled state (`implement-full.md`'s DAG loop step 1) and continue. Where every slice is
    `merged`, go to run handoff.
