@@ -75,6 +75,7 @@ compaction, or an interruption mid-loop. Reconcile state with the steps below, t
    where they are and count as the slice's, the one the base step made of its uncommitted work included. Cut the slice's
    branch from `<branch>` where none exists. Take the first parent of the slice's oldest commit as `<base>`, for its
    dispatch, its review, and its recorded range, also where the branch exists already. This `<base>` stands in place of
-   the merge base that **An unfinished slice with no log** takes.
+   the merge base that **An unfinished slice with no log** takes. After the cut, add and prepare the slicetree, seed the
+   log where it is missing, and resume the slice in place, as **Its branch `slice/<scope>/<id>` exists** states.
 4. **Rebuild the runnable set** from reconciled state (`implement-full.md`'s DAG loop step 1) and continue. Where every slice is
    `merged`, go to run handoff.
