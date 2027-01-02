@@ -75,6 +75,8 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
   summary.
 - **`**Tier:** <lite|full> — <reason>`** — the run's execution tier, which `/superdev:implement` judged. Its rules are in
   **The tier record**.
+- **`**Built at lite:** <id>[, <id>]`** — the slices started or built at the `lite` tier. Its rules are in **The slices
+  built at lite**.
 - **`**Degraded:**`** — the run's degrade record, per `scope-findings.md`'s `## Degraded passes`.
 - **`**Unresolved:**`** — the run's unresolved-defect record, per `scope-findings.md`'s `## Unresolved defects`.
 - **`**Deferred:**`** — the run's deferred-finding record, per `scope-findings.md`'s `## Deferred findings`.
@@ -180,6 +182,21 @@ run's tier**). `init` writes none, and one over a `planned` ledger drops a stand
 - `get tier` prints `<lite|full> — <reason>`, `absent`, or `unknown — <cause>` for a record that cannot be read.
 - `publish` carries the line in the snapshot. `adopt` and `follow` take it over, and refuse a snapshot whose record `tier
   set` would not have written.
+
+**The slices built at lite.** Applies to `**Built at lite:**`. It names every slice that was started or built while the
+record read `lite`, each once. A named slice stays named, also where the run finishes it at `full`. A ledger without the
+line names none.
+
+- `slice <id> in-progress`, and a `slice <id> merged` that moves the row there, add the slice while the record reads
+  `lite`, whatever tier the slice was started at.
+- `tier set` over no readable record adds every slice whose row is past `todo`, because nothing tells how it was built. A
+  `merged` row without a range stays out: the store reported that slice as merged before the run. Over a readable record
+  `tier set` adds none.
+- `get built-at-lite` prints the ids on one line, joined by `, `, or `absent`.
+- `tier` prints `simplicity: dispatch` for a run that names a slice, and `denial` reads the work of such a run as the
+  controller's own (`scope-findings.md`'s **The verdict**).
+- `publish` carries the line in the snapshot. `adopt` and `follow` take it over, and refuse a line that names an id the
+  snapshot's slice table lacks.
 
 **The Minor queue.** Applies to `**Minors:**`. It holds one bullet per full-tier slice that merged with open Minor
 findings, naming the slice by id and nothing else. The slice's progress log is `reports/<id>/progress.md` under the run
