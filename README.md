@@ -184,7 +184,8 @@ happen with any writing standard and with none.
 
 `/superdev:document audit` looks for the same defects in whole docs, and in the live pages your knowledge-base outline
 names. It corrects wrong claims first, then the clarity defects. Changed wiki or Confluence pages are staged for
-`/superdev:publish-kb`, never published. A sweep lists the clarity defects and asks you about each one.
+`/superdev:publish-kb`, never published. A sweep asks you about each
+clarity defect. It treats a sentence with two readings as a fact and does not ask about it.
 
 ### Questions in prose
 

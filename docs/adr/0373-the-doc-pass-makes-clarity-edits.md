@@ -18,10 +18,10 @@ risk. Each run cuts a little more, and facts disappear over time.
 The doc pass and the audit make **clarity edits**. A clarity edit rewords accurate text to remove a defect the run can
 name:
 
-- a fact stated twice;
-- words that carry no information;
-- a sentence with two readings;
-- structure that hides the point.
+- a fact stated twice
+- words that carry no information
+- a sentence with two readings
+- structure that hides the point
 
 Length is never a defect. Text without a named defect stays as it is, and the edited text can be longer than before.
 
@@ -52,4 +52,6 @@ Length is never a defect. Text without a named defect stays as it is, and the ed
 ## Consequences
 
 The documentation diff of a scope grows by the clarity commit. An audit that makes clarity edits costs one more reader
-run, and a writer run where a fact is missing. An audit reads every live page of a remote knowledge base.
+run, and a writer run where a fact is missing. An audit reads the live
+pages that the outline of a remote knowledge base names. It leaves out aggregate pages and pages that another scope has
+staged.

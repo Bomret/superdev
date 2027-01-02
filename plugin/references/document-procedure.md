@@ -159,7 +159,7 @@ The writer commits its doc changes on the current branch, each message per `comm
 - each prescriptive text the code contradicts, naming `/superdev:plan`, and each comment that is right where the code is wrong
 - the KB pages written to `docs/kb/` or **staged**, and under which action, or that the KB pass was none or skipped
 - every outline entry the writer added to the KB config, with its reason
-- the reader test's result, on every doc pass: the reader's tally and its `not checked:` lines, with the findings left unresolved after the fix round, each claim the writer kept as unverified included; or, on an empty file list, what §4's **An empty file list** relays; or a denied reader's degraded entry; then the Unread line below
+- the reader test's result, on every doc pass: the reader's tally and every `not checked:` line, those of §6's **The live pages** included, with the findings left unresolved after the fix round, each claim the writer kept as unverified included; or, on an empty file list, what §4's **An empty file list** relays; or a denied reader's degraded entry; then the Unread line below
 - the **writing standard** that applied, or that none did
 - each size note (`dispatch-sizing.md`'s `## The note`), above the Unread line
 - on a live run whose stage reads `shipped` or `closed`, every open `docs` line

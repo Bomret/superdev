@@ -2,8 +2,8 @@
 
 **Status:** Accepted
 
-**Amended by:** [ADR 0373](0373-the-doc-pass-makes-clarity-edits.md), which lets a doc pass reword accurate text in the
-sections it touches, and an audit in whole docs, to remove a named defect.
+**Amended by:** [ADR 0373](0373-the-doc-pass-makes-clarity-edits.md), which lets a doc pass reword accurate text to
+remove a named defect. A doc pass does so in the sections it touches, and an audit does so in whole docs.
 
 **Context.** Nothing constrains *how* the doc agents write. `doc-writer` is told what to document and
 what to delete, never in what register. `doc-reader` verifies that claims are true, never that they are
