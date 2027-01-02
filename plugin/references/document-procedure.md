@@ -188,7 +188,6 @@ Applies to an `audit` start. The reader runs first, and a writer only fixes what
 
 **The missing-fact run.** Applies to step 5, after the fix round of the writer or of your inline reconcile. Look for clarity commits as §4's **The clarity commits** does, over `<fix-start>..HEAD`, and for pages the round staged for a clarity edit. Where there is either, make one reader dispatch that says it is a missing-fact dispatch, with those commits, those staged pages, and the current checkout as the tree to ground against.
 
-- **Neither** → make no second reader dispatch.
 - **`lost:` findings** → make one writer dispatch that says it is the audit's restoring round, with those findings alone and the ad-hoc staging path. Nothing follows it, and each fact it does not restore goes to §5's report as unresolved.
 - **A denied reader** → §4's **The missing-fact check** makes the comparison, and its findings go to the restoring round.
 - **The reader's tally and its `Unread:` line** → §5's report gives both in one line of their own, above the first reader's Unread line.
