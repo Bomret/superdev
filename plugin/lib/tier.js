@@ -70,7 +70,8 @@ function verbTier(root, args) {
 }
 
 // `tier set <lite|full> --reason <text> --root <run-root>` records the tier on one line, in place of every record that stands. It refuses
-// `lite` where one of those reads `full`. Where no readable record stood, nothing tells how the slices past `todo` were built, so it names them as built at lite. The reason is stored with the local-path placeholders (INV-0276), because the snapshot publishes it.
+// `lite` where one of those reads `full`. Where no record or a damaged one stood, nothing tells how the slices past `todo` were built, so it names them as built at lite.
+// Over an `unjudged` record it names none, because the list was kept up to the revision. The reason is stored with the local-path placeholders (INV-0276), because the snapshot publishes it.
 function verbTierSet(root, args) {
   const reason = takeOption(args, '--reason', 'tier set: ');
   const [value, extra] = args;
@@ -83,13 +84,14 @@ function verbTierSet(root, args) {
   const standing = recordIndexes(lines);
   if (value === 'lite' && standing.some((i) => READS_FULL.test(valueOf(lines[i])))) fail('tier set: this run is recorded as full, and tier set moves no run from full to lite');
   const record = `${value} — ${localPathScrubber(root)(reason.trim())}`;
-  const unjudged = tierRecord(lines).fault ? startedSlices(lines) : [];
+  const old = tierRecord(lines);
+  const unknown = old.fault && !old.unjudged ? startedSlices(lines) : [];
   let next = lines;
   if (standing.length) {
     lines[standing[0]] = `${LABEL} ${record}`;
     next = lines.filter((_, i) => !standing.slice(1).includes(i));
   } else insertHeader(lines, 'Tier', record);
-  writeLines(root, withBuiltAtLite(next, unjudged));
+  writeLines(root, withBuiltAtLite(next, unknown));
 }
 
 // The ledger `lines` after a plan revision that changed its slices: a readable record is `unjudged`, so the next implement start judges the

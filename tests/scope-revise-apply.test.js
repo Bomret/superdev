@@ -156,6 +156,22 @@ test('Changed criteria or dependencies alone and an abort keep the recorded tier
   assert.strictEqual(get(none, 'built-at-lite'), '01', 'the first record names each slice past todo');
 });
 
+test('After a revision that changed the slices of a full run tier set takes either value and names no slice built at full, and without one it refuses lite.', () => {
+  for (const value of ['lite', 'full']) {
+    const f = run();
+    // The first record names slice 01, which nothing tells how it was built.
+    tierSet(f, 'full');
+    for (const id of ['02', '03']) ok(f.on(['slice', id, 'in-progress']));
+    ok(f.on(['slice', '02', 'merged', '--range', f.range]));
+    assert.strictEqual(f.on(['tier', 'set', 'lite', '--reason', 'small slices']).ok, false);
+    begin(f);
+    apply(f, ADDED);
+    tierSet(f, value);
+    assert.strictEqual(get(f, 'tier'), `${value} — judged by size`);
+    assert.strictEqual(get(f, 'built-at-lite'), '01', value);
+  }
+});
+
 test('A revision keeps the list of slices built at lite, an edited slice included, less the dropped ones.', () => {
   const started = (f, id) => ['in-progress', 'todo'].forEach((status) => ok(f.on(['slice', id, status])));
   for (const [envelope, dod, left] of [
