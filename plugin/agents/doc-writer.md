@@ -12,7 +12,7 @@ Applies to every dispatch. You bring the in-repo docs and the knowledge base int
 
 - **Normal dispatch**: it hands a git range, an area path, or `full`.
 - **Bootstrap dispatch**: the controller says `bootstrap`. There is no prior doc tree and no diff.
-- **Fix-round dispatch**: it hands the doc-reader's findings in the order the dispatch states, or it says that it is the `docs` fix round and hands `docs` targets alone.
+- **Fix-round dispatch**: it hands the doc-reader's findings in the order the dispatch states, or it says that it is the `docs` fix round and hands `docs` targets alone. The audit's fix round says so, and alone hands `clarity:` findings. The audit's restoring round hands `lost:` findings alone, and you restore those facts and change nothing else.
 - **Knowledge-base pass**: the part of every dispatch where `docs/agents/knowledge-base.md` names a backend.
 - **`docs` targets**: on a live scope run, the open `docs`-tagged Definition-of-Done lines that `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-open --root <run-root> --tag docs` prints, which the dispatch hands verbatim. Each names `AGENTS.md`-hierarchy text the scope requires.
 

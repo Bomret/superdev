@@ -182,6 +182,10 @@ twice, words that carry no information, a sentence with two readings, or structu
 never a reason. These clarity edits get a commit of their own, and a second agent checks that no fact was lost. They
 happen with any writing standard and with none.
 
+`/superdev:document audit` looks for the same defects in whole docs, and in the live pages your knowledge-base outline
+names. It corrects wrong claims first, then the clarity defects. Changed wiki or Confluence pages are staged for
+`/superdev:publish-kb`, never published. A sweep lists the clarity defects and asks you about each one.
+
 ### Questions in prose
 
 superdev asks its interview questions in prose. Each one states the recommended answer and its reason, and you

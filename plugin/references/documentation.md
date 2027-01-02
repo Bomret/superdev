@@ -57,15 +57,16 @@ Length is never such a defect, and the rewording loses no fact.
 
 ## Audit set
 
-Optional, and used only by the automated workflow's documentation audit. The audit reads a default tree — the
-`AGENTS.md` hierarchy, `README.md`, `CONTEXT.md`, and the local knowledge-base pages when the knowledge base is
-a local `docs/kb/` — plus every glob listed here:
+Optional, and used only by the automated workflow's documentation audit. The audit reads a default set: the
+`AGENTS.md` hierarchy, `README.md`, `CONTEXT.md`, and the knowledge-base pages. Those are the local pages of a
+`docs/kb/`, or each live page the outline of a remote knowledge base names, except a placeholder entry and an
+aggregate page. It adds every glob listed here:
 
 - `<repo-relative glob>`
 
-List the documentation that default tree does not reach: a `docs/` guide tree, a release runbook, prose
-that is itself the product. Nothing outside the default tree → the section is absent, and the audit reads
-the default tree alone and says so in its report.
+List the documentation that default set does not reach: a `docs/` guide tree, a release runbook, prose
+that is itself the product. Nothing outside the default set → the section is absent, and the audit reads
+the default set alone and says so in its report.
 
 ## Where decisions are recorded
 
