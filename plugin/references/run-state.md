@@ -183,7 +183,8 @@ run's tier**). `init` writes none, and one over a `planned` ledger drops a stand
 - `publish` carries the line in the snapshot. `adopt` and `follow` take it over, and refuse a snapshot whose record `tier
   set` would not have written.
 - `follow` reads a published `full` over a local `lite`, and any published tier over no local record, as news, where both
-  sides hold the same history of plan revisions. It names both tiers.
+  sides hold the same history of plan revisions. It names both tiers. Under that history a switch keeps a local `full` with
+  its reason where the published record does not read `full`.
 
 **The slices built at lite.** Applies to `**Built at lite:**`. It names every slice that was started or built while the
 record read `lite`, each once. A named slice stays named, also where the run finishes it at `full`. A ledger without the
@@ -198,7 +199,7 @@ line names none.
 - `tier` prints `simplicity: dispatch` for a run that names a slice, and `denial` reads the work of such a run as the
   controller's own (`scope-findings.md`'s **The verdict**).
 - `publish` carries the line in the snapshot. `adopt` and `follow` take it over, and refuse a line that names an id the
-  snapshot's slice table lacks.
+  snapshot's slice table lacks. A switch adds the slices the local line names, less the ids that table lacks.
 
 **The Minor queue.** Applies to `**Minors:**`. It holds one bullet per full-tier slice that merged with open Minor
 findings, naming the slice by id and nothing else. The slice's progress log is `reports/<id>/progress.md` under the run
@@ -405,8 +406,8 @@ exit makes past that closer. A write site records its write and goes on, and the
 command made.
 
 - An exit a command reaches with no closer after such a write publishes at that exit.
-- Implement also publishes at its entry, once the ledger holds the tier, where the entry wrote `**Stage:** implementing`
-  or the tier (`skills/implement/SKILL.md`'s **The playbook**).
+- Implement also publishes at its entry, once the ledger holds the tier, where `skills/implement/SKILL.md`'s **The
+  playbook** names it, and at a move to `full` between two slices (`implement-lite.md`'s **The move up**).
 - Plan publishes at its **The last act**, after `step clear`, only when its `prototype push` recorded a branch. A plan
   revision publishes where `plan-revise.md` names it: at a replacement of a lost revision, before the first store write of each start, or
   before its `revise apply` where every write has landed, and after the `revise apply` or `revise abort` that ends it. A revision that ends before its plan is stored publishes nothing, because the

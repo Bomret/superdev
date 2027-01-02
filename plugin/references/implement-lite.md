@@ -148,6 +148,31 @@ alone, through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-line --root <r
 of `scope-findings.md`'s `## Degraded passes` stays absent through slice execution. The doc step can still write one,
 in that section's second shape. Leave alone any entry a later command of the chain wrote.
 
+**The judgment after a slice.** Applies after each finished slice, once its `merged` write, its ticks, and its handover
+are in, while an unmerged slice remains. Trouble inside a slice takes **Escalation** instead. Judge from the size and
+the risk of the remaining slices, and from what the finished one showed, whether the rest still fits `lite`. Take the
+one case that fits:
+
+- **The rest fits** → go on with the next slice.
+- **The slices are cut right, and the rest is larger or riskier than judged** → **The move up**.
+- **The plan is cut wrongly or is far too small** → **The stop for a new plan**.
+
+**The move up.** Applies to the second case of **The judgment after a slice**. Take these steps in order. The record and
+the publish come before the first slicetree:
+
+1. Record `full` and tell the operator, per `skills/implement/SKILL.md`'s **Recording the tier**, with the reason as its
+   **The reason** states.
+2. Publish once, per `run-state.md`'s `## Publishing run state`. A failed publish is reported as its **Best-effort**
+   states, and the run goes on.
+3. Read `implement-full.md` and follow it from its start to its end as a `resumed` run, in place of the rest of this file,
+   `## Document, before you hand off` included. The finished slices stay as they are: rebuild none, and give none a slice
+   review, because the scope review reads the whole range.
+
+**The stop for a new plan.** Applies to the third case of **The judgment after a slice**. Leave the finished slices
+`merged` and every other row as it is. Run `scope.js step block --root <run-root>`, name why the plan does not fit, and
+name the next step `scope-mode.md`'s **A plan that needs a revision** gives. **`--unattended` → block**, per
+`scope-mode.md`'s `## Unattended`; **`--conducted` → relayed stop**, per its `## Conducted`.
+
 ## Document, before you hand off
 
 **The inline doc pass.** Applies once every slice is committed. You run the documentation pass yourself, in this
@@ -199,6 +224,8 @@ rebuilt as `<type>/<scope>`). Continue an `in-progress` slice first, then pick u
 slice in `depends-on` order.
 
 - A `blocked` row is open: take it up as an `in-progress` one, once what blocked it is gone.
+- A `merged` row, and every unmerged one at `todo` → make **The judgment after a slice** first, because the session can
+  have ended before it.
 - No open slice left → run the documentation pass and go on to run handoff, which settles the open criteria. A run whose
   revision left every slice `merged` starts there.
 - `scope-branch.md`'s `## Merged slices the branch lacks` ran before this step. It brought the row of each landed and

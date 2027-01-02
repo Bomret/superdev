@@ -107,7 +107,8 @@ Work in progress: this commit finishes no slice.
 ```
 
 - **The store reference** is the slice's: a slicetree's own slice, or in the scopetree the `in-progress` slice you build
-  there. Work of no slice takes the scope anchor's.
+  there or the slice `scope-branch.md`'s **The unfinished lite slice of a full run** names. Work of no slice takes the
+  scope anchor's.
 
 **The readers.** Applies to every reader that tells from commit messages what a run finished. Skip a commit with the
 marker line, because it lands no slice and finishes no step.

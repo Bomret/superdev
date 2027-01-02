@@ -6,8 +6,8 @@ except a one-file one, and you build a **tiny slice** yourself (DAG loop step 2)
 subagents, and integrate serially; honor the controller's **Invariants** and **Issue status** map throughout.
 
 - **Your own scopetree edits.** You implement no slice in the scopetree. Your commits there are the base step's
-  renumber and citation commits (`## Bring in the base`), merge-conflict resolutions (DAG loop step 4), and a moved
-  design doc from `run-init.md`'s **Move dirty design docs**.
+  renumber, citation, and unfinished-work commits (`## Bring in the base`), merge-conflict resolutions (DAG loop step 4),
+  and a moved design doc from `run-init.md`'s **Move dirty design docs**.
 - **The end.** Once every slice is `merged`, read
   `${CLAUDE_PLUGIN_ROOT}/references/run-handoff.md` as your last step.
 
