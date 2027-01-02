@@ -69,8 +69,8 @@ the stated language.
     of fixed text;
   - a finding id and a horizon word.
 
-**Two destinations.** Applies to a text that goes to the slice store and is copied into a pull request. Write it once,
-in the slice store's language, and copy it as recorded.
+**Two destinations.** Applies to a text that goes to the slice store and is copied into a pull request. Instead of the
+pull request's language under **The language**, write it once, in the slice store's language, and copy it as recorded.
 
 - **A ledger bullet or a criterion's note** → such a text.
 - **A criterion's text** → identical wherever a copy of it stands.
