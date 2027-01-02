@@ -314,6 +314,11 @@ for (const [name, end] of Object.entries(ENDS)) {
       const nonce = opened.out.match(/^lock (\w+)$/m)[1];
       withStage(f, 'implementing');
       if (standing) assert.strictEqual(f.run(['step', 'set', 'implement', '--root', f.root, '--session', SID]).status, 0);
+      else {
+        // `open` leaves step `plan` standing: clear it, then put the holder lines back.
+        assert.strictEqual(f.run(['step', 'clear', '--root', f.root]).status, 0);
+        fs.writeFileSync(f.lock, `plan ${nonce}\ncommand=plan\nstep=plan\nsession=${SID}\n`);
+      }
       f.age(10 * 60 * 1000);
       assert.match(f.verb().out, /^live 10m /, 'the listed holder keeps it live');
       f.listing(OTHER);
@@ -325,8 +330,12 @@ for (const [name, end] of Object.entries(ENDS)) {
       assert.strictEqual(r.status, 0, r.err);
       assert.strictEqual(fs.readFileSync(f.lock, 'utf8'), `plan ${nonce}\n`);
       f.listing(OTHER);
-      assert.match(f.verb().out, /^live 0m /, 'the fresh mtime reads live with the old holder unlisted');
-      f.age(61 * 60 * 1000);
+      if (standing) {
+        assert.match(f.verb().out, /^live 0m /, 'the fresh mtime reads live with the old holder unlisted');
+        f.age(61 * 60 * 1000);
+      } else {
+        assert.strictEqual(f.verb().out, 'proceed stale 61m', 'no trace record, so the strip keeps the old mtime');
+      }
       f.listing(SID);
       assert.strictEqual(f.verb().out, 'proceed stale 61m', 'the old mtime reads stale though a listing names the old holder');
     });
