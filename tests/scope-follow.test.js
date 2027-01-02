@@ -375,6 +375,28 @@ test('Following takes the published list of slices built at lite, and a list wit
   assert.strictEqual(run(f.a, ['get', 'built-at-lite']), '01, 02\n');
 });
 
+const SMALL = ['tier', 'set', 'lite', '--reason', 'small slices'];
+const LARGE = ['tier', 'set', 'full', '--reason', 'one slice rewrites the login'];
+
+for (const [name, here, there, line] of [
+  ['full over a local lite', SMALL, LARGE, 'tier lite here, full published'],
+  ['full over no local record', null, LARGE, 'tier none here, full published'],
+  ['lite over no local record', null, SMALL, 'tier none here, lite published'],
+]) {
+  test(`A published ${name} is behind and names the tier, and following takes the record and the list of slices built at lite.`, () => {
+    const f = fixture();
+    if (here) run(f.a, here);
+    run(f.b, there);
+    const body = publish(f.b);
+    const r = follow(f, body);
+    assert.deepStrictEqual([r.status, r.lines], [3, ['behind implementing', `  ${line}`]], r.err);
+    assert.strictEqual(follow(f, body, ['--apply']).lines[0], 'followed implementing');
+    for (const field of ['tier', 'built-at-lite']) assert.strictEqual(run(f.a, ['get', field]), run(f.b, ['get', field]));
+    assert.strictEqual(run(f.a, ['get', 'built-at-lite']), '01, 02\n');
+    assert.deepStrictEqual(follow(f, body).lines, ['current']);
+  });
+}
+
 test('Following overwrites no ledger kept earlier.', () => {
   const f = fixture();
   const old = ledger(f);

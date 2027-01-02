@@ -4,10 +4,10 @@
 // published run state, and with `--apply` brings the run to that state (ADR 0354).
 //
 // The first line is the verdict. `current`: nothing newer is published. `behind`: the remote holds more, or the same branches
-// at a later published stage, and this machine has no work of its own. `diverged`: this machine has work the remote lacks
+// at a later published stage or a tier this ledger lacks, and this machine has no work of its own. `diverged`: this machine has work the remote lacks
 // beside the news. `over`: the published run is `shipped` or `closed`. `moved`: the state names another anchor than this ledger and
 // `--anchor`, the record the body was read from, so the caller reads that one. `unknown`: the remote, git, or the published state gave
-// no answer. The indented lines name the stages, the local work, and the remote's branches. An anchor with no published state
+// no answer. The indented lines name the stages, the tiers, the local work, and the remote's branches. An anchor with no published state
 // prints nothing on stdout. On a run published `shipped`, a local tip the remote base holds by content is no work of this machine, and a
 // signal-ended read of that base is `unknown`. The newest base commit that holds the tip must also hold the change each
 // commit of the branch makes up to it, and the change since a tip confirmed on record (`holdsEveryChange`). That takes git
@@ -23,6 +23,9 @@
 // standing revision the anchor lacks that wrote nothing makes no divergence: news is `behind`, and the switch leaves the revision
 // standing at every stage that takes one. A run whose finished revision, or whose written one, the anchor lacks is `diverged` beside
 // news, and a line says that the publish is what is missing. It is `diverged` too once the older plan was submitted or shipped elsewhere.
+//
+// Under the same history the recorded tier is news too (ADR 0375): a published `full` over a local `lite`, and any published tier over no
+// local record. It moves no stage, so a later stage here stays a record the remote lacks.
 //
 // `--apply` acts on `behind` and on `over shipped` and prints `followed <stage>` with the path the old ledger is kept at. It
 // prints `held` and changes nothing while another live session holds the run lock. It takes each criterion's verdict from the anchor
@@ -52,6 +55,7 @@ const { clearPending, isPending } = require('./fetch-pending.js');
 const { localSlices } = require('./slice-branches.js');
 const { knownTips, confirmedTips } = require('./push-record.js');
 const { readAnchorBody, readPublished, writeAdopted } = require('./run-state.js');
+const { tierRecord } = require('./tier.js');
 const { historyOf, compareHistories, otherPlan, finishedCount, reopenedSince } = require('./revision-history.js');
 const { readRecord } = require('./revision-record.js');
 const { wroteNothing, takesRevision, carryStanding } = require('./revision.js');
@@ -173,7 +177,9 @@ function compare(cwd, root, remote, ledger, published) {
   const replanned = revised === 'same' && getHeader(ledger, 'Revision') !== null && otherPlan(mine, theirs) && readRecord(root, ledger) === null;
   const later = replanned || ['later', 'aborted'].includes(revised) || (revised === 'same' && stage !== published.stage && stageMoveAllowed(stage, published.stage));
   const overtaken = revised === 'earlier' && ['submitted', 'shipped'].includes(published.stage);
-  if (!later && !overtaken && revised !== 'apart' && !news.length) return { word: 'current', details: [] };
+  const [tier, shownTier] = [ledger, published.lines].map(tierRecord);
+  const moved = revised === 'same' && shownTier.tier !== undefined && (tier.absent || (tier.tier === 'lite' && shownTier.tier === 'full'));
+  if (!later && !overtaken && revised !== 'apart' && !moved && !news.length) return { word: 'current', details: [] };
 
   const shipped = published.stage === 'shipped';
   let base;
@@ -198,6 +204,7 @@ function compare(cwd, root, remote, ledger, published) {
   const work = [...own, ...trees.flatMap((t) => treeWork(t, pending ? tips.get(t.branch) : null))];
   const details = [
     ...(stage === published.stage ? [] : [`stage ${stage} here, ${published.stage} published`]),
+    ...(moved ? [`tier ${tier.tier || 'none'} here, ${shownTier.tier} published`] : []),
     ...(finishedCount(mine) === finishedCount(theirs) ? [] : [`revisions ${finishedCount(mine)} here, ${finishedCount(theirs)} published`]),
     ...(revised === 'later' && getHeader(published.lines, 'Revision') !== null ? [`a plan revision was ${theirs.at(-1).startsWith('taken ') ? 'replaced' : 'begun'} elsewhere`] : []),
     ...(replanned ? ['the plan of the standing revision changed elsewhere'] : []),

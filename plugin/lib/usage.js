@@ -192,7 +192,7 @@ function usage() {
     '                                     the remote\'s branches after a fetch and the body\'s published state; prints current, "behind <stage>",',
     '                                     "diverged <stage>", "over shipped", "over closed", "moved <reference>" where the state names an',
     '                                     anchor that is neither <reference> nor the ledger\'s, or "unknown <reason>", then indented',
-    '                                     "stage", "local", and "remote" lines naming the stages, the work only this machine has,',
+    '                                     "stage", "tier", "local", and "remote" lines naming the stages, the tiers, the work only this machine has,',
     '                                     and the remote\'s newer branches; on a published shipped run a local tip the base branch',
     '                                     on <remote> holds by content, with every change its commits made, is no such work; prints nothing on stdout for a body with no published state, and names run states of other components alone on stderr; changes',
     '                                     no branch and no file of the run, except that it removes <run-root>/fetch-pending of a',
