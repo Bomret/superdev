@@ -48,20 +48,26 @@ The prose style for documentation that is written or rewritten. One of:
 - a repo-relative path (for example, `docs/style-guide.md`): the project's own guide.
 - `none`: no standard.
 
-It binds only the prose you write or rewrite. Untouched text is never reformatted, so docs converge on the
-standard as they are touched.
+It binds only the prose you write or rewrite. A breach of the standard alone is no reason to rewrite accurate
+text, so docs converge on the standard as they are touched.
+
+With any standard and with none, a documentation pass also rewords accurate text to remove a defect it can name: a
+fact stated twice, words that carry no information, a sentence with two readings, or structure that hides the point.
+Length is never such a defect, and the rewording loses no fact.
 
 ## Audit set
 
-Optional, and used only by the automated workflow's documentation audit. The audit reads a default tree — the
-`AGENTS.md` hierarchy, `README.md`, `CONTEXT.md`, and the local knowledge-base pages when the knowledge base is
-a local `docs/kb/` — plus every glob listed here:
+Optional, and used only by the automated workflow's documentation audit. The audit reads a default set: the
+`AGENTS.md` hierarchy, `README.md`, `CONTEXT.md`, the invariant register and a marked target architecture where
+present, and the knowledge-base pages. Those pages are the local pages of a
+`docs/kb/`, or each live page the outline of a remote knowledge base names, except a placeholder entry and an
+aggregate page. It adds every glob listed here:
 
 - `<repo-relative glob>`
 
-List the documentation that default tree does not reach: a `docs/` guide tree, a release runbook, prose
-that is itself the product. Nothing outside the default tree → the section is absent, and the audit reads
-the default tree alone and says so in its report.
+List the documentation that default set does not reach: a `docs/` guide tree, a release runbook, prose
+that is itself the product. Nothing outside the default set → the section is absent, and the audit reads
+the default set alone and says so in its report.
 
 ## Where decisions are recorded
 

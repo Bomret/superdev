@@ -40,7 +40,7 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 |---|---|
 | Code | The swept path as standing code, the whole tree at `HEAD`, on a **clean** path. A path carrying commits against base, or uncommitted changes on it, makes `/superdev:review` review that diff instead; say so when it applies. |
 | Tests | The swept path narrows the cost audit's test set and the gap audit's source set. The gap audit still searches the repository's whole test-file list. |
-| Docs | Its own fixed set, the doc tree, whatever the path. |
+| Docs | Its own fixed set, the doc tree and the live pages a remote knowledge base's outline names, whatever the path. |
 | Config | Its own fixed set, `docs/agents/*.md`, the root files' Agent skills block, and the retired file and directories `check` names, whatever the path, small and read whole: it is `exempt` from the size caution and from §3's reconciliation. |
 
 **Size caution.** Applies before any dispatch. Glance at the file count under the swept path (`git ls-files -- <path>`, or the whole tree for `.`). Where one pass over any leg would likely miss things, a judgment call and no line count, say so beside the swept-set statement, name per leg what likely goes unread (which subtrees, roughly how much), and point at the path argument for a narrower sweep next time. Proceed with the sweep either way. The caution is a forecast: §3's reconciled swept-set statement checks it against what each leg reports.
@@ -88,7 +88,7 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 
 **The reconciled swept-set statement.** Applies to every report, **Nothing survives** included. Reconcile §1's size caution against what each leg reported, one row per leg against that leg's own set. Re-dispatch nothing: the statement only reports.
 
-- **Its set.** Code: the diff it reviewed on a non-clean path, otherwise the swept path at `HEAD`. Docs: its fixed doc tree. Tests: the narrowed test set and the source set its gap batches come from. Config: its fixed set. Say where a leg's set differs from the swept path.
+- **Its set.** Code: the diff it reviewed on a non-clean path, otherwise the swept path at `HEAD`. Docs: its fixed doc tree and the live knowledge-base pages. Tests: the narrowed test set and the source set its gap batches come from. Config: its fixed set. Say where a leg's set differs from the swept path.
 - **Forecast.** What §1's size caution named for that leg, or `nothing forecast`.
 - **Reported unread.** The leg's returned `Unread:` line: `none`, the paths it left unread, or `not run — <reason>`. A leg whose return carries no such line reads `not reported`, never `none`. A degraded leg reads `degraded`, followed by the `Unread:` line its inline fallback returned where it returned one, and the config leg reads `exempt`.
 - **Both directions.** Applies to a leg whose line reads `none` or names paths. Name the paths it reported unread that its forecast missed, and the forecast subtrees it did read.
@@ -100,7 +100,7 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 | Leg | Facts | Judgments |
 |---|---|---|
 | Code | none | every finding |
-| Docs | every finding | none |
+| Docs | every finding but a `clarity:` one | every `clarity:` finding |
 | Tests | every dead-or-ignored-test finding | every other finding, every gap finding included |
 | Config | every verdict that names a **drift** or an **absent** document, and every finding on the Agent skills block or a tool name | every seed gap, extra section, retired file, and named directory |
 

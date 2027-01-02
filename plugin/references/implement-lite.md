@@ -160,7 +160,8 @@ scopetree, while the scope is in your context. The `full` tier runs no inline pa
 
 - **The pass.** Read `${CLAUDE_PLUGIN_ROOT}/references/doc-pass.md` and perform both passes it states over
   `<range-base>..<branch>`, this scope's own commits, `<range-base>` per `scope-mode.md`'s `## The scope's range base`.
-  That file owns the content-type lens, the writing standard, the in-repo docs pass, and the knowledge-base pass.
+  That file owns the content-type lens, the writing standard, the clarity edits, the in-repo docs pass, and the
+  knowledge-base pass.
 - **The staging path.** Hand the pass the directory `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" staging <scope>`
   prints, as an absolute path: `.superdev/kb-pending/<scope>/` in the main working tree.
 - **The `docs` targets.** Hand the pass every open `docs`-tagged line `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js"

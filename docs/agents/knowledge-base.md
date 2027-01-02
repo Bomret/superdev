@@ -49,8 +49,8 @@ This outline is a living skeleton. `/superdev:document` extends it.
   - `Tests`: test cost, where a run runs the suite, suite reuse, and the test audit.
   - `Definition of Done and verification`: criterion ticks, settled and open criteria, the verification
     ceiling, and the criteria the doc pass settles.
-  - `Documentation and knowledge base`: the doc loop, the writing standard, the content-type lens, the
-    inline doc pass, topic pages, and parent links.
+  - `Documentation and knowledge base`: the doc loop, clarity edits, the writing standard, the content-type
+    lens, the inline doc pass, topic pages, and parent links.
 - **Concepts.** The terms an adopter configures or sizes: slice store, code host, documentation
   convention, knowledge base, toolchain, verification, execution tiers, unattended runs, child
   deadline, deploy posture, seed gaps. `(aggregate)`: one `## <concept>` section per concept, contributed by the scope

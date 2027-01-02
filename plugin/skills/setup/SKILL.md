@@ -353,10 +353,10 @@ hook. A shallow clone, or one with fewer commits, works from what it has.
 
 **Declare per language.** Applies to `controlled`. Point the user at the standard's *Declare per language* section and record the repository's answers (spelling convention, compound formation, number format) under a `### Declare per language` heading in `docs/agents/documentation.md`.
 
-**The audit set.** Applies to decision C, last. Scan for directories holding markdown that the default tree does not reach. Offer what you found for the user to edit. Record it as the `## Audit set` section of `docs/agents/documentation.md`, one repo-relative glob per bullet.
+**The audit set.** Applies to decision C, last. Scan for directories holding markdown that the default set does not reach. Offer what you found for the user to edit. Record it as the `## Audit set` section of `docs/agents/documentation.md`, one repo-relative glob per bullet.
 
-- The default tree is the `AGENTS.md` hierarchy, `README.md`, `CONTEXT.md`, and the local knowledge-base pages.
-- Nothing outside the default tree writes no section.
+- The default set is the `AGENTS.md` hierarchy, `README.md`, `CONTEXT.md`, the invariant register and a marked target architecture where present, and the knowledge-base pages: the local pages of a `docs/kb/`, or each live page the outline of a remote knowledge base names, except a placeholder entry and an aggregate page.
+- Nothing outside the default set writes no section.
 
 ### D — Knowledge base (optional)
 
@@ -556,7 +556,7 @@ Name each framework by its runner (`bats`, `vitest`, `pytest`, `go test`), the n
 - `issue-tracker-plan.md`: the chosen backend's `-plan` seed with the same specifics filled in. For Other, the part of the user's prose that creates issues, records dependencies, and assigns them.
 - `code-management.md`: the same, from the chosen host seed, its `## Commit messages` holding decision B's confirmed
   commit convention.
-- `documentation.md`: from `references/documentation.md`, or the user's convention as prose. It always carries `## Writing standard` with decision C's answer, `none` included. It carries `## Audit set` only when decision C named documentation outside the default tree.
+- `documentation.md`: from `references/documentation.md`, or the user's convention as prose. It always carries `## Writing standard` with decision C's answer, `none` included. It carries `## Audit set` only when decision C named documentation outside the default set.
 - `knowledge-base.md`: the chosen KB seed filled in, or the Other prose. **None** writes a one-line file stating there is no separate KB, or skips the file. A remote backend carries decision D's `## Commands`, written only once the probes passed, with a re-run's verbs per **A re-run's templates**.
 - `toolchain.md`: decision F's profile, by **The toolchain document**.
 - `verification.md`: by **The verification document**. Skip the file when there is no suite.

@@ -111,6 +111,20 @@ Work in progress: this commit finishes no slice.
 **The readers.** Applies to every reader that tells from commit messages what a run finished. Skip a commit with the
 marker line, because it lands no slice and finishes no step.
 
+## A clarity commit
+
+**The clarity line.** Applies to the one commit that holds a documentation pass's clarity edits (`doc-pass.md`'s
+`## Clarity edits`). The body holds the fixed line on a line of its own, and below it one line per edit:
+
+```
+Clarity edits only.
+- <path>, <section>: <the defect the edit removed>
+```
+
+- **Every other commit** carries no such line, because the line says that no correction is in the commit.
+- **The readers.** The document step finds the commit by the fixed line (`document-procedure.md`'s **The clarity
+  commits**).
+
 ## A refused commit or merge
 
 **The refusal.** Applies when git exits non-zero and records no commit: a commit-msg, pre-merge-commit, or

@@ -45,8 +45,11 @@ entries like any other doc. No rejections yet → no directory; never scaffold a
 **Standard:** `controlled`
 
 The doc agents write prose to `${CLAUDE_PLUGIN_ROOT}/references/controlled-prose.md` (ADR 0012). It binds
-only the prose an agent writes or rewrites in a dispatch. Untouched text is never reformatted, so docs
-converge on the standard as they are touched.
+only the prose an agent writes or rewrites in a dispatch. A breach of the standard alone is no reason to
+rewrite accurate text, so docs converge on the standard as they are touched.
+
+With any standard and with none, a documentation pass also rewords accurate text to remove a defect it can
+name. `plugin/references/doc-pass.md`'s `## Clarity edits` states the defects and the limits (ADR 0373).
 
 `README.md`'s hero is voiced prose, and is exempt by the standard's own
 scope rule. The reference material below it is not exempt.
@@ -73,8 +76,9 @@ Untranslated terms do not arise in an English repo, so this repo leaves that one
 
 ## Audit set
 
-`/superdev:document audit` reads these in addition to the default tree (`AGENTS.md` + `README.md` +
-`CONTEXT.md` + local KB):
+`/superdev:document audit` reads the files below in addition to the default set. The default set
+is `AGENTS.md`, `README.md`, `CONTEXT.md`, `docs/invariants.md`, `docs/architecture.md`, and each live wiki page the
+outline names. It leaves out a placeholder entry and an aggregate page.
 
 - `plugin/skills/*/SKILL.md`
 - `plugin/agents/*.md`
