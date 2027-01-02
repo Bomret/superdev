@@ -48,6 +48,79 @@ test('tier set records each tier with its reason, and tier, get tier, and state 
   }
 });
 
+test('tier set refuses another value, a missing, empty, or blank reason, a reason with a line break, a stray argument, and lite over a recorded full, and changes nothing.', () => {
+  const root = rootWith([FULL], [B]);
+  const before = ledger(root);
+  for (const argv of [
+    ['medium', '--reason', 'r'], ['Full', '--reason', 'r'], ['unknown', '--reason', 'r'], ['--reason', 'r'],
+    ['full'], ['full', '--reason'], ['full', '--reason', ''], ['full', '--reason', ' \t'], ['full', '--reason', '\u200b'],
+    ...['\n', '\r', '\u2028', '\u2029'].map((br) => ['full', '--reason', `a${br}b`]),
+    ['full', 'extra', '--reason', 'r'],
+    ['lite', '--reason', 'small slices'],
+  ]) {
+    assert.ok(!call(['tier', 'set', ...argv, '--root', root]).ok, JSON.stringify(argv));
+    assert.strictEqual(ledger(root), before, JSON.stringify(argv));
+  }
+});
+
+test('tier set gives a recorded tier a new reason and moves lite to full, on the one line.', () => {
+  const root = rootWith([LITE], [B]);
+  for (const value of ['lite', 'full', 'full']) {
+    ok(root, 'tier', 'set', value, '--reason', 'judged again');
+    assert.deepStrictEqual(records(root), [`**Tier:** ${value} — judged again`]);
+  }
+});
+
+// Each record no reader can take, with the cause `tier` names.
+const DAMAGED = [
+  [['**Tier:**'], /unreadable tier record/],
+  [['**Tier:** lite'], /unreadable tier record: lite/],
+  [['**Tier:** lite — '], /unreadable tier record/],
+  [['**Tier:** lite - small slices'], /unreadable tier record/],
+  [['**Tier:** Lite — small slices'], /unreadable tier record/],
+  [['**Tier:** medium — small slices'], /unreadable tier record: medium/],
+  [['**Tier:** lite — small\u2028slices'], /unreadable tier record: lite — smallslices/],
+  [['**Tier:** lite — \u200b'], /unreadable tier record/],
+  [[LITE, LITE], /2 tier records/],
+  [[LITE, FULL], /2 tier records/],
+];
+
+test('A ledger with no record, a malformed one, or two is unknown, and tier names the cause.', () => {
+  for (const [lines, cause] of [[[], /no tier record/], ...DAMAGED]) {
+    const root = rootWith(lines, [B, B]);
+    const out = ok(root, 'tier').split('\n');
+    assert.deepStrictEqual(out.slice(0, 2), ['tier: unknown', 'simplicity: dispatch'], lines.join());
+    assert.match(out[2], cause);
+    assert.strictEqual(out.length, 3);
+    if (lines.length) assert.match(ok(root, 'get', 'tier'), /^unknown — /);
+    else assert.strictEqual(ok(root, 'get', 'tier'), 'absent');
+  }
+});
+
+test('tier set leaves one clean record in place of a malformed or a doubled one.', () => {
+  for (const [lines] of DAMAGED) {
+    const root = rootWith([...lines, '**Docs:** inline'], [B]);
+    const rest = ledger(root).split('\n').filter((l) => !l.startsWith('**Tier:**'));
+    ok(root, 'tier', 'set', 'full', '--reason', 'judged again');
+    assert.deepStrictEqual(records(root), ['**Tier:** full — judged again'], lines.join());
+    assert.deepStrictEqual(ledger(root).split('\n').filter((l) => !l.startsWith('**Tier:**')), rest);
+  }
+});
+
+test('tier set refuses lite over a malformed or a doubled record of which one line reads full, and takes it over any other.', () => {
+  for (const lines of [[LITE, FULL], [FULL, LITE], ['**Tier:** full'], ['**Tier:** Full — big'], ['**Tier:** `full` - big']]) {
+    const root = rootWith(lines, [B]);
+    const before = ledger(root);
+    assert.ok(!call(['tier', 'set', 'lite', '--reason', 'small slices', '--root', root]).ok, lines.join());
+    assert.strictEqual(ledger(root), before);
+  }
+  for (const lines of [[LITE, LITE], ['**Tier:** lite - the full set is small'], ['**Tier:**']]) {
+    const root = rootWith(lines, [B]);
+    ok(root, 'tier', 'set', 'lite', '--reason', 'small slices');
+    assert.deepStrictEqual(records(root), ['**Tier:** lite — small slices']);
+  }
+});
+
 test('Two ledgers with the same rows print the tier each one records, whatever the number of slices.', () => {
   for (const rows of [[B], [B, B, B, B, B]]) {
     assert.strictEqual(tier([LITE], rows)[0], 'tier: lite');

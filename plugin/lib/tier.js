@@ -14,11 +14,26 @@ const TYPES = ['behavior', 'mechanical', 'docs'];
 const LABEL = '**Tier:**';
 const RECORD_RE = /^(lite|full) — (\S.*)$/;
 
+// A record whose value opens with the word `full`, however damaged the rest is.
+const READS_FULL = /^[^a-z]*full\b/i;
+
+const recordIndexes = (lines) => lines.flatMap((l, i) => (l.startsWith(LABEL) ? [i] : []));
+const valueOf = (line) => line.slice(LABEL.length).trim();
+
+// What makes `reason` no reason a record can hold, or ''.
+function reasonFault(reason) {
+  if (/[\n\v\f\r\u0085\u2028\u2029]/.test(reason)) return 'the reason must not contain a line break';
+  return printable(reason).trim() ? '' : 'the reason is empty';
+}
+
 // The tier on record as `{ tier, reason }`, or `{ fault }` naming what is missing or unreadable, with `absent` where no record stands.
+// `tier set` writes no value this refuses, and an adopted or followed snapshot passes the same check.
 function tierRecord(lines) {
-  const values = lines.filter((l) => l.startsWith(LABEL)).map((l) => l.slice(LABEL.length).trim());
+  const values = recordIndexes(lines).map((i) => valueOf(lines[i]));
   if (!values.length) return { absent: true, fault: 'no tier record in the ledger' };
+  if (values.length > 1) return { fault: `${values.length} tier records in the ledger, where one may stand` };
   const m = values[0].match(RECORD_RE);
+  if (!m || reasonFault(m[2])) return { fault: `unreadable tier record: ${printable(values[0]) || 'empty'}` };
   return { tier: m[1], reason: m[2] };
 }
 
@@ -50,13 +65,26 @@ function verbTier(root, args) {
   console.log([`tier: ${t.tier}`, `simplicity: ${t.tier === 'full' && t.allBehavior ? 'skip' : 'dispatch'}`, `reason: ${printable(t.reason)}`].join('\n'));
 }
 
-// `tier set <lite|full> --reason <text> --root <run-root>` records the tier.
+// `tier set <lite|full> --reason <text> --root <run-root>` records the tier on one line, in place of every record that stands. It refuses
+// `lite` where one of those reads `full`. The reason is stored with the local-path placeholders (INV-0276), because the snapshot publishes it.
 function verbTierSet(root, args) {
   const reason = takeOption(args, '--reason', 'tier set: ');
-  const [value] = args;
+  const [value, extra] = args;
+  if (!TIERS.includes(value)) fail(`tier set takes ${TIERS.join(' or ')}, not "${printable(value)}"`);
+  if (extra !== undefined) fail(`tier set: unrecognized argument "${printable(extra)}"`);
+  if (reason === undefined) fail('tier set needs --reason <text>');
+  const fault = reasonFault(reason);
+  if (fault) fail(`tier set: ${fault}`);
   const lines = readLines(root);
-  const line = `${value} — ${localPathScrubber(root)(reason.trim())}`;
-  writeLines(root, insertHeader(lines, 'Tier', line));
+  const standing = recordIndexes(lines);
+  if (value === 'lite' && standing.some((i) => READS_FULL.test(valueOf(lines[i])))) fail('tier set: this run is recorded as full, and tier set moves no run from full to lite');
+  const record = `${value} — ${localPathScrubber(root)(reason.trim())}`;
+  if (!standing.length) {
+    writeLines(root, insertHeader(lines, 'Tier', record));
+    return;
+  }
+  lines[standing[0]] = `${LABEL} ${record}`;
+  writeLines(root, lines.filter((_, i) => !standing.slice(1).includes(i)));
 }
 
 // The value `get tier` prints: the record, `absent`, or `unknown` with the fault.
