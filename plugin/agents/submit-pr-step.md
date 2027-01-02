@@ -128,8 +128,14 @@ Applies to every dispatch past §1. Find the scope checkout.
 **The named checks.** Applies to every run past §3. Read the `## CI` section of `docs/agents/verification.md` from the scope branch's tip commit (`git -C <run-root>/scopetree show <branch>:docs/agents/verification.md`), never the working tree. Its backtick spans outside a fenced block, other than `none`, are the named checks, and a bare `none` line counts as `none`.
 
 - **Named checks, and no `none`** → the full suite runs in those checks, which this body lists in the pull request body and the report.
-- **None** (no document, no section, or a section reading `none`) → the full suite runs locally at ship: the full command. A scope that changed only Markdown needs none, unless a failed result stands against it.
+- **None** (no document, no section, or a section reading `none`) → take **No test command** first. Where it does not hold, the full suite runs locally at ship: the full command. A scope that changed only Markdown needs none, unless a failed result stands against it.
 - **Both `none` and a name** → a configuration error that `scope.js ci` cannot judge and ship refuses. Report it in the body's `## Full suite` section and the report, point at `/superdev:setup` in the report alone, and ask no ship question.
+
+**No test command.** Applies where **The named checks** found none. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config commands --at <branch>` in the scope checkout. It holds when the call prints `absent` or `none`, and then no suite runs before the merge.
+
+- **The changed test files** → list them in the scope checkout with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test files --since <range-base>`, `<range-base>` per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The scope's range base`. The call runs no test.
+- **At least one** → name each in the body's `## Full suite` section and in the report, with the fact that no suite runs them before the merge. Point at `/superdev:setup` in the report alone, which records the test command. Open the pull request all the same.
+- **A refused listing** → name the refusal in the report and go on.
 
 ## 5. Pull request
 
@@ -174,7 +180,7 @@ Applies to every dispatch past §1. Find the scope checkout.
 | `## Summary` | what the feature is, in one or two sentences |
 | `## Definition of Done` | every `dod.md` line, as recorded |
 | `## Slices` | every slice of the ledger's table, by title and store reference |
-| `## Full suite` | where the full suite runs, per §4: the named checks, listed, a local run before the merge with the exception for a scope that changed only Markdown, or the error in the `## CI` section of `docs/agents/verification.md` and that a person corrects it before the merge |
+| `## Full suite` | where the full suite runs, per §4: the named checks, listed, a local run before the merge with the exception for a scope that changed only Markdown, the fact that no test command is configured and no suite runs before the merge, with each changed test file, or the error in the `## CI` section of `docs/agents/verification.md` and that a person corrects it before the merge |
 | `## Degraded passes` | every bullet of the `degraded` field, one per line (`${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Degraded passes`) |
 | `## Unresolved defects` | every bullet of the `unresolved` field, one per line (`scope-findings.md`'s `## Unresolved defects`) |
 | `## Deferred to a plan` | every bullet of the `deferred` field, one per line (`scope-findings.md`'s `## Deferred findings`) |
@@ -195,6 +201,7 @@ Applies to every dispatch past §1. Find the scope checkout.
 **The ship question.** Applies to an attended run, after the stage write and its publish, where §4 found no configuration error, a pull request number is recorded, and **The approved ship start** did not apply. End your reply with one ship question, worded as one short sentence on one line, such as `Ship PR #<number> now?`. Put the pull request URL, the note that nobody has reviewed it, and what a yes does, with the host's approvals and branch protection in force, in your report above the marker, as the context above the card:
 
 - **§4 found no named checks** → a yes merges it now through `/superdev:ship`, which first takes the full-suite evidence (a reusable record, the carry, or a local run). Add that a scope that changed only Markdown needs none unless a failed result stands against it. Where `docs/agents/code-management.md` carries the check-status read script and the host refuses that merge while a check reported on the head is still pending, ship waits up to 60 minutes for the reported checks and retries the merge once. Without that script, ship refuses that merge, and the operator types `/superdev:ship <scope>` again once the checks are green.
+- **§4's No test command holds** → the bullet above applies, except that ship takes no full-suite evidence. Say that no suite runs before the merge, and name each changed test file.
 - **§4 found named checks** → a yes merges it through `/superdev:ship` once every named check is green on the pull request's head. Where `docs/agents/code-management.md` carries the check-status read script, ship waits up to 60 minutes for them. Without that script, ship takes one CI read and refuses while a check is pending, and the operator types `/superdev:ship <scope>` again once the checks are green. Where `docs/agents/code-management.md` carries the check-status read script and the host still refuses the merge while a reported check is pending, ship waits up to 60 minutes more for the reported checks and retries the merge once.
 
 Register the question per **A question for the operator**, put the yes option `Yes, ship it` first and a no option second, and end `step: ship-question <the question in one line>`. The main loop asks it. On the yes, on its card or typed, or on an approval in the operator's own words that `scope.js` recorded, the main loop starts the ship step, and that answer is the merge consent. Any other answer, a dismissal, or a question the platform cannot ask starts nothing, and the report's Next block carries the command.
