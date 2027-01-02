@@ -1,7 +1,6 @@
 # Run init
 
-Applies to `/superdev:implement`, which runs it before it judges the tier, makes its entry's publish, and reads the
-tier's playbook (`skills/implement/SKILL.md`'s **The run's tier** and **The playbook**).
+Applies to `/superdev:implement`, per `skills/implement/SKILL.md`'s **Run init**.
 
 ## Run init — definition of done + ledger (always first)
 
