@@ -171,11 +171,11 @@ function list(cwd, session) {
     if (!held.session && !between.has(e)) continue;
     const session = held.session || held.last;
     const value = (key) => {
-      const l = held.session && held.holderLines.find((x) => x.startsWith(`${key}=`));
+      const l = held.holderLines.find((x) => x.startsWith(`${key}=`));
       return l ? l.slice(key.length + 1) : '';
     };
     // /superdev:status matches each record against the store's listings, so it prints through `readBack` (INV-0216).
-    const records = (held.session ? held.holderLines : []).filter((l) => l.startsWith('record=')).map((l) => readBack(l.slice('record='.length)).replace(/\|/g, ' ').trim()).filter(Boolean);
+    const records = held.holderLines.filter((l) => l.startsWith('record=')).map((l) => readBack(l.slice('record='.length)).replace(/\|/g, ' ').trim()).filter(Boolean);
     const listed = judge.sessions();
     const name = (listed.names && listed.names.get(session)) || '';
     console.log([
