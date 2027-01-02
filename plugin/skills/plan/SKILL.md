@@ -381,7 +381,7 @@ A triage record already written is amended instead, through the store's own `## 
 
 **The readiness check.** Applies to every plan, a new plan, an append, a revision, and a repair, at every size, a single-slice plan included, once §3 and §4 have drafted every slice's `spec` and `acceptance` and before the breakdown. Write the slice draft, then dispatch `superdev:slice-readiness-reviewer`. Hand it the paths of the draft, the slice draft, and the scopetree, the Scope name, and no interview text.
 
-- On an append or a revision, the draft is the amended Definition of Done, and the slice draft also lists the feature's existing slices, each with its status.
+- On an append or a revision, the draft is the amended Definition of Done, and the slice draft also lists the feature's existing slices, each with its status. Give each one that is not merged its `spec` and `acceptance` too, and on a shared anchor give each one its repository.
 - With no run open yet, no scopetree exists: hand the repository's path and `<base>` in its place, the base branch `scope.js open` receives as `--base`.
 
 **Settling readiness findings.** Applies to every finding the readiness check returns. Settle it by editing the slice text or the criterion, or reject it. A finding that is a real open design decision becomes one interview question under `references/cross-exam.md`'s rules. A finding the repository shows wrong, such as a contradicted name the code shows right, is rejected with a reason drawn from the repository, and the breakdown shows it as `rejected: <reason>`, with no edit.
