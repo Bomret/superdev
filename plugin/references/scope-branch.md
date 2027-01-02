@@ -329,7 +329,7 @@ with its worktree and why it was left out: generated, unclear, a credential file
 
 ## Merged slices the branch lacks
 
-**When it runs.** Applies to a resumed run of either execution playbook, after the run lock and before `## Bringing the
+**When it runs.** Applies to a resumed run of either execution playbook, after its branch model and before `## Bringing the
 scope branch to base`, so no dispatch and no commit comes before it. Take **A landed slice**, **A started slice**, and
 **The check** in this order, with git run in `<run-root>/scopetree`.
 
@@ -385,9 +385,9 @@ command is `git -C <that worktree> pull --ff-only <remote> <pushed>`. Run `scope
 ## Bringing the scope branch to base
 
 **Who runs it.** Applies to both execution playbooks and `/superdev:review`. Each playbook runs this step right after
-its write of `scope-mode.md`'s `## The run lock` and before its first slice, on every `/superdev:implement`
+its branch model and before its first slice, on every `/superdev:implement`
 invocation and at every run kind. `/superdev:review` runs it on a live scope run at every stage before `shipped`,
-`submitted` included: after its scope checkout and run lock and before its preparation and first dispatch; again
+`submitted` included: after its scope checkout and before its preparation and first dispatch; again
 itself, never through a fix implementer, before its stage write or its leave-alone; and at a fix cycle's end when the
 scope branch no longer holds the base tip (`review-scope-mode.md`'s **The moved base** concept).
 

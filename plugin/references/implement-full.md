@@ -49,14 +49,9 @@ The plan's final **integrate-and-verify** slice switches that scopetree back wit
 - A failure there follows step 4's **A failed merge**.
 - Everything else in the loop is unchanged.
 
-## Run lock
-
-**The lock.** Applies right after the branch model. Write `<run-root>/run.lock` per `scope-mode.md`'s `## The run
-lock`, which also owns leaving it in place at the end.
-
 ## Bring in the base
 
-**The base step.** Applies right after the run lock, before the first slice, on every invocation and at every run
+**The base step.** Applies right after the branch model, before the first slice, on every invocation and at every run
 kind. Run `scope-branch.md`'s `## Bringing the scope branch to base`. A stop there dispatches no slice.
 
 ## Resume
