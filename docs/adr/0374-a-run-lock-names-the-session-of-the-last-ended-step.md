@@ -29,7 +29,8 @@ next command, which starts a second session on work that is already running (#12
 
 - A session busy with other work that holds no lock still makes its earlier run read as `running`.
 - A session that runs an older plugin version writes no line, so its runs keep the gap.
-- A session that runs a step of another run, implement included, holds that run's lock, so its earlier run does not read
-  as `running`.
+- A session that runs a step of another run, implement included, is the holder that run's lock names, so its earlier run
+  does not read as `running`. Where the session list could not be read at that step's start, the lock names no holder, and
+  the earlier run can still read as `running`.
 - Applying a plan revision deletes the lock, so a step it ends leaves no line.
 - No chain command reads the line.
