@@ -1,6 +1,6 @@
 'use strict';
 
-// tier.js: the run's recorded execution tier, which `tier set` writes to the ledger's `**Tier:**` line and every reader takes from there, the slices built at lite on its `**Built at lite:**` line, and the simplicity skip (INV-0055, INV-0056).
+// tier.js: the run's recorded execution tier, which `tier set` writes to the ledger's `**Tier:**` line, a plan revision marks `unjudged`, and every reader takes from there, the slices built at lite on its `**Built at lite:**` line, and the simplicity skip (INV-0055, INV-0056).
 
 const { fail } = require('./refusal.js');
 const { printable, visible } = require('./printable.js');
