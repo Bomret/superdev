@@ -173,8 +173,7 @@ scopetree, while the scope is in your context. The `full` tier runs no inline pa
 - **The report.** Name what `doc-pass.md` directs into the report in the run's own report, the list of corrections the
   range did not cause included.
 
-**Write the judged-current list.** Applies once the pass's last commit is in, its clarity commit included, or once the
-pass found nothing to commit.
+**Write the judged-current list.** Applies once the pass's last commit is in, or once the pass found nothing to commit.
 Write `<run-root>/docs-current` with `Write`, overwriting any earlier list, so a list from an earlier or interrupted
 pass never vouches for this one. One repository-relative path per line, no blank line, LF line ends:
 
