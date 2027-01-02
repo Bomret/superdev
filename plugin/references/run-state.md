@@ -412,8 +412,8 @@ exit makes past that closer. A write site records its write and goes on, and the
 command made.
 
 - An exit a command reaches with no closer after such a write publishes at that exit.
-- Implement also publishes at its entry, once the ledger holds the tier, where `skills/implement/SKILL.md`'s **The
-  playbook** names it, and at a move to `full` between two slices (`implement-lite.md`'s **The move up**).
+- Implement also publishes at its entry, where `skills/implement/SKILL.md`'s **The playbook** places it, and at a move
+  to `full` between two slices (`implement-lite.md`'s **The move up**).
 - Plan publishes at its **The last act**, after `step clear`, only when its `prototype push` recorded a branch. A plan
   revision publishes where `plan-revise.md` names it: at a replacement of a lost revision, before the first store write of each start, or
   before its `revise apply` where every write has landed, and after the `revise apply` or `revise abort` that ends it. A revision that ends before its plan is stored publishes nothing, because the
