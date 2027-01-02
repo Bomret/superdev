@@ -88,8 +88,8 @@ reviewer is a second review, never this send-back.
 ## Interface file (per scope)
 
 **The interface file.** Applies to every run. `<run-root>/interfaces.md` is the record of the cross-slice interfaces
-the merged slices decided: function signatures, endpoints, CLI commands, and types later slices build on. The slice
-merge commits are its source, and `scope.js interfaces` is its only writer. Pass the file's path in every dispatch
+the merged slices decided: function signatures, endpoints, CLI commands, and types later slices build on. Its source is
+each slice merge commit and the last commit of each slice built at `lite`, and `scope.js interfaces` is its only writer. Pass the file's path in every dispatch
 (DAG loop step 2), and read it on resume.
 
 **Rebuild it.** Applies after each slice merge (step 4) and on resume. Run `node

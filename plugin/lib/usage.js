@@ -112,7 +112,7 @@ function usage() {
     '                                     `issue-tracker.siblings` entry is named on stderr and reads `absent`;',
     '                                     an info.json that is not valid JSON is named on stderr and every path',
     '                                     reads `absent`',
-    '  interfaces --base <range base>   --root <run-root>   rewrites interfaces.md from the interface blocks of the slice merges on the scope branch, and on a local integration/<scope>; prints merged <id> <base>..<tip> per landed slice, from the Merged slice: and Completed slice: lines of the run\'s own commits',
+    '  interfaces --base <range base>   --root <run-root>   rewrites interfaces.md from the interface block of each commit that lands a slice on the scope branch, and on a local integration/<scope>; prints merged <id> <base>..<tip> per landed slice, from the Merged slice: and Completed slice: lines of the run\'s own commits',
     '  publish [--component <name>] [--history-file <path>] --root <run-root>   stdin: the anchor body, Markdown or an ADF document; prints it in its own form with the',
     '                                     ledger as its one run-state section, which --component names in an ADF document: every',
     '                                     other section stays, and a publish without --component beside other run states alone names them on',

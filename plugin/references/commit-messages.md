@@ -90,6 +90,7 @@ Completed slice: slice/<scope>/<id> from <start commit>
 ```
 
 - An earlier commit of the slice carries no such line, because the line says that the slice is finished.
+- **The interfaces a lite slice decided** → below the line, in the interface block `## A slice merge's body` states.
 
 **The landed slice's readers.** Applies to every reader that asks which slices landed. This line and the slice line of
 `## A slice merge's body` alone show one, and `scope.js interfaces` reads both and prints each slice's range. It reads

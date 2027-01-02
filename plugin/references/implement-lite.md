@@ -125,7 +125,7 @@ and move the ledger with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" slice <i
   `## A refused commit or merge`. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`; **`--conducted` →
   relayed stop**, per its `## Conducted`.
 - **The slice's last commit** carries the line of `commit-messages.md`'s `## A completed slice's line`, `<start commit>`
-  the slice base you recorded when the slice started.
+  the slice base you recorded when the slice started, and the interfaces the slice decided as that section states.
 - **Nothing left to commit**, because an earlier commit without that line holds the whole slice, a work-in-progress
   commit included → make the slice's last commit with `--allow-empty`.
 
