@@ -31,10 +31,12 @@ docs to a knowledge base. It needs no other plugin.
   and the local run, and a command also accepts its slug, `lite-perf`, where a local run holds it. On GitHub and Jira
   the slices are the anchor's children, and the anchor carries one type label, such as `type:fix`, in place of a
   label per feature.
-- `/superdev:implement` builds the slices. A plan of 3 behaviour slices or fewer runs test-first, inline,
-  however many rename or documentation slices it holds. A plan with more behaviour slices runs in parallel, one
-  isolated git worktree per slice, and a separate reviewer subagent checks each behaviour slice before it
-  merges.
+- `/superdev:implement` builds the slices. It first judges how to build them, from their size and risk, and tells you
+  its choice with the reason. The number of slices decides nothing. Where every slice is small and carries little risk,
+  it builds them itself, test-first and one after another (the `lite` tier). Where a slice is large or risky, the run
+  builds in parallel, one isolated git worktree per slice, and a separate reviewer subagent checks each `behavior` slice
+  before it merges (the `full` tier). A `lite` run can move to `full` after a finished slice. The plan recommends a tier,
+  and implement can depart from it.
 - `/superdev:review` reviews the whole scope against the Definition of Done. It starts from a red suite record
   or a failed CI check as a finding. It asks you first whether to set a red suite record aside. Its fix cycles run
   the test cases a fix affects. For a failed CI check, the fixer reads the check's own output to find the failing test. Where it

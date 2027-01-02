@@ -481,8 +481,8 @@ Class: architecture
 Concepts: Tier, Ledger, Execution playbook
 Statement: The tier has one source, the ledger's record of the tier the controller judged, with its reason. Every reader takes that record, and none derives the tier from the slices. A record that is missing or cannot be read is `unknown`, and each reader then takes its strictest answer. Only an implement start or resume writes the first record. A run moves from lite to full on the controller's judgment between two slices, and from full to lite only after a plan revision that added, edited, or dropped a slice. The ledger names every slice built or started at lite, and no resume, takeover, or plan revision loses that record (ADR 0375).
 Breaks: silently
-Check: tests/scope-tier.test.js — the record, its refusals, `unknown`, and the slices built at lite; final-reviewer's invariant compliance judges the prose readers
-Paths: plugin/lib/tier.js, plugin/lib/revise-apply.js, plugin/skills/implement/SKILL.md, plugin/references/implement-lite.md, plugin/references/implement-full-resume.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/scope-mode.md, plugin/references/scope-findings.md, plugin/scripts/scope.js, plugin/lib/suite-base-get.js
+Check: tests/scope-tier.test.js — the record, its refusals, `unknown`, and the slices built at lite; tests/scope-revise-apply.test.js — the record and the list through a plan revision; tests/scope-follow.test.js — both through a switch to another machine's state; tests/scope-publish-adopt.test.js — both through an adopt; final-reviewer's invariant compliance judges the prose readers
+Paths: plugin/lib/tier.js, plugin/lib/ledger-lifecycle.js, plugin/lib/revise-apply.js, plugin/lib/revision-history.js, plugin/lib/follow.js, plugin/lib/run-state.js, plugin/lib/denial.js, plugin/references/run-state.md, plugin/skills/implement/SKILL.md, plugin/references/implement-lite.md, plugin/references/implement-full-resume.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/scope-mode.md, plugin/references/scope-findings.md, plugin/scripts/scope.js, plugin/lib/suite-base-get.js
 
 ### INV-0058
 
@@ -1484,7 +1484,7 @@ Concepts: Ledger, Run root
 Statement: Every `scope.js` verb that changes a run's ledger reads it and writes it back inside one hold of the run's `digest.lock`, so two verbs changing one ledger at once each land their change and neither loses the other's row or header. A verb never waits on a hold its own process already has, and a hold is broken only when the process its token names is dead or the lock is older than `LOCK_STALE_MS` (30 s) in `plugin/lib/run-digest.js`.
 Breaks: silently
 Check: tests/scope-ledger-write.test.js — concurrent ledger writers each land their change; a planned re-init racing a `step set` loses neither; of two adopts at once one writes and one refuses; a nested hold reuses its outer hold's lock and breaks nothing; tests/scope-digest.test.js — a live holder's lock is waited for, a dead holder's fresh lock is broken at once
-Paths: plugin/lib/ledger.js, plugin/lib/ledger-lifecycle.js, plugin/lib/run-state.js, plugin/lib/ledger-records.js, plugin/lib/reviewed-tip.js, plugin/lib/covered-tip.js, plugin/lib/suite-base-get.js, plugin/lib/run-digest.js, plugin/lib/atomic-write.js, plugin/lib/dod-merge.js
+Paths: plugin/lib/ledger.js, plugin/lib/ledger-lifecycle.js, plugin/lib/run-state.js, plugin/lib/ledger-records.js, plugin/lib/reviewed-tip.js, plugin/lib/covered-tip.js, plugin/lib/suite-base-get.js, plugin/lib/tier.js, plugin/lib/run-digest.js, plugin/lib/atomic-write.js, plugin/lib/dod-merge.js
 
 ### INV-0203
 
@@ -2117,7 +2117,7 @@ Concepts: Run trace, Output tail, Run root, Scope anchor
 Statement: A run's trace, its reports, and its Output tails stay in the local run root. No superdev command sends one to a remote, to the slice store, or to a pull request, since they quote command output, which can hold secrets and local paths. Every ledger note, Definition-of-Done note, and issue-body section `scope.js` writes holds a placeholder in place of the checkout's path and the home directory, because the scope anchor and the pull request copy those notes. Text an agent composes for the slice store, a pull request, or a commit message names neither path (ADR 0353).
 Breaks: silently
 Check: the scope.js suites assert that a step end leaves no ref on the remote, and that a note written with a local path is stored with the placeholder; final-reviewer's invariant compliance judges text an agent composes
-Paths: plugin/scripts/scope.js, plugin/lib/ledger-records.js, plugin/lib/body-section.js, plugin/lib/dod-line.js, plugin/lib/dod-sync.js, plugin/lib/local-paths.js, plugin/lib/suite-base-get.js, plugin/lib/run-state.js, plugin/references/run-state.md, plugin/references/neutral-text.md, plugin/references/commit-messages.md
+Paths: plugin/scripts/scope.js, plugin/lib/ledger-records.js, plugin/lib/body-section.js, plugin/lib/dod-line.js, plugin/lib/dod-sync.js, plugin/lib/local-paths.js, plugin/lib/suite-base-get.js, plugin/lib/tier.js, plugin/lib/run-state.js, plugin/references/run-state.md, plugin/references/neutral-text.md, plugin/references/commit-messages.md
 
 ### INV-0277
 

@@ -274,7 +274,7 @@ test('Any sign of a start keeps a slice from being dropped, whatever its row and
   refused(again, /03.*started/, drop03, second);
   refused(again, /03.*04/, { slices: [slice('01'), slice('02'), slice('03', { 'depends-on': '02, 04' }), slice('04')], edited: ['03'] });
 
-  // An earlier revision moved the run to the full tier, where the slice's commits stay on the scope branch.
+  // An earlier revision added slices, and the commits of a slice started at lite stay on the scope branch.
   const full = run();
   commit(full, 'three.txt', 'feat(alpha): start three (#13)');
   begin(full);

@@ -103,9 +103,9 @@ lazily loaded module is a getter that returns that module's own value. No module
 `suite reusable --branch <b> [--base <ref>]`, `suite rerun <test-file> <triage-ref>`, `suite failed <test-file>...`,
 `suite waive <ship|review> <commit> --ending red|denied|unfinished [--failed <test-file>]...` (the operator's words on stdin),
 `base set <sha>`, `base resolve --branch <b> --base <ref>`,
-`get stage|step|branch|anchor|slices|unresolved|degraded|deferred|related|minors|denials|docs|pr|reviewed|covered|suite|failed|waived|revision|revisions|revised`,
+`get stage|step|branch|anchor|tier|built-at-lite|slices|unresolved|degraded|deferred|related|minors|denials|docs|pr|reviewed|covered|suite|failed|waived|revision|revisions|revised`,
 `state [--json] --root <run-root>` (every field `get` names in one read-only call, from the ledger alone: no git, no trace line, no digest seal; `--json` prints one object with list fields as arrays and `failed` as the failed test files, its `@ <sha>` staying in `get failed` and the text output; `suite-base-get.js`'s `verbState`), `adf from-md|to-md`, `body-section --heading <text> --text-file <path> --checkout <path> [--add-after <heading>] [--diff]`,
-`status` (which renders the whole `/superdev:status` report), `trace [--slice <id|scope>] [--kind <kind>[,<kind>]] [--last <n>]` (prints the run trace's records as JSON lines, filtered, read-only), `section <file>` (read-only, the heading line on stdin), `moved-rules <seed> <document> [--apply <key>…]` (read-only), `tier --root <run-root>` (read-only), `dod-open --root <run-root> [--tag docs]` (read-only), `contained <base> <branch> [--remote <remote>]` (read-only), `branch --root <run-root>`, `checkout --root <run-root>`, `lock --root <run-root>`, `denial <pass> [--unattended | --conducted] --root <run-root>`, and `route --root <run-root> …` (each read-only), `candidates --stage <stage>[,<stage>]` (read-only, no run root), `siblings` (read-only, no run root), `red-evidence --root <run-root> --branch <branch> [--ci-head <sha> --ci-file <path>]` (read-only), `publish [--component <name>] [--history-file <path>] --root <run-root>` (the anchor body on stdin), `published [--component <name>]` (the anchor body on stdin; read-only, no run root), `adopt [--component <name>] [--shipped]`, `root <slug>`, `revise begin|replace|plan|published|writing|wrote|writes|abort|check|apply`,
+`status` (which renders the whole `/superdev:status` report), `trace [--slice <id|scope>] [--kind <kind>[,<kind>]] [--last <n>]` (prints the run trace's records as JSON lines, filtered, read-only), `section <file>` (read-only, the heading line on stdin), `moved-rules <seed> <document> [--apply <key>…]` (read-only), `tier --root <run-root>` (read-only), `tier set <lite|full> --reason <text> --root <run-root>`, `dod-open --root <run-root> [--tag docs]` (read-only), `contained <base> <branch> [--remote <remote>]` (read-only), `branch --root <run-root>`, `checkout --root <run-root>`, `lock --root <run-root>`, `denial <pass> [--unattended | --conducted] --root <run-root>`, and `route --root <run-root> …` (each read-only), `candidates --stage <stage>[,<stage>]` (read-only, no run root), `siblings` (read-only, no run root), `red-evidence --root <run-root> --branch <branch> [--ci-head <sha> --ci-file <path>]` (read-only), `publish [--component <name>] [--history-file <path>] --root <run-root>` (the anchor body on stdin), `published [--component <name>]` (the anchor body on stdin; read-only, no run root), `adopt [--component <name>] [--shipped]`, `root <slug>`, `revise begin|replace|plan|published|writing|wrote|writes|abort|check|apply`,
 `staging <scope> [--count|--line|--stamp <sha>]`, `interfaces --base <range base> --root <run-root>`, `collisions --base <ref> --branch <ref> --range-base <ref> [--also <ref> …]`, `citations --range-base <ref> --branch <ref> <id>…`, `source-set [<path>]`, `source-set --tests`, `push --root <run-root> --remote <remote> --base <base-ref>`, `handover --root <run-root> [--remote <remote>] --base <base-ref> [--final]`, `fetch-run [--first-start] --root <run-root> --remote <remote>`, `follow --root <run-root> --remote <remote> --anchor <reference> [--component <name>] [--apply] [--session <id>] [--takeover]` (the anchor body on stdin), `slice-branches --root <run-root> [--remote <remote>] [--delete-merged]`, `wip --root <run-root>` (read-only), `wip commit --root <run-root> --tree <tree> --message-file <path>` (NUL-separated paths on stdin), `dod-merge --root <run-root> [--anchor-body <path> [--component <name>]]`, `dod-sync --root <run-root> [--component <name>] [--adf]`, `dod-line`, `dod-tags [--map-file <path> | --qualify <component>] [--adf]`, `dod-check [--slices-file <path> [--edges-file <path>]]`, `dod-own --component <name> --slices-file <path> [--plan]`, `dod compare --root <run-root> --component <name> --slices-file <path>`, `ci --sha <sha> [--root <path>]`, `ci --sha <sha> --wait --read <script> [--timeout <s>] [--root <path>]`, `prepare <tree>`, and `test`.
 A bare `--help` or `-h` prints the usage of every verb, those this list leaves out included. After a verb, it prints that verb's entries (`helpText`, below). Both exit 0. A flag's value, or the text after `add`, `add-denial`, `reset-denials`, or `resolve`, is data and never a help request.
 The CLI checks for help before any verb reads stdin or touches a ledger.
@@ -217,6 +217,8 @@ unless the text already ends in a date, so a bullet carries its date once. `mino
 bullet already on the line, its date set aside, once. A `resolve` matches the bullet text as `get` prints it, date
 included, or the text first added (**Local paths**, below). `slice <id> <status> --range` takes `<base>..<tip>`, two full lowercase hex commit ids of one length, and
 refuses any other value (`ledger-lifecycle.js`'s `checkRange`). `tests/scope-bullets.test.js` holds these cases.
+While the tier record reads `lite`, `slice <id> in-progress`, and a `slice <id> merged` that moves the row there, also name the slice on the
+ledger's `**Built at lite:**` line (ADR 0375, INV-0056; `tier.js`'s `markBuilt`). `tests/scope-tier.test.js` holds those cases.
 `unresolved add -`, `deferred add -`, `deferred resolve -`, `related add -`, `related resolve -`, `degraded add -`,
 `degraded add-denial -`, and `degraded reset-denials -` — the sole word `-` past the subcommand — read the
 bullet text from stdin, one trailing newline stripped, instead of a shell-interpolated argument
@@ -230,7 +232,7 @@ No step end, stage write, or `adopt` reaches a git remote: the run trace and the
 **Local paths** (INV-0276). `lib/local-paths.js`'s `localPathScrubber(cwd)` replaces the main checkout's path, each
 run's own worktrees under it, and the home directory with `[checkout]` and `[home]`. It also replaces the top level of
 the checkout that holds `cwd` with `[checkout]`. This covers a linked worktree outside the main checkout. It matches
-each directory's own spelling and its dash-encoded one. `scope.js` stores every bullet add, the `suite waive` bullet,
+each directory's own spelling and its dash-encoded one. `scope.js` stores every bullet add, the `suite waive` bullet, the reason of `tier set`,
 and each note `dod-line` and `dod-sync` write with the placeholders. The `dod-line` criterion and tag stay as given, so
 the line still pairs with the anchor's. A bullet add dedupes, and `deferred resolve` and `related resolve` match, with
 the placeholders on both sides, so a bullet stored with its path still matches. A `resolve` text that held a local path
@@ -564,7 +566,9 @@ withdraws every merge consent, and writes the published ledger without its cover
 A switch that was cut off leaves the old run, or one the next call finishes. A live session other than `--session` that holds the run lock
 stops it, and `--takeover` passes that lock.
 The header of `plugin/lib/follow.js` states the verdicts, how the history of plan revisions decides before the stage (ADR 0356),
-and what the switch takes from the anchor. `tests/scope-follow.test.js` holds the cases. With `--component`, `--apply`
+when a published tier is news (ADR 0375), and what the switch takes from the anchor. The switch keeps the local slices built at `lite`
+that the published table holds. It also keeps a local `full` tier, unless the published history holds a finished revision that changed
+slices and that this machine lacks (`tier.js`'s `carryTier`). `tests/scope-follow.test.js` holds the cases. With `--component`, `--apply`
 takes the verdicts of this repository's own criteria alone.
 
 `wip --root <run-root>` lists the uncommitted paths of each worktree of the run and writes nothing. `wip commit --root <run-root> --tree <tree> --message-file <path>`
@@ -686,7 +690,7 @@ matches nothing on a non-empty trace prints `no match: the filter matched no rec
 value, and a value starting with `--` is refused. A flag given twice and an unrecognized argument are refused, naming the verb
 and the flag. `tests/scope-trace.test.js` holds its cases.
 
-`section`, `moved-rules`, `tier`, `dod-open`, `contained`, `red-evidence`, `review-files`, `branch`, `checkout`, `lock`, `route`, `denial`, `consent --root`, `consent terms`, `candidates`, `siblings`, and `config` are read-only decision verbs (ADR 0262, ADR 0263, INV-0195, INV-0196). A verb reads the ledger, `dod.md`, the run trace, git, and the files of the main working tree's `.superdev/`, and `config` one `docs/agents/` document. To get a commit the repository does not hold, `config posture` also reads `code-management.md`. A verb takes a slice-store or code-host result its caller fetched, handed over as a flag or on stdin. A verb makes no backend call itself (ADR 0263). Of these verbs, `contained` refetches the base it judges against. `config posture --at` and `route --merge` read the configured remote's base for a commit the repository does not hold. A
+`section`, `moved-rules`, `tier` without `set`, `dod-open`, `contained`, `red-evidence`, `review-files`, `branch`, `checkout`, `lock`, `route`, `denial`, `consent --root`, `consent terms`, `candidates`, `siblings`, and `config` are read-only decision verbs (ADR 0262, ADR 0263, INV-0195, INV-0196). A verb reads the ledger, `dod.md`, the run trace, git, and the files of the main working tree's `.superdev/`, and `config` one `docs/agents/` document. To get a commit the repository does not hold, `config posture` also reads `code-management.md`. A verb takes a slice-store or code-host result its caller fetched, handed over as a flag or on stdin. A verb makes no backend call itself (ADR 0263). Of these verbs, `contained` refetches the base it judges against. `config posture --at` and `route --merge` read the configured remote's base for a commit the repository does not hold. A
 table or procedure whose every branch the ledger, `dod.md`, the run trace, a reference, or git decides lives in the verb, and a
 reference names the verb and the judgment the agent keeps. Each prints a verdict or the lines or section its caller named. None
 writes a ledger line, a trace line, or a digest, and none runs a test. A usage refusal exits 1 and prints nothing on stdout.
@@ -732,12 +736,21 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
     rule. It also refuses an unreadable file or an unterminated fence.
 
   The code lives in `plugin/lib/moved-rules.js`.
-- **`tier --root <run-root>`** prints `tier: full|lite|unknown` and `simplicity: skip|dispatch` from the ledger's slice rows. The
-  tier is never stored (INV-0056). More than 3 `behavior` rows is `full`, and 3 or fewer is `lite`. `mechanical` and `docs` rows never
-  count, and a row of any status does. `simplicity` is `skip` only for a `full` run whose every row is `behavior` (INV-0055). A run
-  with no slice rows, a row that does not carry 7 columns, or a type outside `behavior`, `mechanical`, `docs` (matched
-  case-sensitively) is `unknown`, prints `simplicity: dispatch`, and adds a `reason:` line naming the row. It refuses an argument.
-  The code lives in `plugin/lib/tier.js`.
+- **`tier --root <run-root>`** prints the tier the ledger records, in three lines (ADR 0375, INV-0056): `tier: full|lite|unknown`,
+  `simplicity: skip|dispatch`, and `reason:`. The reason is the recorded one or, for `unknown`, the cause. `simplicity` is `skip`
+  only for a `full` run whose every row, whatever its status, is `behavior` and that names no slice built at `lite` (INV-0055).
+  The verb derives no tier from the slice rows. These cases read `unknown`:
+  - the ledger holds no tier record, a malformed one, or more than one
+  - a plan revision marked the record `unjudged`
+  - the ledger holds no slice row, a row without the 7 columns, or a type outside `behavior`, `mechanical`, and `docs`
+    (matched case-sensitively).
+
+  The verb refuses an argument other than `set`.
+- **`tier set <lite|full> --reason <text> --root <run-root>`** is no read-only verb: it records the tier the controller judged on the
+  ledger's `**Tier:**` line. `references/run-state.md`'s **The tier record** and **The slices built at lite** state its refusals, what a
+  plan revision and a switch do with the record, and which slices it names on the `**Built at lite:**` line.
+
+  The code of both verbs lives in `plugin/lib/tier.js`, and `tests/scope-tier.test.js` holds the cases.
 - **`dod-open --root <run-root> [--tag docs]`** lists the criteria of `<run-root>/dod.md` by the note rule
   (`references/dod-ticks.md`'s `## The note rule`, INV-0190), read through `dod-line.js`'s line parser: one
   `<open|settled><TAB><label><TAB><tag|-><TAB><repair-citation|-><TAB><criterion>` line per criterion, then `stage-hold: yes|no`. The
@@ -817,7 +830,9 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   `final-reviewer`, `test-reviewer`, `slice-reviewer`, or `doc-reader`. `final-reviewer` and `test-reviewer` each count only the
   denials whose text opens with their name, and print `dispatch-again` on the first (ADR 0359). `--conducted` applies the unattended rules and prints
   `relay` in place of each `block` verdict. It refuses an unknown pass and a verification pass with no denial recorded since the last
-  reset. The code lives in `plugin/lib/denial.js`, over `tierOf` and `denialCount`.
+  reset. The verdict `authored` stands for work the controller wrote: a `lite` run, and a `full` run that holds a `docs` or
+  `mechanical` row or a slice built at `lite`. For `slice-reviewer` it stands only while a slice built at `lite` is not merged
+  (ADR 0375). The code lives in `plugin/lib/denial.js`, over `tierOf` and `denialCount`.
 - **`consent --conducted --root <run-root>`** prints `yes` where the last `consent` record after the last submit step is a `yes` and no
   ship step has been set since, else `none`: the relayed yes a conducted ship step starts on (INV-0221). `merge` under a run whose lock
   reads `conducted <session>` accepts only a `yes` read. **`consent --root <run-root> [--session <uuid>]`** prints the merge consent a scope holds as of the start of the current ship step
@@ -1024,8 +1039,8 @@ plays no part in the pairing. `mergeDod`, which `follow --apply` calls too, also
 test of reopened criteria. A line the test holds for is opened again where its partner carries no note.
 `tests/scope-dod-merge.test.js` holds the cases.
 
-`interfaces --base <range base> --root <run-root>` rewrites `<run-root>/interfaces.md` from the slice merges on the ledger's
-branch, and on a local `integration/<scope>`, that the base does not hold, in `plugin/lib/interfaces.js` (ADR 0353). It
+`interfaces --base <range base> --root <run-root>` rewrites `<run-root>/interfaces.md` from the interface block of each commit
+that lands a slice on the ledger's branch, and on a local `integration/<scope>`, and that the base does not hold, in `plugin/lib/interfaces.js` (ADR 0353, ADR 0375). It
 prints `merged <id> <base>..<tip>` for each landed slice (ADR 0354). Two body lines alone show one: the `Merged slice:` line of a slice
 merge, and the `Completed slice:` line on the last commit of a slice built on the scope branch. `references/commit-messages.md` states both
 forms. A block with no `End of interfaces.` line records nothing, and the verb names the slice on stderr. A git read that does not answer, or a ledger with no branch, refuses and leaves the file as it was.
@@ -1202,9 +1217,12 @@ record. Every other machine is refused until it replaces the revision, so it nei
   after it, because every other machine stops until then.
 - **`revise check --dod-file <path>`** and **`revise apply --dod-file <path>`** read the envelope on stdin and judge it by one
   rule set. The file holds the anchor's new Definition of Done, on a shared anchor as `dod-own` trims it. `check` writes
-  nothing.
+  nothing. Where the revision adds, edits, or drops a slice and a readable tier record stands, both print
+  `tier judged again at the next implement start`.
 - **`revise apply`** writes `dod.md`, then the progress log of each edited slice that had started, and last the ledger, whose
-  write ends the revision. A cut call leaves the revision standing, and the next one ends in the same state.
+  write ends the revision. A cut call leaves the revision standing, and the next one ends in the same state. Where a slice
+  changed, the ledger write marks a readable tier record `unjudged`, takes each dropped slice off the `**Built at lite:**`
+  line, and adds the word `slices` to the history entry (ADR 0375; `tier.js`'s `unjudge`).
 - **The backward stage move** is `revise apply`'s alone. A run at `implementing` or later reads `implementing` afterwards, and
   a `planned` run stays `planned`. The same write ends the records that judged the old plan
   (`references/scope-mode.md`'s **The backward move**).
@@ -1385,7 +1403,7 @@ entries refuse and write nothing while `<run-root>/dod.md` is unwritten:
 regular file, holds an unterminated fence, or holds no criterion line, read as `dod-line` reads a body (`plugin/lib/dod-gate.js`,
 `tests/scope-dod-gate.test.js`). `stage set closed` from any other stage refuses and writes nothing while `dod.md`
 holds an open line (`references/dod-ticks.md`'s `## The note rule`) or cannot be read. The refusal names each open line
-and `/superdev:verify-ship` (`checkDodSettled`, INV-0265). A run with no `dod.md` closes. A header-writing verb (`step`, `docs`, `pr`, `deploy`,
+and `/superdev:verify-ship` (`checkDodSettled`, INV-0265). A run with no `dod.md` closes. A header-writing verb (`step`, `tier set`, `slice`, `docs`, `pr`, `deploy`,
 `suite`, `base`, `reviewed`, `covered`, `prototype push`) that finds its header absent inserts it after the last present header line, the same rule for every
 verb; a header already present keeps its line and position.
 
@@ -1412,7 +1430,8 @@ ledger loses its `# Ledger — <slug>` title line. Every other byte stays, betwe
 `<!-- /scope-run-state -->` line. `adopt --root <run-root>`
 reads a whole anchor body on stdin, takes the payload between those two markers, reconstructs the title
 from the payload's own `**Branch:**` line, validates the result against the same schema (`Stage` against
-the known set, every table row's 7 columns), and writes `<run-root>/ledger.md`.
+the known set, every table row's 7 columns), and writes `<run-root>/ledger.md`. It refuses a payload whose tier record is damaged, or whose
+`**Built at lite:**` line names an id the slice table lacks (ADR 0375). An `unjudged` record passes.
 `adopt` reads the anchor body alone: it moves nothing the run root holds, and it records the trace's record
 count in the run digest as `adopted` (**An adopted run**, above). It writes `<run-root>/fetch-pending`, except for a `shipped` run. The ledger is its
 last write. For a `shipped` run it then removes a leftover `fetch-pending`. A `trace.jsonl` that cannot be read refuses before anything is written.
