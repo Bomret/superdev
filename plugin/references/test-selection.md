@@ -138,7 +138,8 @@ check**s, the code host's checks that together run the full suite on every pull 
 
 - **Absent, `none`, or holding no name** → no named checks: `/superdev:ship` runs the full command locally on the head
   it merges, unless standing evidence covers that head or the scope is a Markdown-only scope (**A
-  Markdown-only scope** below).
+  Markdown-only scope** below). Where the repository records no full command either, no suite runs before the
+  merge.
 - **Names present** → no full run happens locally during a scope, and `/superdev:ship` merges only when every named
   check reads green on the exact head it merges, running no local suite. A check not named counts for
   nothing, so a CI that runs part of the suite records `none`.

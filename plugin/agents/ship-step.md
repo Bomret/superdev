@@ -162,9 +162,10 @@ Applies to every dispatch past §1. Read the stage and the pull request number w
 - **`merged` is true** → take **Adopting a hand merge**.
 - **Open** → continue to **The covered-tip gate**.
 
-**Adopting a hand merge.** Applies to a pull request whose `merged` is true. Judge the merged `head.sha` by the named checks at that commit, or by the local suite record where it names none, and take its bullet below. Then take the adopt's stage write. Each bullet below is written by piping its text through a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`) to `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" degraded add - --root <run-root>`.
+**Adopting a hand merge.** Applies to a pull request whose `merged` is true. Judge the merged `head.sha` by the named checks at that commit, or by the local suite record where it names none, and take the first bullet below that fits. Then take the adopt's stage write. Each bullet below is written by piping its text through a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`) to `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" degraded add - --root <run-root>`.
 
 - **Named checks at `head.sha`, or a `## CI` section holding both `none` and a name** → take the CI read for `head.sha`. **Green** → add no `**Degraded:**` bullet. **Not yet green, failed, cannot judge, or a failed read** → add the bullet `the merge landed on <head.sha>, whose named checks read <state>`, `<state>` naming the verdict and each check not green, or the read's error.
+- **No named checks, and `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config commands --at <head.sha>` prints `absent` or `none`** → no full suite exists for that commit. Add no `**Degraded:**` bullet, and report that no test command is configured.
 - **No named checks, `suite reusable` with `--branch <head.sha>` and `--base <base-ref>` exits 0 and prints a ship suite waiver** → the operator waived the suite result for that commit. Add no `**Degraded:**` bullet, because the waiver wrote its own. The report names the waiver, never a covering suite record.
 - **No named checks, and it gives the Markdown-only answer** → add no `**Degraded:**` bullet, and report it in that answer's words.
 - **No named checks, and it exits 0 on any other line** → the merged head is a commit the suite record covers (an exact match, a Markdown-only range that needs no test run at the tip, a file-run or selector carry the trace backs, or a recorded rerun, alone or followed by Markdown-only commits). Add no `**Degraded:**` bullet.
@@ -223,7 +224,7 @@ Applies to every dispatch past §1. Read the stage and the pull request number w
 
 **The local suite gate.** Applies on the local path.
 
-- **`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config commands --at <branch>` printing `absent` or `none`** → run nothing, write no record, and proceed. The report says no test command is configured.
+- **`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config commands --at <branch>` printing `absent` or `none`** → run nothing, write no record, and proceed.
 - **Otherwise** → run `suite reusable` on `<branch>`. **Exits 0** → the handoff's green result, a record the run trace backs, the ship suite waiver the verb names, or the Markdown-only answer is the evidence: run no test and proceed. **Exits 1** → take the carry; a carried tip proceeds, and a failing carry run takes **A failing carry**. **No carry, or no record** → take **The base-move test**.
 
 **The base-move test.** Applies on the local path to a tip with no reusable green result and no carry, before **The local run**. Run `git -C <run-root>/scopetree merge-base --is-ancestor <base-ref> <branch>`.
