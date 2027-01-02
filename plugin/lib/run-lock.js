@@ -1,7 +1,7 @@
 'use strict';
 
-// run-lock.js: the run lock's reader and its liveness rule, shared by `open` (lib/plan-open.js), `abandon` (lib/abandon.js), and the `lock`
-// verb, which prints `/superdev:implement`'s entry liveness verdict (references/scope-mode.md `## The run lock`, INV-0013, INV-0244). Reads only.
+// run-lock.js: the run lock's reader and its liveness rule, shared by the modules that judge or read a run lock, and the `lock` verb,
+// which prints `/superdev:implement`'s entry liveness verdict (references/scope-mode.md `## The run lock`, INV-0013, INV-0244). Reads only.
 
 const fs = require('fs');
 const path = require('path');
